@@ -2,7 +2,9 @@ package game.game.modules.task.manager
 
 import game.common.service.IService
 import game.common.service.SingletonFactory
+import game.common.xls.EGameType
 import game.game.modules.event.model.IPlayerEventData
+import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.TaskTypeCountEventData
 import game.game.modules.task.enums.EnumTaskProgressUpdate
@@ -21,10 +23,10 @@ object TaskCountManager : IService {
     ): List<TaskTypeCountEventData> {
         val taskEventList = ArrayList<TaskTypeCountEventData>()
         val eventClass = eventData.javaClass
-        val resolvedTaskTarget = if (eventData is PlayerGameSettledEventData) {
-            eventData.gameType
-        } else {
-            0
+        val resolvedTaskTarget = when (eventData) {
+            is PlayerGameSettledEventData -> eventData.gameType
+            is PlayerFishCaughtEventData -> EGameType.fishing
+            else -> 0
         }
 
         for (timesCenter in taskEventTypeManager.getTaskTimesCenterListByEventClass(eventClass)) {

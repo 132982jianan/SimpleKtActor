@@ -6,12 +6,18 @@ import game.game.modules.account.AccountService
 import game.game.modules.player.PlayerService
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBatchPushAnswer
+import game.rpc.proto.GameBatchPushAsk
 import game.rpc.proto.GameBroadcastAnswer
 import game.rpc.proto.GameBroadcastAsk
 import game.rpc.proto.GameDdzMatchSuccessAnswer
 import game.rpc.proto.GameDdzMatchSuccessAsk
 import game.rpc.proto.GameDdzSettleAnswer
 import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameFishRewardBatchAnswer
+import game.rpc.proto.GameFishRewardBatchAsk
+import game.rpc.proto.GameFishSeatLeaveSettleAnswer
+import game.rpc.proto.GameFishSeatLeaveSettleAsk
 import game.rpc.proto.GameGuildChangedAnswer
 import game.rpc.proto.GameGuildChangedAsk
 import game.rpc.proto.GameKickAccountAnswer
@@ -57,6 +63,13 @@ class GameRpcImpl : GameRpcServiceGrpcKt.GameRpcServiceCoroutineImplBase(), ISer
      */
     override suspend fun broadcastOnline(request: GameBroadcastAsk): GameBroadcastAnswer {
         return playerService.postAllPlayerActorBroadcast(request)
+    }
+
+    /*
+     功能：受理 Room 聚合批量推送客户端下行消息的请求（用于捕鱼 20Hz 场景广播）。
+     */
+    override suspend fun batchPushClientMsg(request: GameBatchPushAsk): GameBatchPushAnswer {
+        return playerService.postPlayerActorBatchPush(request)
     }
 
     /*
@@ -113,5 +126,19 @@ class GameRpcImpl : GameRpcServiceGrpcKt.GameRpcServiceCoroutineImplBase(), ISer
      */
     override suspend fun notifyMjGameSettle(request: GameMjSettleAsk): GameMjSettleAnswer {
         return playerService.callPlayerActorOrOfflineMjGameSettle(request)
+    }
+
+    /*
+     功能：受理 Room 捕鱼周期批量收益回写通知（在线走 PlayerActor，离线走兜底落库）。
+     */
+    override suspend fun notifyFishRewardBatch(request: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
+        return playerService.callPlayerActorOrOfflineFishRewardBatch(request)
+    }
+
+    /*
+     功能：受理 Room 捕鱼离座退弹与收益结清通知（在线走 PlayerActor，离线走兜底落库）。
+     */
+    override suspend fun notifyFishSeatLeaveSettle(request: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer {
+        return playerService.callPlayerActorOrOfflineFishSeatLeaveSettle(request)
     }
 }

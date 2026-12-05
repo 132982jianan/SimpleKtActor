@@ -1,6 +1,7 @@
 package game.center.modules.match.manager
 
 import game.center.modules.ddzroommgr.DdzRoomRouteService
+import game.center.modules.fishroommgr.FishRoomRouteService
 import game.center.modules.match.model.MatchActorId
 import game.center.modules.match.model.MatchActorState
 import game.center.modules.match.model.MatchEntry
@@ -23,6 +24,7 @@ import game.rpc.proto.CenterCancelMatchAsk
 import game.rpc.proto.CenterJoinMatchAnswer
 import game.rpc.proto.CenterJoinMatchAsk
 import game.rpc.proto.DdzRoomMgrQueryPlayerAsk
+import game.rpc.proto.FishRoomMgrQueryPlayerAsk
 import game.rpc.proto.GameMatchSuccessAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
 import game.rpc.proto.RoomCreateAsk
@@ -54,6 +56,9 @@ object MatchActorManager : IService {
 
     private val mjRoomRouteService: MjRoomRouteService
         get() = SingletonFactory.getInst(MjRoomRouteService::class.java)
+
+    private val fishRoomRouteService: FishRoomRouteService
+        get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
 
     /*
      功能：取得 Actor 的当前状态，首次投递时初始化状态。
@@ -137,6 +142,15 @@ object MatchActorManager : IService {
             MjRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (mjRoomQuery.inRoom) {
+            return CenterJoinMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .build()
+        }
+        val fishRoomQuery = fishRoomRouteService.callFishRoomMgrActorQueryPlayerRoom(
+            FishRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (fishRoomQuery.inRoom) {
             return CenterJoinMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
                 .setQueueSize(state.playerId2MatchEntryMap.size)

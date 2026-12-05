@@ -12,6 +12,7 @@ import game.common.time.GameClock
 import game.game.clientMessage.registry.PlayerRequestRegistry
 import game.game.modules.event.model.PlayerMinuteHeartbeatEventData
 import game.game.modules.ddz.DdzService
+import game.game.modules.fish.FishService
 import game.game.modules.mj.MjService
 import game.game.modules.player.manager.PlayerActorManager
 import game.game.modules.player.manager.PlayerDailyResetManager
@@ -24,12 +25,18 @@ import game.proto.MsgId
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBatchPushAnswer
+import game.rpc.proto.GameBatchPushAsk
 import game.rpc.proto.GameBroadcastAnswer
 import game.rpc.proto.GameBroadcastAsk
 import game.rpc.proto.GameDdzMatchSuccessAnswer
 import game.rpc.proto.GameDdzMatchSuccessAsk
 import game.rpc.proto.GameDdzSettleAnswer
 import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameFishRewardBatchAnswer
+import game.rpc.proto.GameFishRewardBatchAsk
+import game.rpc.proto.GameFishSeatLeaveSettleAnswer
+import game.rpc.proto.GameFishSeatLeaveSettleAsk
 import game.rpc.proto.GameGuildChangedAnswer
 import game.rpc.proto.GameGuildChangedAsk
 import game.rpc.proto.GameMatchSuccessAnswer
@@ -84,6 +91,9 @@ object PlayerService : IService {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
+    private val fishService: FishService
+        get() = SingletonFactory.getInst(FishService::class.java)
+
     /*
      功能：受理玩家上线登录请求。
      */
@@ -124,6 +134,13 @@ object PlayerService : IService {
      */
     fun postAllPlayerActorBroadcast(request: GameBroadcastAsk): GameBroadcastAnswer {
         return playerActorManager.postAllPlayerActorBroadcast(request)
+    }
+
+    /*
+     功能：向本 Game 多名指定在线玩家批量推送同一客户端下行消息（捕鱼 20Hz 场景广播）。
+     */
+    fun postPlayerActorBatchPush(request: GameBatchPushAsk): GameBatchPushAnswer {
+        return playerActorManager.postPlayerActorBatchPush(request)
     }
 
     /*
@@ -196,6 +213,30 @@ object PlayerService : IService {
             return onlineResp
         }
         return mjService.applyOfflineMjSettlement(request)
+    }
+
+    /*
+     功能：处理捕鱼周期批量捕获收益入账（在线走 PlayerActor 串行处理，离线走 FishService 兜底落库）。
+     */
+    suspend fun callPlayerActorOrOfflineFishRewardBatch(request: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
+        val onlineResp = playerActorManager.callPlayerActorFishRewardBatch(request)
+        if (onlineResp != null) {
+            return onlineResp
+        }
+        return fishService.applyOfflineFishRewardBatch(request)
+    }
+
+    /*
+     功能：处理捕鱼挂机、断线超时或停服离座退弹与收益结清（在线走 PlayerActor，离线走 FishService 兜底落库）。
+     */
+    suspend fun callPlayerActorOrOfflineFishSeatLeaveSettle(
+        request: GameFishSeatLeaveSettleAsk,
+    ): GameFishSeatLeaveSettleAnswer {
+        val onlineResp = playerActorManager.callPlayerActorFishSeatLeaveSettle(request)
+        if (onlineResp != null) {
+            return onlineResp
+        }
+        return fishService.applyOfflineFishSeatLeaveSettle(request)
     }
 
     /*

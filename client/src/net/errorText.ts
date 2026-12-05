@@ -166,6 +166,32 @@ export function errorCodeText(code: number | null | undefined): string {
       return '当前无待响应操作，不可过牌'
     case E.MjReplayUnavailable:
       return '该麻将牌局回放已过期或不可查看'
+    case E.FishTierNotFound:
+      return '捕鱼场次不存在或未开放'
+    case E.FishRoomNotFound:
+      return '捕鱼房间不存在或已回收'
+    case E.FishRoomFull:
+      return '目标捕鱼房间观战人数已达上限（10人）'
+    case E.FishSeatOccupied:
+      return '目标炮台座位已被其他玩家占用'
+    case E.FishSeatInvalid:
+      return '炮台座位号不合法'
+    case E.FishNotSeated:
+      return '请先点击空位入座后再开炮'
+    case E.FishAlreadySeated:
+      return '您当前已在该座位上'
+    case E.FishCannonNotAllowed:
+      return '当前场次不支持该档炮台倍率'
+    case E.FishBulletNotEnough:
+      return '炮塔子弹不足，请前往弹药商店购买'
+    case E.FishFireTooFast:
+      return '开炮频率过快，请稍候'
+    case E.FishTooManyBullets:
+      return '场上在飞子弹已达上限，请等待命中'
+    case E.FishShopPackNotFound:
+      return '该弹药包不存在或已下架'
+    case E.FishNoEmptySeat:
+      return '当前房间 4 个炮台座位已满，请先观战或切换房间'
     default:
       return `操作失败 (code=${code ?? -1})`
   }

@@ -11,6 +11,7 @@ import "guild.proto";
 import "auction.proto";
 import "common.proto";
 import "error.proto";
+import "fish.proto";
 
 // Center 节点内部 gRPC 服务（唯一节点，承载匹配/房间路由/好友/公会/聊天 Actor）
 service CenterRpcService {
@@ -51,6 +52,18 @@ service CenterRpcService {
   rpc CancelMjMatch(CenterCancelMjMatchAsk) returns (CenterCancelMjMatchAnswer);
   // Room 通知麻将对局终局，清理麻将房间路由索引
   rpc MjRoomFinished(CenterMjRoomFinishedAsk) returns (CenterMjRoomFinishedAnswer);
+
+  // ==================== 多人在线捕鱼房间池与路由 ====================
+  // 查询各捕鱼场次当前活跃房间数与总人数
+  rpc FishTierStats(CenterFishTierStatsAsk) returns (CenterFishTierStatsAnswer);
+  // 查询指定捕鱼场次的房间列表
+  rpc FishRoomList(CenterFishRoomListAsk) returns (CenterFishRoomListAnswer);
+  // 快速进房或指定房间进房校验（自动轮询 Room 节点建房并登记玩家路由）
+  rpc EnterFishRoom(CenterEnterFishRoomAsk) returns (CenterEnterFishRoomAnswer);
+  // Room 同步捕鱼房间人数变动或玩家离房路由移除
+  rpc SyncFishRoomStats(CenterSyncFishRoomStatsAsk) returns (CenterSyncFishRoomStatsAnswer);
+  // Room 空房回收或停服时注销捕鱼房间路由
+  rpc FishRoomClosed(CenterFishRoomClosedAsk) returns (CenterFishRoomClosedAnswer);
 
   // ==================== 聊天（世界 / 私聊） ====================
   // Game 请求读取世界或私聊聊天历史
@@ -269,6 +282,58 @@ message CenterMjRoomFinishedAsk {
 }
 message CenterMjRoomFinishedAnswer {
   bool ok = 1; // 是否清理成功
+}
+
+// ==================== 多人在线捕鱼房间池与路由 ====================
+
+// 查询各捕鱼场次当前房间数与总人数
+message CenterFishTierStatsAsk {
+}
+message CenterFishTierStatsAnswer {
+  map<int32, int32> tierId2RoomCountMap = 1;   // 场次 ID -> 活跃房间数
+  map<int32, int32> tierId2PlayerCountMap = 2; // 场次 ID -> 在座与观战总人数
+}
+
+// 查询指定捕鱼场次的房间列表
+message CenterFishRoomListAsk {
+  int32 tierId = 1; // 目标场次 ID
+}
+message CenterFishRoomListAnswer {
+  proto.ErrorCode code = 1;               // 错误码
+  repeated proto.FishRoomBrief rooms = 2; // 房间摘要列表
+}
+
+// 快速分配或加入指定捕鱼房间并登记玩家路由
+message CenterEnterFishRoomAsk {
+  int64 playerId = 1; // 请求进房的玩家 ID
+  int32 tierId = 2;   // 目标场次 ID
+  int64 roomId = 3;   // 指定房间 ID（0 表示快速分配）
+}
+message CenterEnterFishRoomAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示分配或校验通过）
+  int64 roomId = 2;         // 目标捕鱼房间 ID
+  int32 roomNodeId = 3;     // 承载该房间的 Room 节点 ID
+  int32 tierId = 4;         // 目标场次 ID
+}
+
+// Room 同步捕鱼房间座位数、观战数及玩家离房路由移除
+message CenterSyncFishRoomStatsAsk {
+  int64 roomId = 1;                    // 捕鱼房间 ID
+  int32 seatedCount = 2;               // 最新在座人数（0~4）
+  int32 spectatorCount = 3;            // 最新观战人数（0~10）
+  repeated int64 removedPlayerIds = 4; // 已离开该房间的玩家 ID 列表（供清理路由）
+}
+message CenterSyncFishRoomStatsAnswer {
+  bool ok = 1; // 是否同步成功
+}
+
+// 捕鱼房间空房回收或停服注销路由
+message CenterFishRoomClosedAsk {
+  int64 roomId = 1;             // 已关闭的捕鱼房间 ID
+  repeated int64 playerIds = 2; // 需清理路由的关联玩家 ID 列表
+}
+message CenterFishRoomClosedAnswer {
+  bool ok = 1; // 是否注销成功
 }
 
 // ==================== 聊天（世界 / 私聊） ====================

@@ -222,4 +222,38 @@ enum MsgId {
   MsgActivityTimeGiftClaimReq = 1405;  // 定时福利活动领取请求
   MsgActivityTimeGiftClaimResp = 1406; // 定时福利活动领取响应
   MsgActivityUpdatePush = 1450;        // 活动列表与状态同步推送
+
+  // ==================== 多人在线捕鱼玩法 (1500~1599) ====================
+  MsgFishTierListReq = 1501;      // 查询捕鱼场次列表与各场次人数请求
+  MsgFishTierListResp = 1502;     // 捕鱼场次列表响应
+  MsgFishRoomListReq = 1503;      // 查询指定场次房间列表请求
+  MsgFishRoomListResp = 1504;     // 指定场次房间列表响应
+  MsgFishJoinRoomReq = 1505;      // 快速进房或加入指定捕鱼房间请求
+  MsgFishJoinRoomResp = 1506;     // 加入捕鱼房间响应
+  MsgFishLeaveRoomReq = 1507;     // 退出捕鱼房间请求
+  MsgFishLeaveRoomResp = 1508;    // 退出捕鱼房间响应
+  MsgFishSitDownReq = 1509;       // 入座指定空位、一键入座或换座请求
+  MsgFishSitDownResp = 1510;      // 入座或换座响应
+  MsgFishStandUpReq = 1511;       // 主动离座转为观战请求
+  MsgFishStandUpResp = 1512;      // 离座观战响应
+  MsgFishSwitchCannonReq = 1513;  // 切换炮台倍率请求
+  MsgFishSwitchCannonResp = 1514; // 切换炮台倍率响应
+  MsgFishFireReq = 1515;          // 发射炮弹请求
+  MsgFishFireResp = 1516;         // 发射炮弹响应
+  MsgFishShopListReq = 1517;      // 查询捕鱼弹药商店货架请求
+  MsgFishShopListResp = 1518;     // 捕鱼弹药商店货架响应
+  MsgFishBuyBulletReq = 1519;     // 消耗大厅豆子购买子弹包请求
+  MsgFishBuyBulletResp = 1520;    // 购买子弹包响应
+
+  MsgFishRoomSnapshotPush = 1550;   // 进房或断线重连全量捕鱼场景快照推送
+  MsgFishSeatUpdatePush = 1552;     // 座位状态变更广播推送
+  MsgFishSpectatorCountPush = 1554; // 房间观战人数变更广播推送
+  MsgFishSpawnBatchPush = 1556;     // 鱼群生成参数路径增量广播推送
+  MsgFishFirePush = 1558;           // 某座位开炮广播推送
+  MsgFishHitBatchPush = 1560;       // 20Hz 合并推送本拍子弹命中扣血与子弹销毁事件
+  MsgFishKillPush = 1562;           // 鱼被击杀与分润明细广播推送
+  MsgFishSpecialEffectPush = 1564;  // 特殊机制鱼特效广播推送（闪电/冰冻/爆破）
+  MsgFishTidePush = 1566;           // 鱼潮阶段变更广播推送
+  MsgFishTimeSyncPush = 1568;       // 2 秒级场景双时钟轻量校准推送
+  MsgFishSessionSummaryPush = 1570; // 离座、挂机或退房时的本场捕鱼战报推送
 }

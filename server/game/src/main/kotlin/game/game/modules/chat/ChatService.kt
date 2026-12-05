@@ -7,6 +7,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.ddz.DdzService
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
+import game.game.modules.fish.FishService
 import game.game.modules.guild.GuildService
 import game.game.modules.mj.MjService
 import game.game.modules.player.PlayerService
@@ -52,6 +53,9 @@ object ChatService : IService {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
+    private val fishService: FishService
+        get() = SingletonFactory.getInst(FishService::class.java)
+
     /*
      功能：通过 Center 的 ChatHistory RPC 处理读取世界或私聊聊天历史，将结果返回当前玩家。
      */
@@ -64,6 +68,9 @@ object ChatService : IService {
                     }
                     GameType.GameMahjong -> {
                         mjService.handleMjRoomChatHistory(player)
+                    }
+                    GameType.GameFishing -> {
+                        fishService.handleFishRoomChatHistory(player)
                     }
                     else -> {
                         roomService.handleRoomChatHistory(player)
@@ -106,6 +113,9 @@ object ChatService : IService {
                     }
                     GameType.GameMahjong -> {
                         mjService.handleMjRoomChatSend(player, request)
+                    }
+                    GameType.GameFishing -> {
+                        fishService.handleFishRoomChatSend(player, request)
                     }
                     else -> {
                         roomService.handleRoomChatSend(player, request)

@@ -3,6 +3,7 @@ package game.game.modules.task
 import game.common.xls.ETaskType
 import game.game.modules.event.model.IPlayerEventData
 import game.game.modules.event.model.PlayerAuctionTradedEventData
+import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.PlayerSentGiftsEventData
 import game.game.modules.task.enums.EnumOperator
@@ -69,6 +70,30 @@ enum class EnumTaskTimesCenter(
         processor = { eventData ->
             val auctionTradedEvent = eventData as PlayerAuctionTradedEventData
             auctionTradedEvent.tradeCount.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计捕鱼捕获 X 条鱼：按服务端权威批量上报的实际捕获条数计入。
+    FISH_CATCH_NUM(
+        eTaskType = ETaskType.fish_catch_num,
+        eventClass = PlayerFishCaughtEventData::class.java,
+        processor = { eventData ->
+            val fishCaughtEvent = eventData as PlayerFishCaughtEventData
+            fishCaughtEvent.caughtCount.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计捕鱼击杀 X 条巨型/Boss 鱼：按服务端权威批量上报的实际 Boss 击杀数计入。
+    FISH_BOSS_KILL_NUM(
+        eTaskType = ETaskType.fish_boss_kill_num,
+        eventClass = PlayerFishCaughtEventData::class.java,
+        processor = { eventData ->
+            val fishCaughtEvent = eventData as PlayerFishCaughtEventData
+            fishCaughtEvent.bossCaughtCount.toLong()
         },
         updateRule = EnumTaskProgressUpdate.ADD,
         enumOperator = EnumOperator.GE,

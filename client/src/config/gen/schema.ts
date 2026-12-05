@@ -73,6 +73,10 @@ export enum EGameType {
      * 经典大众麻将（四人）
      */
     mahjong = 3,
+    /**
+     * 多人在线网络捕鱼（4座+10观战）
+     */
+    fishing = 4,
 }
 
  
@@ -137,6 +141,14 @@ export enum ETaskType {
      * 计数型：累计完成拍卖行交易次数（买入或卖出成交）
      */
     auction_trade_num = 5,
+    /**
+     * 计数型：捕鱼玩法累计捕获鱼总数
+     */
+    fish_catch_num = 6,
+    /**
+     * 计数型：捕鱼玩法累计击杀巨型/Boss鱼次数
+     */
+    fish_boss_kill_num = 7,
 }
 
  
@@ -552,6 +564,403 @@ export class DdzTierConfig {
 
 
 /**
+ * 捕鱼炮台倍率配置表
+ */
+export class FishCannonConfig {
+
+    constructor(_json_: any) {
+        if (_json_.cannonLevel === undefined) { throw new Error() }
+        this.cannonLevel = _json_.cannonLevel
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.bulletCost === undefined) { throw new Error() }
+        this.bulletCost = _json_.bulletCost
+        if (_json_.damage === undefined) { throw new Error() }
+        this.damage = _json_.damage
+        if (_json_.fireCooldownMs === undefined) { throw new Error() }
+        this.fireCooldownMs = _json_.fireCooldownMs
+        if (_json_.bulletSpeed === undefined) { throw new Error() }
+        this.bulletSpeed = _json_.bulletSpeed
+        if (_json_.bulletRadius === undefined) { throw new Error() }
+        this.bulletRadius = _json_.bulletRadius
+        if (_json_.styleKey === undefined) { throw new Error() }
+        this.styleKey = _json_.styleKey
+    }
+
+    /**
+     * 炮台倍率
+     */
+    readonly cannonLevel: number
+    /**
+     * 炮台名称
+     */
+    readonly name: string
+    /**
+     * 每发耗弹
+     */
+    readonly bulletCost: number
+    /**
+     * 单发伤害
+     */
+    readonly damage: number
+    /**
+     * 射速冷却(毫秒)
+     */
+    readonly fireCooldownMs: number
+    /**
+     * 弹速(px/s)
+     */
+    readonly bulletSpeed: number
+    /**
+     * 子弹碰撞半径(px)
+     */
+    readonly bulletRadius: number
+    /**
+     * 外观标识
+     */
+    readonly styleKey: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 捕鱼弹药商店配置表
+ */
+export class FishShopConfig {
+
+    constructor(_json_: any) {
+        if (_json_.packId === undefined) { throw new Error() }
+        this.packId = _json_.packId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.costBeans === undefined) { throw new Error() }
+        this.costBeans = _json_.costBeans
+        if (_json_.bullets === undefined) { throw new Error() }
+        this.bullets = _json_.bullets
+        if (_json_.bonusTag === undefined) { throw new Error() }
+        this.bonusTag = _json_.bonusTag
+        if (_json_.iconKey === undefined) { throw new Error() }
+        this.iconKey = _json_.iconKey
+        if (_json_.enabled === undefined) { throw new Error() }
+        this.enabled = _json_.enabled
+        if (_json_.sortOrder === undefined) { throw new Error() }
+        this.sortOrder = _json_.sortOrder
+    }
+
+    /**
+     * 商品ID
+     */
+    readonly packId: number
+    /**
+     * 弹药包名称
+     */
+    readonly name: string
+    /**
+     * 消耗大厅豆子
+     */
+    readonly costBeans: number
+    /**
+     * 到账子弹数
+     */
+    readonly bullets: number
+    /**
+     * 优惠标签
+     */
+    readonly bonusTag: string
+    /**
+     * 图标标识
+     */
+    readonly iconKey: string
+    /**
+     * 是否启用
+     */
+    readonly enabled: boolean
+    /**
+     * 展示顺序
+     */
+    readonly sortOrder: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 捕鱼鱼种与特技配置表
+ */
+export class FishSpeciesConfig {
+
+    constructor(_json_: any) {
+        if (_json_.speciesId === undefined) { throw new Error() }
+        this.speciesId = _json_.speciesId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.category === undefined) { throw new Error() }
+        this.category = _json_.category
+        if (_json_.specialType === undefined) { throw new Error() }
+        this.specialType = _json_.specialType
+        if (_json_.radius === undefined) { throw new Error() }
+        this.radius = _json_.radius
+        if (_json_.baseHp === undefined) { throw new Error() }
+        this.baseHp = _json_.baseHp
+        if (_json_.baseRewardBeans === undefined) { throw new Error() }
+        this.baseRewardBeans = _json_.baseRewardBeans
+        if (_json_.rewardMode === undefined) { throw new Error() }
+        this.rewardMode = _json_.rewardMode
+        if (_json_.hpBarMode === undefined) { throw new Error() }
+        this.hpBarMode = _json_.hpBarMode
+        if (_json_.minDurationMs === undefined) { throw new Error() }
+        this.minDurationMs = _json_.minDurationMs
+        if (_json_.maxDurationMs === undefined) { throw new Error() }
+        this.maxDurationMs = _json_.maxDurationMs
+        if (_json_.spawnWeightTier1 === undefined) { throw new Error() }
+        this.spawnWeightTier1 = _json_.spawnWeightTier1
+        if (_json_.spawnWeightTier2 === undefined) { throw new Error() }
+        this.spawnWeightTier2 = _json_.spawnWeightTier2
+        if (_json_.spawnWeightTier3 === undefined) { throw new Error() }
+        this.spawnWeightTier3 = _json_.spawnWeightTier3
+        if (_json_.specialRadius === undefined) { throw new Error() }
+        this.specialRadius = _json_.specialRadius
+        if (_json_.specialDamage === undefined) { throw new Error() }
+        this.specialDamage = _json_.specialDamage
+        if (_json_.specialMaxTargets === undefined) { throw new Error() }
+        this.specialMaxTargets = _json_.specialMaxTargets
+        if (_json_.isBoss === undefined) { throw new Error() }
+        this.isBoss = _json_.isBoss
+        if (_json_.broadcastKill === undefined) { throw new Error() }
+        this.broadcastKill = _json_.broadcastKill
+        if (_json_.description === undefined) { throw new Error() }
+        this.description = _json_.description
+    }
+
+    /**
+     * 鱼种ID
+     */
+    readonly speciesId: number
+    /**
+     * 鱼种名称
+     */
+    readonly name: string
+    /**
+     * 分类(1小2中3大4巨型Boss5特技)
+     */
+    readonly category: number
+    /**
+     * 特技类型(0无1闪电2冰冻3爆裂)
+     */
+    readonly specialType: number
+    /**
+     * 碰撞半径(px)
+     */
+    readonly radius: number
+    /**
+     * 基础血量(初级)
+     */
+    readonly baseHp: number
+    /**
+     * 基础奖励(豆)
+     */
+    readonly baseRewardBeans: number
+    /**
+     * 分润模式(1尾刀2分红)
+     */
+    readonly rewardMode: number
+    /**
+     * 血条显示(1受击2常驻3顶条)
+     */
+    readonly hpBarMode: number
+    /**
+     * 最短巡游时间(ms)
+     */
+    readonly minDurationMs: number
+    /**
+     * 最长巡游时间(ms)
+     */
+    readonly maxDurationMs: number
+    /**
+     * 初级场权重
+     */
+    readonly spawnWeightTier1: number
+    /**
+     * 中级场权重
+     */
+    readonly spawnWeightTier2: number
+    /**
+     * 高级场权重
+     */
+    readonly spawnWeightTier3: number
+    /**
+     * 特技半径(px)
+     */
+    readonly specialRadius: number
+    /**
+     * 特技伤害
+     */
+    readonly specialDamage: number
+    /**
+     * 特技最大目标数
+     */
+    readonly specialMaxTargets: number
+    /**
+     * 是否巨型Boss
+     */
+    readonly isBoss: boolean
+    /**
+     * 击杀全房播报
+     */
+    readonly broadcastKill: boolean
+    /**
+     * 图鉴说明
+     */
+    readonly description: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 捕鱼多场次配置表
+ */
+export class FishTierConfig {
+
+    constructor(_json_: any) {
+        if (_json_.tierId === undefined) { throw new Error() }
+        this.tierId = _json_.tierId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.hint === undefined) { throw new Error() }
+        this.hint = _json_.hint
+        if (_json_.minCannonLevel === undefined) { throw new Error() }
+        this.minCannonLevel = _json_.minCannonLevel
+        if (_json_.maxCannonLevel === undefined) { throw new Error() }
+        this.maxCannonLevel = _json_.maxCannonLevel
+        if (_json_.hpScalePct === undefined) { throw new Error() }
+        this.hpScalePct = _json_.hpScalePct
+        if (_json_.rewardScalePct === undefined) { throw new Error() }
+        this.rewardScalePct = _json_.rewardScalePct
+        if (_json_.maxSeats === undefined) { throw new Error() }
+        this.maxSeats = _json_.maxSeats
+        if (_json_.maxSpectators === undefined) { throw new Error() }
+        this.maxSpectators = _json_.maxSpectators
+        if (_json_.enabled === undefined) { throw new Error() }
+        this.enabled = _json_.enabled
+        if (_json_.sortOrder === undefined) { throw new Error() }
+        this.sortOrder = _json_.sortOrder
+    }
+
+    /**
+     * 场次ID
+     */
+    readonly tierId: number
+    /**
+     * 场次名称
+     */
+    readonly name: string
+    /**
+     * 推荐门槛说明
+     */
+    readonly hint: string
+    /**
+     * 最低炮倍
+     */
+    readonly minCannonLevel: number
+    /**
+     * 最高炮倍
+     */
+    readonly maxCannonLevel: number
+    /**
+     * 鱼血量倍率(%)
+     */
+    readonly hpScalePct: number
+    /**
+     * 豆子奖励倍率(%)
+     */
+    readonly rewardScalePct: number
+    /**
+     * 最大座位数
+     */
+    readonly maxSeats: number
+    /**
+     * 最大观战数
+     */
+    readonly maxSpectators: number
+    /**
+     * 是否启用
+     */
+    readonly enabled: boolean
+    /**
+     * 展示顺序
+     */
+    readonly sortOrder: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
  * 全局常量竖表配置
  */
 export class GlobalConfig {
@@ -621,6 +1030,22 @@ export class GlobalConfig {
         this.mjClaimTimeoutSec = _json_.mjClaimTimeoutSec
         if (_json_.mjTrusteeDelayMs === undefined) { throw new Error() }
         this.mjTrusteeDelayMs = _json_.mjTrusteeDelayMs
+        if (_json_.fishDisconnectGraceSec === undefined) { throw new Error() }
+        this.fishDisconnectGraceSec = _json_.fishDisconnectGraceSec
+        if (_json_.fishAfkStandUpSec === undefined) { throw new Error() }
+        this.fishAfkStandUpSec = _json_.fishAfkStandUpSec
+        if (_json_.fishEmptyRoomRecycleSec === undefined) { throw new Error() }
+        this.fishEmptyRoomRecycleSec = _json_.fishEmptyRoomRecycleSec
+        if (_json_.fishTideIntervalSec === undefined) { throw new Error() }
+        this.fishTideIntervalSec = _json_.fishTideIntervalSec
+        if (_json_.fishFreezeDurationMs === undefined) { throw new Error() }
+        this.fishFreezeDurationMs = _json_.fishFreezeDurationMs
+        if (_json_.fishBulletMaxBounces === undefined) { throw new Error() }
+        this.fishBulletMaxBounces = _json_.fishBulletMaxBounces
+        if (_json_.fishMaxActiveBulletsPerSeat === undefined) { throw new Error() }
+        this.fishMaxActiveBulletsPerSeat = _json_.fishMaxActiveBulletsPerSeat
+        if (_json_.fishRewardSyncIntervalMs === undefined) { throw new Error() }
+        this.fishRewardSyncIntervalMs = _json_.fishRewardSyncIntervalMs
     }
 
     /**
@@ -751,8 +1176,48 @@ export class GlobalConfig {
      * 麻将托管自动代打延迟（毫秒）
      */
     readonly mjTrusteeDelayMs: number
+    /**
+     * 捕鱼在座断线重连保护（秒）
+     */
+    readonly fishDisconnectGraceSec: number
+    /**
+     * 捕鱼在座无开火自动起立观战（秒）
+     */
+    readonly fishAfkStandUpSec: number
+    /**
+     * 捕鱼全空房间自动销毁（秒）
+     */
+    readonly fishEmptyRoomRecycleSec: number
+    /**
+     * 捕鱼鱼潮来袭触发间隔（秒）
+     */
+    readonly fishTideIntervalSec: number
+    /**
+     * 冰冻水母全场定身时长（毫秒）
+     */
+    readonly fishFreezeDurationMs: number
+    /**
+     * 捕鱼子弹最大碰壁反弹次数
+     */
+    readonly fishBulletMaxBounces: number
+    /**
+     * 捕鱼单座位同屏最大在飞子弹数
+     */
+    readonly fishMaxActiveBulletsPerSeat: number
+    /**
+     * 捕鱼豆子收益批量回写间隔（毫秒）
+     */
+    readonly fishRewardSyncIntervalMs: number
 
     resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
         
         
         
@@ -1285,6 +1750,38 @@ export class TbGlobalConfig {
      * 麻将托管自动代打延迟（毫秒）
      */
     get  mjTrusteeDelayMs(): number { return this._data.mjTrusteeDelayMs; }
+    /**
+     * 捕鱼在座断线重连保护（秒）
+     */
+    get  fishDisconnectGraceSec(): number { return this._data.fishDisconnectGraceSec; }
+    /**
+     * 捕鱼在座无开火自动起立观战（秒）
+     */
+    get  fishAfkStandUpSec(): number { return this._data.fishAfkStandUpSec; }
+    /**
+     * 捕鱼全空房间自动销毁（秒）
+     */
+    get  fishEmptyRoomRecycleSec(): number { return this._data.fishEmptyRoomRecycleSec; }
+    /**
+     * 捕鱼鱼潮来袭触发间隔（秒）
+     */
+    get  fishTideIntervalSec(): number { return this._data.fishTideIntervalSec; }
+    /**
+     * 冰冻水母全场定身时长（毫秒）
+     */
+    get  fishFreezeDurationMs(): number { return this._data.fishFreezeDurationMs; }
+    /**
+     * 捕鱼子弹最大碰壁反弹次数
+     */
+    get  fishBulletMaxBounces(): number { return this._data.fishBulletMaxBounces; }
+    /**
+     * 捕鱼单座位同屏最大在飞子弹数
+     */
+    get  fishMaxActiveBulletsPerSeat(): number { return this._data.fishMaxActiveBulletsPerSeat; }
+    /**
+     * 捕鱼豆子收益批量回写间隔（毫秒）
+     */
+    get  fishRewardSyncIntervalMs(): number { return this._data.fishRewardSyncIntervalMs; }
 
     resolve(tables:Tables)
     {
@@ -1704,6 +2201,142 @@ export class TbMjTierConfig {
 
 
 
+/**
+ * 捕鱼多场次配置表
+ */
+export class TbFishTierConfig {
+    private _dataMap: Map<number, FishTierConfig>
+    private _dataList: FishTierConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, FishTierConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: FishTierConfig
+            _v = new FishTierConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.tierId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, FishTierConfig> { return this._dataMap; }
+    getDataList(): FishTierConfig[] { return this._dataList; }
+
+    get(key: number): FishTierConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 捕鱼炮台倍率配置表
+ */
+export class TbFishCannonConfig {
+    private _dataMap: Map<number, FishCannonConfig>
+    private _dataList: FishCannonConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, FishCannonConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: FishCannonConfig
+            _v = new FishCannonConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.cannonLevel, _v)
+        }
+    }
+
+    getDataMap(): Map<number, FishCannonConfig> { return this._dataMap; }
+    getDataList(): FishCannonConfig[] { return this._dataList; }
+
+    get(key: number): FishCannonConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 捕鱼鱼种与特技配置表
+ */
+export class TbFishSpeciesConfig {
+    private _dataMap: Map<number, FishSpeciesConfig>
+    private _dataList: FishSpeciesConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, FishSpeciesConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: FishSpeciesConfig
+            _v = new FishSpeciesConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.speciesId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, FishSpeciesConfig> { return this._dataMap; }
+    getDataList(): FishSpeciesConfig[] { return this._dataList; }
+
+    get(key: number): FishSpeciesConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 捕鱼弹药商店配置表
+ */
+export class TbFishShopConfig {
+    private _dataMap: Map<number, FishShopConfig>
+    private _dataList: FishShopConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, FishShopConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: FishShopConfig
+            _v = new FishShopConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.packId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, FishShopConfig> { return this._dataMap; }
+    getDataList(): FishShopConfig[] { return this._dataList; }
+
+    get(key: number): FishShopConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
 type JsonLoader = (file: string) => any
 
 export class Tables {
@@ -1772,6 +2405,26 @@ export class Tables {
      * 经典麻将多场次配置表
      */
     get TbMjTierConfig(): TbMjTierConfig  { return this._TbMjTierConfig;}
+    private _TbFishTierConfig: TbFishTierConfig
+    /**
+     * 捕鱼多场次配置表
+     */
+    get TbFishTierConfig(): TbFishTierConfig  { return this._TbFishTierConfig;}
+    private _TbFishCannonConfig: TbFishCannonConfig
+    /**
+     * 捕鱼炮台倍率配置表
+     */
+    get TbFishCannonConfig(): TbFishCannonConfig  { return this._TbFishCannonConfig;}
+    private _TbFishSpeciesConfig: TbFishSpeciesConfig
+    /**
+     * 捕鱼鱼种与特技配置表
+     */
+    get TbFishSpeciesConfig(): TbFishSpeciesConfig  { return this._TbFishSpeciesConfig;}
+    private _TbFishShopConfig: TbFishShopConfig
+    /**
+     * 捕鱼弹药商店配置表
+     */
+    get TbFishShopConfig(): TbFishShopConfig  { return this._TbFishShopConfig;}
 
     constructor(loader: JsonLoader) {
         this._TbGlobalConfig = new TbGlobalConfig(loader('tbglobalconfig'))
@@ -1787,6 +2440,10 @@ export class Tables {
         this._TbActivitySignMilestoneConfig = new TbActivitySignMilestoneConfig(loader('tbactivitysignmilestoneconfig'))
         this._TbActivityTimeGiftConfig = new TbActivityTimeGiftConfig(loader('tbactivitytimegiftconfig'))
         this._TbMjTierConfig = new TbMjTierConfig(loader('tbmjtierconfig'))
+        this._TbFishTierConfig = new TbFishTierConfig(loader('tbfishtierconfig'))
+        this._TbFishCannonConfig = new TbFishCannonConfig(loader('tbfishcannonconfig'))
+        this._TbFishSpeciesConfig = new TbFishSpeciesConfig(loader('tbfishspeciesconfig'))
+        this._TbFishShopConfig = new TbFishShopConfig(loader('tbfishshopconfig'))
 
         this._TbGlobalConfig.resolve(this)
         this._TbRankConfig.resolve(this)
@@ -1801,6 +2458,10 @@ export class Tables {
         this._TbActivitySignMilestoneConfig.resolve(this)
         this._TbActivityTimeGiftConfig.resolve(this)
         this._TbMjTierConfig.resolve(this)
+        this._TbFishTierConfig.resolve(this)
+        this._TbFishCannonConfig.resolve(this)
+        this._TbFishSpeciesConfig.resolve(this)
+        this._TbFishShopConfig.resolve(this)
     }
 }
 

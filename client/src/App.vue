@@ -8,6 +8,7 @@
     <LobbyView v-else-if="store.stage === 'lobby'" />
     <DdzRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameDdz" />
     <MjRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameMahjong" />
+    <FishRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameFishing" />
     <RoomView v-else-if="store.stage === 'room'" />
 
     <!-- 被顶号互踢弹窗 -->
@@ -26,18 +27,22 @@ import { proto } from './proto/game_proto'
 import { useGameStore } from './stores/gameStore'
 import { useDdzStore } from './stores/ddzStore'
 import { useMjStore } from './stores/mjStore'
+import { useFishStore } from './stores/fishStore'
 import LoginView from './components/LoginView.vue'
 import LobbyView from './components/LobbyView.vue'
 import RoomView from './components/RoomView.vue'
 import DdzRoomView from './components/ddz/DdzRoomView.vue'
 import MjRoomView from './components/mj/MjRoomView.vue'
+import FishRoomView from './components/fish/FishRoomView.vue'
 
 const store = useGameStore()
-// 确保斗地主与麻将消息监听随应用启动即注册（含断线重连场景）
+// 确保斗地主、麻将与多人捕鱼消息监听随应用启动即注册（含断线重连场景）
 useDdzStore()
 useMjStore()
+useFishStore()
 const GameDdz = proto.GameType.GameDdz
 const GameMahjong = proto.GameType.GameMahjong
+const GameFishing = proto.GameType.GameFishing
 </script>
 
 <style>

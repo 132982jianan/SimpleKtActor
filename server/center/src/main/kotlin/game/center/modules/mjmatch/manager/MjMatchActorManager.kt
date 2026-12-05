@@ -1,6 +1,7 @@
 package game.center.modules.mjmatch.manager
 
 import game.center.modules.ddzroommgr.DdzRoomRouteService
+import game.center.modules.fishroommgr.FishRoomRouteService
 import game.center.modules.mjmatch.model.MjMatchActorId
 import game.center.modules.mjmatch.model.MjMatchActorState
 import game.center.modules.mjmatch.model.MjMatchEntry
@@ -25,6 +26,7 @@ import game.rpc.proto.CenterJoinMjMatchAsk
 import game.rpc.proto.CenterMjQueueStatsAnswer
 import game.rpc.proto.CenterMjQueueStatsAsk
 import game.rpc.proto.DdzRoomMgrQueryPlayerAsk
+import game.rpc.proto.FishRoomMgrQueryPlayerAsk
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.MjRoomCreateAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
@@ -52,6 +54,9 @@ object MjMatchActorManager : IService {
 
     private val mjRoomRouteService: MjRoomRouteService
         get() = SingletonFactory.getInst(MjRoomRouteService::class.java)
+
+    private val fishRoomRouteService: FishRoomRouteService
+        get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
 
     private val logger = KotlinLogging.logger {}
 
@@ -122,6 +127,15 @@ object MjMatchActorManager : IService {
             MjRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (mjRoom.inRoom) {
+            return CenterJoinMjMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setTierId(tierId)
+                .build()
+        }
+        val fishRoom = fishRoomRouteService.callFishRoomMgrActorQueryPlayerRoom(
+            FishRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (fishRoom.inRoom) {
             return CenterJoinMjMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
                 .setTierId(tierId)

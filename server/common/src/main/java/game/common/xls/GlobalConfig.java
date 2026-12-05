@@ -51,6 +51,14 @@ public final class GlobalConfig extends AbstractBean {
         mjDiscardTimeoutSec = _buf.get("mjDiscardTimeoutSec").getAsInt();
         mjClaimTimeoutSec = _buf.get("mjClaimTimeoutSec").getAsInt();
         mjTrusteeDelayMs = _buf.get("mjTrusteeDelayMs").getAsInt();
+        fishDisconnectGraceSec = _buf.get("fishDisconnectGraceSec").getAsInt();
+        fishAfkStandUpSec = _buf.get("fishAfkStandUpSec").getAsInt();
+        fishEmptyRoomRecycleSec = _buf.get("fishEmptyRoomRecycleSec").getAsInt();
+        fishTideIntervalSec = _buf.get("fishTideIntervalSec").getAsInt();
+        fishFreezeDurationMs = _buf.get("fishFreezeDurationMs").getAsInt();
+        fishBulletMaxBounces = _buf.get("fishBulletMaxBounces").getAsInt();
+        fishMaxActiveBulletsPerSeat = _buf.get("fishMaxActiveBulletsPerSeat").getAsInt();
+        fishRewardSyncIntervalMs = _buf.get("fishRewardSyncIntervalMs").getAsInt();
     }
 
     public static GlobalConfig deserialize(JsonObject _buf) {
@@ -185,6 +193,38 @@ public final class GlobalConfig extends AbstractBean {
      * 麻将托管自动代打延迟（毫秒）
      */
     public final int mjTrusteeDelayMs;
+    /**
+     * 捕鱼在座断线重连保护（秒）
+     */
+    public final int fishDisconnectGraceSec;
+    /**
+     * 捕鱼在座无开火自动起立观战（秒）
+     */
+    public final int fishAfkStandUpSec;
+    /**
+     * 捕鱼全空房间自动销毁（秒）
+     */
+    public final int fishEmptyRoomRecycleSec;
+    /**
+     * 捕鱼鱼潮来袭触发间隔（秒）
+     */
+    public final int fishTideIntervalSec;
+    /**
+     * 冰冻水母全场定身时长（毫秒）
+     */
+    public final int fishFreezeDurationMs;
+    /**
+     * 捕鱼子弹最大碰壁反弹次数
+     */
+    public final int fishBulletMaxBounces;
+    /**
+     * 捕鱼单座位同屏最大在飞子弹数
+     */
+    public final int fishMaxActiveBulletsPerSeat;
+    /**
+     * 捕鱼豆子收益批量回写间隔（毫秒）
+     */
+    public final int fishRewardSyncIntervalMs;
 
     public static final int __ID__ = -958250779;
     
@@ -226,6 +266,14 @@ public final class GlobalConfig extends AbstractBean {
         + "mjDiscardTimeoutSec:" + mjDiscardTimeoutSec + ","
         + "mjClaimTimeoutSec:" + mjClaimTimeoutSec + ","
         + "mjTrusteeDelayMs:" + mjTrusteeDelayMs + ","
+        + "fishDisconnectGraceSec:" + fishDisconnectGraceSec + ","
+        + "fishAfkStandUpSec:" + fishAfkStandUpSec + ","
+        + "fishEmptyRoomRecycleSec:" + fishEmptyRoomRecycleSec + ","
+        + "fishTideIntervalSec:" + fishTideIntervalSec + ","
+        + "fishFreezeDurationMs:" + fishFreezeDurationMs + ","
+        + "fishBulletMaxBounces:" + fishBulletMaxBounces + ","
+        + "fishMaxActiveBulletsPerSeat:" + fishMaxActiveBulletsPerSeat + ","
+        + "fishRewardSyncIntervalMs:" + fishRewardSyncIntervalMs + ","
         + "}";
     }
 }

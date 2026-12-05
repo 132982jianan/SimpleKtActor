@@ -94,4 +94,11 @@ class IdService : IService {
     suspend fun newMjReplayId(): Long {
         return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.MjReplay, 1)
     }
+
+    /*
+     功能：原子递增多人捕鱼房间序列，返回新捕鱼房间 ID。
+     */
+    suspend fun newFishRoomId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.FishRoom, 1)
+    }
 }

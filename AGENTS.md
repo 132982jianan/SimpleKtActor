@@ -91,8 +91,8 @@ wzq_test/
 |---|---|---|---|---|---|
 | `portal` | 唯一（1） | HTTP `20000` | `21000` | Game、Center、Room 就绪后，按节点编号轮询返回 Game 的 IP 和 WebSocket 端口 | 无业务 Actor |
 | `game` | N（默认 2） | WS `20100+` | `21200+` | 账号原子占位与跨服互踢、1服选服、玩家档案/豆子/积分/每日领豆、积分榜与豆子榜（Redis ZSet）、全链路会话枢纽 | `SessionActor`、`AccountActor`、`PlayerActor` |
-| `center` | 唯一（1） | — | `21300` | 全局 FIFO 匹配、纯内存房间路由表、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、拍卖行、斗地主与经典麻将多场次匹配与路由 | `MatchActor`、`RoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`AuctionActor` |
-| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局服：同时挂载五子棋（`RoomRpcService`）、斗地主（`DdzRoomRpcService`）与经典大众麻将（`MjRoomRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `RoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将） |
+| `center` | 唯一（1） | — | `21300` | 全局 FIFO 匹配、纯内存房间路由表、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、拍卖行、斗地主与经典麻将多场次匹配与路由、多人捕鱼三场次动态房间池 | `MatchActor`、`RoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`FishRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`AuctionActor` |
+| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局与场景服：同时挂载五子棋（`RoomRpcService`）、斗地主（`DdzRoomRpcService`）、经典大众麻将（`MjRoomRpcService`）与多人在线捕鱼（`FishSceneRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `RoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将）、`FishSceneActor`（多人捕鱼） |
 | `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整、全集群节点状态采集、Luban 配置全服热重载 HTTP API | 无业务 Actor |
 
 ### 3.2 跨进程 `Cluster`（`call` / `post`）与全 Protobuf Actor 通信
@@ -217,7 +217,8 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 - **多玩法可扩展架构**：五类进程拓扑保持不变；新增玩法（斗地主、经典麻将等）统一在 `server/room/modules/<玩法>/` 平行新增独立领域、`XxxRoomActorHandler` 与独立 gRPC Service（挂载至 `RoomStart` 的 `RpcServer`，通过 `Cluster` 复用 `NodeKind.room` 连接池），在 `server/center` 拆分独立 `XxxMatchActor` 与 `XxxRoomMgrActor`，在 `server/game` 新增独立 `modules/<玩法>/`，并由 `Player.matchingGameType / activeGameType` 与 Center 单向路由查询实现无锁跨玩法互斥与断线重连分发。
 - **三人斗地主规则与经济**：配置表 `DdzTierConfig.xlsx`（`DdzConfigModule` 归口 `common`）驱动新手/进阶/大师多场次底分、入场豆门槛、封顶倍数与胜负积分；采用经典叫分制（不叫/1/2/3 分，流局重发上限 `ddzMaxRedealCount`）、14 种标准牌型与上下文歧义解析、物理倒计时 + `turnSeq` 防竞态自动托管、防透视按玩家私发快照；终局采用两阶段无锁豆子守恒结算（先扣输家防负豆，再按实扣总额分给赢家）并归档至独立集合 `DbDdzReplay`（72 逻辑小时明牌复盘，GM 重置时间前同步清理）。
 - **四人经典大众麻将规则与经济**：配置表 `MjTierConfig.xlsx` 与 `GlobalConfig.xlsx`（`mjDiscardTimeoutSec` / `mjClaimTimeoutSec` / `mjTrusteeDelayMs`，`MjConfigModule` 归口 `common`）驱动多场次与倒计时参数；136 张无花牌（`0..33` 统一编码）、随机定庄一局一结，支持标准胡/七对/豪华七对/十三幺与 21 种翻倍番型（多拆解取最优番型、`min(2^totalFan, maxMultiplier)`）、吃/碰/直杠/补杠/暗杠/自摸/点炮/抢杠胡/一炮多响并发响应窗口零多余等待提前裁决、过水不胡锁定、分级超时（响应窗超时仅自动过不强制切托管，托管可胡自动胡）及防透视私有快照（隐藏他家暗手与暗杠牌面）；终局采用两阶段无锁豆子守恒结算（一炮多响放炮者破产按理论应收占比精确分摊、余数归逆时针最近赢家）并归档至独立集合 `DbMjReplay`（72 逻辑小时四家明牌逐步复盘，GM 重置时间前同步清理）。
-- **任务与战绩融合**：豆子与积分全大厅通用并共用双维度排行榜；战绩按玩法独立统计（`DbPlayer.ddzStats`、`DbPlayer.mjStats`）；`PlayerGameSettledEventData` 统一携带 `gameType` 与 `dedupKey`，支持 `TaskConfig.taskTarget` 区分通用任务（`0`）与专属玩法任务（`1`=五子棋、`2`=斗地主、`3`=经典麻将）。
+- **任务与战绩融合**：豆子与积分全大厅通用并共用双维度排行榜；战绩按玩法独立统计（`DbPlayer.ddzStats`、`DbPlayer.mjStats`、`DbPlayer.fishStats`）；`PlayerGameSettledEventData` 统一携带 `gameType` 与 `dedupKey`，捕鱼使用 `PlayerFishCaughtEventData` 驱动 `ETaskType.fish_catch_num` / `fish_boss_kill_num`，支持 `TaskConfig.taskTarget` 区分通用任务（`0`）与专属玩法任务（`1`=五子棋、`2`=斗地主、`3`=经典麻将、`4`=多人捕鱼）。
+- **多人在线捕鱼规则与 20Hz 同步引擎**：配置表 `FishTierConfig.xlsx` / `FishCannonConfig.xlsx` / `FishSpeciesConfig.xlsx` / `FishShopConfig.xlsx` 及 `GlobalConfig.xlsx`（`FishConfigModule` 归口 `common`）驱动初级/中级/高级三档场次（固定 4 炮台座位 + 10 人观战）、1x/2x/5x/10x 炮倍、12 种卡通鱼 + 3 种特技鱼（闪电电鳗连锁电击 / 冰冻水母全场定身 5s / 爆裂河豚范围爆破）与 150s 鱼潮 3 套编队；`Room.FishSceneActor` 运行 20Hz（50ms）防积压 Tick 与双场景时钟（`sceneTimeMs` + 冰冻暂停的 `motionTimeMs`）、4 类确定性参数路径（直线/三次贝塞尔/正弦/圆弧）、子弹碰壁反弹与线段-圆碰撞、纯血量扣血、普通鱼尾刀独得与 Boss 40% 尾刀 + 60% 伤害占比无损整数分红，并按 `Game` 节点聚合打包 `GameBatchPushAsk` 降低 RPC 扇出；经济采用 **Seat-Escrow（座位弹药托管）**，在座开炮零跨节点 RPC 扣弹，房内购弹直充弹夹（失败自动退回主档），每 2 秒批量入账豆子（仅刷新豆子榜不动竞技积分），并具备 30s 断线保护、120s 挂机起立、60s 空房回收与停服全量退弹结清。
 
 ## 7. Center 社交系统（聊天、好友、公会——纯 Actor 无分布式锁）
 

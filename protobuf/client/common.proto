@@ -40,8 +40,10 @@ message PlayerBrief {
   HeadProfile head = 9;        // 头像配置信息
   int64 guildId = 10;          // 所属公会 ID（无公会为 0）
   string guildName = 11;       // 所属公会名称（无公会为空）
-  DdzStatsBrief ddzStats = 12; // 斗地主战绩摘要
-  MjStatsBrief mjStats = 13;   // 经典麻将战绩摘要
+  DdzStatsBrief ddzStats = 12;    // 斗地主战绩摘要
+  MjStatsBrief mjStats = 13;      // 经典麻将战绩摘要
+  int64 fishBullets = 14;         // 当前捕鱼炮塔子弹库存
+  FishStatsBrief fishStats = 15;  // 多人捕鱼战绩摘要
 }
 
 // 游戏玩法类型
@@ -50,6 +52,7 @@ enum GameType {
   GameGomoku = 1;  // 经典五子棋（双人）
   GameDdz = 2;     // 欢乐斗地主（三人）
   GameMahjong = 3; // 经典大众麻将（四人）
+  GameFishing = 4; // 多人在线捕鱼（4座+10观战）
 }
 
 // 斗地主个人战绩摘要
@@ -74,6 +77,15 @@ message MjStatsBrief {
   int32 dianpaoCount = 6;  // 点炮次数（含被抢杠）
   int32 maxFan = 7;        // 历史最高胡牌番数
   int32 maxMultiplier = 8; // 历史最高胡牌倍数
+}
+
+// 多人捕鱼个人战绩摘要
+message FishStatsBrief {
+  int64 totalCaught = 1;       // 累计捕获鱼总数
+  int32 bossCaught = 2;        // 累计击杀巨型/Boss 鱼次数
+  int64 totalBulletsFired = 3; // 累计发射子弹数
+  int64 totalBeansEarned = 4;  // 捕鱼累计赢得豆子总数
+  int64 maxSingleReward = 5;   // 单条鱼最高赢得豆子数
 }
 
 // 区服信息

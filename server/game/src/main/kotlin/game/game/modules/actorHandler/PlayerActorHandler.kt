@@ -5,6 +5,7 @@ import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.game.modules.auction.AuctionService
 import game.game.modules.ddz.DdzService
+import game.game.modules.fish.FishService
 import game.game.modules.guild.GuildService
 import game.game.modules.match.MatchService
 import game.game.modules.mj.MjService
@@ -19,6 +20,10 @@ import game.rpc.proto.GameDdzMatchSuccessAnswer
 import game.rpc.proto.GameDdzMatchSuccessAsk
 import game.rpc.proto.GameDdzSettleAnswer
 import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameFishRewardBatchAnswer
+import game.rpc.proto.GameFishRewardBatchAsk
+import game.rpc.proto.GameFishSeatLeaveSettleAnswer
+import game.rpc.proto.GameFishSeatLeaveSettleAsk
 import game.rpc.proto.GameGuildChangedAnswer
 import game.rpc.proto.GameGuildChangedAsk
 import game.rpc.proto.GameMatchSuccessAnswer
@@ -62,6 +67,9 @@ class PlayerActorHandler : IActorHandler {
 
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
+
+    private val fishService: FishService
+        get() = SingletonFactory.getInst(FishService::class.java)
 
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
@@ -163,6 +171,16 @@ class PlayerActorHandler : IActorHandler {
             //功能：（Room.MjRoomActor -> Game.PlayerActor）执行麻将两阶段结算，更新豆子、积分、麻将战绩并触发任务事件。
             protoRequest<GameMjSettleAsk, GameMjSettleAnswer> { actor ->
                 mjService.applyOnlineMjSettlement(actor, this)
+            }
+
+            //功能：（Room.FishSceneActor -> Game.PlayerActor）批量入账捕鱼豆子收益与战绩，刷新豆子榜并推进捕鱼任务。
+            protoRequest<GameFishRewardBatchAsk, GameFishRewardBatchAnswer> { actor ->
+                fishService.applyOnlineFishRewardBatch(actor, this)
+            }
+
+            //功能：（Room.FishSceneActor -> Game.PlayerActor）执行捕鱼挂机、断线超时或停服离座退弹结清并下发战报。
+            protoRequest<GameFishSeatLeaveSettleAsk, GameFishSeatLeaveSettleAnswer> { actor ->
+                fishService.applyOnlineFishSeatLeaveSettle(actor, this)
             }
         }
     }

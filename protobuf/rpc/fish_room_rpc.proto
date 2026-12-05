@@ -1,0 +1,208 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "chat.proto";
+import "common.proto";
+import "error.proto";
+import "fish.proto";
+
+// Room 节点多人在线捕鱼玩法独立 gRPC 服务（纯内存 FishSceneActor 20Hz 场景引擎）
+service FishSceneRpcService {
+  // ==================== 场景生命周期 ====================
+  // Center.FishRoomMgrActor 通知创建纯内存捕鱼场景房间
+  rpc CreateFishRoom(FishRoomCreateAsk) returns (FishRoomCreateAnswer);
+  // Game 请求玩家以观战态加入捕鱼房间并接收全量快照
+  rpc JoinFishRoom(FishRoomJoinAsk) returns (FishRoomJoinAnswer);
+  // Game 请求玩家主动离开捕鱼房间（在座自动结清剩余子弹与未入账收益）
+  rpc LeaveFishRoom(FishRoomLeaveAsk) returns (FishRoomLeaveAnswer);
+  // 玩家 30 秒内断线重连恢复捕鱼房间并刷新最新 gameNodeId
+  rpc PlayerReconnect(FishRoomPlayerReconnectAsk) returns (FishRoomPlayerReconnectAnswer);
+  // 玩家断线通知（观战立即移出，在座进入 30 秒断线保护）
+  rpc PlayerOffline(FishRoomPlayerOfflineAsk) returns (FishRoomPlayerOfflineAnswer);
+
+  // ==================== 座位与战斗操作 ====================
+  // Game 原子托管子弹后请求入座或换座
+  rpc SitDown(FishRoomSitDownAsk) returns (FishRoomSitDownAnswer);
+  // Game 请求在座玩家主动离座转为观战（同步返回剩余托管子弹与未结清收益）
+  rpc StandUp(FishRoomStandUpAsk) returns (FishRoomStandUpAnswer);
+  // Game 请求切换炮台倍率
+  rpc SwitchCannon(FishRoomSwitchCannonAsk) returns (FishRoomSwitchCannonAnswer);
+  // Game 请求发射炮弹
+  rpc Fire(FishRoomFireAsk) returns (FishRoomFireAnswer);
+  // Game 在座玩家房内购弹成功后直充当前座位弹夹
+  rpc AddSeatBullets(FishRoomAddSeatBulletsAsk) returns (FishRoomAddSeatBulletsAnswer);
+
+  // ==================== 房间聊天 ====================
+  // Game 请求读取捕鱼房间聊天历史
+  rpc FishRoomChatHistory(FishRoomChatHistoryAsk) returns (FishRoomChatHistoryAnswer);
+  // Game 请求发送捕鱼房间聊天消息
+  rpc FishRoomChatSend(FishRoomChatSendAsk) returns (FishRoomChatSendAnswer);
+}
+
+// ==================== 场景生命周期 ====================
+
+// 创建纯内存捕鱼场景房间
+message FishRoomCreateAsk {
+  int64 roomId = 1; // 分配的捕鱼房间唯一 ID
+  int32 tierId = 2; // 场次 ID
+}
+message FishRoomCreateAnswer {
+  bool ok = 1;        // 房间是否创建成功
+  string message = 2; // 失败原因描述
+}
+
+// 玩家以观战态加入捕鱼房间
+message FishRoomJoinAsk {
+  int64 roomId = 1;             // 目标捕鱼房间 ID
+  proto.PlayerBrief brief = 2;  // 玩家最新基础档案
+  int32 gameNodeId = 3;         // 玩家当前所在 Game 节点 ID
+}
+message FishRoomJoinAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示加入成功）
+  int32 tierId = 2;         // 实际房间场次 ID
+  int32 seatedCount = 3;    // 最新在座人数
+  int32 spectatorCount = 4; // 最新观战人数
+}
+
+// 玩家主动离开捕鱼房间
+message FishRoomLeaveAsk {
+  int64 roomId = 1;   // 目标捕鱼房间 ID
+  int64 playerId = 2; // 离房玩家 ID
+}
+message FishRoomLeaveAnswer {
+  proto.ErrorCode code = 1;             // 错误码（ErrOk 表示离房成功）
+  bool wasSeated = 2;                   // 离房前是否在座（true 时需归还托管子弹与收益）
+  int64 returnedBullets = 3;            // 归还的座位剩余托管子弹数
+  int64 pendingBeans = 4;               // 尚未回写的捕获豆子收益
+  int32 pendingCaught = 5;              // 尚未上报的捕获鱼数
+  int32 pendingBossCaught = 6;          // 尚未上报的 Boss 击杀数
+  int64 pendingBulletsFired = 7;        // 尚未上报的发射子弹数
+  int64 pendingMaxSingleReward = 8;     // 尚未上报的单鱼最高收益
+  FishRoomSessionStats sessionStats = 9; // 本场累计战报统计（供客户端展示总结卡）
+}
+
+// 玩家断线重连恢复捕鱼房间
+message FishRoomPlayerReconnectAsk {
+  int64 roomId = 1;                  // 目标捕鱼房间 ID
+  int64 playerId = 2;                // 重连玩家 ID
+  int32 newGameNodeId = 3;           // 重连后最新 Game 节点 ID
+  proto.PlayerBrief latestBrief = 4; // 重连后玩家最新基础档案
+}
+message FishRoomPlayerReconnectAnswer {
+  bool ok = 1;              // 重连是否成功
+  proto.ErrorCode code = 2; // 错误码（房间不存在或已超期退房返回 FishRoomNotFound）
+  int32 seat = 3;           // 重连后的座位号（在座 0~3，观战 -1）
+  int64 seatBullets = 4;    // 若在座则为当前座位托管子弹数
+}
+
+// 玩家断线通知
+message FishRoomPlayerOfflineAsk {
+  int64 roomId = 1;   // 目标捕鱼房间 ID
+  int64 playerId = 2; // 断线玩家 ID
+}
+message FishRoomPlayerOfflineAnswer {
+  bool ok = 1;        // 是否成功处理
+  bool removed = 2;   // true 表示观战者已立即移除（Center 需清理路由），false 表示在座进入 30 秒保护
+}
+
+// ==================== 座位与战斗操作 ====================
+
+// 入座或换座请求转发
+message FishRoomSitDownAsk {
+  int64 roomId = 1;              // 所属捕鱼房间 ID
+  int64 playerId = 2;            // 玩家 ID
+  int32 gameNodeId = 3;          // 玩家所在 Game 节点 ID
+  proto.PlayerBrief brief = 4;   // 玩家最新基础档案
+  int32 targetSeat = 5;          // 目标座位号（0~3 指定座位，-1 自动选首个空位）
+  int64 bringInBullets = 6;      // 从主档原子划转带入座位的托管子弹数（换座时为 0）
+}
+message FishRoomSitDownAnswer {
+  proto.FishSitDownResp response = 1; // 返回给客户端的入座响应
+  bool switchedSeat = 2;              // 是否为在座状态下的换座操作（不消耗新带入子弹）
+  bool acceptedBringIn = 3;           // 是否已实际接收 bringInBullets（false 时 Game 立即全额回滚）
+}
+
+// 主动离座转为观战请求转发
+message FishRoomStandUpAsk {
+  int64 roomId = 1;   // 所属捕鱼房间 ID
+  int64 playerId = 2; // 玩家 ID
+}
+message FishRoomStandUpAnswer {
+  proto.ErrorCode code = 1;             // 错误码（ErrOk 表示已成功离座转观战）
+  int64 returnedBullets = 2;            // 归还的座位剩余托管子弹数
+  int64 pendingBeans = 3;               // 尚未回写的捕获豆子收益
+  int32 pendingCaught = 4;              // 尚未上报的捕获鱼数
+  int32 pendingBossCaught = 5;          // 尚未上报的 Boss 击杀数
+  int64 pendingBulletsFired = 6;        // 尚未上报的发射子弹数
+  int64 pendingMaxSingleReward = 7;     // 尚未上报的单鱼最高收益
+  FishRoomSessionStats sessionStats = 8; // 本场累计战报统计
+}
+
+// 切换炮台倍率请求转发
+message FishRoomSwitchCannonAsk {
+  int64 roomId = 1;                       // 所属捕鱼房间 ID
+  int64 playerId = 2;                     // 玩家 ID
+  proto.FishSwitchCannonReq request = 3;  // 客户端请求参数
+}
+message FishRoomSwitchCannonAnswer {
+  proto.FishSwitchCannonResp response = 1; // 返回给客户端的业务响应
+}
+
+// 发射炮弹请求转发
+message FishRoomFireAsk {
+  int64 roomId = 1;               // 所属捕鱼房间 ID
+  int64 playerId = 2;             // 玩家 ID
+  proto.FishFireReq request = 3;  // 客户端请求参数
+}
+message FishRoomFireAnswer {
+  proto.FishFireResp response = 1; // 返回给客户端的业务响应
+}
+
+// 在座房内买弹直充座位弹夹
+message FishRoomAddSeatBulletsAsk {
+  int64 roomId = 1;       // 所属捕鱼房间 ID
+  int64 playerId = 2;     // 玩家 ID
+  int64 addedBullets = 3; // 本次直充子弹数量
+  int64 latestBeans = 4;  // 扣豆后玩家最新豆子余额（用于刷新座位 HUD）
+}
+message FishRoomAddSeatBulletsAnswer {
+  bool ok = 1;            // true 表示玩家仍在座且已成功直充，false 表示玩家已离座需退回主档
+  int64 totalBullets = 2; // 直充后座位最新总子弹数
+}
+
+// ==================== 房间聊天 ====================
+
+// 读取捕鱼房间聊天历史
+message FishRoomChatHistoryAsk {
+  int64 playerId = 1; // 玩家 ID
+  int64 roomId = 2;   // 所属捕鱼房间 ID
+}
+message FishRoomChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // 返回给客户端的业务响应
+}
+
+// 发送捕鱼房间聊天消息
+message FishRoomChatSendAsk {
+  int64 playerId = 1;            // 玩家 ID
+  int64 roomId = 2;              // 所属捕鱼房间 ID
+  proto.ChatSendReq request = 3; // 客户端请求参数
+}
+message FishRoomChatSendAnswer {
+  proto.ChatSendResp response = 1; // 返回给客户端的业务响应
+}
+
+//////////下面是一些结构//////////
+
+// 捕鱼单次入座期间累计战报统计
+message FishRoomSessionStats {
+  int32 tierId = 1;         // 场次 ID
+  string tierName = 2;      // 场次名称
+  int64 bulletsFired = 3;   // 本场发射子弹总数
+  int32 fishCaught = 4;     // 本场捕获鱼总数
+  int32 bossCaught = 5;     // 本场击杀巨型/Boss 鱼次数
+  int64 beansEarned = 6;    // 本场累计赢得豆子总数
+}

@@ -33,5 +33,13 @@ public final class ETaskType {
      * 计数型：累计完成拍卖行交易次数（买入或卖出成交）
      */
     public static final int auction_trade_num = 5;
+    /**
+     * 计数型：捕鱼玩法累计捕获鱼总数
+     */
+    public static final int fish_catch_num = 6;
+    /**
+     * 计数型：捕鱼玩法累计击杀巨型/Boss鱼次数
+     */
+    public static final int fish_boss_kill_num = 7;
 }
 

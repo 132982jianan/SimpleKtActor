@@ -777,7 +777,15 @@ export const useGameStore = defineStore('game', () => {
           const gType = push.gameType ? push.gameType : proto.GameType.GameGomoku
           activeGameType.value = gType
           stage.value = 'room'
-          showToast(gType === proto.GameType.GameDdz ? '检测到未结束的斗地主牌局，已为您自动重连' : '检测到未结束对局，已为您自动重连恢复棋盘')
+          showToast(
+            gType === proto.GameType.GameDdz
+              ? '检测到未结束的斗地主牌局，已为您自动重连'
+              : gType === proto.GameType.GameMahjong
+                ? '检测到未结束的麻将牌局，已为您自动重连'
+                : gType === proto.GameType.GameFishing
+                  ? '检测到未离场的深海捕鱼房间，已为您自动重连'
+                  : '检测到未结束对局，已为您自动重连恢复棋盘',
+          )
         } else {
           activeGameType.value = proto.GameType.GameUnknown
           stage.value = 'lobby'

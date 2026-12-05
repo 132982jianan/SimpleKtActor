@@ -138,6 +138,33 @@
             <button class="rule-link" @click="open('mjRules')">麻将规则</button>
           </div>
         </article>
+
+        <!-- 卡片 4：深海多人捕鱼 -->
+        <article class="hall-card fish-card">
+          <div class="card-top">
+            <span class="game-seal fish">渔</span>
+            <div>
+              <small>4 座联机 · 10 人观战 · 实时同步</small>
+              <h2>深海多人捕鱼</h2>
+            </div>
+          </div>
+          <p class="card-desc">12 种卡通海鱼与 3 种特技鱼同屏巡游，纯血量 Boss 集火分红，随时进出与房内买弹连打。</p>
+          <div class="card-tags">
+            <span>闪电/冰冻/爆破</span>
+            <span>Boss 伤害分红</span>
+            <span>鱼潮编队来袭</span>
+          </div>
+          <div class="card-actions">
+            <button
+              class="gold-action compact"
+              :disabled="anyMatching"
+              @click="open('fishTiers')"
+            >
+              选择场次 <small>›</small>
+            </button>
+            <button class="rule-link" @click="open('fishRules')">捕鱼规则</button>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -185,6 +212,10 @@
         @goto-shop="open('shop')"
         @goto-tasks="open('tasks')"
       />
+      <FishTierDialog
+        v-else-if="panel === 'fishTiers'"
+        @close="close"
+      />
 
       <!-- 三玩法个人资料 -->
       <div v-else-if="panel === 'profile'" class="profile-panel">
@@ -222,6 +253,17 @@
           <dt>最高番数 / 倍数</dt>
           <dd>{{ mjStats.maxMultiplier > 0 ? `${mjStats.maxFan} 番 · ×${mjStats.maxMultiplier}` : '暂无' }}</dd>
         </dl>
+        <h4 class="stat-section-title">深海捕鱼战绩</h4>
+        <dl class="info">
+          <dt>当前子弹库存</dt>
+          <dd>{{ String(store.player?.fishBullets ?? 0) }} 发</dd>
+          <dt>累计捕获鱼数</dt>
+          <dd>{{ fishStats.totalCaught }} 条（Boss {{ fishStats.bossCaught }} 次）</dd>
+          <dt>累计发射子弹</dt>
+          <dd>{{ fishStats.totalBulletsFired }} 发</dd>
+          <dt>捕鱼总赢豆</dt>
+          <dd>{{ fishStats.totalBeansEarned }} 豆（单鱼最高 {{ fishStats.maxSingleReward }} 豆）</dd>
+        </dl>
       </div>
 
       <div v-else-if="panel === 'settings'" class="settings">
@@ -251,6 +293,16 @@
         <p>选牌时自动展示合法无作弊听牌余张提示；终局 72 小时内可在「对局历史」查看四家明牌复盘。</p>
       </div>
 
+      <div v-else-if="panel === 'fishRules'" class="rules">
+        <p>多人在线实时捕鱼：初级/中级/高级三档场次，单房固定 4 个炮台座位 + 最多 10 人观战，随时进出与自由换座。</p>
+        <dl class="info">
+          <dt>经济与弹药</dt><dd>使用大厅豆子在弹药商店购买子弹，开炮耗弹，捕鱼直接赢取大厅通用豆子（不增减竞技积分）</dd>
+          <dt>血量与分润</dt><dd>纯血量制 + 多档炮倍（1x~10x）；普通鱼尾刀独得，巨型/Boss 鱼 40% 尾刀奖 + 60% 伤害占比分红</dd>
+          <dt>特技与鱼潮</dt><dd>闪电电鳗连锁电击、冰冻水母全场定身 5 秒、爆裂河豚范围爆破，每 {{ globalConfig.fishTideIntervalSec }}s 触发鱼潮来袭</dd>
+          <dt>保护机制</dt><dd>在座断线保留 {{ globalConfig.fishDisconnectGraceSec }}s 重连，连续 {{ globalConfig.fishAfkStandUpSec }}s 未开火自动起立观战并归还全部剩余子弹</dd>
+        </dl>
+      </div>
+
       <div v-else class="rules">
         <p>黑棋先行。横、竖或斜向连成五子即获胜，无禁手。</p>
         <dl class="info">
@@ -273,6 +325,7 @@ import { globalConfig } from '../config/globalConfig'
 import { useGameStore } from '../stores/gameStore'
 import { useDdzStore } from '../stores/ddzStore'
 import { useMjStore } from '../stores/mjStore'
+import { useFishStore } from '../stores/fishStore'
 import GameDialog from './GameDialog.vue'
 import NoticeDot from './NoticeDot.vue'
 import ChatPanel from './ChatPanel.vue'
@@ -287,6 +340,7 @@ import ShopPanel from './ShopPanel.vue'
 import AuctionPanel from './AuctionPanel.vue'
 import DdzTierDialog from './ddz/DdzTierDialog.vue'
 import MjTierDialog from './mj/MjTierDialog.vue'
+import FishTierDialog from './fish/FishTierDialog.vue'
 import chat from '../assets/game/chat.webp'
 import friend from '../assets/game/friend.webp'
 import guild from '../assets/game/guild.webp'
@@ -310,11 +364,12 @@ const entries = [
   { id: 'auction', label: '拍卖行' },
 ] as const
 
-type Panel = keyof typeof icons | 'profile' | 'rules' | 'ddzRules' | 'ddzTiers' | 'mjRules' | 'mjTiers'
+type Panel = keyof typeof icons | 'profile' | 'rules' | 'ddzRules' | 'ddzTiers' | 'mjRules' | 'mjTiers' | 'fishRules' | 'fishTiers'
 
 const store = useGameStore()
 const ddz = useDdzStore()
 const mj = useMjStore()
+const fish = useFishStore()
 
 const anyMatching = computed(() => store.matching || ddz.matching || mj.matching)
 const ddzStats = computed(() => ({
@@ -336,6 +391,13 @@ const mjStats = computed(() => ({
   dianpaoCount: store.player?.mjStats?.dianpaoCount ?? 0,
   maxFan: store.player?.mjStats?.maxFan ?? 0,
   maxMultiplier: store.player?.mjStats?.maxMultiplier ?? 0,
+}))
+const fishStats = computed(() => ({
+  totalCaught: String(store.player?.fishStats?.totalCaught ?? 0),
+  bossCaught: store.player?.fishStats?.bossCaught ?? 0,
+  totalBulletsFired: String(store.player?.fishStats?.totalBulletsFired ?? 0),
+  totalBeansEarned: String(store.player?.fishStats?.totalBeansEarned ?? 0),
+  maxSingleReward: String(store.player?.fishStats?.maxSingleReward ?? 0),
 }))
 
 function rateText(wins: number, games: number): string {
@@ -386,10 +448,12 @@ const titles: Record<Panel, string> = {
   ddzTiers: '欢乐斗地主 · 选择场次',
   mjRules: '经典麻将规则',
   mjTiers: '经典大众麻将 · 选择场次',
+  fishRules: '深海多人捕鱼规则',
+  fishTiers: '深海多人捕鱼 · 选择场次',
 }
 const title = computed(() => (panel.value ? titles[panel.value] : ''))
 const panelIcon = computed(() => (panel.value && panel.value in icons ? icons[panel.value as keyof typeof icons] : undefined))
-const wide = computed(() => ['chat', 'friend', 'guild', 'rank', 'history', 'shop', 'auction', 'tasks', 'activity', 'ddzTiers', 'mjTiers'].includes(panel.value || ''))
+const wide = computed(() => ['chat', 'friend', 'guild', 'rank', 'history', 'shop', 'auction', 'tasks', 'activity', 'ddzTiers', 'mjTiers', 'fishTiers'].includes(panel.value || ''))
 const initial = computed(() => Array.from(store.player?.nickname || '棋')[0].toUpperCase())
 const clockFormat = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
@@ -429,6 +493,9 @@ function open(key: Panel) {
   if (key === 'mjTiers') {
     mj.requestTierList()
   }
+  if (key === 'fishTiers') {
+    fish.requestTierList()
+  }
 }
 
 function openPrivate(id: string, name: string) {
@@ -467,7 +534,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .match-banner-copy { display:flex; align-items:center; gap:10px; color:#ffefc4; font-size:15px; }
 .pulse-dot { width:10px; height:10px; border-radius:50%; background:#5eead4; box-shadow:0 0 10px #5eead4; }
 
-.game-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px; }
+.game-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px; }
 .hall-card {
   border-radius:14px; padding:22px 20px; display:flex; flex-direction:column; gap:14px;
   background:linear-gradient(160deg, rgba(14,35,39,0.88), rgba(9,23,27,0.94));
@@ -479,6 +546,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .hall-card:hover:not(.soon-card) { transform:translateY(-3px); border-color:#f0cf87; }
 .ddz-card { background:linear-gradient(160deg, rgba(32,46,42,0.9), rgba(14,24,27,0.95)); border-color:rgba(229,185,104,0.62); }
 .mj-card { background:linear-gradient(160deg, rgba(16,52,48,0.92), rgba(10,27,30,0.95)); border-color:rgba(116,216,192,0.58); }
+.fish-card { background:linear-gradient(160deg, rgba(11,56,74,0.92), rgba(7,26,38,0.95)); border-color:rgba(56,189,248,0.62); }
 .card-top { display:flex; align-items:center; gap:14px; }
 .game-seal {
   width:50px; height:50px; border-radius:10px; display:grid; place-items:center; flex-shrink:0;
@@ -488,6 +556,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 }
 .game-seal.ddz { background:radial-gradient(at 25% 15%, #c24b2d, #682115); border-color:#f4c77b; }
 .game-seal.mj { background:radial-gradient(at 25% 15%, #1d8a72, #0d453b); border-color:#8eead2; }
+.game-seal.fish { background:radial-gradient(at 25% 15%, #0284c7, #0c4a6e); border-color:#7dd3fc; }
 .card-top small { color:#ccb582; font-size:12px; letter-spacing:.08em; }
 .card-top h2 { margin:3px 0 0; font:600 24px var(--display); color:#fff1d0; }
 .card-desc { margin:0; font-size:13px; line-height:1.55; color:#cdd9d0; }

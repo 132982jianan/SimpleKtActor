@@ -1,0 +1,42 @@
+[
+  {
+    "cannonLevel": 1,
+    "name": "轻型单管鱼叉",
+    "bulletCost": 1,
+    "damage": 1,
+    "fireCooldownMs": 220,
+    "bulletSpeed": 760,
+    "bulletRadius": 8,
+    "styleKey": "harpoon_single"
+  },
+  {
+    "cannonLevel": 2,
+    "name": "双联劲射鱼叉",
+    "bulletCost": 2,
+    "damage": 2,
+    "fireCooldownMs": 200,
+    "bulletSpeed": 820,
+    "bulletRadius": 10,
+    "styleKey": "harpoon_dual"
+  },
+  {
+    "cannonLevel": 5,
+    "name": "三连深海重炮",
+    "bulletCost": 5,
+    "damage": 5,
+    "fireCooldownMs": 190,
+    "bulletSpeed": 880,
+    "bulletRadius": 12,
+    "styleKey": "cannon_triple"
+  },
+  {
+    "cannonLevel": 10,
+    "name": "龙吟爆裂重炮",
+    "bulletCost": 10,
+    "damage": 11,
+    "fireCooldownMs": 180,
+    "bulletSpeed": 940,
+    "bulletRadius": 15,
+    "styleKey": "cannon_dragon"
+  }
+]

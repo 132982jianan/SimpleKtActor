@@ -114,4 +114,19 @@ enum ErrorCode {
   // ==================== 活动系统 (1400~1499) ====================
   ActivityNotFound = 1400;          // 活动未开启或已结束
   ActivityRewardUnavailable = 1401; // 活动奖励未达成或已领取
+
+  // ==================== 多人在线捕鱼 (1500~1599) ====================
+  FishTierNotFound = 1500;     // 捕鱼场次不存在或未开放
+  FishRoomNotFound = 1501;     // 捕鱼房间不存在或已回收
+  FishRoomFull = 1502;         // 目标房间观战人数已达上限 10 人
+  FishSeatOccupied = 1503;     // 目标座位已被其他玩家占用
+  FishSeatInvalid = 1504;      // 座位号非法（合法范围为 0~3）
+  FishNotSeated = 1505;        // 请先点击空位入座后再开炮
+  FishAlreadySeated = 1506;    // 当前已在目标座位上
+  FishCannonNotAllowed = 1507; // 当前场次不支持该档炮台倍率
+  FishBulletNotEnough = 1508;  // 炮塔子弹不足，请前往弹药商店购买
+  FishFireTooFast = 1509;      // 开炮频率过快，请稍候
+  FishTooManyBullets = 1510;   // 场上在飞子弹已达上限，请等待命中
+  FishShopPackNotFound = 1511; // 弹药商品不存在或已下架
+  FishNoEmptySeat = 1512;      // 当前房间 4 个座位已满，请稍候观战或切换房间
 }

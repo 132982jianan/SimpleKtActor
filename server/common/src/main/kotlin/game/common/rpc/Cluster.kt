@@ -10,6 +10,7 @@ import game.common.nacos.NodeSubscriber
 import game.rpc.proto.CenterRpcServiceGrpcKt
 import game.rpc.proto.DaemonRpcServiceGrpcKt
 import game.rpc.proto.DdzRoomRpcServiceGrpcKt
+import game.rpc.proto.FishSceneRpcServiceGrpcKt
 import game.rpc.proto.GameRpcServiceGrpcKt
 import game.rpc.proto.MjRoomRpcServiceGrpcKt
 import game.rpc.proto.RoomRpcServiceGrpcKt
@@ -149,6 +150,11 @@ object Cluster {
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
+    private fun fishSceneStub(client: RpcClient): FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub {
+        return FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub(client.channel)
+            .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
+    }
+
     private fun daemonStub(client: RpcClient): DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub {
         return DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub(client.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
@@ -228,6 +234,20 @@ object Cluster {
         block: suspend (MjRoomRpcServiceGrpcKt.MjRoomRpcServiceCoroutineStub) -> Unit,
     ) {
         post(NodeKind.room, roomNodeId, ::mjRoomStub, block)
+    }
+
+    suspend fun <R> callFishScene(
+        roomNodeId: NodeId,
+        block: suspend (FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub) -> R,
+    ): R? {
+        return call(NodeKind.room, roomNodeId, ::fishSceneStub, block)
+    }
+
+    fun postFishScene(
+        roomNodeId: NodeId,
+        block: suspend (FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub) -> Unit,
+    ) {
+        post(NodeKind.room, roomNodeId, ::fishSceneStub, block)
     }
 
     suspend fun <R> callAllDaemon(

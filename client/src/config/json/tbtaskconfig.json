@@ -180,5 +180,44 @@
     "activity": 20,
     "sortOrder": 70,
     "enabled": true
+  },
+  {
+    "taskId": 108,
+    "taskOwner": 1,
+    "refreshType": 1,
+    "name": "在捕鱼中捕获 10 条鱼",
+    "taskType": 6,
+    "taskTarget": 4,
+    "targetNum": 10,
+    "beans": 20,
+    "activity": 20,
+    "sortOrder": 80,
+    "enabled": true
+  },
+  {
+    "taskId": 208,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "name": "在捕鱼中累计捕获 60 条鱼",
+    "taskType": 6,
+    "taskTarget": 4,
+    "targetNum": 60,
+    "beans": 50,
+    "activity": 20,
+    "sortOrder": 80,
+    "enabled": true
+  },
+  {
+    "taskId": 209,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "name": "在捕鱼中击杀 2 条巨型/Boss鱼",
+    "taskType": 7,
+    "taskTarget": 4,
+    "targetNum": 2,
+    "beans": 60,
+    "activity": 20,
+    "sortOrder": 90,
+    "enabled": true
   }
 ]

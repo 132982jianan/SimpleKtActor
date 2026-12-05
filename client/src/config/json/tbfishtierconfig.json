@@ -1,0 +1,41 @@
+[
+  {
+    "tierId": 1,
+    "name": "浅海初级场",
+    "hint": "建议持有 20 发以上子弹",
+    "minCannonLevel": 1,
+    "maxCannonLevel": 2,
+    "hpScalePct": 100,
+    "rewardScalePct": 100,
+    "maxSeats": 4,
+    "maxSpectators": 10,
+    "enabled": true,
+    "sortOrder": 10
+  },
+  {
+    "tierId": 2,
+    "name": "珊瑚中级场",
+    "hint": "建议持有 100 发以上子弹",
+    "minCannonLevel": 2,
+    "maxCannonLevel": 5,
+    "hpScalePct": 250,
+    "rewardScalePct": 260,
+    "maxSeats": 4,
+    "maxSpectators": 10,
+    "enabled": true,
+    "sortOrder": 20
+  },
+  {
+    "tierId": 3,
+    "name": "深渊高级场",
+    "hint": "建议持有 300 发以上子弹",
+    "minCannonLevel": 5,
+    "maxCannonLevel": 10,
+    "hpScalePct": 600,
+    "rewardScalePct": 650,
+    "maxSeats": 4,
+    "maxSpectators": 10,
+    "enabled": true,
+    "sortOrder": 30
+  }
+]

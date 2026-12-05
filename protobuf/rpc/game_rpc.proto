@@ -10,6 +10,7 @@ import "error.proto";
 import "login.proto";
 import "room.proto";
 import "auction.proto";
+import "fish.proto";
 
 // Game 节点内部 gRPC 服务
 service GameRpcService {
@@ -22,6 +23,8 @@ service GameRpcService {
   rpc PushToPlayer(GamePushPlayerAsk) returns (GamePushPlayerAnswer);
   // Center 向本 Game 所有在线玩家广播消息（如世界聊天）
   rpc BroadcastOnline(GameBroadcastAsk) returns (GameBroadcastAnswer);
+  // Room 按 Game 节点聚合向多名在线玩家批量推送客户端消息（捕鱼 20Hz 场景广播）
+  rpc BatchPushClientMsg(GameBatchPushAsk) returns (GameBatchPushAnswer);
 
   // ==================== 对局与社交通知 ====================
   // Center 通知玩家匹配成功并绑定房间
@@ -40,6 +43,10 @@ service GameRpcService {
   rpc NotifyMjMatchSuccess(GameMjMatchSuccessAsk) returns (GameMjMatchSuccessAnswer);
   // Room 通知玩家麻将终局两阶段结算（先扣输家、后分赢家）
   rpc NotifyMjGameSettle(GameMjSettleAsk) returns (GameMjSettleAnswer);
+  // Room 定时批量回写捕鱼捕获豆子、捕鱼数与 Boss 击杀数
+  rpc NotifyFishRewardBatch(GameFishRewardBatchAsk) returns (GameFishRewardBatchAnswer);
+  // Room 通知玩家因挂机、断线超时或停服离座，最终归还托管剩余子弹与未入账收益
+  rpc NotifyFishSeatLeaveSettle(GameFishSeatLeaveSettleAsk) returns (GameFishSeatLeaveSettleAnswer);
 }
 
 // ==================== 账号与会话 ====================
@@ -105,6 +112,16 @@ message GameBroadcastAsk {
   bytes body = 2;        // 广播消息体二进制数据
 }
 message GameBroadcastAnswer {
+  int32 deliveredCount = 1; // 成功投递的在线玩家数量
+}
+
+// Room 按 Game 节点聚合向多名在线玩家批量推送同一客户端下行消息
+message GameBatchPushAsk {
+  repeated int64 playerIds = 1; // 目标在线玩家 ID 列表
+  proto.MsgId msgId = 2;        // 推送消息 ID
+  bytes body = 3;               // 推送消息体二进制数据
+}
+message GameBatchPushAnswer {
   int32 deliveredCount = 1; // 成功投递的在线玩家数量
 }
 
@@ -233,6 +250,48 @@ message GameMjSettleAnswer {
   int64 newBeans = 3;         // 结算后玩家最新豆子余额
   int32 newScore = 4;         // 结算后玩家最新通用积分
   bool bankrupt = 5;          // 是否触发破产保护（输家豆子清零）
+}
+
+// 捕鱼周期批量回写捕获豆子、捕鱼战绩与任务进度
+message GameFishRewardBatchAsk {
+  int64 playerId = 1;         // 玩家 ID
+  int64 roomId = 2;           // 所属捕鱼房间 ID
+  int64 beansEarned = 3;      // 本批赢得豆子总数
+  int32 caughtCount = 4;      // 本批捕获鱼总数
+  int32 bossCaughtCount = 5;  // 本批击杀巨型/Boss 鱼次数
+  int64 bulletsFired = 6;     // 本批已发射子弹数
+  int64 maxSingleReward = 7;  // 本批单条鱼最高赢得豆子数
+  int64 happenedAtMillis = 8; // 结算逻辑时间戳（毫秒）
+}
+message GameFishRewardBatchAnswer {
+  bool ok = 1;        // 是否入账成功
+  int64 newBeans = 2; // 入账后玩家最新大厅豆子余额
+}
+
+// 捕鱼离座/挂机/断线超时/停服最终结清托管子弹与未入账收益
+message GameFishSeatLeaveSettleAsk {
+  int64 playerId = 1;                    // 玩家 ID
+  int64 roomId = 2;                      // 所属捕鱼房间 ID
+  int32 tierId = 3;                      // 场次 ID
+  string tierName = 4;                   // 场次名称
+  proto.FishSeatChangeReason reason = 5; // 离座结清原因
+  bool leftRoom = 6;                     // 是否同时退出捕鱼房间（解除玩家 roomId 绑定）
+  int64 returnedBullets = 7;             // 归还回主档的剩余托管子弹数
+  int64 pendingBeans = 8;                // 尚未入账的豆子收益
+  int32 pendingCaught = 9;               // 尚未上报的捕获鱼总数
+  int32 pendingBossCaught = 10;          // 尚未上报的 Boss 击杀数
+  int64 pendingBulletsFired = 11;        // 尚未上报的发射子弹数
+  int64 pendingMaxSingleReward = 12;     // 尚未上报的单条鱼最高收益
+  int64 sessionBulletsFired = 13;        // 本场累计发射子弹数（用于战报推送）
+  int32 sessionFishCaught = 14;          // 本场累计捕获鱼数（用于战报推送）
+  int32 sessionBossCaught = 15;          // 本场累计击杀 Boss 数（用于战报推送）
+  int64 sessionBeansEarned = 16;         // 本场累计赢得豆子数（用于战报推送）
+  int64 happenedAtMillis = 17;           // 结清逻辑时间戳（毫秒）
+}
+message GameFishSeatLeaveSettleAnswer {
+  bool ok = 1;             // 是否结清成功
+  int64 currentBullets = 2; // 结清后最新主档子弹库存
+  int64 currentBeans = 3;  // 结清后最新大厅豆子余额
 }
 
 //////////下面是一些结构//////////

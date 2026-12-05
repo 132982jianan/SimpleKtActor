@@ -84,6 +84,26 @@ public final class Tables
      */
     private final game.common.xls.TbMjTierConfig _tbmjtierconfig;
     public game.common.xls.TbMjTierConfig getTbMjTierConfig() { return _tbmjtierconfig; }
+    /**
+     * 捕鱼多场次配置表
+     */
+    private final game.common.xls.TbFishTierConfig _tbfishtierconfig;
+    public game.common.xls.TbFishTierConfig getTbFishTierConfig() { return _tbfishtierconfig; }
+    /**
+     * 捕鱼炮台倍率配置表
+     */
+    private final game.common.xls.TbFishCannonConfig _tbfishcannonconfig;
+    public game.common.xls.TbFishCannonConfig getTbFishCannonConfig() { return _tbfishcannonconfig; }
+    /**
+     * 捕鱼鱼种与特技配置表
+     */
+    private final game.common.xls.TbFishSpeciesConfig _tbfishspeciesconfig;
+    public game.common.xls.TbFishSpeciesConfig getTbFishSpeciesConfig() { return _tbfishspeciesconfig; }
+    /**
+     * 捕鱼弹药商店配置表
+     */
+    private final game.common.xls.TbFishShopConfig _tbfishshopconfig;
+    public game.common.xls.TbFishShopConfig getTbFishShopConfig() { return _tbfishshopconfig; }
 
     public Tables(IJsonLoader loader) throws java.io.IOException {
         _tbglobalconfig = new game.common.xls.TbGlobalConfig(loader.load("tbglobalconfig")); 
@@ -99,6 +119,10 @@ public final class Tables
         _tbactivitysignmilestoneconfig = new game.common.xls.TbActivitySignMilestoneConfig(loader.load("tbactivitysignmilestoneconfig")); 
         _tbactivitytimegiftconfig = new game.common.xls.TbActivityTimeGiftConfig(loader.load("tbactivitytimegiftconfig")); 
         _tbmjtierconfig = new game.common.xls.TbMjTierConfig(loader.load("tbmjtierconfig")); 
+        _tbfishtierconfig = new game.common.xls.TbFishTierConfig(loader.load("tbfishtierconfig")); 
+        _tbfishcannonconfig = new game.common.xls.TbFishCannonConfig(loader.load("tbfishcannonconfig")); 
+        _tbfishspeciesconfig = new game.common.xls.TbFishSpeciesConfig(loader.load("tbfishspeciesconfig")); 
+        _tbfishshopconfig = new game.common.xls.TbFishShopConfig(loader.load("tbfishshopconfig")); 
     }
 }
 

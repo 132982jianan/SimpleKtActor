@@ -11,9 +11,11 @@ import game.common.nacos.NodeKind
 import game.common.rpc.RpcServer
 import game.common.service.SingletonFactory
 import game.room.modules.ddz.DdzRoomService
+import game.room.modules.fish.FishSceneService
 import game.room.modules.mj.MjRoomService
 import game.room.modules.room.RoomService
 import game.room.rpc.DdzRoomRpcImpl
+import game.room.rpc.FishSceneRpcImpl
 import game.room.rpc.MjRoomRpcImpl
 import game.room.rpc.RoomRpcImpl
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -32,6 +34,9 @@ object RoomStart : IServerStart {
     private val mjRoomService: MjRoomService
         get() = SingletonFactory.getInst(MjRoomService::class.java)
 
+    private val fishSceneService: FishSceneService
+        get() = SingletonFactory.getInst(FishSceneService::class.java)
+
     private val roomRpcImpl: RoomRpcImpl
         get() = SingletonFactory.getInst(RoomRpcImpl::class.java)
 
@@ -40,6 +45,9 @@ object RoomStart : IServerStart {
 
     private val mjRoomRpcImpl: MjRoomRpcImpl
         get() = SingletonFactory.getInst(MjRoomRpcImpl::class.java)
+
+    private val fishSceneRpcImpl: FishSceneRpcImpl
+        get() = SingletonFactory.getInst(FishSceneRpcImpl::class.java)
 
     // 模块日志
     private val logger = KotlinLogging.logger {}
@@ -58,8 +66,8 @@ object RoomStart : IServerStart {
             PackageConstant.ROOM_SERVICES,
         )
 
-        // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主与经典大众麻将独立服务）
-        val rpc = RpcServer(nodeInfo.privateRpcPort, roomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl)
+        // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主、经典大众麻将与多人在线捕鱼独立服务）
+        val rpc = RpcServer(nodeInfo.privateRpcPort, roomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl, fishSceneRpcImpl)
         rpc.start()
         rpcServer = rpc
 
@@ -88,6 +96,11 @@ object RoomStart : IServerStart {
             }
             try {
                 mjRoomService.callAllMjRoomActorShutdown()
+            } catch (_: IllegalStateException) {
+                // 未完成装配时忽略关闭
+            }
+            try {
+                fishSceneService.callAllFishSceneShutdown()
             } catch (_: IllegalStateException) {
                 // 未完成装配时忽略关闭
             }

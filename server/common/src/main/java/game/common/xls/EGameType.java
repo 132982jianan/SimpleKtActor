@@ -29,5 +29,9 @@ public final class EGameType {
      * 经典大众麻将（四人）
      */
     public static final int mahjong = 3;
+    /**
+     * 多人在线网络捕鱼（4座+10观战）
+     */
+    public static final int fishing = 4;
 }
 

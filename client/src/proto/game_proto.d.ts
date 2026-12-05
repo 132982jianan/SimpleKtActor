@@ -1518,7 +1518,20 @@ export namespace proto {
         MjCannotPass = 1310,
         MjReplayUnavailable = 1311,
         ActivityNotFound = 1400,
-        ActivityRewardUnavailable = 1401
+        ActivityRewardUnavailable = 1401,
+        FishTierNotFound = 1500,
+        FishRoomNotFound = 1501,
+        FishRoomFull = 1502,
+        FishSeatOccupied = 1503,
+        FishSeatInvalid = 1504,
+        FishNotSeated = 1505,
+        FishAlreadySeated = 1506,
+        FishCannonNotAllowed = 1507,
+        FishBulletNotEnough = 1508,
+        FishFireTooFast = 1509,
+        FishTooManyBullets = 1510,
+        FishShopPackNotFound = 1511,
+        FishNoEmptySeat = 1512
     }
 
     /** Properties of an AuctionListReq. */
@@ -3764,6 +3777,12 @@ export namespace proto {
 
         /** PlayerBrief mjStats */
         mjStats?: (proto.IMjStatsBrief|null);
+
+        /** PlayerBrief fishBullets */
+        fishBullets?: (number|Long|null);
+
+        /** PlayerBrief fishStats */
+        fishStats?: (proto.IFishStatsBrief|null);
     }
 
     /** Represents a PlayerBrief. */
@@ -3813,6 +3832,12 @@ export namespace proto {
 
         /** PlayerBrief mjStats. */
         public mjStats?: (proto.IMjStatsBrief|null);
+
+        /** PlayerBrief fishBullets. */
+        public fishBullets: (number|Long);
+
+        /** PlayerBrief fishStats. */
+        public fishStats?: (proto.IFishStatsBrief|null);
 
         /**
          * Creates a new PlayerBrief instance using the specified properties.
@@ -3897,7 +3922,8 @@ export namespace proto {
         GameUnknown = 0,
         GameGomoku = 1,
         GameDdz = 2,
-        GameMahjong = 3
+        GameMahjong = 3,
+        GameFishing = 4
     }
 
     /** Properties of a DdzStatsBrief. */
@@ -4172,6 +4198,127 @@ export namespace proto {
 
         /**
          * Gets the default type url for MjStatsBrief
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishStatsBrief. */
+    interface IFishStatsBrief {
+
+        /** FishStatsBrief totalCaught */
+        totalCaught?: (number|Long|null);
+
+        /** FishStatsBrief bossCaught */
+        bossCaught?: (number|null);
+
+        /** FishStatsBrief totalBulletsFired */
+        totalBulletsFired?: (number|Long|null);
+
+        /** FishStatsBrief totalBeansEarned */
+        totalBeansEarned?: (number|Long|null);
+
+        /** FishStatsBrief maxSingleReward */
+        maxSingleReward?: (number|Long|null);
+    }
+
+    /** Represents a FishStatsBrief. */
+    class FishStatsBrief implements IFishStatsBrief {
+
+        /**
+         * Constructs a new FishStatsBrief.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishStatsBrief);
+
+        /** FishStatsBrief totalCaught. */
+        public totalCaught: (number|Long);
+
+        /** FishStatsBrief bossCaught. */
+        public bossCaught: number;
+
+        /** FishStatsBrief totalBulletsFired. */
+        public totalBulletsFired: (number|Long);
+
+        /** FishStatsBrief totalBeansEarned. */
+        public totalBeansEarned: (number|Long);
+
+        /** FishStatsBrief maxSingleReward. */
+        public maxSingleReward: (number|Long);
+
+        /**
+         * Creates a new FishStatsBrief instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishStatsBrief instance
+         */
+        public static create(properties?: proto.IFishStatsBrief): proto.FishStatsBrief;
+
+        /**
+         * Encodes the specified FishStatsBrief message. Does not implicitly {@link proto.FishStatsBrief.verify|verify} messages.
+         * @param message FishStatsBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishStatsBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishStatsBrief message, length delimited. Does not implicitly {@link proto.FishStatsBrief.verify|verify} messages.
+         * @param message FishStatsBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishStatsBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishStatsBrief message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishStatsBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishStatsBrief;
+
+        /**
+         * Decodes a FishStatsBrief message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishStatsBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishStatsBrief;
+
+        /**
+         * Verifies a FishStatsBrief message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishStatsBrief message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishStatsBrief
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishStatsBrief;
+
+        /**
+         * Creates a plain object from a FishStatsBrief message. Also converts values to other types if specified.
+         * @param message FishStatsBrief
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishStatsBrief, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishStatsBrief to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishStatsBrief
          * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
          * @returns The default type url
          */
@@ -4467,7 +4614,38 @@ export namespace proto {
         MsgActivitySignResp = 1404,
         MsgActivityTimeGiftClaimReq = 1405,
         MsgActivityTimeGiftClaimResp = 1406,
-        MsgActivityUpdatePush = 1450
+        MsgActivityUpdatePush = 1450,
+        MsgFishTierListReq = 1501,
+        MsgFishTierListResp = 1502,
+        MsgFishRoomListReq = 1503,
+        MsgFishRoomListResp = 1504,
+        MsgFishJoinRoomReq = 1505,
+        MsgFishJoinRoomResp = 1506,
+        MsgFishLeaveRoomReq = 1507,
+        MsgFishLeaveRoomResp = 1508,
+        MsgFishSitDownReq = 1509,
+        MsgFishSitDownResp = 1510,
+        MsgFishStandUpReq = 1511,
+        MsgFishStandUpResp = 1512,
+        MsgFishSwitchCannonReq = 1513,
+        MsgFishSwitchCannonResp = 1514,
+        MsgFishFireReq = 1515,
+        MsgFishFireResp = 1516,
+        MsgFishShopListReq = 1517,
+        MsgFishShopListResp = 1518,
+        MsgFishBuyBulletReq = 1519,
+        MsgFishBuyBulletResp = 1520,
+        MsgFishRoomSnapshotPush = 1550,
+        MsgFishSeatUpdatePush = 1552,
+        MsgFishSpectatorCountPush = 1554,
+        MsgFishSpawnBatchPush = 1556,
+        MsgFishFirePush = 1558,
+        MsgFishHitBatchPush = 1560,
+        MsgFishKillPush = 1562,
+        MsgFishSpecialEffectPush = 1564,
+        MsgFishTidePush = 1566,
+        MsgFishTimeSyncPush = 1568,
+        MsgFishSessionSummaryPush = 1570
     }
 
     /** Properties of a DdzTierListReq. */
@@ -8630,6 +8808,4892 @@ export namespace proto {
 
         /**
          * Gets the default type url for DdzReplayAction
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishTierListReq. */
+    interface IFishTierListReq {
+    }
+
+    /** Represents a FishTierListReq. */
+    class FishTierListReq implements IFishTierListReq {
+
+        /**
+         * Constructs a new FishTierListReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishTierListReq);
+
+        /**
+         * Creates a new FishTierListReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishTierListReq instance
+         */
+        public static create(properties?: proto.IFishTierListReq): proto.FishTierListReq;
+
+        /**
+         * Encodes the specified FishTierListReq message. Does not implicitly {@link proto.FishTierListReq.verify|verify} messages.
+         * @param message FishTierListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishTierListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishTierListReq message, length delimited. Does not implicitly {@link proto.FishTierListReq.verify|verify} messages.
+         * @param message FishTierListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishTierListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishTierListReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishTierListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishTierListReq;
+
+        /**
+         * Decodes a FishTierListReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishTierListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishTierListReq;
+
+        /**
+         * Verifies a FishTierListReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishTierListReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishTierListReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishTierListReq;
+
+        /**
+         * Creates a plain object from a FishTierListReq message. Also converts values to other types if specified.
+         * @param message FishTierListReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishTierListReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishTierListReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishTierListReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishTierListResp. */
+    interface IFishTierListResp {
+
+        /** FishTierListResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishTierListResp tiers */
+        tiers?: (proto.IFishTierInfo[]|null);
+
+        /** FishTierListResp fishBullets */
+        fishBullets?: (number|Long|null);
+
+        /** FishTierListResp beans */
+        beans?: (number|Long|null);
+    }
+
+    /** Represents a FishTierListResp. */
+    class FishTierListResp implements IFishTierListResp {
+
+        /**
+         * Constructs a new FishTierListResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishTierListResp);
+
+        /** FishTierListResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishTierListResp tiers. */
+        public tiers: proto.IFishTierInfo[];
+
+        /** FishTierListResp fishBullets. */
+        public fishBullets: (number|Long);
+
+        /** FishTierListResp beans. */
+        public beans: (number|Long);
+
+        /**
+         * Creates a new FishTierListResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishTierListResp instance
+         */
+        public static create(properties?: proto.IFishTierListResp): proto.FishTierListResp;
+
+        /**
+         * Encodes the specified FishTierListResp message. Does not implicitly {@link proto.FishTierListResp.verify|verify} messages.
+         * @param message FishTierListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishTierListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishTierListResp message, length delimited. Does not implicitly {@link proto.FishTierListResp.verify|verify} messages.
+         * @param message FishTierListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishTierListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishTierListResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishTierListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishTierListResp;
+
+        /**
+         * Decodes a FishTierListResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishTierListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishTierListResp;
+
+        /**
+         * Verifies a FishTierListResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishTierListResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishTierListResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishTierListResp;
+
+        /**
+         * Creates a plain object from a FishTierListResp message. Also converts values to other types if specified.
+         * @param message FishTierListResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishTierListResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishTierListResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishTierListResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishRoomListReq. */
+    interface IFishRoomListReq {
+
+        /** FishRoomListReq tierId */
+        tierId?: (number|null);
+    }
+
+    /** Represents a FishRoomListReq. */
+    class FishRoomListReq implements IFishRoomListReq {
+
+        /**
+         * Constructs a new FishRoomListReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishRoomListReq);
+
+        /** FishRoomListReq tierId. */
+        public tierId: number;
+
+        /**
+         * Creates a new FishRoomListReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishRoomListReq instance
+         */
+        public static create(properties?: proto.IFishRoomListReq): proto.FishRoomListReq;
+
+        /**
+         * Encodes the specified FishRoomListReq message. Does not implicitly {@link proto.FishRoomListReq.verify|verify} messages.
+         * @param message FishRoomListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishRoomListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishRoomListReq message, length delimited. Does not implicitly {@link proto.FishRoomListReq.verify|verify} messages.
+         * @param message FishRoomListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishRoomListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishRoomListReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishRoomListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishRoomListReq;
+
+        /**
+         * Decodes a FishRoomListReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishRoomListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishRoomListReq;
+
+        /**
+         * Verifies a FishRoomListReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishRoomListReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishRoomListReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishRoomListReq;
+
+        /**
+         * Creates a plain object from a FishRoomListReq message. Also converts values to other types if specified.
+         * @param message FishRoomListReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishRoomListReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishRoomListReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishRoomListReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishRoomListResp. */
+    interface IFishRoomListResp {
+
+        /** FishRoomListResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishRoomListResp tierId */
+        tierId?: (number|null);
+
+        /** FishRoomListResp rooms */
+        rooms?: (proto.IFishRoomBrief[]|null);
+    }
+
+    /** Represents a FishRoomListResp. */
+    class FishRoomListResp implements IFishRoomListResp {
+
+        /**
+         * Constructs a new FishRoomListResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishRoomListResp);
+
+        /** FishRoomListResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishRoomListResp tierId. */
+        public tierId: number;
+
+        /** FishRoomListResp rooms. */
+        public rooms: proto.IFishRoomBrief[];
+
+        /**
+         * Creates a new FishRoomListResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishRoomListResp instance
+         */
+        public static create(properties?: proto.IFishRoomListResp): proto.FishRoomListResp;
+
+        /**
+         * Encodes the specified FishRoomListResp message. Does not implicitly {@link proto.FishRoomListResp.verify|verify} messages.
+         * @param message FishRoomListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishRoomListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishRoomListResp message, length delimited. Does not implicitly {@link proto.FishRoomListResp.verify|verify} messages.
+         * @param message FishRoomListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishRoomListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishRoomListResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishRoomListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishRoomListResp;
+
+        /**
+         * Decodes a FishRoomListResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishRoomListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishRoomListResp;
+
+        /**
+         * Verifies a FishRoomListResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishRoomListResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishRoomListResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishRoomListResp;
+
+        /**
+         * Creates a plain object from a FishRoomListResp message. Also converts values to other types if specified.
+         * @param message FishRoomListResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishRoomListResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishRoomListResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishRoomListResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishJoinRoomReq. */
+    interface IFishJoinRoomReq {
+
+        /** FishJoinRoomReq tierId */
+        tierId?: (number|null);
+
+        /** FishJoinRoomReq roomId */
+        roomId?: (number|Long|null);
+    }
+
+    /** Represents a FishJoinRoomReq. */
+    class FishJoinRoomReq implements IFishJoinRoomReq {
+
+        /**
+         * Constructs a new FishJoinRoomReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishJoinRoomReq);
+
+        /** FishJoinRoomReq tierId. */
+        public tierId: number;
+
+        /** FishJoinRoomReq roomId. */
+        public roomId: (number|Long);
+
+        /**
+         * Creates a new FishJoinRoomReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishJoinRoomReq instance
+         */
+        public static create(properties?: proto.IFishJoinRoomReq): proto.FishJoinRoomReq;
+
+        /**
+         * Encodes the specified FishJoinRoomReq message. Does not implicitly {@link proto.FishJoinRoomReq.verify|verify} messages.
+         * @param message FishJoinRoomReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishJoinRoomReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishJoinRoomReq message, length delimited. Does not implicitly {@link proto.FishJoinRoomReq.verify|verify} messages.
+         * @param message FishJoinRoomReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishJoinRoomReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishJoinRoomReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishJoinRoomReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishJoinRoomReq;
+
+        /**
+         * Decodes a FishJoinRoomReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishJoinRoomReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishJoinRoomReq;
+
+        /**
+         * Verifies a FishJoinRoomReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishJoinRoomReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishJoinRoomReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishJoinRoomReq;
+
+        /**
+         * Creates a plain object from a FishJoinRoomReq message. Also converts values to other types if specified.
+         * @param message FishJoinRoomReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishJoinRoomReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishJoinRoomReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishJoinRoomReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishJoinRoomResp. */
+    interface IFishJoinRoomResp {
+
+        /** FishJoinRoomResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishJoinRoomResp roomId */
+        roomId?: (number|Long|null);
+
+        /** FishJoinRoomResp tierId */
+        tierId?: (number|null);
+    }
+
+    /** Represents a FishJoinRoomResp. */
+    class FishJoinRoomResp implements IFishJoinRoomResp {
+
+        /**
+         * Constructs a new FishJoinRoomResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishJoinRoomResp);
+
+        /** FishJoinRoomResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishJoinRoomResp roomId. */
+        public roomId: (number|Long);
+
+        /** FishJoinRoomResp tierId. */
+        public tierId: number;
+
+        /**
+         * Creates a new FishJoinRoomResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishJoinRoomResp instance
+         */
+        public static create(properties?: proto.IFishJoinRoomResp): proto.FishJoinRoomResp;
+
+        /**
+         * Encodes the specified FishJoinRoomResp message. Does not implicitly {@link proto.FishJoinRoomResp.verify|verify} messages.
+         * @param message FishJoinRoomResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishJoinRoomResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishJoinRoomResp message, length delimited. Does not implicitly {@link proto.FishJoinRoomResp.verify|verify} messages.
+         * @param message FishJoinRoomResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishJoinRoomResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishJoinRoomResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishJoinRoomResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishJoinRoomResp;
+
+        /**
+         * Decodes a FishJoinRoomResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishJoinRoomResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishJoinRoomResp;
+
+        /**
+         * Verifies a FishJoinRoomResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishJoinRoomResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishJoinRoomResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishJoinRoomResp;
+
+        /**
+         * Creates a plain object from a FishJoinRoomResp message. Also converts values to other types if specified.
+         * @param message FishJoinRoomResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishJoinRoomResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishJoinRoomResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishJoinRoomResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishLeaveRoomReq. */
+    interface IFishLeaveRoomReq {
+    }
+
+    /** Represents a FishLeaveRoomReq. */
+    class FishLeaveRoomReq implements IFishLeaveRoomReq {
+
+        /**
+         * Constructs a new FishLeaveRoomReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishLeaveRoomReq);
+
+        /**
+         * Creates a new FishLeaveRoomReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishLeaveRoomReq instance
+         */
+        public static create(properties?: proto.IFishLeaveRoomReq): proto.FishLeaveRoomReq;
+
+        /**
+         * Encodes the specified FishLeaveRoomReq message. Does not implicitly {@link proto.FishLeaveRoomReq.verify|verify} messages.
+         * @param message FishLeaveRoomReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishLeaveRoomReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishLeaveRoomReq message, length delimited. Does not implicitly {@link proto.FishLeaveRoomReq.verify|verify} messages.
+         * @param message FishLeaveRoomReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishLeaveRoomReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishLeaveRoomReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishLeaveRoomReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishLeaveRoomReq;
+
+        /**
+         * Decodes a FishLeaveRoomReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishLeaveRoomReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishLeaveRoomReq;
+
+        /**
+         * Verifies a FishLeaveRoomReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishLeaveRoomReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishLeaveRoomReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishLeaveRoomReq;
+
+        /**
+         * Creates a plain object from a FishLeaveRoomReq message. Also converts values to other types if specified.
+         * @param message FishLeaveRoomReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishLeaveRoomReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishLeaveRoomReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishLeaveRoomReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishLeaveRoomResp. */
+    interface IFishLeaveRoomResp {
+
+        /** FishLeaveRoomResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishLeaveRoomResp fishBullets */
+        fishBullets?: (number|Long|null);
+
+        /** FishLeaveRoomResp beans */
+        beans?: (number|Long|null);
+    }
+
+    /** Represents a FishLeaveRoomResp. */
+    class FishLeaveRoomResp implements IFishLeaveRoomResp {
+
+        /**
+         * Constructs a new FishLeaveRoomResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishLeaveRoomResp);
+
+        /** FishLeaveRoomResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishLeaveRoomResp fishBullets. */
+        public fishBullets: (number|Long);
+
+        /** FishLeaveRoomResp beans. */
+        public beans: (number|Long);
+
+        /**
+         * Creates a new FishLeaveRoomResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishLeaveRoomResp instance
+         */
+        public static create(properties?: proto.IFishLeaveRoomResp): proto.FishLeaveRoomResp;
+
+        /**
+         * Encodes the specified FishLeaveRoomResp message. Does not implicitly {@link proto.FishLeaveRoomResp.verify|verify} messages.
+         * @param message FishLeaveRoomResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishLeaveRoomResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishLeaveRoomResp message, length delimited. Does not implicitly {@link proto.FishLeaveRoomResp.verify|verify} messages.
+         * @param message FishLeaveRoomResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishLeaveRoomResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishLeaveRoomResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishLeaveRoomResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishLeaveRoomResp;
+
+        /**
+         * Decodes a FishLeaveRoomResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishLeaveRoomResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishLeaveRoomResp;
+
+        /**
+         * Verifies a FishLeaveRoomResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishLeaveRoomResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishLeaveRoomResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishLeaveRoomResp;
+
+        /**
+         * Creates a plain object from a FishLeaveRoomResp message. Also converts values to other types if specified.
+         * @param message FishLeaveRoomResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishLeaveRoomResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishLeaveRoomResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishLeaveRoomResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSitDownReq. */
+    interface IFishSitDownReq {
+
+        /** FishSitDownReq seat */
+        seat?: (number|null);
+    }
+
+    /** Represents a FishSitDownReq. */
+    class FishSitDownReq implements IFishSitDownReq {
+
+        /**
+         * Constructs a new FishSitDownReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSitDownReq);
+
+        /** FishSitDownReq seat. */
+        public seat: number;
+
+        /**
+         * Creates a new FishSitDownReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSitDownReq instance
+         */
+        public static create(properties?: proto.IFishSitDownReq): proto.FishSitDownReq;
+
+        /**
+         * Encodes the specified FishSitDownReq message. Does not implicitly {@link proto.FishSitDownReq.verify|verify} messages.
+         * @param message FishSitDownReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSitDownReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSitDownReq message, length delimited. Does not implicitly {@link proto.FishSitDownReq.verify|verify} messages.
+         * @param message FishSitDownReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSitDownReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSitDownReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSitDownReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSitDownReq;
+
+        /**
+         * Decodes a FishSitDownReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSitDownReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSitDownReq;
+
+        /**
+         * Verifies a FishSitDownReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSitDownReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSitDownReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSitDownReq;
+
+        /**
+         * Creates a plain object from a FishSitDownReq message. Also converts values to other types if specified.
+         * @param message FishSitDownReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSitDownReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSitDownReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSitDownReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSitDownResp. */
+    interface IFishSitDownResp {
+
+        /** FishSitDownResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishSitDownResp seat */
+        seat?: (number|null);
+
+        /** FishSitDownResp bullets */
+        bullets?: (number|Long|null);
+
+        /** FishSitDownResp cannonLevel */
+        cannonLevel?: (number|null);
+    }
+
+    /** Represents a FishSitDownResp. */
+    class FishSitDownResp implements IFishSitDownResp {
+
+        /**
+         * Constructs a new FishSitDownResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSitDownResp);
+
+        /** FishSitDownResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishSitDownResp seat. */
+        public seat: number;
+
+        /** FishSitDownResp bullets. */
+        public bullets: (number|Long);
+
+        /** FishSitDownResp cannonLevel. */
+        public cannonLevel: number;
+
+        /**
+         * Creates a new FishSitDownResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSitDownResp instance
+         */
+        public static create(properties?: proto.IFishSitDownResp): proto.FishSitDownResp;
+
+        /**
+         * Encodes the specified FishSitDownResp message. Does not implicitly {@link proto.FishSitDownResp.verify|verify} messages.
+         * @param message FishSitDownResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSitDownResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSitDownResp message, length delimited. Does not implicitly {@link proto.FishSitDownResp.verify|verify} messages.
+         * @param message FishSitDownResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSitDownResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSitDownResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSitDownResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSitDownResp;
+
+        /**
+         * Decodes a FishSitDownResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSitDownResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSitDownResp;
+
+        /**
+         * Verifies a FishSitDownResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSitDownResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSitDownResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSitDownResp;
+
+        /**
+         * Creates a plain object from a FishSitDownResp message. Also converts values to other types if specified.
+         * @param message FishSitDownResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSitDownResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSitDownResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSitDownResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishStandUpReq. */
+    interface IFishStandUpReq {
+    }
+
+    /** Represents a FishStandUpReq. */
+    class FishStandUpReq implements IFishStandUpReq {
+
+        /**
+         * Constructs a new FishStandUpReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishStandUpReq);
+
+        /**
+         * Creates a new FishStandUpReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishStandUpReq instance
+         */
+        public static create(properties?: proto.IFishStandUpReq): proto.FishStandUpReq;
+
+        /**
+         * Encodes the specified FishStandUpReq message. Does not implicitly {@link proto.FishStandUpReq.verify|verify} messages.
+         * @param message FishStandUpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishStandUpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishStandUpReq message, length delimited. Does not implicitly {@link proto.FishStandUpReq.verify|verify} messages.
+         * @param message FishStandUpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishStandUpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishStandUpReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishStandUpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishStandUpReq;
+
+        /**
+         * Decodes a FishStandUpReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishStandUpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishStandUpReq;
+
+        /**
+         * Verifies a FishStandUpReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishStandUpReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishStandUpReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishStandUpReq;
+
+        /**
+         * Creates a plain object from a FishStandUpReq message. Also converts values to other types if specified.
+         * @param message FishStandUpReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishStandUpReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishStandUpReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishStandUpReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishStandUpResp. */
+    interface IFishStandUpResp {
+
+        /** FishStandUpResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishStandUpResp fishBullets */
+        fishBullets?: (number|Long|null);
+
+        /** FishStandUpResp beans */
+        beans?: (number|Long|null);
+    }
+
+    /** Represents a FishStandUpResp. */
+    class FishStandUpResp implements IFishStandUpResp {
+
+        /**
+         * Constructs a new FishStandUpResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishStandUpResp);
+
+        /** FishStandUpResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishStandUpResp fishBullets. */
+        public fishBullets: (number|Long);
+
+        /** FishStandUpResp beans. */
+        public beans: (number|Long);
+
+        /**
+         * Creates a new FishStandUpResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishStandUpResp instance
+         */
+        public static create(properties?: proto.IFishStandUpResp): proto.FishStandUpResp;
+
+        /**
+         * Encodes the specified FishStandUpResp message. Does not implicitly {@link proto.FishStandUpResp.verify|verify} messages.
+         * @param message FishStandUpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishStandUpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishStandUpResp message, length delimited. Does not implicitly {@link proto.FishStandUpResp.verify|verify} messages.
+         * @param message FishStandUpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishStandUpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishStandUpResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishStandUpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishStandUpResp;
+
+        /**
+         * Decodes a FishStandUpResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishStandUpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishStandUpResp;
+
+        /**
+         * Verifies a FishStandUpResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishStandUpResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishStandUpResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishStandUpResp;
+
+        /**
+         * Creates a plain object from a FishStandUpResp message. Also converts values to other types if specified.
+         * @param message FishStandUpResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishStandUpResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishStandUpResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishStandUpResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSwitchCannonReq. */
+    interface IFishSwitchCannonReq {
+
+        /** FishSwitchCannonReq cannonLevel */
+        cannonLevel?: (number|null);
+    }
+
+    /** Represents a FishSwitchCannonReq. */
+    class FishSwitchCannonReq implements IFishSwitchCannonReq {
+
+        /**
+         * Constructs a new FishSwitchCannonReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSwitchCannonReq);
+
+        /** FishSwitchCannonReq cannonLevel. */
+        public cannonLevel: number;
+
+        /**
+         * Creates a new FishSwitchCannonReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSwitchCannonReq instance
+         */
+        public static create(properties?: proto.IFishSwitchCannonReq): proto.FishSwitchCannonReq;
+
+        /**
+         * Encodes the specified FishSwitchCannonReq message. Does not implicitly {@link proto.FishSwitchCannonReq.verify|verify} messages.
+         * @param message FishSwitchCannonReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSwitchCannonReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSwitchCannonReq message, length delimited. Does not implicitly {@link proto.FishSwitchCannonReq.verify|verify} messages.
+         * @param message FishSwitchCannonReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSwitchCannonReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSwitchCannonReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSwitchCannonReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSwitchCannonReq;
+
+        /**
+         * Decodes a FishSwitchCannonReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSwitchCannonReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSwitchCannonReq;
+
+        /**
+         * Verifies a FishSwitchCannonReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSwitchCannonReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSwitchCannonReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSwitchCannonReq;
+
+        /**
+         * Creates a plain object from a FishSwitchCannonReq message. Also converts values to other types if specified.
+         * @param message FishSwitchCannonReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSwitchCannonReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSwitchCannonReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSwitchCannonReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSwitchCannonResp. */
+    interface IFishSwitchCannonResp {
+
+        /** FishSwitchCannonResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishSwitchCannonResp cannonLevel */
+        cannonLevel?: (number|null);
+    }
+
+    /** Represents a FishSwitchCannonResp. */
+    class FishSwitchCannonResp implements IFishSwitchCannonResp {
+
+        /**
+         * Constructs a new FishSwitchCannonResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSwitchCannonResp);
+
+        /** FishSwitchCannonResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishSwitchCannonResp cannonLevel. */
+        public cannonLevel: number;
+
+        /**
+         * Creates a new FishSwitchCannonResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSwitchCannonResp instance
+         */
+        public static create(properties?: proto.IFishSwitchCannonResp): proto.FishSwitchCannonResp;
+
+        /**
+         * Encodes the specified FishSwitchCannonResp message. Does not implicitly {@link proto.FishSwitchCannonResp.verify|verify} messages.
+         * @param message FishSwitchCannonResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSwitchCannonResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSwitchCannonResp message, length delimited. Does not implicitly {@link proto.FishSwitchCannonResp.verify|verify} messages.
+         * @param message FishSwitchCannonResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSwitchCannonResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSwitchCannonResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSwitchCannonResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSwitchCannonResp;
+
+        /**
+         * Decodes a FishSwitchCannonResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSwitchCannonResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSwitchCannonResp;
+
+        /**
+         * Verifies a FishSwitchCannonResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSwitchCannonResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSwitchCannonResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSwitchCannonResp;
+
+        /**
+         * Creates a plain object from a FishSwitchCannonResp message. Also converts values to other types if specified.
+         * @param message FishSwitchCannonResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSwitchCannonResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSwitchCannonResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSwitchCannonResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishFireReq. */
+    interface IFishFireReq {
+
+        /** FishFireReq angle */
+        angle?: (number|null);
+
+        /** FishFireReq cannonLevel */
+        cannonLevel?: (number|null);
+    }
+
+    /** Represents a FishFireReq. */
+    class FishFireReq implements IFishFireReq {
+
+        /**
+         * Constructs a new FishFireReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishFireReq);
+
+        /** FishFireReq angle. */
+        public angle: number;
+
+        /** FishFireReq cannonLevel. */
+        public cannonLevel: number;
+
+        /**
+         * Creates a new FishFireReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishFireReq instance
+         */
+        public static create(properties?: proto.IFishFireReq): proto.FishFireReq;
+
+        /**
+         * Encodes the specified FishFireReq message. Does not implicitly {@link proto.FishFireReq.verify|verify} messages.
+         * @param message FishFireReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishFireReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishFireReq message, length delimited. Does not implicitly {@link proto.FishFireReq.verify|verify} messages.
+         * @param message FishFireReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishFireReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishFireReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishFireReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishFireReq;
+
+        /**
+         * Decodes a FishFireReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishFireReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishFireReq;
+
+        /**
+         * Verifies a FishFireReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishFireReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishFireReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishFireReq;
+
+        /**
+         * Creates a plain object from a FishFireReq message. Also converts values to other types if specified.
+         * @param message FishFireReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishFireReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishFireReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishFireReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishFireResp. */
+    interface IFishFireResp {
+
+        /** FishFireResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishFireResp bulletId */
+        bulletId?: (number|Long|null);
+
+        /** FishFireResp remainBullets */
+        remainBullets?: (number|Long|null);
+    }
+
+    /** Represents a FishFireResp. */
+    class FishFireResp implements IFishFireResp {
+
+        /**
+         * Constructs a new FishFireResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishFireResp);
+
+        /** FishFireResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishFireResp bulletId. */
+        public bulletId: (number|Long);
+
+        /** FishFireResp remainBullets. */
+        public remainBullets: (number|Long);
+
+        /**
+         * Creates a new FishFireResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishFireResp instance
+         */
+        public static create(properties?: proto.IFishFireResp): proto.FishFireResp;
+
+        /**
+         * Encodes the specified FishFireResp message. Does not implicitly {@link proto.FishFireResp.verify|verify} messages.
+         * @param message FishFireResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishFireResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishFireResp message, length delimited. Does not implicitly {@link proto.FishFireResp.verify|verify} messages.
+         * @param message FishFireResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishFireResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishFireResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishFireResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishFireResp;
+
+        /**
+         * Decodes a FishFireResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishFireResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishFireResp;
+
+        /**
+         * Verifies a FishFireResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishFireResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishFireResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishFireResp;
+
+        /**
+         * Creates a plain object from a FishFireResp message. Also converts values to other types if specified.
+         * @param message FishFireResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishFireResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishFireResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishFireResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishShopListReq. */
+    interface IFishShopListReq {
+    }
+
+    /** Represents a FishShopListReq. */
+    class FishShopListReq implements IFishShopListReq {
+
+        /**
+         * Constructs a new FishShopListReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishShopListReq);
+
+        /**
+         * Creates a new FishShopListReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishShopListReq instance
+         */
+        public static create(properties?: proto.IFishShopListReq): proto.FishShopListReq;
+
+        /**
+         * Encodes the specified FishShopListReq message. Does not implicitly {@link proto.FishShopListReq.verify|verify} messages.
+         * @param message FishShopListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishShopListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishShopListReq message, length delimited. Does not implicitly {@link proto.FishShopListReq.verify|verify} messages.
+         * @param message FishShopListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishShopListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishShopListReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishShopListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishShopListReq;
+
+        /**
+         * Decodes a FishShopListReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishShopListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishShopListReq;
+
+        /**
+         * Verifies a FishShopListReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishShopListReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishShopListReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishShopListReq;
+
+        /**
+         * Creates a plain object from a FishShopListReq message. Also converts values to other types if specified.
+         * @param message FishShopListReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishShopListReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishShopListReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishShopListReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishShopListResp. */
+    interface IFishShopListResp {
+
+        /** FishShopListResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishShopListResp packs */
+        packs?: (proto.IFishShopPackInfo[]|null);
+
+        /** FishShopListResp fishBullets */
+        fishBullets?: (number|Long|null);
+
+        /** FishShopListResp beans */
+        beans?: (number|Long|null);
+    }
+
+    /** Represents a FishShopListResp. */
+    class FishShopListResp implements IFishShopListResp {
+
+        /**
+         * Constructs a new FishShopListResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishShopListResp);
+
+        /** FishShopListResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishShopListResp packs. */
+        public packs: proto.IFishShopPackInfo[];
+
+        /** FishShopListResp fishBullets. */
+        public fishBullets: (number|Long);
+
+        /** FishShopListResp beans. */
+        public beans: (number|Long);
+
+        /**
+         * Creates a new FishShopListResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishShopListResp instance
+         */
+        public static create(properties?: proto.IFishShopListResp): proto.FishShopListResp;
+
+        /**
+         * Encodes the specified FishShopListResp message. Does not implicitly {@link proto.FishShopListResp.verify|verify} messages.
+         * @param message FishShopListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishShopListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishShopListResp message, length delimited. Does not implicitly {@link proto.FishShopListResp.verify|verify} messages.
+         * @param message FishShopListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishShopListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishShopListResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishShopListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishShopListResp;
+
+        /**
+         * Decodes a FishShopListResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishShopListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishShopListResp;
+
+        /**
+         * Verifies a FishShopListResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishShopListResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishShopListResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishShopListResp;
+
+        /**
+         * Creates a plain object from a FishShopListResp message. Also converts values to other types if specified.
+         * @param message FishShopListResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishShopListResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishShopListResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishShopListResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishBuyBulletReq. */
+    interface IFishBuyBulletReq {
+
+        /** FishBuyBulletReq packId */
+        packId?: (number|null);
+    }
+
+    /** Represents a FishBuyBulletReq. */
+    class FishBuyBulletReq implements IFishBuyBulletReq {
+
+        /**
+         * Constructs a new FishBuyBulletReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishBuyBulletReq);
+
+        /** FishBuyBulletReq packId. */
+        public packId: number;
+
+        /**
+         * Creates a new FishBuyBulletReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishBuyBulletReq instance
+         */
+        public static create(properties?: proto.IFishBuyBulletReq): proto.FishBuyBulletReq;
+
+        /**
+         * Encodes the specified FishBuyBulletReq message. Does not implicitly {@link proto.FishBuyBulletReq.verify|verify} messages.
+         * @param message FishBuyBulletReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishBuyBulletReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishBuyBulletReq message, length delimited. Does not implicitly {@link proto.FishBuyBulletReq.verify|verify} messages.
+         * @param message FishBuyBulletReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishBuyBulletReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishBuyBulletReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishBuyBulletReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishBuyBulletReq;
+
+        /**
+         * Decodes a FishBuyBulletReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishBuyBulletReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishBuyBulletReq;
+
+        /**
+         * Verifies a FishBuyBulletReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishBuyBulletReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishBuyBulletReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishBuyBulletReq;
+
+        /**
+         * Creates a plain object from a FishBuyBulletReq message. Also converts values to other types if specified.
+         * @param message FishBuyBulletReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishBuyBulletReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishBuyBulletReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishBuyBulletReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishBuyBulletResp. */
+    interface IFishBuyBulletResp {
+
+        /** FishBuyBulletResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** FishBuyBulletResp packId */
+        packId?: (number|null);
+
+        /** FishBuyBulletResp addedBullets */
+        addedBullets?: (number|Long|null);
+
+        /** FishBuyBulletResp totalBullets */
+        totalBullets?: (number|Long|null);
+
+        /** FishBuyBulletResp remainBeans */
+        remainBeans?: (number|Long|null);
+
+        /** FishBuyBulletResp creditedToSeat */
+        creditedToSeat?: (boolean|null);
+    }
+
+    /** Represents a FishBuyBulletResp. */
+    class FishBuyBulletResp implements IFishBuyBulletResp {
+
+        /**
+         * Constructs a new FishBuyBulletResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishBuyBulletResp);
+
+        /** FishBuyBulletResp code. */
+        public code: proto.ErrorCode;
+
+        /** FishBuyBulletResp packId. */
+        public packId: number;
+
+        /** FishBuyBulletResp addedBullets. */
+        public addedBullets: (number|Long);
+
+        /** FishBuyBulletResp totalBullets. */
+        public totalBullets: (number|Long);
+
+        /** FishBuyBulletResp remainBeans. */
+        public remainBeans: (number|Long);
+
+        /** FishBuyBulletResp creditedToSeat. */
+        public creditedToSeat: boolean;
+
+        /**
+         * Creates a new FishBuyBulletResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishBuyBulletResp instance
+         */
+        public static create(properties?: proto.IFishBuyBulletResp): proto.FishBuyBulletResp;
+
+        /**
+         * Encodes the specified FishBuyBulletResp message. Does not implicitly {@link proto.FishBuyBulletResp.verify|verify} messages.
+         * @param message FishBuyBulletResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishBuyBulletResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishBuyBulletResp message, length delimited. Does not implicitly {@link proto.FishBuyBulletResp.verify|verify} messages.
+         * @param message FishBuyBulletResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishBuyBulletResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishBuyBulletResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishBuyBulletResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishBuyBulletResp;
+
+        /**
+         * Decodes a FishBuyBulletResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishBuyBulletResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishBuyBulletResp;
+
+        /**
+         * Verifies a FishBuyBulletResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishBuyBulletResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishBuyBulletResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishBuyBulletResp;
+
+        /**
+         * Creates a plain object from a FishBuyBulletResp message. Also converts values to other types if specified.
+         * @param message FishBuyBulletResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishBuyBulletResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishBuyBulletResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishBuyBulletResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishRoomSnapshotPush. */
+    interface IFishRoomSnapshotPush {
+
+        /** FishRoomSnapshotPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishRoomSnapshotPush tierId */
+        tierId?: (number|null);
+
+        /** FishRoomSnapshotPush tierName */
+        tierName?: (string|null);
+
+        /** FishRoomSnapshotPush minCannonLevel */
+        minCannonLevel?: (number|null);
+
+        /** FishRoomSnapshotPush maxCannonLevel */
+        maxCannonLevel?: (number|null);
+
+        /** FishRoomSnapshotPush sceneTimeMs */
+        sceneTimeMs?: (number|Long|null);
+
+        /** FishRoomSnapshotPush motionTimeMs */
+        motionTimeMs?: (number|Long|null);
+
+        /** FishRoomSnapshotPush freezeUntilSceneTimeMs */
+        freezeUntilSceneTimeMs?: (number|Long|null);
+
+        /** FishRoomSnapshotPush tidePhase */
+        tidePhase?: (number|null);
+
+        /** FishRoomSnapshotPush tideStyle */
+        tideStyle?: (number|null);
+
+        /** FishRoomSnapshotPush mySeat */
+        mySeat?: (number|null);
+
+        /** FishRoomSnapshotPush spectatorCount */
+        spectatorCount?: (number|null);
+
+        /** FishRoomSnapshotPush maxSpectators */
+        maxSpectators?: (number|null);
+
+        /** FishRoomSnapshotPush seats */
+        seats?: (proto.IFishSeatInfo[]|null);
+
+        /** FishRoomSnapshotPush fishes */
+        fishes?: (proto.IFishEntityInfo[]|null);
+
+        /** FishRoomSnapshotPush bullets */
+        bullets?: (proto.IFishBulletInfo[]|null);
+
+        /** FishRoomSnapshotPush recentChats */
+        recentChats?: (proto.IChatMessage[]|null);
+    }
+
+    /** Represents a FishRoomSnapshotPush. */
+    class FishRoomSnapshotPush implements IFishRoomSnapshotPush {
+
+        /**
+         * Constructs a new FishRoomSnapshotPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishRoomSnapshotPush);
+
+        /** FishRoomSnapshotPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishRoomSnapshotPush tierId. */
+        public tierId: number;
+
+        /** FishRoomSnapshotPush tierName. */
+        public tierName: string;
+
+        /** FishRoomSnapshotPush minCannonLevel. */
+        public minCannonLevel: number;
+
+        /** FishRoomSnapshotPush maxCannonLevel. */
+        public maxCannonLevel: number;
+
+        /** FishRoomSnapshotPush sceneTimeMs. */
+        public sceneTimeMs: (number|Long);
+
+        /** FishRoomSnapshotPush motionTimeMs. */
+        public motionTimeMs: (number|Long);
+
+        /** FishRoomSnapshotPush freezeUntilSceneTimeMs. */
+        public freezeUntilSceneTimeMs: (number|Long);
+
+        /** FishRoomSnapshotPush tidePhase. */
+        public tidePhase: number;
+
+        /** FishRoomSnapshotPush tideStyle. */
+        public tideStyle: number;
+
+        /** FishRoomSnapshotPush mySeat. */
+        public mySeat: number;
+
+        /** FishRoomSnapshotPush spectatorCount. */
+        public spectatorCount: number;
+
+        /** FishRoomSnapshotPush maxSpectators. */
+        public maxSpectators: number;
+
+        /** FishRoomSnapshotPush seats. */
+        public seats: proto.IFishSeatInfo[];
+
+        /** FishRoomSnapshotPush fishes. */
+        public fishes: proto.IFishEntityInfo[];
+
+        /** FishRoomSnapshotPush bullets. */
+        public bullets: proto.IFishBulletInfo[];
+
+        /** FishRoomSnapshotPush recentChats. */
+        public recentChats: proto.IChatMessage[];
+
+        /**
+         * Creates a new FishRoomSnapshotPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishRoomSnapshotPush instance
+         */
+        public static create(properties?: proto.IFishRoomSnapshotPush): proto.FishRoomSnapshotPush;
+
+        /**
+         * Encodes the specified FishRoomSnapshotPush message. Does not implicitly {@link proto.FishRoomSnapshotPush.verify|verify} messages.
+         * @param message FishRoomSnapshotPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishRoomSnapshotPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishRoomSnapshotPush message, length delimited. Does not implicitly {@link proto.FishRoomSnapshotPush.verify|verify} messages.
+         * @param message FishRoomSnapshotPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishRoomSnapshotPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishRoomSnapshotPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishRoomSnapshotPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishRoomSnapshotPush;
+
+        /**
+         * Decodes a FishRoomSnapshotPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishRoomSnapshotPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishRoomSnapshotPush;
+
+        /**
+         * Verifies a FishRoomSnapshotPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishRoomSnapshotPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishRoomSnapshotPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishRoomSnapshotPush;
+
+        /**
+         * Creates a plain object from a FishRoomSnapshotPush message. Also converts values to other types if specified.
+         * @param message FishRoomSnapshotPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishRoomSnapshotPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishRoomSnapshotPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishRoomSnapshotPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSeatUpdatePush. */
+    interface IFishSeatUpdatePush {
+
+        /** FishSeatUpdatePush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishSeatUpdatePush seat */
+        seat?: (proto.IFishSeatInfo|null);
+
+        /** FishSeatUpdatePush reason */
+        reason?: (proto.FishSeatChangeReason|null);
+
+        /** FishSeatUpdatePush previousSeat */
+        previousSeat?: (number|null);
+
+        /** FishSeatUpdatePush affectedPlayerId */
+        affectedPlayerId?: (number|Long|null);
+    }
+
+    /** Represents a FishSeatUpdatePush. */
+    class FishSeatUpdatePush implements IFishSeatUpdatePush {
+
+        /**
+         * Constructs a new FishSeatUpdatePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSeatUpdatePush);
+
+        /** FishSeatUpdatePush roomId. */
+        public roomId: (number|Long);
+
+        /** FishSeatUpdatePush seat. */
+        public seat?: (proto.IFishSeatInfo|null);
+
+        /** FishSeatUpdatePush reason. */
+        public reason: proto.FishSeatChangeReason;
+
+        /** FishSeatUpdatePush previousSeat. */
+        public previousSeat: number;
+
+        /** FishSeatUpdatePush affectedPlayerId. */
+        public affectedPlayerId: (number|Long);
+
+        /**
+         * Creates a new FishSeatUpdatePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSeatUpdatePush instance
+         */
+        public static create(properties?: proto.IFishSeatUpdatePush): proto.FishSeatUpdatePush;
+
+        /**
+         * Encodes the specified FishSeatUpdatePush message. Does not implicitly {@link proto.FishSeatUpdatePush.verify|verify} messages.
+         * @param message FishSeatUpdatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSeatUpdatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSeatUpdatePush message, length delimited. Does not implicitly {@link proto.FishSeatUpdatePush.verify|verify} messages.
+         * @param message FishSeatUpdatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSeatUpdatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSeatUpdatePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSeatUpdatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSeatUpdatePush;
+
+        /**
+         * Decodes a FishSeatUpdatePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSeatUpdatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSeatUpdatePush;
+
+        /**
+         * Verifies a FishSeatUpdatePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSeatUpdatePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSeatUpdatePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSeatUpdatePush;
+
+        /**
+         * Creates a plain object from a FishSeatUpdatePush message. Also converts values to other types if specified.
+         * @param message FishSeatUpdatePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSeatUpdatePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSeatUpdatePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSeatUpdatePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSpectatorCountPush. */
+    interface IFishSpectatorCountPush {
+
+        /** FishSpectatorCountPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishSpectatorCountPush spectatorCount */
+        spectatorCount?: (number|null);
+
+        /** FishSpectatorCountPush maxSpectators */
+        maxSpectators?: (number|null);
+    }
+
+    /** Represents a FishSpectatorCountPush. */
+    class FishSpectatorCountPush implements IFishSpectatorCountPush {
+
+        /**
+         * Constructs a new FishSpectatorCountPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSpectatorCountPush);
+
+        /** FishSpectatorCountPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishSpectatorCountPush spectatorCount. */
+        public spectatorCount: number;
+
+        /** FishSpectatorCountPush maxSpectators. */
+        public maxSpectators: number;
+
+        /**
+         * Creates a new FishSpectatorCountPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSpectatorCountPush instance
+         */
+        public static create(properties?: proto.IFishSpectatorCountPush): proto.FishSpectatorCountPush;
+
+        /**
+         * Encodes the specified FishSpectatorCountPush message. Does not implicitly {@link proto.FishSpectatorCountPush.verify|verify} messages.
+         * @param message FishSpectatorCountPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSpectatorCountPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSpectatorCountPush message, length delimited. Does not implicitly {@link proto.FishSpectatorCountPush.verify|verify} messages.
+         * @param message FishSpectatorCountPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSpectatorCountPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSpectatorCountPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSpectatorCountPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSpectatorCountPush;
+
+        /**
+         * Decodes a FishSpectatorCountPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSpectatorCountPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSpectatorCountPush;
+
+        /**
+         * Verifies a FishSpectatorCountPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSpectatorCountPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSpectatorCountPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSpectatorCountPush;
+
+        /**
+         * Creates a plain object from a FishSpectatorCountPush message. Also converts values to other types if specified.
+         * @param message FishSpectatorCountPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSpectatorCountPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSpectatorCountPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSpectatorCountPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSpawnBatchPush. */
+    interface IFishSpawnBatchPush {
+
+        /** FishSpawnBatchPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishSpawnBatchPush fishes */
+        fishes?: (proto.IFishEntityInfo[]|null);
+
+        /** FishSpawnBatchPush isTide */
+        isTide?: (boolean|null);
+    }
+
+    /** Represents a FishSpawnBatchPush. */
+    class FishSpawnBatchPush implements IFishSpawnBatchPush {
+
+        /**
+         * Constructs a new FishSpawnBatchPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSpawnBatchPush);
+
+        /** FishSpawnBatchPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishSpawnBatchPush fishes. */
+        public fishes: proto.IFishEntityInfo[];
+
+        /** FishSpawnBatchPush isTide. */
+        public isTide: boolean;
+
+        /**
+         * Creates a new FishSpawnBatchPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSpawnBatchPush instance
+         */
+        public static create(properties?: proto.IFishSpawnBatchPush): proto.FishSpawnBatchPush;
+
+        /**
+         * Encodes the specified FishSpawnBatchPush message. Does not implicitly {@link proto.FishSpawnBatchPush.verify|verify} messages.
+         * @param message FishSpawnBatchPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSpawnBatchPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSpawnBatchPush message, length delimited. Does not implicitly {@link proto.FishSpawnBatchPush.verify|verify} messages.
+         * @param message FishSpawnBatchPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSpawnBatchPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSpawnBatchPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSpawnBatchPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSpawnBatchPush;
+
+        /**
+         * Decodes a FishSpawnBatchPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSpawnBatchPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSpawnBatchPush;
+
+        /**
+         * Verifies a FishSpawnBatchPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSpawnBatchPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSpawnBatchPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSpawnBatchPush;
+
+        /**
+         * Creates a plain object from a FishSpawnBatchPush message. Also converts values to other types if specified.
+         * @param message FishSpawnBatchPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSpawnBatchPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSpawnBatchPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSpawnBatchPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishFirePush. */
+    interface IFishFirePush {
+
+        /** FishFirePush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishFirePush bullet */
+        bullet?: (proto.IFishBulletInfo|null);
+
+        /** FishFirePush aimAngle */
+        aimAngle?: (number|null);
+
+        /** FishFirePush seatRemainBullets */
+        seatRemainBullets?: (number|Long|null);
+    }
+
+    /** Represents a FishFirePush. */
+    class FishFirePush implements IFishFirePush {
+
+        /**
+         * Constructs a new FishFirePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishFirePush);
+
+        /** FishFirePush roomId. */
+        public roomId: (number|Long);
+
+        /** FishFirePush bullet. */
+        public bullet?: (proto.IFishBulletInfo|null);
+
+        /** FishFirePush aimAngle. */
+        public aimAngle: number;
+
+        /** FishFirePush seatRemainBullets. */
+        public seatRemainBullets: (number|Long);
+
+        /**
+         * Creates a new FishFirePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishFirePush instance
+         */
+        public static create(properties?: proto.IFishFirePush): proto.FishFirePush;
+
+        /**
+         * Encodes the specified FishFirePush message. Does not implicitly {@link proto.FishFirePush.verify|verify} messages.
+         * @param message FishFirePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishFirePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishFirePush message, length delimited. Does not implicitly {@link proto.FishFirePush.verify|verify} messages.
+         * @param message FishFirePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishFirePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishFirePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishFirePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishFirePush;
+
+        /**
+         * Decodes a FishFirePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishFirePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishFirePush;
+
+        /**
+         * Verifies a FishFirePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishFirePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishFirePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishFirePush;
+
+        /**
+         * Creates a plain object from a FishFirePush message. Also converts values to other types if specified.
+         * @param message FishFirePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishFirePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishFirePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishFirePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishHitBatchPush. */
+    interface IFishHitBatchPush {
+
+        /** FishHitBatchPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishHitBatchPush hits */
+        hits?: (proto.IFishHitEvent[]|null);
+
+        /** FishHitBatchPush removedBulletIds */
+        removedBulletIds?: ((number|Long)[]|null);
+    }
+
+    /** Represents a FishHitBatchPush. */
+    class FishHitBatchPush implements IFishHitBatchPush {
+
+        /**
+         * Constructs a new FishHitBatchPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishHitBatchPush);
+
+        /** FishHitBatchPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishHitBatchPush hits. */
+        public hits: proto.IFishHitEvent[];
+
+        /** FishHitBatchPush removedBulletIds. */
+        public removedBulletIds: (number|Long)[];
+
+        /**
+         * Creates a new FishHitBatchPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishHitBatchPush instance
+         */
+        public static create(properties?: proto.IFishHitBatchPush): proto.FishHitBatchPush;
+
+        /**
+         * Encodes the specified FishHitBatchPush message. Does not implicitly {@link proto.FishHitBatchPush.verify|verify} messages.
+         * @param message FishHitBatchPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishHitBatchPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishHitBatchPush message, length delimited. Does not implicitly {@link proto.FishHitBatchPush.verify|verify} messages.
+         * @param message FishHitBatchPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishHitBatchPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishHitBatchPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishHitBatchPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishHitBatchPush;
+
+        /**
+         * Decodes a FishHitBatchPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishHitBatchPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishHitBatchPush;
+
+        /**
+         * Verifies a FishHitBatchPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishHitBatchPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishHitBatchPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishHitBatchPush;
+
+        /**
+         * Creates a plain object from a FishHitBatchPush message. Also converts values to other types if specified.
+         * @param message FishHitBatchPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishHitBatchPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishHitBatchPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishHitBatchPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishKillPush. */
+    interface IFishKillPush {
+
+        /** FishKillPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishKillPush fishId */
+        fishId?: (number|Long|null);
+
+        /** FishKillPush speciesId */
+        speciesId?: (number|null);
+
+        /** FishKillPush x */
+        x?: (number|null);
+
+        /** FishKillPush y */
+        y?: (number|null);
+
+        /** FishKillPush killerPlayerId */
+        killerPlayerId?: (number|Long|null);
+
+        /** FishKillPush killerSeat */
+        killerSeat?: (number|null);
+
+        /** FishKillPush killerNickname */
+        killerNickname?: (string|null);
+
+        /** FishKillPush totalRewardBeans */
+        totalRewardBeans?: (number|Long|null);
+
+        /** FishKillPush rewards */
+        rewards?: (proto.IFishKillRewardItem[]|null);
+
+        /** FishKillPush broadcastKill */
+        broadcastKill?: (boolean|null);
+    }
+
+    /** Represents a FishKillPush. */
+    class FishKillPush implements IFishKillPush {
+
+        /**
+         * Constructs a new FishKillPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishKillPush);
+
+        /** FishKillPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishKillPush fishId. */
+        public fishId: (number|Long);
+
+        /** FishKillPush speciesId. */
+        public speciesId: number;
+
+        /** FishKillPush x. */
+        public x: number;
+
+        /** FishKillPush y. */
+        public y: number;
+
+        /** FishKillPush killerPlayerId. */
+        public killerPlayerId: (number|Long);
+
+        /** FishKillPush killerSeat. */
+        public killerSeat: number;
+
+        /** FishKillPush killerNickname. */
+        public killerNickname: string;
+
+        /** FishKillPush totalRewardBeans. */
+        public totalRewardBeans: (number|Long);
+
+        /** FishKillPush rewards. */
+        public rewards: proto.IFishKillRewardItem[];
+
+        /** FishKillPush broadcastKill. */
+        public broadcastKill: boolean;
+
+        /**
+         * Creates a new FishKillPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishKillPush instance
+         */
+        public static create(properties?: proto.IFishKillPush): proto.FishKillPush;
+
+        /**
+         * Encodes the specified FishKillPush message. Does not implicitly {@link proto.FishKillPush.verify|verify} messages.
+         * @param message FishKillPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishKillPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishKillPush message, length delimited. Does not implicitly {@link proto.FishKillPush.verify|verify} messages.
+         * @param message FishKillPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishKillPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishKillPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishKillPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishKillPush;
+
+        /**
+         * Decodes a FishKillPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishKillPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishKillPush;
+
+        /**
+         * Verifies a FishKillPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishKillPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishKillPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishKillPush;
+
+        /**
+         * Creates a plain object from a FishKillPush message. Also converts values to other types if specified.
+         * @param message FishKillPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishKillPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishKillPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishKillPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSpecialEffectPush. */
+    interface IFishSpecialEffectPush {
+
+        /** FishSpecialEffectPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishSpecialEffectPush effectType */
+        effectType?: (proto.FishSpecialEffectType|null);
+
+        /** FishSpecialEffectPush triggerPlayerId */
+        triggerPlayerId?: (number|Long|null);
+
+        /** FishSpecialEffectPush triggerSeat */
+        triggerSeat?: (number|null);
+
+        /** FishSpecialEffectPush sourceFishId */
+        sourceFishId?: (number|Long|null);
+
+        /** FishSpecialEffectPush originX */
+        originX?: (number|null);
+
+        /** FishSpecialEffectPush originY */
+        originY?: (number|null);
+
+        /** FishSpecialEffectPush radius */
+        radius?: (number|null);
+
+        /** FishSpecialEffectPush freezeUntilSceneTimeMs */
+        freezeUntilSceneTimeMs?: (number|Long|null);
+
+        /** FishSpecialEffectPush targetFishIds */
+        targetFishIds?: ((number|Long)[]|null);
+
+        /** FishSpecialEffectPush damageEvents */
+        damageEvents?: (proto.IFishHitEvent[]|null);
+    }
+
+    /** Represents a FishSpecialEffectPush. */
+    class FishSpecialEffectPush implements IFishSpecialEffectPush {
+
+        /**
+         * Constructs a new FishSpecialEffectPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSpecialEffectPush);
+
+        /** FishSpecialEffectPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishSpecialEffectPush effectType. */
+        public effectType: proto.FishSpecialEffectType;
+
+        /** FishSpecialEffectPush triggerPlayerId. */
+        public triggerPlayerId: (number|Long);
+
+        /** FishSpecialEffectPush triggerSeat. */
+        public triggerSeat: number;
+
+        /** FishSpecialEffectPush sourceFishId. */
+        public sourceFishId: (number|Long);
+
+        /** FishSpecialEffectPush originX. */
+        public originX: number;
+
+        /** FishSpecialEffectPush originY. */
+        public originY: number;
+
+        /** FishSpecialEffectPush radius. */
+        public radius: number;
+
+        /** FishSpecialEffectPush freezeUntilSceneTimeMs. */
+        public freezeUntilSceneTimeMs: (number|Long);
+
+        /** FishSpecialEffectPush targetFishIds. */
+        public targetFishIds: (number|Long)[];
+
+        /** FishSpecialEffectPush damageEvents. */
+        public damageEvents: proto.IFishHitEvent[];
+
+        /**
+         * Creates a new FishSpecialEffectPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSpecialEffectPush instance
+         */
+        public static create(properties?: proto.IFishSpecialEffectPush): proto.FishSpecialEffectPush;
+
+        /**
+         * Encodes the specified FishSpecialEffectPush message. Does not implicitly {@link proto.FishSpecialEffectPush.verify|verify} messages.
+         * @param message FishSpecialEffectPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSpecialEffectPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSpecialEffectPush message, length delimited. Does not implicitly {@link proto.FishSpecialEffectPush.verify|verify} messages.
+         * @param message FishSpecialEffectPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSpecialEffectPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSpecialEffectPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSpecialEffectPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSpecialEffectPush;
+
+        /**
+         * Decodes a FishSpecialEffectPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSpecialEffectPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSpecialEffectPush;
+
+        /**
+         * Verifies a FishSpecialEffectPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSpecialEffectPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSpecialEffectPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSpecialEffectPush;
+
+        /**
+         * Creates a plain object from a FishSpecialEffectPush message. Also converts values to other types if specified.
+         * @param message FishSpecialEffectPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSpecialEffectPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSpecialEffectPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSpecialEffectPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishTidePush. */
+    interface IFishTidePush {
+
+        /** FishTidePush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishTidePush tidePhase */
+        tidePhase?: (number|null);
+
+        /** FishTidePush tideStyle */
+        tideStyle?: (number|null);
+
+        /** FishTidePush phaseEndSceneTimeMs */
+        phaseEndSceneTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a FishTidePush. */
+    class FishTidePush implements IFishTidePush {
+
+        /**
+         * Constructs a new FishTidePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishTidePush);
+
+        /** FishTidePush roomId. */
+        public roomId: (number|Long);
+
+        /** FishTidePush tidePhase. */
+        public tidePhase: number;
+
+        /** FishTidePush tideStyle. */
+        public tideStyle: number;
+
+        /** FishTidePush phaseEndSceneTimeMs. */
+        public phaseEndSceneTimeMs: (number|Long);
+
+        /**
+         * Creates a new FishTidePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishTidePush instance
+         */
+        public static create(properties?: proto.IFishTidePush): proto.FishTidePush;
+
+        /**
+         * Encodes the specified FishTidePush message. Does not implicitly {@link proto.FishTidePush.verify|verify} messages.
+         * @param message FishTidePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishTidePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishTidePush message, length delimited. Does not implicitly {@link proto.FishTidePush.verify|verify} messages.
+         * @param message FishTidePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishTidePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishTidePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishTidePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishTidePush;
+
+        /**
+         * Decodes a FishTidePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishTidePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishTidePush;
+
+        /**
+         * Verifies a FishTidePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishTidePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishTidePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishTidePush;
+
+        /**
+         * Creates a plain object from a FishTidePush message. Also converts values to other types if specified.
+         * @param message FishTidePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishTidePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishTidePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishTidePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishTimeSyncPush. */
+    interface IFishTimeSyncPush {
+
+        /** FishTimeSyncPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishTimeSyncPush sceneTimeMs */
+        sceneTimeMs?: (number|Long|null);
+
+        /** FishTimeSyncPush motionTimeMs */
+        motionTimeMs?: (number|Long|null);
+
+        /** FishTimeSyncPush freezeUntilSceneTimeMs */
+        freezeUntilSceneTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a FishTimeSyncPush. */
+    class FishTimeSyncPush implements IFishTimeSyncPush {
+
+        /**
+         * Constructs a new FishTimeSyncPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishTimeSyncPush);
+
+        /** FishTimeSyncPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishTimeSyncPush sceneTimeMs. */
+        public sceneTimeMs: (number|Long);
+
+        /** FishTimeSyncPush motionTimeMs. */
+        public motionTimeMs: (number|Long);
+
+        /** FishTimeSyncPush freezeUntilSceneTimeMs. */
+        public freezeUntilSceneTimeMs: (number|Long);
+
+        /**
+         * Creates a new FishTimeSyncPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishTimeSyncPush instance
+         */
+        public static create(properties?: proto.IFishTimeSyncPush): proto.FishTimeSyncPush;
+
+        /**
+         * Encodes the specified FishTimeSyncPush message. Does not implicitly {@link proto.FishTimeSyncPush.verify|verify} messages.
+         * @param message FishTimeSyncPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishTimeSyncPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishTimeSyncPush message, length delimited. Does not implicitly {@link proto.FishTimeSyncPush.verify|verify} messages.
+         * @param message FishTimeSyncPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishTimeSyncPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishTimeSyncPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishTimeSyncPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishTimeSyncPush;
+
+        /**
+         * Decodes a FishTimeSyncPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishTimeSyncPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishTimeSyncPush;
+
+        /**
+         * Verifies a FishTimeSyncPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishTimeSyncPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishTimeSyncPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishTimeSyncPush;
+
+        /**
+         * Creates a plain object from a FishTimeSyncPush message. Also converts values to other types if specified.
+         * @param message FishTimeSyncPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishTimeSyncPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishTimeSyncPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishTimeSyncPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSessionSummaryPush. */
+    interface IFishSessionSummaryPush {
+
+        /** FishSessionSummaryPush roomId */
+        roomId?: (number|Long|null);
+
+        /** FishSessionSummaryPush tierId */
+        tierId?: (number|null);
+
+        /** FishSessionSummaryPush tierName */
+        tierName?: (string|null);
+
+        /** FishSessionSummaryPush reason */
+        reason?: (proto.FishSeatChangeReason|null);
+
+        /** FishSessionSummaryPush bulletsFired */
+        bulletsFired?: (number|Long|null);
+
+        /** FishSessionSummaryPush fishCaught */
+        fishCaught?: (number|null);
+
+        /** FishSessionSummaryPush bossCaught */
+        bossCaught?: (number|null);
+
+        /** FishSessionSummaryPush beansEarned */
+        beansEarned?: (number|Long|null);
+
+        /** FishSessionSummaryPush returnedBullets */
+        returnedBullets?: (number|Long|null);
+
+        /** FishSessionSummaryPush currentBullets */
+        currentBullets?: (number|Long|null);
+
+        /** FishSessionSummaryPush currentBeans */
+        currentBeans?: (number|Long|null);
+    }
+
+    /** Represents a FishSessionSummaryPush. */
+    class FishSessionSummaryPush implements IFishSessionSummaryPush {
+
+        /**
+         * Constructs a new FishSessionSummaryPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSessionSummaryPush);
+
+        /** FishSessionSummaryPush roomId. */
+        public roomId: (number|Long);
+
+        /** FishSessionSummaryPush tierId. */
+        public tierId: number;
+
+        /** FishSessionSummaryPush tierName. */
+        public tierName: string;
+
+        /** FishSessionSummaryPush reason. */
+        public reason: proto.FishSeatChangeReason;
+
+        /** FishSessionSummaryPush bulletsFired. */
+        public bulletsFired: (number|Long);
+
+        /** FishSessionSummaryPush fishCaught. */
+        public fishCaught: number;
+
+        /** FishSessionSummaryPush bossCaught. */
+        public bossCaught: number;
+
+        /** FishSessionSummaryPush beansEarned. */
+        public beansEarned: (number|Long);
+
+        /** FishSessionSummaryPush returnedBullets. */
+        public returnedBullets: (number|Long);
+
+        /** FishSessionSummaryPush currentBullets. */
+        public currentBullets: (number|Long);
+
+        /** FishSessionSummaryPush currentBeans. */
+        public currentBeans: (number|Long);
+
+        /**
+         * Creates a new FishSessionSummaryPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSessionSummaryPush instance
+         */
+        public static create(properties?: proto.IFishSessionSummaryPush): proto.FishSessionSummaryPush;
+
+        /**
+         * Encodes the specified FishSessionSummaryPush message. Does not implicitly {@link proto.FishSessionSummaryPush.verify|verify} messages.
+         * @param message FishSessionSummaryPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSessionSummaryPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSessionSummaryPush message, length delimited. Does not implicitly {@link proto.FishSessionSummaryPush.verify|verify} messages.
+         * @param message FishSessionSummaryPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSessionSummaryPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSessionSummaryPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSessionSummaryPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSessionSummaryPush;
+
+        /**
+         * Decodes a FishSessionSummaryPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSessionSummaryPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSessionSummaryPush;
+
+        /**
+         * Verifies a FishSessionSummaryPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSessionSummaryPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSessionSummaryPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSessionSummaryPush;
+
+        /**
+         * Creates a plain object from a FishSessionSummaryPush message. Also converts values to other types if specified.
+         * @param message FishSessionSummaryPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSessionSummaryPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSessionSummaryPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSessionSummaryPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** FishPathType enum. */
+    enum FishPathType {
+        FishPathUnknown = 0,
+        FishPathLinear = 1,
+        FishPathCubicBezier = 2,
+        FishPathSineWave = 3,
+        FishPathArc = 4
+    }
+
+    /** FishSpecialEffectType enum. */
+    enum FishSpecialEffectType {
+        FishSpecialUnknown = 0,
+        FishSpecialLightning = 1,
+        FishSpecialFreeze = 2,
+        FishSpecialBomb = 3
+    }
+
+    /** FishSeatChangeReason enum. */
+    enum FishSeatChangeReason {
+        FishSeatChangeUnknown = 0,
+        FishSeatSitDown = 1,
+        FishSeatSwitchSeat = 2,
+        FishSeatStandUp = 3,
+        FishSeatLeaveRoom = 4,
+        FishSeatAfkKick = 5,
+        FishSeatDisconnect = 6,
+        FishSeatReconnect = 7,
+        FishSeatDisconnectTimeout = 8,
+        FishSeatCannonChanged = 9,
+        FishSeatBulletsRecharged = 10,
+        FishSeatServerShutdown = 11
+    }
+
+    /** Properties of a FishTierInfo. */
+    interface IFishTierInfo {
+
+        /** FishTierInfo tierId */
+        tierId?: (number|null);
+
+        /** FishTierInfo name */
+        name?: (string|null);
+
+        /** FishTierInfo hint */
+        hint?: (string|null);
+
+        /** FishTierInfo minCannonLevel */
+        minCannonLevel?: (number|null);
+
+        /** FishTierInfo maxCannonLevel */
+        maxCannonLevel?: (number|null);
+
+        /** FishTierInfo hpScalePct */
+        hpScalePct?: (number|null);
+
+        /** FishTierInfo rewardScalePct */
+        rewardScalePct?: (number|null);
+
+        /** FishTierInfo maxSeats */
+        maxSeats?: (number|null);
+
+        /** FishTierInfo maxSpectators */
+        maxSpectators?: (number|null);
+
+        /** FishTierInfo activeRoomCount */
+        activeRoomCount?: (number|null);
+
+        /** FishTierInfo totalPlayers */
+        totalPlayers?: (number|null);
+    }
+
+    /** Represents a FishTierInfo. */
+    class FishTierInfo implements IFishTierInfo {
+
+        /**
+         * Constructs a new FishTierInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishTierInfo);
+
+        /** FishTierInfo tierId. */
+        public tierId: number;
+
+        /** FishTierInfo name. */
+        public name: string;
+
+        /** FishTierInfo hint. */
+        public hint: string;
+
+        /** FishTierInfo minCannonLevel. */
+        public minCannonLevel: number;
+
+        /** FishTierInfo maxCannonLevel. */
+        public maxCannonLevel: number;
+
+        /** FishTierInfo hpScalePct. */
+        public hpScalePct: number;
+
+        /** FishTierInfo rewardScalePct. */
+        public rewardScalePct: number;
+
+        /** FishTierInfo maxSeats. */
+        public maxSeats: number;
+
+        /** FishTierInfo maxSpectators. */
+        public maxSpectators: number;
+
+        /** FishTierInfo activeRoomCount. */
+        public activeRoomCount: number;
+
+        /** FishTierInfo totalPlayers. */
+        public totalPlayers: number;
+
+        /**
+         * Creates a new FishTierInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishTierInfo instance
+         */
+        public static create(properties?: proto.IFishTierInfo): proto.FishTierInfo;
+
+        /**
+         * Encodes the specified FishTierInfo message. Does not implicitly {@link proto.FishTierInfo.verify|verify} messages.
+         * @param message FishTierInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishTierInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishTierInfo message, length delimited. Does not implicitly {@link proto.FishTierInfo.verify|verify} messages.
+         * @param message FishTierInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishTierInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishTierInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishTierInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishTierInfo;
+
+        /**
+         * Decodes a FishTierInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishTierInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishTierInfo;
+
+        /**
+         * Verifies a FishTierInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishTierInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishTierInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishTierInfo;
+
+        /**
+         * Creates a plain object from a FishTierInfo message. Also converts values to other types if specified.
+         * @param message FishTierInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishTierInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishTierInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishTierInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishRoomBrief. */
+    interface IFishRoomBrief {
+
+        /** FishRoomBrief roomId */
+        roomId?: (number|Long|null);
+
+        /** FishRoomBrief tierId */
+        tierId?: (number|null);
+
+        /** FishRoomBrief seatedCount */
+        seatedCount?: (number|null);
+
+        /** FishRoomBrief maxSeats */
+        maxSeats?: (number|null);
+
+        /** FishRoomBrief spectatorCount */
+        spectatorCount?: (number|null);
+
+        /** FishRoomBrief maxSpectators */
+        maxSpectators?: (number|null);
+    }
+
+    /** Represents a FishRoomBrief. */
+    class FishRoomBrief implements IFishRoomBrief {
+
+        /**
+         * Constructs a new FishRoomBrief.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishRoomBrief);
+
+        /** FishRoomBrief roomId. */
+        public roomId: (number|Long);
+
+        /** FishRoomBrief tierId. */
+        public tierId: number;
+
+        /** FishRoomBrief seatedCount. */
+        public seatedCount: number;
+
+        /** FishRoomBrief maxSeats. */
+        public maxSeats: number;
+
+        /** FishRoomBrief spectatorCount. */
+        public spectatorCount: number;
+
+        /** FishRoomBrief maxSpectators. */
+        public maxSpectators: number;
+
+        /**
+         * Creates a new FishRoomBrief instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishRoomBrief instance
+         */
+        public static create(properties?: proto.IFishRoomBrief): proto.FishRoomBrief;
+
+        /**
+         * Encodes the specified FishRoomBrief message. Does not implicitly {@link proto.FishRoomBrief.verify|verify} messages.
+         * @param message FishRoomBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishRoomBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishRoomBrief message, length delimited. Does not implicitly {@link proto.FishRoomBrief.verify|verify} messages.
+         * @param message FishRoomBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishRoomBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishRoomBrief message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishRoomBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishRoomBrief;
+
+        /**
+         * Decodes a FishRoomBrief message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishRoomBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishRoomBrief;
+
+        /**
+         * Verifies a FishRoomBrief message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishRoomBrief message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishRoomBrief
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishRoomBrief;
+
+        /**
+         * Creates a plain object from a FishRoomBrief message. Also converts values to other types if specified.
+         * @param message FishRoomBrief
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishRoomBrief, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishRoomBrief to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishRoomBrief
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishShopPackInfo. */
+    interface IFishShopPackInfo {
+
+        /** FishShopPackInfo packId */
+        packId?: (number|null);
+
+        /** FishShopPackInfo name */
+        name?: (string|null);
+
+        /** FishShopPackInfo costBeans */
+        costBeans?: (number|Long|null);
+
+        /** FishShopPackInfo bullets */
+        bullets?: (number|Long|null);
+
+        /** FishShopPackInfo bonusTag */
+        bonusTag?: (string|null);
+
+        /** FishShopPackInfo iconKey */
+        iconKey?: (string|null);
+    }
+
+    /** Represents a FishShopPackInfo. */
+    class FishShopPackInfo implements IFishShopPackInfo {
+
+        /**
+         * Constructs a new FishShopPackInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishShopPackInfo);
+
+        /** FishShopPackInfo packId. */
+        public packId: number;
+
+        /** FishShopPackInfo name. */
+        public name: string;
+
+        /** FishShopPackInfo costBeans. */
+        public costBeans: (number|Long);
+
+        /** FishShopPackInfo bullets. */
+        public bullets: (number|Long);
+
+        /** FishShopPackInfo bonusTag. */
+        public bonusTag: string;
+
+        /** FishShopPackInfo iconKey. */
+        public iconKey: string;
+
+        /**
+         * Creates a new FishShopPackInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishShopPackInfo instance
+         */
+        public static create(properties?: proto.IFishShopPackInfo): proto.FishShopPackInfo;
+
+        /**
+         * Encodes the specified FishShopPackInfo message. Does not implicitly {@link proto.FishShopPackInfo.verify|verify} messages.
+         * @param message FishShopPackInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishShopPackInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishShopPackInfo message, length delimited. Does not implicitly {@link proto.FishShopPackInfo.verify|verify} messages.
+         * @param message FishShopPackInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishShopPackInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishShopPackInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishShopPackInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishShopPackInfo;
+
+        /**
+         * Decodes a FishShopPackInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishShopPackInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishShopPackInfo;
+
+        /**
+         * Verifies a FishShopPackInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishShopPackInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishShopPackInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishShopPackInfo;
+
+        /**
+         * Creates a plain object from a FishShopPackInfo message. Also converts values to other types if specified.
+         * @param message FishShopPackInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishShopPackInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishShopPackInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishShopPackInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishPoint. */
+    interface IFishPoint {
+
+        /** FishPoint x */
+        x?: (number|null);
+
+        /** FishPoint y */
+        y?: (number|null);
+    }
+
+    /** Represents a FishPoint. */
+    class FishPoint implements IFishPoint {
+
+        /**
+         * Constructs a new FishPoint.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishPoint);
+
+        /** FishPoint x. */
+        public x: number;
+
+        /** FishPoint y. */
+        public y: number;
+
+        /**
+         * Creates a new FishPoint instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishPoint instance
+         */
+        public static create(properties?: proto.IFishPoint): proto.FishPoint;
+
+        /**
+         * Encodes the specified FishPoint message. Does not implicitly {@link proto.FishPoint.verify|verify} messages.
+         * @param message FishPoint message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishPoint, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishPoint message, length delimited. Does not implicitly {@link proto.FishPoint.verify|verify} messages.
+         * @param message FishPoint message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishPoint, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishPoint message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishPoint
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishPoint;
+
+        /**
+         * Decodes a FishPoint message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishPoint
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishPoint;
+
+        /**
+         * Verifies a FishPoint message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishPoint message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishPoint
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishPoint;
+
+        /**
+         * Creates a plain object from a FishPoint message. Also converts values to other types if specified.
+         * @param message FishPoint
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishPoint, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishPoint to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishPoint
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishPathData. */
+    interface IFishPathData {
+
+        /** FishPathData pathType */
+        pathType?: (proto.FishPathType|null);
+
+        /** FishPathData points */
+        points?: (proto.IFishPoint[]|null);
+
+        /** FishPathData params */
+        params?: (number[]|null);
+    }
+
+    /** Represents a FishPathData. */
+    class FishPathData implements IFishPathData {
+
+        /**
+         * Constructs a new FishPathData.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishPathData);
+
+        /** FishPathData pathType. */
+        public pathType: proto.FishPathType;
+
+        /** FishPathData points. */
+        public points: proto.IFishPoint[];
+
+        /** FishPathData params. */
+        public params: number[];
+
+        /**
+         * Creates a new FishPathData instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishPathData instance
+         */
+        public static create(properties?: proto.IFishPathData): proto.FishPathData;
+
+        /**
+         * Encodes the specified FishPathData message. Does not implicitly {@link proto.FishPathData.verify|verify} messages.
+         * @param message FishPathData message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishPathData, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishPathData message, length delimited. Does not implicitly {@link proto.FishPathData.verify|verify} messages.
+         * @param message FishPathData message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishPathData, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishPathData message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishPathData
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishPathData;
+
+        /**
+         * Decodes a FishPathData message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishPathData
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishPathData;
+
+        /**
+         * Verifies a FishPathData message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishPathData message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishPathData
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishPathData;
+
+        /**
+         * Creates a plain object from a FishPathData message. Also converts values to other types if specified.
+         * @param message FishPathData
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishPathData, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishPathData to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishPathData
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishEntityInfo. */
+    interface IFishEntityInfo {
+
+        /** FishEntityInfo fishId */
+        fishId?: (number|Long|null);
+
+        /** FishEntityInfo speciesId */
+        speciesId?: (number|null);
+
+        /** FishEntityInfo spawnMotionTimeMs */
+        spawnMotionTimeMs?: (number|Long|null);
+
+        /** FishEntityInfo durationMs */
+        durationMs?: (number|null);
+
+        /** FishEntityInfo path */
+        path?: (proto.IFishPathData|null);
+
+        /** FishEntityInfo maxHp */
+        maxHp?: (number|null);
+
+        /** FishEntityInfo hp */
+        hp?: (number|null);
+
+        /** FishEntityInfo rewardBeans */
+        rewardBeans?: (number|Long|null);
+    }
+
+    /** Represents a FishEntityInfo. */
+    class FishEntityInfo implements IFishEntityInfo {
+
+        /**
+         * Constructs a new FishEntityInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishEntityInfo);
+
+        /** FishEntityInfo fishId. */
+        public fishId: (number|Long);
+
+        /** FishEntityInfo speciesId. */
+        public speciesId: number;
+
+        /** FishEntityInfo spawnMotionTimeMs. */
+        public spawnMotionTimeMs: (number|Long);
+
+        /** FishEntityInfo durationMs. */
+        public durationMs: number;
+
+        /** FishEntityInfo path. */
+        public path?: (proto.IFishPathData|null);
+
+        /** FishEntityInfo maxHp. */
+        public maxHp: number;
+
+        /** FishEntityInfo hp. */
+        public hp: number;
+
+        /** FishEntityInfo rewardBeans. */
+        public rewardBeans: (number|Long);
+
+        /**
+         * Creates a new FishEntityInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishEntityInfo instance
+         */
+        public static create(properties?: proto.IFishEntityInfo): proto.FishEntityInfo;
+
+        /**
+         * Encodes the specified FishEntityInfo message. Does not implicitly {@link proto.FishEntityInfo.verify|verify} messages.
+         * @param message FishEntityInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishEntityInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishEntityInfo message, length delimited. Does not implicitly {@link proto.FishEntityInfo.verify|verify} messages.
+         * @param message FishEntityInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishEntityInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishEntityInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishEntityInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishEntityInfo;
+
+        /**
+         * Decodes a FishEntityInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishEntityInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishEntityInfo;
+
+        /**
+         * Verifies a FishEntityInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishEntityInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishEntityInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishEntityInfo;
+
+        /**
+         * Creates a plain object from a FishEntityInfo message. Also converts values to other types if specified.
+         * @param message FishEntityInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishEntityInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishEntityInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishEntityInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishSeatInfo. */
+    interface IFishSeatInfo {
+
+        /** FishSeatInfo seat */
+        seat?: (number|null);
+
+        /** FishSeatInfo playerId */
+        playerId?: (number|Long|null);
+
+        /** FishSeatInfo nickname */
+        nickname?: (string|null);
+
+        /** FishSeatInfo head */
+        head?: (proto.IHeadProfile|null);
+
+        /** FishSeatInfo cannonLevel */
+        cannonLevel?: (number|null);
+
+        /** FishSeatInfo aimAngle */
+        aimAngle?: (number|null);
+
+        /** FishSeatInfo bullets */
+        bullets?: (number|Long|null);
+
+        /** FishSeatInfo beans */
+        beans?: (number|Long|null);
+
+        /** FishSeatInfo online */
+        online?: (boolean|null);
+
+        /** FishSeatInfo disconnectExpireMs */
+        disconnectExpireMs?: (number|Long|null);
+    }
+
+    /** Represents a FishSeatInfo. */
+    class FishSeatInfo implements IFishSeatInfo {
+
+        /**
+         * Constructs a new FishSeatInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishSeatInfo);
+
+        /** FishSeatInfo seat. */
+        public seat: number;
+
+        /** FishSeatInfo playerId. */
+        public playerId: (number|Long);
+
+        /** FishSeatInfo nickname. */
+        public nickname: string;
+
+        /** FishSeatInfo head. */
+        public head?: (proto.IHeadProfile|null);
+
+        /** FishSeatInfo cannonLevel. */
+        public cannonLevel: number;
+
+        /** FishSeatInfo aimAngle. */
+        public aimAngle: number;
+
+        /** FishSeatInfo bullets. */
+        public bullets: (number|Long);
+
+        /** FishSeatInfo beans. */
+        public beans: (number|Long);
+
+        /** FishSeatInfo online. */
+        public online: boolean;
+
+        /** FishSeatInfo disconnectExpireMs. */
+        public disconnectExpireMs: (number|Long);
+
+        /**
+         * Creates a new FishSeatInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishSeatInfo instance
+         */
+        public static create(properties?: proto.IFishSeatInfo): proto.FishSeatInfo;
+
+        /**
+         * Encodes the specified FishSeatInfo message. Does not implicitly {@link proto.FishSeatInfo.verify|verify} messages.
+         * @param message FishSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishSeatInfo message, length delimited. Does not implicitly {@link proto.FishSeatInfo.verify|verify} messages.
+         * @param message FishSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishSeatInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishSeatInfo;
+
+        /**
+         * Decodes a FishSeatInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishSeatInfo;
+
+        /**
+         * Verifies a FishSeatInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishSeatInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishSeatInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishSeatInfo;
+
+        /**
+         * Creates a plain object from a FishSeatInfo message. Also converts values to other types if specified.
+         * @param message FishSeatInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishSeatInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishSeatInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishSeatInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishBulletInfo. */
+    interface IFishBulletInfo {
+
+        /** FishBulletInfo bulletId */
+        bulletId?: (number|Long|null);
+
+        /** FishBulletInfo ownerPlayerId */
+        ownerPlayerId?: (number|Long|null);
+
+        /** FishBulletInfo seat */
+        seat?: (number|null);
+
+        /** FishBulletInfo cannonLevel */
+        cannonLevel?: (number|null);
+
+        /** FishBulletInfo x */
+        x?: (number|null);
+
+        /** FishBulletInfo y */
+        y?: (number|null);
+
+        /** FishBulletInfo vx */
+        vx?: (number|null);
+
+        /** FishBulletInfo vy */
+        vy?: (number|null);
+
+        /** FishBulletInfo bouncesLeft */
+        bouncesLeft?: (number|null);
+
+        /** FishBulletInfo spawnSceneTimeMs */
+        spawnSceneTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a FishBulletInfo. */
+    class FishBulletInfo implements IFishBulletInfo {
+
+        /**
+         * Constructs a new FishBulletInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishBulletInfo);
+
+        /** FishBulletInfo bulletId. */
+        public bulletId: (number|Long);
+
+        /** FishBulletInfo ownerPlayerId. */
+        public ownerPlayerId: (number|Long);
+
+        /** FishBulletInfo seat. */
+        public seat: number;
+
+        /** FishBulletInfo cannonLevel. */
+        public cannonLevel: number;
+
+        /** FishBulletInfo x. */
+        public x: number;
+
+        /** FishBulletInfo y. */
+        public y: number;
+
+        /** FishBulletInfo vx. */
+        public vx: number;
+
+        /** FishBulletInfo vy. */
+        public vy: number;
+
+        /** FishBulletInfo bouncesLeft. */
+        public bouncesLeft: number;
+
+        /** FishBulletInfo spawnSceneTimeMs. */
+        public spawnSceneTimeMs: (number|Long);
+
+        /**
+         * Creates a new FishBulletInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishBulletInfo instance
+         */
+        public static create(properties?: proto.IFishBulletInfo): proto.FishBulletInfo;
+
+        /**
+         * Encodes the specified FishBulletInfo message. Does not implicitly {@link proto.FishBulletInfo.verify|verify} messages.
+         * @param message FishBulletInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishBulletInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishBulletInfo message, length delimited. Does not implicitly {@link proto.FishBulletInfo.verify|verify} messages.
+         * @param message FishBulletInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishBulletInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishBulletInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishBulletInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishBulletInfo;
+
+        /**
+         * Decodes a FishBulletInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishBulletInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishBulletInfo;
+
+        /**
+         * Verifies a FishBulletInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishBulletInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishBulletInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishBulletInfo;
+
+        /**
+         * Creates a plain object from a FishBulletInfo message. Also converts values to other types if specified.
+         * @param message FishBulletInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishBulletInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishBulletInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishBulletInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishHitEvent. */
+    interface IFishHitEvent {
+
+        /** FishHitEvent fishId */
+        fishId?: (number|Long|null);
+
+        /** FishHitEvent bulletId */
+        bulletId?: (number|Long|null);
+
+        /** FishHitEvent attackerPlayerId */
+        attackerPlayerId?: (number|Long|null);
+
+        /** FishHitEvent damage */
+        damage?: (number|null);
+
+        /** FishHitEvent remainHp */
+        remainHp?: (number|null);
+
+        /** FishHitEvent hitX */
+        hitX?: (number|null);
+
+        /** FishHitEvent hitY */
+        hitY?: (number|null);
+    }
+
+    /** Represents a FishHitEvent. */
+    class FishHitEvent implements IFishHitEvent {
+
+        /**
+         * Constructs a new FishHitEvent.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishHitEvent);
+
+        /** FishHitEvent fishId. */
+        public fishId: (number|Long);
+
+        /** FishHitEvent bulletId. */
+        public bulletId: (number|Long);
+
+        /** FishHitEvent attackerPlayerId. */
+        public attackerPlayerId: (number|Long);
+
+        /** FishHitEvent damage. */
+        public damage: number;
+
+        /** FishHitEvent remainHp. */
+        public remainHp: number;
+
+        /** FishHitEvent hitX. */
+        public hitX: number;
+
+        /** FishHitEvent hitY. */
+        public hitY: number;
+
+        /**
+         * Creates a new FishHitEvent instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishHitEvent instance
+         */
+        public static create(properties?: proto.IFishHitEvent): proto.FishHitEvent;
+
+        /**
+         * Encodes the specified FishHitEvent message. Does not implicitly {@link proto.FishHitEvent.verify|verify} messages.
+         * @param message FishHitEvent message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishHitEvent, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishHitEvent message, length delimited. Does not implicitly {@link proto.FishHitEvent.verify|verify} messages.
+         * @param message FishHitEvent message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishHitEvent, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishHitEvent message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishHitEvent
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishHitEvent;
+
+        /**
+         * Decodes a FishHitEvent message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishHitEvent
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishHitEvent;
+
+        /**
+         * Verifies a FishHitEvent message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishHitEvent message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishHitEvent
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishHitEvent;
+
+        /**
+         * Creates a plain object from a FishHitEvent message. Also converts values to other types if specified.
+         * @param message FishHitEvent
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishHitEvent, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishHitEvent to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishHitEvent
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a FishKillRewardItem. */
+    interface IFishKillRewardItem {
+
+        /** FishKillRewardItem playerId */
+        playerId?: (number|Long|null);
+
+        /** FishKillRewardItem seat */
+        seat?: (number|null);
+
+        /** FishKillRewardItem nickname */
+        nickname?: (string|null);
+
+        /** FishKillRewardItem beansGained */
+        beansGained?: (number|Long|null);
+
+        /** FishKillRewardItem isKiller */
+        isKiller?: (boolean|null);
+    }
+
+    /** Represents a FishKillRewardItem. */
+    class FishKillRewardItem implements IFishKillRewardItem {
+
+        /**
+         * Constructs a new FishKillRewardItem.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IFishKillRewardItem);
+
+        /** FishKillRewardItem playerId. */
+        public playerId: (number|Long);
+
+        /** FishKillRewardItem seat. */
+        public seat: number;
+
+        /** FishKillRewardItem nickname. */
+        public nickname: string;
+
+        /** FishKillRewardItem beansGained. */
+        public beansGained: (number|Long);
+
+        /** FishKillRewardItem isKiller. */
+        public isKiller: boolean;
+
+        /**
+         * Creates a new FishKillRewardItem instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishKillRewardItem instance
+         */
+        public static create(properties?: proto.IFishKillRewardItem): proto.FishKillRewardItem;
+
+        /**
+         * Encodes the specified FishKillRewardItem message. Does not implicitly {@link proto.FishKillRewardItem.verify|verify} messages.
+         * @param message FishKillRewardItem message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IFishKillRewardItem, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishKillRewardItem message, length delimited. Does not implicitly {@link proto.FishKillRewardItem.verify|verify} messages.
+         * @param message FishKillRewardItem message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IFishKillRewardItem, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishKillRewardItem message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns FishKillRewardItem
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.FishKillRewardItem;
+
+        /**
+         * Decodes a FishKillRewardItem message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns FishKillRewardItem
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.FishKillRewardItem;
+
+        /**
+         * Verifies a FishKillRewardItem message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishKillRewardItem message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishKillRewardItem
+         */
+        public static fromObject(object: { [k: string]: any }): proto.FishKillRewardItem;
+
+        /**
+         * Creates a plain object from a FishKillRewardItem message. Also converts values to other types if specified.
+         * @param message FishKillRewardItem
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.FishKillRewardItem, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishKillRewardItem to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for FishKillRewardItem
          * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
          * @returns The default type url
          */

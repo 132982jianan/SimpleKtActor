@@ -6,6 +6,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.modules.event.model.IPlayerEventData
+import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.PlayerLoginEventData
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
@@ -169,6 +170,35 @@ object TaskService : IService {
             nowMillis = nowMillis,
         )
         return applyOfflineSettledEvent(profile, settledEvent, nowMillis)
+    }
+
+    /*
+     功能：离线捕鱼捕获批量入账或断线超时结清复用同一套计数型任务推进链路，返回更新后的玩家主档。
+     */
+    fun recordOfflineFishCaught(
+        profile: DbPlayer,
+        caughtCount: Int,
+        bossCaughtCount: Int,
+        earnedBeans: Long,
+        happenedAtMillis: Long,
+    ): DbPlayer {
+        if (caughtCount <= 0 && bossCaughtCount <= 0) {
+            return profile
+        }
+        val nowMillis = GameClock.nowMillis()
+        val fishEvent = PlayerFishCaughtEventData(
+            player = null,
+            caughtCount = caughtCount,
+            bossCaughtCount = bossCaughtCount,
+            earnedBeans = earnedBeans,
+            happenedAtMillis = if (happenedAtMillis > 0L) happenedAtMillis else nowMillis,
+        )
+        var currentProfile = profile
+        val taskEventList = taskCountManager.createTaskTypeCountEventDataList(fishEvent)
+        for (taskEvent in taskEventList) {
+            currentProfile = taskManager.onTaskTypeCount(currentProfile, taskEvent, nowMillis)
+        }
+        return currentProfile
     }
 
     private fun applyOfflineSettledEvent(

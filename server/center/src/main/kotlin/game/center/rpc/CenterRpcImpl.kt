@@ -4,6 +4,7 @@ import game.center.modules.auction.AuctionService
 import game.center.modules.chat.ChatService
 import game.center.modules.ddzmatch.DdzMatchService
 import game.center.modules.ddzroommgr.DdzRoomRouteService
+import game.center.modules.fishroommgr.FishRoomRouteService
 import game.center.modules.friend.FriendService
 import game.center.modules.guild.GuildService
 import game.center.modules.match.MatchService
@@ -41,6 +42,14 @@ import game.rpc.proto.CenterDdzQueueStatsAnswer
 import game.rpc.proto.CenterDdzQueueStatsAsk
 import game.rpc.proto.CenterDdzRoomFinishedAnswer
 import game.rpc.proto.CenterDdzRoomFinishedAsk
+import game.rpc.proto.CenterEnterFishRoomAnswer
+import game.rpc.proto.CenterEnterFishRoomAsk
+import game.rpc.proto.CenterFishRoomClosedAnswer
+import game.rpc.proto.CenterFishRoomClosedAsk
+import game.rpc.proto.CenterFishRoomListAnswer
+import game.rpc.proto.CenterFishRoomListAsk
+import game.rpc.proto.CenterFishTierStatsAnswer
+import game.rpc.proto.CenterFishTierStatsAsk
 import game.rpc.proto.CenterFriendApplyAnswer
 import game.rpc.proto.CenterFriendApplyAsk
 import game.rpc.proto.CenterFriendApplyListAnswer
@@ -108,9 +117,12 @@ import game.rpc.proto.CenterPlayerOnlineAsk
 import game.rpc.proto.CenterRoomFinishedAnswer
 import game.rpc.proto.CenterRoomFinishedAsk
 import game.rpc.proto.CenterRpcServiceGrpcKt
+import game.rpc.proto.CenterSyncFishRoomStatsAnswer
+import game.rpc.proto.CenterSyncFishRoomStatsAsk
 import game.rpc.proto.CenterUpdateBriefAnswer
 import game.rpc.proto.CenterUpdateBriefAsk
 import game.rpc.proto.DdzRoomMgrQueryPlayerAsk
+import game.rpc.proto.FishRoomMgrQueryPlayerAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
 import game.rpc.proto.RoomMgrQueryPlayerAsk
 
@@ -150,6 +162,9 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
 
     private val mjRoomRouteService: MjRoomRouteService
         get() = SingletonFactory.getInst(MjRoomRouteService::class.java)
+
+    private val fishRoomRouteService: FishRoomRouteService
+        get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
 
     /*
      功能：受理玩家上线登记，查询五子棋/斗地主/麻将未结束房间路由与所属公会信息并返回。
@@ -191,6 +206,16 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
                     roomId = mjRoomQuery.roomId
                     roomNodeId = mjRoomQuery.roomNodeId
                     activeGameType = GameType.GameMahjong
+                } else {
+                    val fishRoomQuery = fishRoomRouteService.callFishRoomMgrActorQueryPlayerRoom(
+                        FishRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(request.brief.playerId).build(),
+                    )
+                    if (fishRoomQuery.inRoom) {
+                        inRoom = true
+                        roomId = fishRoomQuery.roomId
+                        roomNodeId = fishRoomQuery.roomNodeId
+                        activeGameType = GameType.GameFishing
+                    }
                 }
             }
         }
@@ -308,6 +333,41 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
      */
     override suspend fun mjRoomFinished(request: CenterMjRoomFinishedAsk): CenterMjRoomFinishedAnswer {
         return mjRoomRouteService.callMjRoomMgrActorFinishRoom(request)
+    }
+
+    /*
+     功能：查询各捕鱼场次当前活跃房间数与总人数。
+     */
+    override suspend fun fishTierStats(request: CenterFishTierStatsAsk): CenterFishTierStatsAnswer {
+        return fishRoomRouteService.callFishRoomMgrActorTierStats(request)
+    }
+
+    /*
+     功能：查询指定捕鱼场次的活跃房间摘要列表。
+     */
+    override suspend fun fishRoomList(request: CenterFishRoomListAsk): CenterFishRoomListAnswer {
+        return fishRoomRouteService.callFishRoomMgrActorRoomList(request)
+    }
+
+    /*
+     功能：快速分配或校验指定捕鱼房间并登记玩家路由。
+     */
+    override suspend fun enterFishRoom(request: CenterEnterFishRoomAsk): CenterEnterFishRoomAnswer {
+        return fishRoomRouteService.callFishRoomMgrActorEnterRoom(request)
+    }
+
+    /*
+     功能：同步 Room 上报的捕鱼房间人数变动与离房玩家路由清理。
+     */
+    override suspend fun syncFishRoomStats(request: CenterSyncFishRoomStatsAsk): CenterSyncFishRoomStatsAnswer {
+        return fishRoomRouteService.callFishRoomMgrActorSyncStats(request)
+    }
+
+    /*
+     功能：受理捕鱼房间空房回收或停服注销路由通知。
+     */
+    override suspend fun fishRoomClosed(request: CenterFishRoomClosedAsk): CenterFishRoomClosedAnswer {
+        return fishRoomRouteService.callFishRoomMgrActorRoomClosed(request)
     }
 
     /*

@@ -1,0 +1,42 @@
+[
+  {
+    "packId": 1,
+    "name": "新手弹匣",
+    "costBeans": 50,
+    "bullets": 50,
+    "bonusTag": "随手补充",
+    "iconKey": "ammo_pack_s",
+    "enabled": true,
+    "sortOrder": 10
+  },
+  {
+    "packId": 2,
+    "name": "精选弹箱",
+    "costBeans": 200,
+    "bullets": 210,
+    "bonusTag": "赠 5%",
+    "iconKey": "ammo_pack_m",
+    "enabled": true,
+    "sortOrder": 20
+  },
+  {
+    "packId": 3,
+    "name": "远洋弹仓",
+    "costBeans": 500,
+    "bullets": 550,
+    "bonusTag": "赠 10%",
+    "iconKey": "ammo_pack_l",
+    "enabled": true,
+    "sortOrder": 30
+  },
+  {
+    "packId": 4,
+    "name": "深渊巨炮库",
+    "costBeans": 2000,
+    "bullets": 2300,
+    "bonusTag": "赠 15%",
+    "iconKey": "ammo_pack_xl",
+    "enabled": true,
+    "sortOrder": 40
+  }
+]

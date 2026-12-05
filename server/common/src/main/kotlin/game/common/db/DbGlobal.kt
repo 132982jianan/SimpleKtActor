@@ -28,5 +28,6 @@ data class DbGlobal(
         DdzReplay,
         MjRoom,
         MjReplay,
+        FishRoom,
     }
 }

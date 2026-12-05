@@ -320,3 +320,27 @@ message MjRoomTurnTimeoutAsk {
 message MjRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
 }
+
+// ==================== 多人在线捕鱼内部协议 ====================
+
+// 查询玩家当前活跃捕鱼房间路由（跨玩法单向只读互斥查询）
+message FishRoomMgrQueryPlayerAsk {
+  int64 playerId = 1; // 待查询玩家 ID
+}
+message FishRoomMgrQueryPlayerAnswer {
+  bool inRoom = 1;      // 玩家是否在活跃捕鱼房间中
+  int64 roomId = 2;     // 所在捕鱼房间 ID（无房间为 0）
+  int32 roomNodeId = 3; // 所在 Room 节点 ID（无房间为 0）
+  int32 tierId = 4;     // 所在场次 ID
+}
+
+// 捕鱼场景 20Hz 防积压定时节拍调度通知
+message FishSceneTickAsk {
+  int64 roomId = 1;  // 捕鱼房间 ID
+  int64 tickSeq = 2; // 单调递增节拍序号（防过期消息与房间销毁后残留）
+}
+
+// Room 节点停服时广播关闭全部 FishSceneActor 并安全结清在座托管子弹与收益
+message FishSceneShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}

@@ -31,6 +31,14 @@
     "ddzMaxRedealCount": 3,
     "mjDiscardTimeoutSec": 15,
     "mjClaimTimeoutSec": 10,
-    "mjTrusteeDelayMs": 1200
+    "mjTrusteeDelayMs": 1200,
+    "fishDisconnectGraceSec": 30,
+    "fishAfkStandUpSec": 120,
+    "fishEmptyRoomRecycleSec": 60,
+    "fishTideIntervalSec": 150,
+    "fishFreezeDurationMs": 5000,
+    "fishBulletMaxBounces": 5,
+    "fishMaxActiveBulletsPerSeat": 15,
+    "fishRewardSyncIntervalMs": 2000
   }
 ]

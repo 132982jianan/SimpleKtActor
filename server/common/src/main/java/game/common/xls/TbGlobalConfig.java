@@ -156,5 +156,37 @@ public final class TbGlobalConfig {
      * 麻将托管自动代打延迟（毫秒）
      */
      public int getMjTrusteeDelayMs() { return _data.mjTrusteeDelayMs; }
+    /**
+     * 捕鱼在座断线重连保护（秒）
+     */
+     public int getFishDisconnectGraceSec() { return _data.fishDisconnectGraceSec; }
+    /**
+     * 捕鱼在座无开火自动起立观战（秒）
+     */
+     public int getFishAfkStandUpSec() { return _data.fishAfkStandUpSec; }
+    /**
+     * 捕鱼全空房间自动销毁（秒）
+     */
+     public int getFishEmptyRoomRecycleSec() { return _data.fishEmptyRoomRecycleSec; }
+    /**
+     * 捕鱼鱼潮来袭触发间隔（秒）
+     */
+     public int getFishTideIntervalSec() { return _data.fishTideIntervalSec; }
+    /**
+     * 冰冻水母全场定身时长（毫秒）
+     */
+     public int getFishFreezeDurationMs() { return _data.fishFreezeDurationMs; }
+    /**
+     * 捕鱼子弹最大碰壁反弹次数
+     */
+     public int getFishBulletMaxBounces() { return _data.fishBulletMaxBounces; }
+    /**
+     * 捕鱼单座位同屏最大在飞子弹数
+     */
+     public int getFishMaxActiveBulletsPerSeat() { return _data.fishMaxActiveBulletsPerSeat; }
+    /**
+     * 捕鱼豆子收益批量回写间隔（毫秒）
+     */
+     public int getFishRewardSyncIntervalMs() { return _data.fishRewardSyncIntervalMs; }
 
 }

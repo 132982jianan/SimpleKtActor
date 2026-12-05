@@ -27,14 +27,22 @@ import game.rpc.proto.CenterPlayerOfflineAsk
 import game.rpc.proto.CenterPlayerOnlineAsk
 import game.rpc.proto.DdzRoomPlayerOfflineAsk
 import game.rpc.proto.DdzRoomPlayerReconnectAsk
+import game.rpc.proto.FishRoomPlayerOfflineAsk
+import game.rpc.proto.FishRoomPlayerReconnectAsk
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBatchPushAnswer
+import game.rpc.proto.GameBatchPushAsk
 import game.rpc.proto.GameBroadcastAnswer
 import game.rpc.proto.GameBroadcastAsk
 import game.rpc.proto.GameDdzMatchSuccessAnswer
 import game.rpc.proto.GameDdzMatchSuccessAsk
 import game.rpc.proto.GameDdzSettleAnswer
 import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameFishRewardBatchAnswer
+import game.rpc.proto.GameFishRewardBatchAsk
+import game.rpc.proto.GameFishSeatLeaveSettleAnswer
+import game.rpc.proto.GameFishSeatLeaveSettleAsk
 import game.rpc.proto.GameGuildChangedAsk
 import game.rpc.proto.GameMatchSuccessAnswer
 import game.rpc.proto.GameMatchSuccessAsk
@@ -120,6 +128,24 @@ object PlayerActorManager : IService {
     }
 
     /*
+     功能：按 Room 聚合列表向本 Game 多名在线玩家批量投递同一客户端下行消息（捕鱼 20Hz 广播优化）。
+     */
+    fun postPlayerActorBatchPush(request: GameBatchPushAsk): GameBatchPushAnswer {
+        var deliveredCount = 0
+        for (playerId in request.playerIdsList) {
+            val pushAsk = GamePushPlayerAsk.newBuilder()
+                .setPlayerId(playerId)
+                .setMsgId(request.msgId)
+                .setBody(request.body)
+                .build()
+            if (actorManagerService.postProto(PlayerActorId(playerId), pushAsk) != null) {
+                deliveredCount++
+            }
+        }
+        return GameBatchPushAnswer.newBuilder().setDeliveredCount(deliveredCount).build()
+    }
+
+    /*
      功能：使用 Protobuf 向本 Game 全部在线玩家广播消息。
      */
     fun postAllPlayerActorBroadcast(request: GameBroadcastAsk): GameBroadcastAnswer {
@@ -188,6 +214,20 @@ object PlayerActorManager : IService {
      功能：尝试向在线 PlayerActor 投递麻将终局两阶段结算（不在线时返回 null 交由离线兜底）。
      */
     suspend fun callPlayerActorMjGameSettle(request: GameMjSettleAsk): GameMjSettleAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递捕鱼批量收益入账通知（不在线时返回 null 交由离线兜底）。
+     */
+    suspend fun callPlayerActorFishRewardBatch(request: GameFishRewardBatchAsk): GameFishRewardBatchAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递捕鱼离座退弹与收益结清通知（不在线时返回 null 交由离线兜底）。
+     */
+    suspend fun callPlayerActorFishSeatLeaveSettle(request: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer? {
         return actorManagerService.callProto(PlayerActorId(request.playerId), request)
     }
 
@@ -315,6 +355,25 @@ object PlayerActorManager : IService {
                     }
                     reconnectResp != null && reconnectResp.ok
                 }
+                GameType.GameFishing -> {
+                    val reconnectResp = Cluster.callFishScene(roomNodeId) { stub ->
+                        stub.playerReconnect(
+                            FishRoomPlayerReconnectAsk.newBuilder()
+                                .setRoomId(roomId)
+                                .setPlayerId(state.dbPlayer._id)
+                                .setNewGameNodeId(selfGameId)
+                                .setLatestBrief(brief)
+                                .build(),
+                        )
+                    }
+                    if (reconnectResp != null && reconnectResp.ok) {
+                        state.fishSeat = reconnectResp.seat
+                        state.fishEscrowBullets = reconnectResp.seatBullets
+                        true
+                    } else {
+                        false
+                    }
+                }
                 else -> {
                     val reconnectResp = Cluster.callRoom(roomNodeId) { stub ->
                         stub.playerReconnect(
@@ -388,6 +447,16 @@ object PlayerActorManager : IService {
                     Cluster.postMjRoom(activeRoomNode) { stub ->
                         stub.playerOffline(
                             MjRoomPlayerOfflineAsk.newBuilder()
+                                .setRoomId(activeRoomId)
+                                .setPlayerId(playerId)
+                                .build(),
+                        )
+                    }
+                }
+                GameType.GameFishing -> {
+                    Cluster.postFishScene(activeRoomNode) { stub ->
+                        stub.playerOffline(
+                            FishRoomPlayerOfflineAsk.newBuilder()
                                 .setRoomId(activeRoomId)
                                 .setPlayerId(playerId)
                                 .build(),

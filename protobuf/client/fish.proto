@@ -1,0 +1,386 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "chat.proto";
+import "common.proto";
+import "error.proto";
+
+// 查询捕鱼场次列表与各场次当前房间/人数概览请求
+message FishTierListReq {
+}
+// 捕鱼场次列表响应
+message FishTierListResp {
+  ErrorCode code = 1;           // 错误码（ErrOk 表示成功）
+  repeated FishTierInfo tiers = 2; // 已启用捕鱼场次列表
+  int64 fishBullets = 3;        // 玩家当前主档子弹库存
+  int64 beans = 4;              // 玩家当前大厅豆子余额
+}
+
+// 查询指定场次房间列表请求
+message FishRoomListReq {
+  int32 tierId = 1; // 目标场次 ID
+}
+// 指定场次房间列表响应
+message FishRoomListResp {
+  ErrorCode code = 1;             // 错误码（ErrOk 表示成功）
+  int32 tierId = 2;               // 场次 ID
+  repeated FishRoomBrief rooms = 3; // 当前该场次的活跃房间列表
+}
+
+// 快速进房或加入指定捕鱼房间请求（默认以观战态进入）
+message FishJoinRoomReq {
+  int32 tierId = 1; // 目标场次 ID
+  int64 roomId = 2; // 指定房间 ID（0 表示该场次快速进场）
+}
+// 加入捕鱼房间响应
+message FishJoinRoomResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示成功）
+  int64 roomId = 2;   // 实际进入的捕鱼房间 ID
+  int32 tierId = 3;   // 实际进入的场次 ID
+}
+
+// 退出捕鱼房间请求（若在座则自动结清剩余子弹与收益）
+message FishLeaveRoomReq {
+}
+// 退出捕鱼房间响应
+message FishLeaveRoomResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示成功）
+  int64 fishBullets = 2; // 退出后最新子弹库存
+  int64 beans = 3;       // 退出后最新大厅豆子余额
+}
+
+// 入座指定空位、一键入座或换座请求
+message FishSitDownReq {
+  int32 seat = 1; // 目标座位号（0~3 指定座位或换座，-1 表示自动选择首个空位）
+}
+// 入座或换座响应
+message FishSitDownResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示成功）
+  int32 seat = 2;        // 实际落座座位号（0~3）
+  int64 bullets = 3;     // 当前座位托管可用子弹数
+  int32 cannonLevel = 4; // 当前炮台倍率
+}
+
+// 主动离座转为观战请求
+message FishStandUpReq {
+}
+// 离座转为观战响应
+message FishStandUpResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示成功）
+  int64 fishBullets = 2; // 归还托管后主档子弹库存
+  int64 beans = 3;       // 最新大厅豆子余额
+}
+
+// 切换当前炮台倍率请求
+message FishSwitchCannonReq {
+  int32 cannonLevel = 1; // 目标炮台倍率（需在当前场次允许范围内）
+}
+// 切换当前炮台倍率响应
+message FishSwitchCannonResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示成功）
+  int32 cannonLevel = 2; // 切换后实际炮台倍率
+}
+
+// 发射炮弹请求
+message FishFireReq {
+  float angle = 1;       // 炮口发射角度（弧度，基于 1280x720 逻辑坐标系）
+  int32 cannonLevel = 2; // 发射时使用的炮台倍率（0 表示沿用座位当前倍率）
+}
+// 发射炮弹响应
+message FishFireResp {
+  ErrorCode code = 1;      // 错误码（ErrOk 表示成功）
+  int64 bulletId = 2;      // 生成的炮弹唯一 ID
+  int64 remainBullets = 3; // 扣弹后座位剩余子弹数
+}
+
+// 查询捕鱼弹药商店货架请求
+message FishShopListReq {
+}
+// 捕鱼弹药商店货架响应
+message FishShopListResp {
+  ErrorCode code = 1;                // 错误码（ErrOk 表示成功）
+  repeated FishShopPackInfo packs = 2; // 已启用的弹药包列表
+  int64 fishBullets = 3;             // 玩家当前总可用子弹数（在座为托管数，否则为主档库存）
+  int64 beans = 4;                   // 玩家当前大厅豆子余额
+}
+
+// 消耗大厅豆子购买弹药包请求
+message FishBuyBulletReq {
+  int32 packId = 1; // 弹药包商品 ID
+}
+// 购买弹药包响应
+message FishBuyBulletResp {
+  ErrorCode code = 1;       // 错误码（ErrOk 表示成功）
+  int32 packId = 2;         // 购买的弹药包 ID
+  int64 addedBullets = 3;   // 本次到账子弹数
+  int64 totalBullets = 4;   // 购买后当前可用总子弹数
+  int64 remainBeans = 5;    // 购买后剩余大厅豆子数
+  bool creditedToSeat = 6;  // true 表示已直充当前在座炮台弹夹，false 表示已存入主档库存
+}
+
+// 进房或断线重连全量捕鱼场景快照推送
+message FishRoomSnapshotPush {
+  int64 roomId = 1;                    // 捕鱼房间唯一 ID
+  int32 tierId = 2;                    // 场次 ID
+  string tierName = 3;                 // 场次名称
+  int32 minCannonLevel = 4;            // 当前场次最低炮倍
+  int32 maxCannonLevel = 5;            // 当前场次最高炮倍
+  int64 sceneTimeMs = 6;               // 服务端场景绝对时钟（毫秒）
+  int64 motionTimeMs = 7;              // 服务端鱼群运动时间轴（冰冻期间暂停）
+  int64 freezeUntilSceneTimeMs = 8;    // 冰冻效果截止的场景时钟（0 或 <= sceneTimeMs 表示未冰冻）
+  int32 tidePhase = 9;                 // 鱼潮阶段（0=Normal / 1=Warning / 2=Active）
+  int32 tideStyle = 10;                // 当前或即将到来的鱼潮阵型编号（1~3）
+  int32 mySeat = 11;                   // 本人当前座位号（观战为 -1，在座为 0~3）
+  int32 spectatorCount = 12;           // 当前观战人数
+  int32 maxSpectators = 13;            // 房间最大观战人数上限
+  repeated FishSeatInfo seats = 14;    // 固定 4 个炮台座位状态（0..3）
+  repeated FishEntityInfo fishes = 15; // 当前场上全部存活鱼
+  repeated FishBulletInfo bullets = 16; // 当前场上全部在飞子弹
+  repeated ChatMessage recentChats = 17; // 房间近期聊天记录（最多 50 条）
+}
+
+// 座位状态变更广播推送（入座、换座、离座、挂机踢座、炮倍变更、充弹、断线/重连）
+message FishSeatUpdatePush {
+  int64 roomId = 1;                // 捕鱼房间 ID
+  FishSeatInfo seat = 2;           // 更新后的座位完整信息（空位时 playerId 为 0）
+  FishSeatChangeReason reason = 3; // 变更原因
+  int32 previousSeat = 4;          // 换座时的原座位号（非换座为 -1）
+  int64 affectedPlayerId = 5;      // 触发本次变更的玩家 ID
+}
+
+// 房间观战人数变更广播推送
+message FishSpectatorCountPush {
+  int64 roomId = 1;         // 捕鱼房间 ID
+  int32 spectatorCount = 2; // 最新观战人数
+  int32 maxSpectators = 3;  // 观战人数上限
+}
+
+// 新生成单鱼、编队或鱼潮鱼群的参数路径增量广播推送
+message FishSpawnBatchPush {
+  int64 roomId = 1;                   // 捕鱼房间 ID
+  repeated FishEntityInfo fishes = 2; // 本批新出生的鱼列表
+  bool isTide = 3;                    // 是否为鱼潮编队生成
+}
+
+// 某座位发射炮弹广播推送
+message FishFirePush {
+  int64 roomId = 1;            // 捕鱼房间 ID
+  FishBulletInfo bullet = 2;   // 新发射的子弹初始状态
+  float aimAngle = 3;          // 该座位最新炮口朝向角（弧度）
+  int64 seatRemainBullets = 4; // 该座位扣弹后剩余子弹数
+}
+
+// 20Hz 合并推送本拍子弹命中扣血与子弹销毁事件
+message FishHitBatchPush {
+  int64 roomId = 1;                 // 捕鱼房间 ID
+  repeated FishHitEvent hits = 2;   // 本拍所有命中扣血明细
+  repeated int64 removedBulletIds = 3; // 本拍自然消亡或命中的子弹 ID 列表
+}
+
+// 鱼被击杀与分润明细广播推送
+message FishKillPush {
+  int64 roomId = 1;                       // 捕鱼房间 ID
+  int64 fishId = 2;                       // 被击杀的鱼 ID
+  int32 speciesId = 3;                    // 鱼种 ID
+  float x = 4;                            // 击杀瞬间鱼的逻辑坐标 X
+  float y = 5;                            // 击杀瞬间鱼的逻辑坐标 Y
+  int64 killerPlayerId = 6;               // 尾刀击杀者玩家 ID
+  int32 killerSeat = 7;                   // 尾刀击杀者座位号（0~3）
+  string killerNickname = 8;              // 尾刀击杀者昵称
+  int64 totalRewardBeans = 9;             // 该条鱼总奖励豆子数
+  repeated FishKillRewardItem rewards = 10; // 各受益玩家分润明细
+  bool broadcastKill = 11;                // 是否触发房内顶部大鱼播报横幅
+}
+
+// 特殊机制鱼特效广播推送（闪电连锁/冰冻定身/爆裂范围炸弹）
+message FishSpecialEffectPush {
+  int64 roomId = 1;                      // 捕鱼房间 ID
+  FishSpecialEffectType effectType = 2;  // 特技类型
+  int64 triggerPlayerId = 3;             // 触发玩家 ID
+  int32 triggerSeat = 4;                 // 触发玩家座位号
+  int64 sourceFishId = 5;                // 触发特技的特殊鱼 ID
+  float originX = 6;                     // 特技触发原点逻辑坐标 X
+  float originY = 7;                     // 特技触发原点逻辑坐标 Y
+  float radius = 8;                      // 影响范围半径（px）
+  int64 freezeUntilSceneTimeMs = 9;      // 冰冻特效时的冻结截止场景时钟
+  repeated int64 targetFishIds = 10;     // 闪电链或爆破波及的目标鱼 ID 列表
+  repeated FishHitEvent damageEvents = 11; // 本次特技造成的全部受击扣血明细
+}
+
+// 鱼潮阶段变更广播推送
+message FishTidePush {
+  int64 roomId = 1;              // 捕鱼房间 ID
+  int32 tidePhase = 2;           // 最新鱼潮阶段（0=Normal / 1=Warning / 2=Active）
+  int32 tideStyle = 3;           // 鱼潮阵型风格编号（1=双排波浪 / 2=螺旋圆环 / 3=双侧对冲）
+  int64 phaseEndSceneTimeMs = 4; // 当前阶段预计结束的场景时钟
+}
+
+// 2 秒级场景双时钟轻量校准推送
+message FishTimeSyncPush {
+  int64 roomId = 1;                 // 捕鱼房间 ID
+  int64 sceneTimeMs = 2;            // 服务端当前场景时钟（毫秒）
+  int64 motionTimeMs = 3;           // 服务端当前鱼群运动时间轴（毫秒）
+  int64 freezeUntilSceneTimeMs = 4; // 当前冰冻截止场景时钟（毫秒）
+}
+
+// 离座、挂机起立或退房时的个人本场捕鱼战报推送
+message FishSessionSummaryPush {
+  int64 roomId = 1;                // 捕鱼房间 ID
+  int32 tierId = 2;                // 场次 ID
+  string tierName = 3;             // 场次名称
+  FishSeatChangeReason reason = 4; // 离座结清原因
+  int64 bulletsFired = 5;          // 本场入座期间发射子弹总数
+  int32 fishCaught = 6;            // 本场捕获鱼总数
+  int32 bossCaught = 7;            // 本场击杀巨型/Boss 鱼次数
+  int64 beansEarned = 8;           // 本场累计赢得豆子总数
+  int64 returnedBullets = 9;       // 本次从座位归还回主档的剩余子弹数
+  int64 currentBullets = 10;       // 结清后玩家主档最新子弹余额
+  int64 currentBeans = 11;         // 结清后玩家最新大厅豆子余额
+}
+
+//////////下面是一些结构//////////
+
+// 鱼群运动路径方程类型
+enum FishPathType {
+  FishPathUnknown = 0;     // 未知路径类型
+  FishPathLinear = 1;      // 直线路径（points: [P0, P1]）
+  FishPathCubicBezier = 2; // 三次贝塞尔曲线（points: [P0, P1, P2, P3]）
+  FishPathSineWave = 3;    // 正弦波浪游动（points: [P0, P1], params: [amplitude, frequency, phase]）
+  FishPathArc = 4;         // 圆弧巡游（points: [Center], params: [radius, startAngle, sweepAngle]）
+}
+
+// 特殊机制鱼特效类型
+enum FishSpecialEffectType {
+  FishSpecialUnknown = 0;   // 未知特效
+  FishSpecialLightning = 1; // 闪电电鳗连锁电击
+  FishSpecialFreeze = 2;    // 冰冻水母全场定身 5 秒
+  FishSpecialBomb = 3;      // 爆裂河豚范围爆破
+}
+
+// 座位状态变更原因
+enum FishSeatChangeReason {
+  FishSeatChangeUnknown = 0;     // 未知变更
+  FishSeatSitDown = 1;           // 玩家入座
+  FishSeatSwitchSeat = 2;        // 玩家换座
+  FishSeatStandUp = 3;           // 玩家主动离座观战
+  FishSeatLeaveRoom = 4;         // 玩家主动退出房间
+  FishSeatAfkKick = 5;           // 120 秒未开火自动起立观战
+  FishSeatDisconnect = 6;        // 玩家断线进入 30 秒重连保护
+  FishSeatReconnect = 7;         // 玩家 30 秒内断线重连恢复
+  FishSeatDisconnectTimeout = 8; // 30 秒断线超时自动离座退房
+  FishSeatCannonChanged = 9;     // 玩家切换炮台倍率
+  FishSeatBulletsRecharged = 10; // 玩家房内直购充弹
+  FishSeatServerShutdown = 11;   // 服务端停服结清退座
+}
+
+// 捕鱼场次展示信息
+message FishTierInfo {
+  int32 tierId = 1;          // 场次 ID
+  string name = 2;           // 场次名称
+  string hint = 3;           // 推荐子弹提示说明
+  int32 minCannonLevel = 4;  // 最低允许炮倍
+  int32 maxCannonLevel = 5;  // 最高允许炮倍
+  int32 hpScalePct = 6;      // 鱼血量缩放百分比
+  int32 rewardScalePct = 7;  // 奖励豆缩放百分比
+  int32 maxSeats = 8;        // 单房最大座位数（4）
+  int32 maxSpectators = 9;   // 单房最大观战数（10）
+  int32 activeRoomCount = 10; // 该场次当前活跃房间数
+  int32 totalPlayers = 11;   // 该场次当前在座与观战总人数
+}
+
+// 房间列表中的单个房间摘要
+message FishRoomBrief {
+  int64 roomId = 1;         // 房间 ID
+  int32 tierId = 2;         // 所属场次 ID
+  int32 seatedCount = 3;    // 当前在座人数（0~4）
+  int32 maxSeats = 4;       // 座位数上限（4）
+  int32 spectatorCount = 5; // 当前观战人数（0~10）
+  int32 maxSpectators = 6;  // 观战数上限（10）
+}
+
+// 捕鱼弹药商店商品展示结构
+message FishShopPackInfo {
+  int32 packId = 1;    // 商品 ID
+  string name = 2;     // 弹药包名称
+  int64 costBeans = 3; // 消耗大厅豆子数
+  int64 bullets = 4;   // 到账子弹数
+  string bonusTag = 5; // 优惠标签（如“赠 10%”）
+  string iconKey = 6;  // 图标资源标识
+}
+
+// 二维逻辑坐标点（1280x720 坐标系）
+message FishPoint {
+  float x = 1; // 逻辑 X 坐标
+  float y = 2; // 逻辑 Y 坐标
+}
+
+// 确定性参数化路径数据
+message FishPathData {
+  FishPathType pathType = 1;    // 路径方程类型
+  repeated FishPoint points = 2; // 路径控制点列表
+  repeated float params = 3;    // 路径附加参数（正弦波或圆弧参数）
+}
+
+// 场上单条存活鱼快照与出生结构
+message FishEntityInfo {
+  int64 fishId = 1;            // 鱼实体唯一 ID（房内单调递增）
+  int32 speciesId = 2;         // 鱼种配置 ID
+  int64 spawnMotionTimeMs = 3; // 出生时的运动时间轴（毫秒）
+  int32 durationMs = 4;        // 走完路径所需的总运动时长（毫秒）
+  FishPathData path = 5;       // 确定性路径参数
+  int32 maxHp = 6;             // 当前场次缩放后的血量上限
+  int32 hp = 7;                // 当前剩余血量
+  int64 rewardBeans = 8;       // 当前场次缩放后的总豆子奖励
+}
+
+// 单个炮台座位状态（固定 0..3）
+message FishSeatInfo {
+  int32 seat = 1;                // 座位号（0=左下 1=右下 2=左上 3=右上）
+  int64 playerId = 2;            // 在座玩家 ID（空位为 0）
+  string nickname = 3;           // 玩家昵称
+  HeadProfile head = 4;          // 玩家头像配置
+  int32 cannonLevel = 5;         // 当前炮台倍率
+  float aimAngle = 6;            // 当前炮口朝向角（弧度）
+  int64 bullets = 7;             // 当前座位托管可用子弹数
+  int64 beans = 8;               // 玩家最新豆子展示数
+  bool online = 9;               // 是否在线（false 表示 30 秒断线保护中）
+  int64 disconnectExpireMs = 10; // 断线保护截止逻辑时间（未断线为 0）
+}
+
+// 在飞子弹结构
+message FishBulletInfo {
+  int64 bulletId = 1;         // 子弹唯一 ID（房内单调递增）
+  int64 ownerPlayerId = 2;    // 发射者玩家 ID
+  int32 seat = 3;             // 发射座位号（0~3）
+  int32 cannonLevel = 4;      // 发射时炮台倍率
+  float x = 5;                // 当前逻辑 X 坐标
+  float y = 6;                // 当前逻辑 Y 坐标
+  float vx = 7;               // X 轴速度（px/s）
+  float vy = 8;               // Y 轴速度（px/s）
+  int32 bouncesLeft = 9;      // 剩余可反弹次数
+  int64 spawnSceneTimeMs = 10; // 发射时的场景绝对时钟（毫秒）
+}
+
+// 单次子弹或特技命中鱼的扣血事件
+message FishHitEvent {
+  int64 fishId = 1;         // 受击鱼 ID
+  int64 bulletId = 2;       // 命中子弹 ID（特技伤害为 0）
+  int64 attackerPlayerId = 3; // 攻击者玩家 ID
+  int32 damage = 4;         // 本次实际扣血量
+  int32 remainHp = 5;       // 扣血后剩余血量
+  float hitX = 6;           // 命中点逻辑 X 坐标
+  float hitY = 7;           // 命中点逻辑 Y 坐标
+}
+
+// 单条鱼被击杀后的单个玩家分润项
+message FishKillRewardItem {
+  int64 playerId = 1;    // 获奖玩家 ID
+  int32 seat = 2;        // 获奖玩家座位号（已离座为 -1）
+  string nickname = 3;   // 获奖玩家昵称
+  int64 beansGained = 4; // 本次实际获得豆子数
+  bool isKiller = 5;     // 是否为尾刀击杀者
+}
