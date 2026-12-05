@@ -1,0 +1,22 @@
+[
+  {
+    "activityId": 10101,
+    "name": "新人七日棋礼",
+    "genreId": 101,
+    "timeControlId": 10101,
+    "groupId": 10101,
+    "tabId": 101,
+    "sortOrder": 10,
+    "enabled": true
+  },
+  {
+    "activityId": 20101,
+    "name": "晚间茶寮吉时",
+    "genreId": 102,
+    "timeControlId": 20101,
+    "groupId": 20101,
+    "tabId": 201,
+    "sortOrder": 10,
+    "enabled": true
+  }
+]

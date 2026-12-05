@@ -1,0 +1,44 @@
+[
+  {
+    "tierId": 1,
+    "taskOwner": 1,
+    "refreshType": 1,
+    "threshold": 40,
+    "beans": 30
+  },
+  {
+    "tierId": 2,
+    "taskOwner": 1,
+    "refreshType": 1,
+    "threshold": 70,
+    "beans": 20
+  },
+  {
+    "tierId": 3,
+    "taskOwner": 1,
+    "refreshType": 1,
+    "threshold": 80,
+    "beans": 20
+  },
+  {
+    "tierId": 4,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "threshold": 30,
+    "beans": 40
+  },
+  {
+    "tierId": 5,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "threshold": 60,
+    "beans": 60
+  },
+  {
+    "tierId": 6,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "threshold": 90,
+    "beans": 100
+  }
+]

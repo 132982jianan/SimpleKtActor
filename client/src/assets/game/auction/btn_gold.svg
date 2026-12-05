@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="goldBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#b88438"/>
+      <stop offset="22%" stop-color="#9b6a27"/>
+      <stop offset="78%" stop-color="#764d19"/>
+      <stop offset="100%" stop-color="#5d3b12"/>
+    </linearGradient>
+    <radialGradient id="goldSheen" cx="50%" cy="22%" r="68%">
+      <stop offset="0%" stop-color="#ffe7a6" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#d49e47" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#4e300d" stop-opacity="0.22"/>
+    </radialGradient>
+    <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fae4a6"/>
+      <stop offset="50%" stop-color="#cc9a47"/>
+      <stop offset="100%" stop-color="#f3d68e"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="317" height="93" rx="10" fill="url(#goldBg)" stroke="url(#goldRim)" stroke-width="2.5"/>
+  <rect x="2" y="2" width="316" height="92" rx="9" fill="url(#goldSheen)"/>
+  <rect x="7" y="7" width="306" height="82" rx="6" fill="none" stroke="#f6dc9b" stroke-width="1" stroke-opacity="0.65"/>
+  <!-- Four traditional cloud-bracket corner ornaments -->
+  <g fill="none" stroke="#fae5ab" stroke-width="1.8" stroke-linecap="round" opacity="0.9">
+    <path d="M13 28 L13 13 L28 13 M19 20 L19 19 L20 19"/>
+    <path d="M307 28 L307 13 L292 13 M301 20 L301 19 L300 19"/>
+    <path d="M13 68 L13 83 L28 83 M19 76 L19 77 L20 77"/>
+    <path d="M307 68 L307 83 L292 83 M301 76 L301 77 L300 77"/>
+  </g>
+  <polygon points="160,4 166,8 160,12 154,8" fill="#fae5ab" opacity="0.8"/>
+  <polygon points="160,84 166,88 160,92 154,88" fill="#fae5ab" opacity="0.8"/>
+</svg>

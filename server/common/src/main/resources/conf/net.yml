@@ -1,0 +1,11 @@
+privateIpEnv: "RPC_CONFIG_PRIVATE_IP"
+publicIpEnv: "RPC_CONFIG_PUBLIC_IP"
+portOffsetEnv: "RPC_CONFIG_PORT_OFFSET"
+portalHttpBasePort: 20000
+portalRpcBasePort: 21000
+gameWsBasePort: 20100
+gameRpcBasePort: 21200
+centerRpcBasePort: 21300
+roomRpcBasePort: 21400
+insightHttpBasePort: 20900
+insightRpcBasePort: 21500

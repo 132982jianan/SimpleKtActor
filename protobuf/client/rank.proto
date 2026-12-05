@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 获取排行榜（支持积分排行榜与豆子排行榜，基于 Redis ZSet 实现）
+message RankListReq {
+  int32 topN = 1;        // 请求返回的前 N 名数量（默认 50，最大 100）
+  RankType rankType = 2; // 排行榜类型（RankScore=积分榜 RankBeans=豆子榜）
+}
+message RankListResp {
+  ErrorCode code = 1;              // 错误码（ErrOk 表示成功）
+  RankType rankType = 2;           // 本次返回的排行榜类型
+  repeated RankEntry entries = 3;  // 排行榜条目列表（按对应维度降序）
+  int32 myRank = 4;                // 当前玩家自身排名（0 表示暂未上榜）
+  int64 myScore = 5;               // 当前玩家在本榜的数值，单位由 rankType 决定
+}
+
+//////////下面是一些结构//////////
+
+// 排行榜类型枚举
+enum RankType {
+  RankUnknown = 0; // 未指定（默认按积分榜处理）
+  RankScore = 1;   // 积分排行榜
+  RankBeans = 2;   // 豆子排行榜
+}
+
+// 排行榜单条记录
+message RankEntry {
+  int32 rank = 1;      // 排名名次（从 1 开始）
+  int64 playerId = 2;  // 玩家唯一 ID
+  string nickname = 3; // 玩家昵称
+  int64 score = 4;     // 本榜排序值，含义由 rankType 决定
+}

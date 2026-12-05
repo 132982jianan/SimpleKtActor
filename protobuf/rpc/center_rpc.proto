@@ -1,0 +1,586 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "chat.proto";
+import "friend.proto";
+import "guild.proto";
+import "auction.proto";
+import "common.proto";
+import "error.proto";
+
+// Center 节点内部 gRPC 服务（唯一节点，承载匹配/房间路由/好友/公会/聊天 Actor）
+service CenterRpcService {
+  // ==================== 玩家在线与档案同步 ====================
+  // 玩家上线登记（返回是否在未结束房间中及所属公会信息）
+  rpc PlayerOnline(CenterPlayerOnlineAsk) returns (CenterPlayerOnlineAnswer);
+  // 玩家下线登记（自动移出匹配队列并通知房间标记离线）
+  rpc PlayerOffline(CenterPlayerOfflineAsk) returns (CenterPlayerOfflineAnswer);
+  // 同步玩家档案摘要到 Center（积分/豆子/胜负变动时更新）
+  rpc UpdatePlayerBrief(CenterUpdateBriefAsk) returns (CenterUpdateBriefAnswer);
+
+  // ==================== 快速匹配 ====================
+  // 加入快速匹配队列
+  rpc JoinMatch(CenterJoinMatchAsk) returns (CenterJoinMatchAnswer);
+  // 取消快速匹配
+  rpc CancelMatch(CenterCancelMatchAsk) returns (CenterCancelMatchAnswer);
+
+  // ==================== 房间路由 ====================
+  // Room 通知对局终局，清理内存房间路由索引
+  rpc RoomFinished(CenterRoomFinishedAsk) returns (CenterRoomFinishedAnswer);
+
+  // ==================== 欢乐斗地主匹配与路由 ====================
+  // 查询各斗地主场次当前排队人数
+  rpc DdzQueueStats(CenterDdzQueueStatsAsk) returns (CenterDdzQueueStatsAnswer);
+  // 加入斗地主指定场次 3 人匹配队列
+  rpc JoinDdzMatch(CenterJoinDdzMatchAsk) returns (CenterJoinDdzMatchAnswer);
+  // 取消斗地主匹配
+  rpc CancelDdzMatch(CenterCancelDdzMatchAsk) returns (CenterCancelDdzMatchAnswer);
+  // Room 通知斗地主对局终局，清理斗地主房间路由索引
+  rpc DdzRoomFinished(CenterDdzRoomFinishedAsk) returns (CenterDdzRoomFinishedAnswer);
+
+  // ==================== 经典大众麻将匹配与路由 ====================
+  // 查询各麻将场次当前排队人数
+  rpc MjQueueStats(CenterMjQueueStatsAsk) returns (CenterMjQueueStatsAnswer);
+  // 加入麻将指定场次 4 人匹配队列
+  rpc JoinMjMatch(CenterJoinMjMatchAsk) returns (CenterJoinMjMatchAnswer);
+  // 取消麻将匹配
+  rpc CancelMjMatch(CenterCancelMjMatchAsk) returns (CenterCancelMjMatchAnswer);
+  // Room 通知麻将对局终局，清理麻将房间路由索引
+  rpc MjRoomFinished(CenterMjRoomFinishedAsk) returns (CenterMjRoomFinishedAnswer);
+
+  // ==================== 聊天（世界 / 私聊） ====================
+  // Game 请求读取世界或私聊聊天历史
+  rpc ChatHistory(CenterChatHistoryAsk) returns (CenterChatHistoryAnswer);
+  // Game 请求发送世界或私聊聊天消息
+  rpc ChatSend(CenterChatSendAsk) returns (CenterChatSendAnswer);
+
+  // ==================== 好友 ====================
+  // Game 请求获取好友列表
+  rpc FriendList(CenterFriendListAsk) returns (CenterFriendListAnswer);
+  // Game 请求获取好友申请列表
+  rpc FriendApplyList(CenterFriendApplyListAsk) returns (CenterFriendApplyListAnswer);
+  // Game 请求发起好友申请
+  rpc FriendApply(CenterFriendApplyAsk) returns (CenterFriendApplyAnswer);
+  // Game 请求审批好友申请
+  rpc FriendHandleApply(CenterFriendHandleApplyAsk) returns (CenterFriendHandleApplyAnswer);
+  // Game 请求删除好友
+  rpc FriendDelete(CenterFriendDeleteAsk) returns (CenterFriendDeleteAnswer);
+  // Game 请求精准搜索玩家
+  rpc FriendSearch(CenterFriendSearchAsk) returns (CenterFriendSearchAnswer);
+  // Game 请求获取推荐好友
+  rpc FriendRecommend(CenterFriendRecommendAsk) returns (CenterFriendRecommendAnswer);
+  // 好友单人送礼（配合 Game PlayerActor 实现无锁资金一致性）
+  rpc FriendSendGift(CenterFriendSendGiftAsk) returns (CenterFriendSendGiftAnswer);
+  // 好友单人领礼
+  rpc FriendClaimGift(CenterFriendClaimGiftAsk) returns (CenterFriendClaimGiftAnswer);
+  // 好友一键领礼
+  rpc FriendOneKeyClaim(CenterFriendOneKeyClaimAsk) returns (CenterFriendOneKeyClaimAnswer);
+  // 好友一键送礼
+  rpc FriendOneKeySend(CenterFriendOneKeySendAsk) returns (CenterFriendOneKeySendAnswer);
+
+  // ==================== 公会 ====================
+  // Game 请求获取公会列表或搜索
+  rpc GuildList(CenterGuildListAsk) returns (CenterGuildListAnswer);
+  // Game 请求查询我的公会详情
+  rpc GuildInfo(CenterGuildInfoAsk) returns (CenterGuildInfoAnswer);
+  // Game 请求创建公会
+  rpc GuildCreate(CenterGuildCreateAsk) returns (CenterGuildCreateAnswer);
+  // Game 请求申请加入公会
+  rpc GuildApply(CenterGuildApplyAsk) returns (CenterGuildApplyAnswer);
+  // Game 请求审批入会申请
+  rpc GuildHandleApply(CenterGuildHandleApplyAsk) returns (CenterGuildHandleApplyAnswer);
+  // Game 请求主动退出公会
+  rpc GuildLeave(CenterGuildLeaveAsk) returns (CenterGuildLeaveAnswer);
+  // Game 请求踢出公会成员
+  rpc GuildKick(CenterGuildKickAsk) returns (CenterGuildKickAnswer);
+  // Game 请求设置成员职级
+  rpc GuildSetRole(CenterGuildSetRoleAsk) returns (CenterGuildSetRoleAnswer);
+  // Game 请求转让会长
+  rpc GuildTransfer(CenterGuildTransferAsk) returns (CenterGuildTransferAnswer);
+  // Game 请求修改公会公告
+  rpc GuildUpdateNotice(CenterGuildUpdateNoticeAsk) returns (CenterGuildUpdateNoticeAnswer);
+  // Game 请求修改公会设置
+  rpc GuildUpdateSetting(CenterGuildUpdateSettingAsk) returns (CenterGuildUpdateSettingAnswer);
+  // Game 请求解散公会
+  rpc GuildDisband(CenterGuildDisbandAsk) returns (CenterGuildDisbandAnswer);
+  // Game 请求读取公会聊天历史
+  rpc GuildChatHistory(CenterGuildChatHistoryAsk) returns (CenterGuildChatHistoryAnswer);
+  // Game 请求发送公会聊天消息
+  rpc GuildChatSend(CenterGuildChatSendAsk) returns (CenterGuildChatSendAnswer);
+
+  // ==================== 拍卖行 ====================
+  // Game 请求查询拍卖市场、我的挂单与公共成交记录
+  rpc AuctionList(CenterAuctionListAsk) returns (CenterAuctionListAnswer);
+  // Game 预扣积分后请求 Center 登记上架积分商品
+  rpc AuctionCreate(CenterAuctionCreateAsk) returns (CenterAuctionCreateAnswer);
+  // Game 请求 Center 下架卖家自己的在售商品
+  rpc AuctionCancel(CenterAuctionCancelAsk) returns (CenterAuctionCancelAnswer);
+  // Game 预扣豆子后请求 Center 原子完成购买并记录成交
+  rpc AuctionBuy(CenterAuctionBuyAsk) returns (CenterAuctionBuyAnswer);
+  // 玩家登录时拉取离线期间尚未结算的卖家豆子收益
+  rpc AuctionClaimPendingPayout(CenterAuctionClaimPendingAsk) returns (CenterAuctionClaimPendingAnswer);
+  // Game 确认离线收益已写入 PlayerActor 后通知 Center 标记已结算
+  rpc AuctionConfirmPendingPayout(CenterAuctionConfirmPendingAsk) returns (CenterAuctionConfirmPendingAnswer);
+}
+
+// ==================== 玩家在线与档案同步 ====================
+
+// 玩家上线登记
+message CenterPlayerOnlineAsk {
+  proto.PlayerBrief brief = 1; // 玩家最新基础档案
+  int32 gameNodeId = 2;        // 玩家当前所在 Game 节点 ID
+}
+message CenterPlayerOnlineAnswer {
+  bool inRoom = 1;             // 玩家是否存在未结束的对局房间
+  int64 roomId = 2;            // 未结束对局的房间 ID
+  int32 roomNodeId = 3;        // 承载该房间的 Room 节点 ID
+  int64 guildId = 4;           // 玩家当前所属公会 ID
+  string guildName = 5;        // 玩家当前所属公会名称
+  proto.GameType gameType = 6; // 未结束对局的玩法类型（五子棋、斗地主或麻将）
+}
+
+// 玩家下线登记
+message CenterPlayerOfflineAsk {
+  int64 playerId = 1;   // 下线玩家 ID
+  int32 gameNodeId = 2; // 玩家此前所在 Game 节点 ID
+}
+message CenterPlayerOfflineAnswer {
+  bool ok = 1;               // 是否已受理下线处理
+  bool removedFromMatch = 2; // 下线时是否从匹配队列中移除了该玩家（true 时 Game 退还 50 豆入场费）
+}
+
+// 同步玩家档案摘要
+message CenterUpdateBriefAsk {
+  proto.PlayerBrief brief = 1; // 玩家最新基础档案
+}
+message CenterUpdateBriefAnswer {
+  bool ok = 1; // 是否同步成功
+}
+
+// ==================== 快速匹配 ====================
+
+// 加入快速匹配队列
+message CenterJoinMatchAsk {
+  proto.PlayerBrief brief = 1; // 发起匹配的玩家基础档案
+  int32 gameNodeId = 2;        // 玩家所在 Game 节点 ID
+}
+message CenterJoinMatchAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示入队或即时匹配成功）
+  int32 queueSize = 2;      // 当前等待队列人数
+}
+
+// 取消快速匹配
+message CenterCancelMatchAsk {
+  int64 playerId = 1; // 取消匹配的玩家 ID
+}
+message CenterCancelMatchAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示成功移出队列）
+  bool removed = 2;         // 是否确认从匹配队列中移除（为 true 时 Game 退还 50 豆）
+}
+
+// ==================== 房间路由 ====================
+
+// 对局终局房间清理通知
+message CenterRoomFinishedAsk {
+  int64 roomId = 1;             // 已结束的对局房间 ID
+  repeated int64 playerIds = 2; // 参与该对局的双方玩家 ID 列表
+}
+message CenterRoomFinishedAnswer {
+  bool ok = 1; // 是否清理成功
+}
+
+// ==================== 欢乐斗地主匹配与路由 ====================
+
+// 查询各斗地主场次当前排队人数
+message CenterDdzQueueStatsAsk {
+}
+message CenterDdzQueueStatsAnswer {
+  map<int32, int32> tierId2QueueSizeMap = 1; // 场次 ID -> 当前排队人数
+}
+
+// 加入斗地主指定场次匹配队列
+message CenterJoinDdzMatchAsk {
+  proto.PlayerBrief brief = 1; // 发起匹配的玩家基础档案
+  int32 gameNodeId = 2;        // 玩家所在 Game 节点 ID
+  int32 tierId = 3;            // 目标场次 ID
+}
+message CenterJoinDdzMatchAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示入队或即时匹配成功）
+  int32 tierId = 2;         // 加入的场次 ID
+  int32 queueSize = 3;      // 该场次当前等待队列人数
+}
+
+// 取消斗地主匹配
+message CenterCancelDdzMatchAsk {
+  int64 playerId = 1; // 取消匹配的玩家 ID
+}
+message CenterCancelDdzMatchAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示成功移出队列）
+  bool removed = 2;         // 是否确认从匹配队列中移除
+}
+
+// 斗地主终局房间路由清理通知
+message CenterDdzRoomFinishedAsk {
+  int64 roomId = 1;             // 已结束的斗地主房间 ID
+  repeated int64 playerIds = 2; // 参与该对局的三方玩家 ID 列表
+}
+message CenterDdzRoomFinishedAnswer {
+  bool ok = 1; // 是否清理成功
+}
+
+// ==================== 经典大众麻将匹配与路由 ====================
+
+// 查询各麻将场次当前排队人数
+message CenterMjQueueStatsAsk {
+}
+message CenterMjQueueStatsAnswer {
+  map<int32, int32> tierId2QueueSizeMap = 1; // 场次 ID -> 当前排队人数
+}
+
+// 加入麻将指定场次匹配队列
+message CenterJoinMjMatchAsk {
+  proto.PlayerBrief brief = 1; // 发起匹配的玩家基础档案
+  int32 gameNodeId = 2;        // 玩家所在 Game 节点 ID
+  int32 tierId = 3;            // 目标场次 ID
+}
+message CenterJoinMjMatchAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示入队或即时匹配成功）
+  int32 tierId = 2;         // 加入的场次 ID
+  int32 queueSize = 3;      // 该场次当前等待队列人数
+}
+
+// 取消麻将匹配
+message CenterCancelMjMatchAsk {
+  int64 playerId = 1; // 取消匹配的玩家 ID
+}
+message CenterCancelMjMatchAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示成功移出队列）
+  bool removed = 2;         // 是否确认从匹配队列中移除
+}
+
+// 麻将终局房间路由清理通知
+message CenterMjRoomFinishedAsk {
+  int64 roomId = 1;             // 已结束的麻将房间 ID
+  repeated int64 playerIds = 2; // 参与该对局的四方玩家 ID 列表
+}
+message CenterMjRoomFinishedAnswer {
+  bool ok = 1; // 是否清理成功
+}
+
+// ==================== 聊天（世界 / 私聊） ====================
+
+// 读取世界或私聊聊天历史
+message CenterChatHistoryAsk {
+  int64 playerId = 1;               // 由 Game 会话确认的玩家 ID
+  proto.ChatHistoryReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 发送世界或私聊聊天消息
+message CenterChatSendAsk {
+  int64 playerId = 1;            // 由 Game 会话确认的玩家 ID
+  proto.ChatSendReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterChatSendAnswer {
+  proto.ChatSendResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// ==================== 好友 ====================
+
+// 获取好友列表
+message CenterFriendListAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+}
+message CenterFriendListAnswer {
+  proto.FriendListResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 获取好友申请列表
+message CenterFriendApplyListAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+}
+message CenterFriendApplyListAnswer {
+  proto.FriendApplyListResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 发起好友申请
+message CenterFriendApplyAsk {
+  int64 playerId = 1;               // 由 Game 会话确认的玩家 ID
+  proto.FriendApplyReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterFriendApplyAnswer {
+  proto.FriendApplyResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 审批好友申请
+message CenterFriendHandleApplyAsk {
+  int64 playerId = 1;                     // 由 Game 会话确认的玩家 ID
+  proto.FriendHandleApplyReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterFriendHandleApplyAnswer {
+  proto.FriendHandleApplyResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 删除好友
+message CenterFriendDeleteAsk {
+  int64 playerId = 1;                // 由 Game 会话确认的玩家 ID
+  proto.FriendDeleteReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterFriendDeleteAnswer {
+  proto.FriendDeleteResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 精准搜索玩家
+message CenterFriendSearchAsk {
+  int64 playerId = 1;                // 由 Game 会话确认的玩家 ID
+  proto.FriendSearchReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterFriendSearchAnswer {
+  proto.FriendSearchResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 获取推荐好友
+message CenterFriendRecommendAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+}
+message CenterFriendRecommendAnswer {
+  proto.FriendRecommendResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 好友单人送礼登记
+message CenterFriendSendGiftAsk {
+  int64 playerId = 1;       // 赠送方玩家 ID
+  int64 targetPlayerId = 2; // 接收方好友玩家 ID
+}
+message CenterFriendSendGiftAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 时 Game 发放送礼奖励）
+  int32 sentTodayCount = 2; // 赠送方今日累计送礼次数
+}
+
+// 好友单人领礼确认
+message CenterFriendClaimGiftAsk {
+  int64 playerId = 1;     // 领取方玩家 ID
+  int64 fromPlayerId = 2; // 赠送礼物的好友玩家 ID
+}
+message CenterFriendClaimGiftAnswer {
+  proto.ErrorCode code = 1;    // 错误码（ErrOk 表示领取成功）
+  int32 claimedCount = 2;      // 本次实际领取的礼物份数（通常为 1）
+  int32 claimedTodayCount = 3; // 领取方今日累计领礼次数
+}
+
+// 好友一键领取礼物
+message CenterFriendOneKeyClaimAsk {
+  int64 playerId = 1; // 执行一键领礼的玩家 ID
+}
+message CenterFriendOneKeyClaimAnswer {
+  proto.ErrorCode code = 1;    // 错误码
+  int32 claimedCount = 2;      // 本次一键领取成功的礼物份数
+  int32 claimedTodayCount = 3; // 今日累计领礼次数
+}
+
+// 好友一键送礼
+message CenterFriendOneKeySendAsk {
+  int64 playerId = 1;     // 执行一键送礼的玩家 ID
+  int32 maxSendCount = 2; // 本次最多允许送出份数
+}
+message CenterFriendOneKeySendAnswer {
+  proto.ErrorCode code = 1;           // 错误码
+  int32 sentCount = 2;                // 实际成功送出的礼物份数
+  int32 sentTodayCount = 3;           // 今日累计送礼次数
+  repeated int64 targetPlayerIds = 4; // 发送方 Actor 已登记的目标，Center 确认投递后清空
+}
+
+// ==================== 公会 ====================
+
+// 获取公会列表或搜索
+message CenterGuildListAsk {
+  int64 playerId = 1;             // 由 Game 会话确认的玩家 ID
+  proto.GuildListReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildListAnswer {
+  proto.GuildListResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 查询我的公会详情
+message CenterGuildInfoAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+}
+message CenterGuildInfoAnswer {
+  proto.GuildInfoResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 创建公会
+message CenterGuildCreateAsk {
+  int64 playerId = 1;               // 由 Game 会话确认的玩家 ID
+  proto.GuildCreateReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildCreateAnswer {
+  proto.GuildCreateResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 申请加入公会
+message CenterGuildApplyAsk {
+  int64 playerId = 1;              // 由 Game 会话确认的玩家 ID
+  proto.GuildApplyReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildApplyAnswer {
+  proto.GuildApplyResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 审批入会申请
+message CenterGuildHandleApplyAsk {
+  int64 playerId = 1;                    // 由 Game 会话确认的玩家 ID
+  proto.GuildHandleApplyReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildHandleApplyAnswer {
+  proto.GuildHandleApplyResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 主动退出公会
+message CenterGuildLeaveAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+}
+message CenterGuildLeaveAnswer {
+  proto.GuildLeaveResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 踢出公会成员
+message CenterGuildKickAsk {
+  int64 playerId = 1;             // 由 Game 会话确认的玩家 ID
+  proto.GuildKickReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildKickAnswer {
+  proto.GuildKickResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 设置成员职级
+message CenterGuildSetRoleAsk {
+  int64 playerId = 1;                // 由 Game 会话确认的玩家 ID
+  proto.GuildSetRoleReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildSetRoleAnswer {
+  proto.GuildSetRoleResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 转让会长
+message CenterGuildTransferAsk {
+  int64 playerId = 1;                 // 由 Game 会话确认的玩家 ID
+  proto.GuildTransferReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildTransferAnswer {
+  proto.GuildTransferResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 修改公会公告
+message CenterGuildUpdateNoticeAsk {
+  int64 playerId = 1;                     // 由 Game 会话确认的玩家 ID
+  proto.GuildUpdateNoticeReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildUpdateNoticeAnswer {
+  proto.GuildUpdateNoticeResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 修改公会设置
+message CenterGuildUpdateSettingAsk {
+  int64 playerId = 1;                      // 由 Game 会话确认的玩家 ID
+  proto.GuildUpdateSettingReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildUpdateSettingAnswer {
+  proto.GuildUpdateSettingResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 解散公会
+message CenterGuildDisbandAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+}
+message CenterGuildDisbandAnswer {
+  proto.GuildDisbandResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 读取公会聊天历史
+message CenterGuildChatHistoryAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+}
+message CenterGuildChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 发送公会聊天消息
+message CenterGuildChatSendAsk {
+  int64 playerId = 1;            // 由 Game 会话确认的玩家 ID
+  proto.ChatSendReq request = 2; // 已在 Game 解码的业务参数
+}
+message CenterGuildChatSendAnswer {
+  proto.ChatSendResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// ==================== 拍卖行 ====================
+
+// 查询拍卖市场、我的挂单与公共成交记录
+message CenterAuctionListAsk {
+  int64 playerId = 1;               // 当前查询玩家 ID
+  proto.AuctionListReq request = 2; // 客户端查询参数
+}
+message CenterAuctionListAnswer {
+  proto.AuctionListResp response = 1; // 返回给客户端的列表响应
+}
+
+// 登记上架积分商品
+message CenterAuctionCreateAsk {
+  int64 playerId = 1;  // 卖家玩家 ID
+  string nickname = 2; // 卖家玩家昵称
+  int32 score = 3;     // 已在 Game 预扣的积分数量
+}
+message CenterAuctionCreateAnswer {
+  proto.ErrorCode code = 1;   // 错误码（ErrOk 表示上架成功，非 ErrOk 时 Game 回滚预扣积分）
+  proto.AuctionItem item = 2; // 新上架的商品详情
+}
+
+// 下架我的商品
+message CenterAuctionCancelAsk {
+  int64 playerId = 1; // 卖家玩家 ID
+  int64 itemId = 2;   // 待下架商品 ID
+}
+message CenterAuctionCancelAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示下架成功）
+  int64 itemId = 2;         // 已下架商品 ID
+  int32 refundedScore = 3;  // 需退回卖家的积分数量
+}
+
+// 原子购买他人商品
+message CenterAuctionBuyAsk {
+  int64 buyerPlayerId = 1;  // 买家玩家 ID
+  string buyerNickname = 2; // 买家玩家昵称
+  int64 itemId = 3;         // 待购买商品 ID
+  int32 expectedScore = 4;  // 已在 Game 预扣的等额豆子对应积分
+}
+message CenterAuctionBuyAnswer {
+  proto.ErrorCode code = 1;       // 错误码（ErrOk 表示成交，非 ErrOk 时 Game 回滚预扣豆子）
+  proto.AuctionRecord record = 2; // 成交记录详情
+}
+
+// 拉取卖家离线未结算收益
+message CenterAuctionClaimPendingAsk {
+  int64 playerId = 1; // 刚登录的卖家玩家 ID
+}
+message CenterAuctionClaimPendingAnswer {
+  repeated proto.AuctionRecord records = 1; // 待自动入账的售出成交记录列表
+}
+
+// 确认卖家待结算收益已完成入账（或释放结算占用）
+message CenterAuctionConfirmPendingAsk {
+  int64 playerId = 1;           // 卖家玩家 ID
+  repeated int64 recordIds = 2; // 对应成交记录 ID 列表
+  bool settled = 3;             // true 表示入账成功标已结，false 表示失败释放锁定待重试
+}
+message CenterAuctionConfirmPendingAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+//////////下面是一些结构//////////

@@ -1,0 +1,28 @@
+package game.insight.modules.cluster.controller
+
+import game.common.http.HttpEndpoint
+import game.common.http.HttpVerb
+import game.common.http.IResourceHandler
+import game.common.service.SingletonFactory
+import game.insight.modules.cluster.InsightClusterService
+import game.insight.modules.cluster.model.ClusterNodeStatusResponse
+import io.ktor.resources.Resource
+import io.ktor.server.routing.RoutingContext
+import kotlinx.serialization.Serializable
+
+/*
+ 功能：列出集群节点及各节点的运行状态。
+ */
+@HttpEndpoint(HttpVerb.GET)
+object ListNodesController : IResourceHandler<ListNodesController.Path, Unit, List<ClusterNodeStatusResponse>> {
+    private val insightClusterService: InsightClusterService
+        get() = SingletonFactory.getInst(InsightClusterService::class.java)
+
+    @Serializable
+    @Resource("/api/nodes")
+    class Path
+
+    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): List<ClusterNodeStatusResponse> {
+        return insightClusterService.callAllDaemonNodeStatus()
+    }
+}

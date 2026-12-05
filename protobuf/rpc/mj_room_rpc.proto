@@ -1,0 +1,178 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "chat.proto";
+import "common.proto";
+import "error.proto";
+import "mj.proto";
+
+// Room 节点经典大众麻将玩法独立 gRPC 服务（纯内存 MjRoomActor 四人麻将对局）
+service MjRoomRpcService {
+  // ==================== 房间生命周期 ====================
+  // Center.MjMatchActor 通知创建纯内存四人麻将房间
+  rpc CreateMjRoom(MjRoomCreateAsk) returns (MjRoomCreateAnswer);
+  // 玩家断线重连恢复麻将房间状态并更新最新 gameNodeId
+  rpc PlayerReconnect(MjRoomPlayerReconnectAsk) returns (MjRoomPlayerReconnectAnswer);
+  // 玩家断线标记离线并自动开启托管代打
+  rpc PlayerOffline(MjRoomPlayerOfflineAsk) returns (MjRoomPlayerOfflineAnswer);
+
+  // ==================== 对局操作 ====================
+  // Game 请求麻将出牌
+  rpc MjDiscard(MjRoomDiscardAsk) returns (MjRoomDiscardAnswer);
+  // Game 请求麻将吃牌
+  rpc MjChi(MjRoomChiAsk) returns (MjRoomChiAnswer);
+  // Game 请求麻将碰牌
+  rpc MjPeng(MjRoomPengAsk) returns (MjRoomPengAnswer);
+  // Game 请求麻将杠牌（直杠/补杠/暗杠）
+  rpc MjGang(MjRoomGangAsk) returns (MjRoomGangAnswer);
+  // Game 请求麻将胡牌（自摸/点炮/抢杠胡）
+  rpc MjHu(MjRoomHuAsk) returns (MjRoomHuAnswer);
+  // Game 请求麻将过牌
+  rpc MjPass(MjRoomPassAsk) returns (MjRoomPassAnswer);
+  // Game 请求切换麻将托管状态
+  rpc MjTrustee(MjRoomTrusteeAsk) returns (MjRoomTrusteeAnswer);
+
+  // ==================== 房间聊天 ====================
+  // Game 请求读取麻将房间聊天历史
+  rpc MjRoomChatHistory(MjRoomChatHistoryAsk) returns (MjRoomChatHistoryAnswer);
+  // Game 请求发送麻将房间聊天消息
+  rpc MjRoomChatSend(MjRoomChatSendAsk) returns (MjRoomChatSendAnswer);
+}
+
+// ==================== 房间生命周期 ====================
+
+// 创建四人麻将房间
+message MjRoomCreateAsk {
+  int64 roomId = 1;                      // 分配的麻将房间唯一 ID
+  int32 tierId = 2;                      // 场次 ID
+  repeated MjRoomPlayerInit players = 3; // 四名参赛玩家初始信息（按座位 0/1/2/3）
+}
+message MjRoomCreateAnswer {
+  bool ok = 1;        // 房间是否创建成功
+  string message = 2; // 失败原因描述
+}
+
+// 玩家断线重连恢复麻将房间
+message MjRoomPlayerReconnectAsk {
+  int64 roomId = 1;                  // 目标麻将房间 ID
+  int64 playerId = 2;                // 重连玩家 ID
+  int32 newGameNodeId = 3;           // 重连后玩家最新的 Game 节点 ID
+  proto.PlayerBrief latestBrief = 4; // 重连后玩家最新的基础档案
+}
+message MjRoomPlayerReconnectAnswer {
+  bool ok = 1;              // 重连是否成功
+  proto.ErrorCode code = 2; // 错误码（房间不存在返回 MjRoomNotFound）
+}
+
+// 玩家断线标记离线并切入托管
+message MjRoomPlayerOfflineAsk {
+  int64 roomId = 1;   // 目标麻将房间 ID
+  int64 playerId = 2; // 离线玩家 ID
+}
+message MjRoomPlayerOfflineAnswer {
+  bool ok = 1;              // 是否成功标记离线
+  proto.ErrorCode code = 2; // 错误码
+}
+
+// ==================== 对局操作 ====================
+
+// 麻将出牌请求转发
+message MjRoomDiscardAsk {
+  int64 playerId = 1;              // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;                // 所属麻将房间 ID
+  proto.MjDiscardReq request = 3;  // 已在 Game 解码的业务参数
+}
+message MjRoomDiscardAnswer {
+  proto.MjDiscardResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 麻将吃牌请求转发
+message MjRoomChiAsk {
+  int64 playerId = 1;          // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;            // 所属麻将房间 ID
+  proto.MjChiReq request = 3;  // 已在 Game 解码的业务参数
+}
+message MjRoomChiAnswer {
+  proto.MjChiResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 麻将碰牌请求转发
+message MjRoomPengAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;   // 所属麻将房间 ID
+}
+message MjRoomPengAnswer {
+  proto.MjPengResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 麻将杠牌请求转发
+message MjRoomGangAsk {
+  int64 playerId = 1;          // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;            // 所属麻将房间 ID
+  proto.MjGangReq request = 3; // 已在 Game 解码的业务参数
+}
+message MjRoomGangAnswer {
+  proto.MjGangResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 麻将胡牌请求转发
+message MjRoomHuAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;   // 所属麻将房间 ID
+}
+message MjRoomHuAnswer {
+  proto.MjHuResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 麻将过牌请求转发
+message MjRoomPassAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;   // 所属麻将房间 ID
+}
+message MjRoomPassAnswer {
+  proto.MjPassResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 手动切换麻将托管请求转发
+message MjRoomTrusteeAsk {
+  int64 playerId = 1;             // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;               // 所属麻将房间 ID
+  proto.MjTrusteeReq request = 3; // 已在 Game 解码的业务参数
+}
+message MjRoomTrusteeAnswer {
+  proto.MjTrusteeResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// ==================== 房间聊天 ====================
+
+// 读取麻将房间聊天历史
+message MjRoomChatHistoryAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;   // 所属麻将房间 ID
+}
+message MjRoomChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 发送麻将房间聊天消息
+message MjRoomChatSendAsk {
+  int64 playerId = 1;            // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;              // 所属麻将房间 ID
+  proto.ChatSendReq request = 3; // 已在 Game 解码的业务参数
+}
+message MjRoomChatSendAnswer {
+  proto.ChatSendResp response = 1; // Game 返回给客户端的业务响应
+}
+
+//////////下面是一些结构//////////
+
+// 麻将房间初始玩家信息
+message MjRoomPlayerInit {
+  proto.PlayerBrief brief = 1; // 玩家基础档案
+  int32 gameNodeId = 2;        // 玩家当前所在 Game 节点 ID
+  int32 seat = 3;              // 分配座位号（0/1/2/3）
+}

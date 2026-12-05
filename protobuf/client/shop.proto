@@ -1,0 +1,47 @@
+syntax = "proto3";
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+message ShopListReq {}
+message ShopListResp {
+  ErrorCode code = 1;            // 错误码
+  ShopShelf shelf = 2;           // 当前商品和当日购买记录
+}
+
+message ShopBuyReq {
+  int32 shopId = 1;              // 商品编号
+  string day = 2;                // 确认时的业务日期
+  int32 purchased = 3;           // 确认前已购次数，用于拦截重复请求
+  int32 priceFen = 4;            // 确认的模拟价格，单位分
+  int64 beans = 5;               // 确认的发豆数
+}
+message ShopBuyResp {
+  ErrorCode code = 1;            // 错误码
+  ShopShelf shelf = 2;           // 成功和业务错误均返回最新货架
+  int64 addedBeans = 3;          // 本次实际到账豆数
+}
+
+// 同步商城商品与今日额度
+message ShopShelfPush {
+  ShopShelf shelf = 1;             // 同步商城商品与今日额度
+}
+
+//////////下面是一些结构//////////
+
+message ShopShelf {
+  string day = 1;                // 上海逻辑日期
+  repeated ShopItem items = 2;   // 按配置顺序陈列的商品
+}
+message ShopItem {
+  int32 shopId = 1;              // 商品编号
+  string name = 2;               // 商品名称
+  int32 priceFen = 3;            // 模拟人民币分，0 为免费
+  int64 beans = 4;               // 单次发放豆数
+  int32 dailyLimit = 5;          // 每名玩家每日可购份数
+  int32 purchased = 6;           // 玩家该日已购份数
+  string iconKey = 7;            // 商品插画资源名
+}

@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "msgId.proto";
+
+//////////下面是一些结构//////////
+
+// 顶层客户端通信包体
+message ClientMsg {
+  MsgId msgId = 1; // 消息 ID
+  bytes body = 2;  // 业务消息序列化后的二进制内容
+}
+
+// 登录方式
+enum LoginType {
+  LoginUnknown = 0; // 未知登录方式
+  LoginDebug = 1;   // 调试登录（直接通过 loginName 生成账号）
+}
+
+// 玩家头像配置
+message HeadProfile {
+  int32 avatarId = 1; // 头像资源 ID
+  int32 frameId = 2;  // 头像框资源 ID
+}
+
+// 玩家简要信息（大厅/好友/公会/对局通用）
+message PlayerBrief {
+  int64 playerId = 1;          // 玩家唯一 ID
+  string nickname = 2;         // 玩家昵称
+  int32 score = 3;             // 玩家当前积分
+  int64 beans = 4;             // 玩家当前豆子余额
+  int32 wins = 5;              // 累计胜场数（五子棋）
+  int32 losses = 6;            // 累计负场数（五子棋）
+  int32 draws = 7;             // 累计平局数（五子棋）
+  bool online = 8;             // 是否在线
+  HeadProfile head = 9;        // 头像配置信息
+  int64 guildId = 10;          // 所属公会 ID（无公会为 0）
+  string guildName = 11;       // 所属公会名称（无公会为空）
+  DdzStatsBrief ddzStats = 12; // 斗地主战绩摘要
+  MjStatsBrief mjStats = 13;   // 经典麻将战绩摘要
+}
+
+// 游戏玩法类型
+enum GameType {
+  GameUnknown = 0; // 未知玩法
+  GameGomoku = 1;  // 经典五子棋（双人）
+  GameDdz = 2;     // 欢乐斗地主（三人）
+  GameMahjong = 3; // 经典大众麻将（四人）
+}
+
+// 斗地主个人战绩摘要
+message DdzStatsBrief {
+  int32 wins = 1;          // 斗地主累计胜场
+  int32 losses = 2;        // 斗地主累计负场
+  int32 landlordWins = 3;  // 地主胜场数
+  int32 landlordGames = 4; // 担任地主总场数
+  int32 farmerWins = 5;    // 农民胜场数
+  int32 farmerGames = 6;   // 担任农民总场数
+  int32 springCount = 7;   // 触发春天/反春总次数
+  int32 maxMultiplier = 8; // 历史最高对局倍数
+}
+
+// 经典麻将个人战绩摘要
+message MjStatsBrief {
+  int32 wins = 1;          // 麻将累计胡牌胜场
+  int32 losses = 2;        // 麻将累计付豆负场
+  int32 draws = 3;         // 麻将累计平局数（含流局与点炮局旁观）
+  int32 zimoWins = 4;      // 自摸胡牌次数
+  int32 dianpaoWins = 5;   // 接炮胡牌次数（含抢杠胡）
+  int32 dianpaoCount = 6;  // 点炮次数（含被抢杠）
+  int32 maxFan = 7;        // 历史最高胡牌番数
+  int32 maxMultiplier = 8; // 历史最高胡牌倍数
+}
+
+// 区服信息
+message SectorInfo {
+  int32 sectorId = 1;    // 区服 ID
+  string sectorName = 2; // 区服名称
+  int32 status = 3;      // 区服状态（1=流畅 2=拥挤 3=维护）
+}

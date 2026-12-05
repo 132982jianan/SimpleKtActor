@@ -1,0 +1,322 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+import "msgId.proto";
+import "login.proto";
+
+// ==================== 通用内部应答 ====================
+
+// Actor 内部通用确认回执
+message ActorAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// ==================== SessionActor 内部协议 ====================
+
+// Netty 握手完成，连接对象随本地 Actor 初始状态绑定。
+message SessionConnectedAsk {}
+
+// 客户端业务消息投递至 SessionActor
+message SessionClientMsgAsk {
+  proto.MsgId msgId = 1; // 客户端消息 ID
+  bytes body = 2;        // 客户端消息体二进制数据
+}
+
+// 本节点应用了 GM 调时，通知会话读取最新逻辑时间并推送。
+message SessionSyncGameTimeAsk {}
+
+// WebSocket 连接断开通知 SessionActor
+message SessionDisconnectedAsk {
+  string reason = 1; // 断开原因说明
+}
+
+// Game 节点停服时广播关闭全部 SessionActor
+message SessionShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}
+
+message SessionPushAsk {
+  int64 sessionId = 1;   // 目标 SessionActor 会话唯一标识
+  proto.MsgId msgId = 2; // 业务消息 ID
+  bytes body = 3;        // 业务消息序列化后的二进制数据
+  string accountId = 4;  // 关联账号 ID（未登录为空）
+  int64 playerId = 5;    // 关联角色 ID（未登录为 0）
+}
+message SessionPushAnswer {
+  bool ok = 1; // 是否成功投递到 SessionActor 邮箱
+}
+
+// 踢出客户端连接会话
+message SessionKickAsk {
+  int64 sessionId = 1;           // 目标 SessionActor 会话唯一标识
+  proto.LogoutReason reason = 2; // 踢出/登出原因枚举
+  string message = 3;            // 踢出提示文案
+}
+message SessionKickAnswer {
+  bool ok = 1; // 是否成功执行踢出操作
+}
+
+// ==================== Game PlayerActor 内部协议 ====================
+
+// 逻辑日期变化，唤醒在线玩家在自己的邮箱内检查业务日。
+message PlayerCheckDayAsk {}
+
+// SessionActor 收到已登录连接的心跳后通知 AccountActor 转发至在线 PlayerActor。
+message AccountHeartbeatAsk {
+  int64 sessionId = 1; // 来源 SessionActor 会话 ID
+}
+
+// AccountActor 将客户端心跳转发至 PlayerActor，驱动分钟级心跳检测。
+message PlayerHeartbeatAsk {}
+
+// AccountActor 触发 PlayerActor 登录与上线初始化
+message PlayerLoginAsk {
+  string accountId = 1; // 账号唯一 ID
+  string loginName = 2; // 玩家登录名
+  int64 sessionId = 4;  // 来源 SessionActor 会话 ID
+  int32 sectorId = 5;   // 选择的区服编号
+}
+
+// AccountActor 通知 PlayerActor 登出下线
+message PlayerLogoutAsk {
+  int64 sessionId = 1;           // 关联 SessionActor 会话 ID
+  proto.LogoutReason reason = 2; // 登出原因枚举
+}
+
+// AccountActor 将客户端上行业务消息转发至 PlayerActor
+message PlayerClientMsgAsk {
+  int64 sessionId = 1;   // 来源 SessionActor 会话 ID
+  proto.MsgId msgId = 2; // 客户端消息 ID
+  bytes body = 3;        // 客户端消息体二进制数据
+}
+
+// ==================== RoomActor 内部协议 ====================
+
+// Room 节点停服时广播关闭全部 RoomActor
+message RoomShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}
+
+// ==================== RoomMgrActor 内部协议 ====================
+
+// 登记新建对局房间路由索引
+message RoomMgrRegisterAsk {
+  int64 roomId = 1;             // 房间唯一 ID
+  int32 roomNodeId = 2;         // 承载该房间的 Room 节点 ID
+  repeated int64 playerIds = 3; // 对局双方玩家 ID 列表
+}
+message RoomMgrRegisterAnswer {
+  bool ok = 1; // 是否登记成功
+}
+
+// 查询玩家当前活跃房间路由
+message RoomMgrQueryPlayerAsk {
+  int64 playerId = 1; // 待查询玩家 ID
+}
+message RoomMgrQueryPlayerAnswer {
+  bool inRoom = 1;      // 玩家是否在未结束房间中
+  int64 roomId = 2;     // 所在房间 ID（无房间为 0）
+  int32 roomNodeId = 3; // 所在 Room 节点 ID（无房间为 0）
+}
+
+// ==================== FriendActor 内部协议 ====================
+
+// FriendActor 之间跨玩家状态同步（确保每份 DbFriend 仅由对应 FriendActor 串行修改）
+message FriendInternalSyncAsk {
+  FriendSyncActionType action = 1; // 同步动作类型
+  int64 peerPlayerId = 2;          // 对端玩家 ID
+  int64 timestamp = 3;             // 操作逻辑时间戳（毫秒）
+}
+message FriendInternalSyncAnswer {
+  bool ok = 1; // 是否同步成功
+}
+
+// 查询玩家好友与待审申请集合快照
+message FriendRelationSnapshotAsk {
+}
+message FriendRelationSnapshotAnswer {
+  repeated int64 friendIds = 1;        // 已有好友玩家 ID 列表
+  repeated int64 sentApplyIds = 2;     // 已发出的待审申请目标玩家 ID 列表
+  repeated int64 receivedApplyIds = 3; // 已收到的待审申请来源玩家 ID 列表
+}
+
+// ==================== GuildManagerActor / GuildActor 内部协议 ====================
+
+// Center 启动时初始化 GuildManagerActor 内存索引
+message GuildManagerInitAsk {
+}
+
+// 启动或创建时初始化单个 GuildActor
+message GuildInitAsk {
+  int64 guildId = 1; // 公会唯一 ID
+}
+
+// 查询玩家所属公会归属
+message GuildPlayerLookupAsk {
+  int64 playerId = 1; // 待查询玩家 ID
+}
+message GuildPlayerLookupAnswer {
+  int64 guildId = 1;    // 所属公会 ID（为 0）
+  string guildName = 2; // 所属公会名称（无公会为空）
+}
+
+// 跨公会并发入会原子裁决（先批先得，无分布式锁）
+message GuildCommitJoinAsk {
+  int64 playerId = 1; // 拟入会玩家 ID
+  int64 guildId = 2;  // 批准入会的公会 ID
+}
+message GuildCommitJoinAnswer {
+  proto.ErrorCode code = 1; // 裁决错误码（ErrOk 允许入会，GuildAlreadyIn 已被其他公会先批准）
+}
+
+// 提交入会待审申请前向 GuildManagerActor 校验并登记
+message GuildRecordApplyAsk {
+  int64 playerId = 1; // 申请玩家 ID
+  int64 guildId = 2;  // 目标公会 ID
+}
+message GuildRecordApplyAnswer {
+  proto.ErrorCode code = 1; // 校验错误码（ErrOk 允许登记）
+}
+
+// 玩家加入其他公会后清理本公会残留申请
+message GuildClearApplyAsk {
+  int64 playerId = 1; // 需清理残留申请的玩家 ID
+}
+message GuildClearApplyAnswer {
+  bool ok = 1; // 是否清理成功
+}
+
+// GuildActor 变更后同步 GuildManagerActor 内存索引
+message GuildManagerSyncAsk {
+  GuildSyncEventType event = 1;       // 同步事件类型
+  int64 guildId = 2;                  // 公会 ID
+  int64 playerId = 3;                 // 关联玩家 ID（退会/踢出/拒审时填写）
+  GuildBriefIndex brief = 4;          // 最新公会简要索引快照
+  repeated int64 allMemberIds = 5;    // 解散时全体成员 ID 列表
+  repeated int64 allApplicantIds = 6; // 解散时全体申请人 ID 列表
+}
+message GuildManagerSyncAnswer {
+  bool ok = 1; // 是否同步成功
+}
+
+//////////下面是一些结构//////////
+
+// FriendActor 内部同步动作枚举
+enum FriendSyncActionType {
+  FriendSyncUnknown = 0;      // 未知动作
+  FriendSyncReceiveApply = 1; // 收到好友申请
+  FriendSyncAcceptFriend = 2; // 对方同意成为好友
+  FriendSyncRejectApply = 3;  // 对方拒绝好友申请
+  FriendSyncRemoveFriend = 4; // 对方解除好友关系
+  FriendSyncReceiveGift = 5;  // 收到好友赠送的礼物
+}
+
+// GuildManagerActor 索引同步事件类型枚举
+enum GuildSyncEventType {
+  GuildSyncUnknown = 0;       // 未知事件
+  GuildSyncIndexUpdated = 1;  // 公会基础信息/人数/公告/会长更新
+  GuildSyncMemberRemoved = 2; // 成员退出或被踢出
+  GuildSyncApplyRemoved = 3;  // 申请被拒绝移除
+  GuildSyncDisbanded = 4;     // 公会解散
+}
+
+// GuildManagerActor 内存缓存的公会简要索引
+message GuildBriefIndex {
+  int64 guildId = 1;     // 公会 ID
+  string name = 2;       // 公会名称
+  string notice = 3;     // 公会公告
+  int32 memberCount = 4; // 当前成员人数
+  int32 maxMembers = 5;  // 成员上限
+  bool autoJoin = 6;     // 是否开启自动加入
+  int64 leaderId = 7;    // 会长玩家 ID
+  string leaderName = 8; // 会长玩家昵称
+}
+
+// Game 定时任务通知 PlayerActor 检查是否需要保存档案，不创建离线 Actor。
+message PlayerSaveProfileAsk {}
+
+// ==================== AuctionActor 内部协议 ====================
+
+// Center 启动时从 MongoDB 加载在售商品与最近成交记录初始化 AuctionActor。
+message AuctionInitAsk {}
+
+// Center 异步派发卖家在线收益后回写成交记录的结算状态。
+message AuctionFinishPayoutAsk {
+  repeated int64 recordIds = 1; // 本次处理的成交记录 ID 列表
+  bool settled = 2;             // true 标为已结算并落库，false 仅解除结算占用待登录补偿
+}
+
+// ==================== 欢乐斗地主内部协议 ====================
+
+// 登记新建斗地主房间路由索引
+message DdzRoomMgrRegisterAsk {
+  int64 roomId = 1;             // 斗地主房间唯一 ID
+  int32 roomNodeId = 2;         // 承载该房间的 Room 节点 ID
+  int32 tierId = 3;             // 场次 ID
+  repeated int64 playerIds = 4; // 参与该对局的三方玩家 ID 列表
+}
+message DdzRoomMgrRegisterAnswer {
+  bool ok = 1; // 是否登记成功
+}
+
+// 查询玩家当前活跃斗地主房间路由
+message DdzRoomMgrQueryPlayerAsk {
+  int64 playerId = 1; // 待查询玩家 ID
+}
+message DdzRoomMgrQueryPlayerAnswer {
+  bool inRoom = 1;      // 玩家是否在未结束斗地主房间中
+  int64 roomId = 2;     // 所在斗地主房间 ID（无房间为 0）
+  int32 roomNodeId = 3; // 所在 Room 节点 ID（无房间为 0）
+  int32 tierId = 4;     // 所在场次 ID
+}
+
+// 斗地主轮次操作超时或托管自动代打调度通知（携带单调 turnSeq 防止过期消息竞态）
+message DdzRoomTurnTimeoutAsk {
+  int64 roomId = 1;  // 斗地主房间 ID
+  int32 turnSeq = 2; // 本次行动对应的单调递增轮次序号
+}
+
+// Room 节点停服时广播关闭全部 DdzRoomActor
+message DdzRoomShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}
+
+// ==================== 经典大众麻将内部协议 ====================
+
+// 登记新建麻将房间路由索引
+message MjRoomMgrRegisterAsk {
+  int64 roomId = 1;             // 麻将房间唯一 ID
+  int32 roomNodeId = 2;         // 承载该房间的 Room 节点 ID
+  int32 tierId = 3;             // 场次 ID
+  repeated int64 playerIds = 4; // 参与该对局的四方玩家 ID 列表
+}
+message MjRoomMgrRegisterAnswer {
+  bool ok = 1; // 是否登记成功
+}
+
+// 查询玩家当前活跃麻将房间路由
+message MjRoomMgrQueryPlayerAsk {
+  int64 playerId = 1; // 待查询玩家 ID
+}
+message MjRoomMgrQueryPlayerAnswer {
+  bool inRoom = 1;      // 玩家是否在未结束麻将房间中
+  int64 roomId = 2;     // 所在麻将房间 ID（无房间为 0）
+  int32 roomNodeId = 3; // 所在 Room 节点 ID（无房间为 0）
+  int32 tierId = 4;     // 所在场次 ID
+}
+
+// 麻将轮次操作超时或托管自动代打调度通知（携带单调 turnSeq 防止过期消息竞态）
+message MjRoomTurnTimeoutAsk {
+  int64 roomId = 1;  // 麻将房间 ID
+  int32 turnSeq = 2; // 本次行动或响应窗口对应的单调递增序号
+}
+
+// Room 节点停服时广播关闭全部 MjRoomActor
+message MjRoomShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}

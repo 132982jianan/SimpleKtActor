@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+
+// 心跳保活
+message HeartBeatReq {
+  int64 clientTime = 1; // 客户端当前时间戳（毫秒）
+}
+message HeartBeatResp {
+  int64 serverTime = 1; // 服务端当前时间戳（毫秒）
+}
+
+// 账号登录
+message AccountLoginReq {
+  LoginType loginType = 1; // 登录类型（当前固定 LoginDebug）
+  string loginName = 2;    // 登录账号名
+  string token = 3;        // 鉴权凭证（调试模式可为空）
+}
+message AccountLoginResp {
+  string accountId = 1;         // 服务端生成的账号唯一 ID
+  SectorInfo defaultSector = 2; // 默认推荐进入的区服信息（1服）
+}
+
+// 获取区服列表
+message SectorListReq {
+}
+message SectorListResp {
+  repeated SectorInfo sectors = 1; // 可选区服列表（固定仅返回 1 服）
+}
+
+// 选服进入游戏
+message PlayerLoginReq {
+  int32 sectorId = 1; // 目标区服 ID（固定传 1）
+}
+message PlayerLoginResp {
+  ErrorCode code = 1;     // 错误码（ErrOk 表示成功）
+  PlayerBrief player = 2; // 登录成功后的玩家基础档案信息
+  int32 sectorId = 3;     // 当前进入的区服 ID
+  int64 serverTime = 4;   // 服务端当前分布式逻辑时间戳（毫秒）
+}
+
+// GM 调时生效后通知客户端立即校时
+message GameTimeSyncPush {
+  int64 serverTime = 1; // 会话发送时的分布式逻辑时间戳（毫秒）
+}
+
+// 账号登录失败推送
+message AccountFailPush {
+  ErrorCode code = 1; // 失败错误码（如 LoginAlreadyLogin）
+  string message = 2; // 失败提示信息
+}
+
+// 账号登出或被顶号互踢推送
+message AccountLogoutPush {
+  LogoutReason reason = 1; // 登出原因枚举
+  string message = 2;      // 登出提示说明
+}
+
+// 角色登录流程完成推送
+message PlayerLoginFinishPush {
+  int64 playerId = 1;    // 玩家唯一 ID
+  bool inRoom = 2;       // 是否存在未结束对局需要重连恢复
+  int64 roomId = 3;      // 未结束对局的房间 ID（无对局为 0）
+  GameType gameType = 4; // 未结束对局的玩法类型（无对局为 GameUnknown）
+}
+
+// 在线玩家业务日期变化（含 GM 回拨），时钟和领取资格来自同一次服务端采样。
+message PlayerDayChangedPush {
+  int64 serverTime = 1;   // 新业务日的逻辑时间戳（毫秒）
+  PlayerBrief player = 2; // 按新业务日计算领取状态的玩家摘要
+}
+
+// 玩家档案与资产变动同步推送
+message PlayerInfoPush {
+  PlayerBrief player = 1; // 最新的玩家档案与资产摘要
+}
+
+//////////下面是一些结构//////////
+
+// 账号下线原因
+enum LogoutReason {
+  LogoutNormal = 0;         // 正常登出
+  LogoutOtherLogin = 1;     // 其他设备顶号互踢
+  LogoutServerShutdown = 2; // 服务端关闭维护
+  LogoutTimeout = 3;        // 连接超时断开
+}

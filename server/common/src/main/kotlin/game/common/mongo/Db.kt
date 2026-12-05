@@ -1,0 +1,79 @@
+package game.common.mongo
+
+import com.mongodb.kotlin.client.coroutine.MongoDatabase
+import game.common.db.DbAccount
+import game.common.db.DbAuctionItem
+import game.common.db.DbAuctionRecord
+import game.common.db.DbFriend
+import game.common.db.DbGlobal
+import game.common.db.DbGuild
+import game.common.db.DbGuildName
+import com.mongodb.client.model.Indexes
+import game.common.db.DbDdzReplay
+import game.common.db.DbMjReplay
+import game.common.db.DbReplay
+import game.common.db.DbPlayer
+
+/**
+ * 全局 MongoDB 集合统一注册入口。
+ */
+object Db {
+    lateinit var dbGlobal: DbCollection<Int, DbGlobal>
+        private set
+    lateinit var dbAccount: DbCollection<String, DbAccount>
+        private set
+    lateinit var dbReplay: DbCollection<Long, DbReplay>
+        private set
+    lateinit var dbDdzReplay: DbCollection<Long, DbDdzReplay>
+        private set
+    lateinit var dbMjReplay: DbCollection<Long, DbMjReplay>
+        private set
+    lateinit var dbPlayer: DbCollection<Long, DbPlayer>
+        private set
+    lateinit var dbFriend: DbCollection<Long, DbFriend>
+        private set
+    lateinit var dbGuild: DbCollection<Long, DbGuild>
+        private set
+    lateinit var dbGuildName: DbCollection<String, DbGuildName>
+        private set
+    lateinit var dbAuctionItem: DbCollection<Long, DbAuctionItem>
+        private set
+    lateinit var dbAuctionRecord: DbCollection<Long, DbAuctionRecord>
+        private set
+
+    suspend fun start() {
+        start(Mongo.getDatabase())
+    }
+
+    suspend fun start(database: MongoDatabase) {
+        // 所有业务集合在起服时建好，空集合不写入占位文档。
+        dbGlobal = DbCollection.create(database)
+        dbAccount = DbCollection.create(database)
+        dbReplay = DbCollection.create(database)
+        dbReplay.createIndex(DbReplay::endedAt)
+        dbReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("players.playerId"), Indexes.descending("endedAt", "_id")))
+        dbDdzReplay = DbCollection.create(database)
+        dbDdzReplay.createIndex(DbDdzReplay::endedAt)
+        dbDdzReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("players.playerId"), Indexes.descending("endedAt", "_id")))
+        dbMjReplay = DbCollection.create(database)
+        dbMjReplay.createIndex(DbMjReplay::endedAt)
+        dbMjReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("players.playerId"), Indexes.descending("endedAt", "_id")))
+        dbPlayer = DbCollection.create(database)
+        dbFriend = DbCollection.create(database)
+        dbGuild = DbCollection.create(database)
+        dbGuildName = DbCollection.create(database)
+        dbAuctionItem = DbCollection.create(database)
+        dbAuctionRecord = DbCollection.create(database)
+
+        // 创建拍卖行商品与公共成交记录索引。
+        dbAuctionItem.createIndex(DbAuctionItem::sellerPlayerId)
+        dbAuctionItem.createIndex(DbAuctionItem::createdAt)
+        dbAuctionRecord.createIndex(Indexes.descending("soldAt", "_id"))
+        dbAuctionRecord.createIndex(Indexes.compoundIndex(Indexes.ascending("sellerPlayerId"), Indexes.ascending("sellerSettled")))
+
+        // 创建玩家查询所需的索引。
+        dbPlayer.createIndex(DbPlayer::accountId)
+        dbPlayer.createIndex(DbPlayer::nickname)
+        dbPlayer.createIndex(DbPlayer::score)
+    }
+}

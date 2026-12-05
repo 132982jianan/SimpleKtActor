@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#183337" stroke="#dfc184" stroke-width="2.5" />
+  <rect x="9" y="9" width="46" height="46" rx="10" stroke="#7d9589" stroke-width="1.2" opacity="0.6" />
+  <!-- 顶部灯笼提柄 -->
+  <path d="M32 13V18" stroke="#f2d694" stroke-width="2.4" stroke-linecap="round" />
+  <rect x="25" y="18" width="14" height="4" rx="2" fill="#e8c77e" />
+  <!-- 灯笼主体 -->
+  <ellipse cx="32" cy="33" rx="14" ry="11.5" fill="#b44a32" stroke="#f5da98" stroke-width="2" />
+  <ellipse cx="32" cy="33" rx="6.5" ry="11.5" stroke="#f5da98" stroke-width="1.4" opacity="0.75" />
+  <path d="M20 33H44" stroke="#f5da98" stroke-width="1.2" opacity="0.55" />
+  <!-- 底部灯笼底座与流苏 -->
+  <rect x="26" y="44" width="12" height="3.5" rx="1.6" fill="#e8c77e" />
+  <path d="M32 48V53M29 48.5L27.5 52M35 48.5L36.5 52" stroke="#f2d694" stroke-width="1.6" stroke-linecap="round" />
+  <!-- 金色星点 -->
+  <circle cx="17" cy="21" r="1.6" fill="#f6de9e" />
+  <circle cx="48" cy="24" r="1.4" fill="#f6de9e" />
+</svg>

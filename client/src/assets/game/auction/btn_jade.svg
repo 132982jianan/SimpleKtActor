@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="jadeBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3c7760"/>
+      <stop offset="28%" stop-color="#2a5e4b"/>
+      <stop offset="80%" stop-color="#1b4538"/>
+      <stop offset="100%" stop-color="#133329"/>
+    </linearGradient>
+    <radialGradient id="jadeSheen" cx="50%" cy="18%" r="72%">
+      <stop offset="0%" stop-color="#9fe0c2" stop-opacity="0.28"/>
+      <stop offset="68%" stop-color="#306b56" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0b231b" stop-opacity="0.26"/>
+    </radialGradient>
+    <linearGradient id="jadeRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ebd292"/>
+      <stop offset="50%" stop-color="#b69352"/>
+      <stop offset="100%" stop-color="#e5c884"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="317" height="93" rx="10" fill="url(#jadeBg)" stroke="url(#jadeRim)" stroke-width="2.5"/>
+  <rect x="2" y="2" width="316" height="92" rx="9" fill="url(#jadeSheen)"/>
+  <rect x="7" y="7" width="306" height="82" rx="6" fill="none" stroke="#e4c986" stroke-width="1" stroke-opacity="0.6"/>
+  <g fill="none" stroke="#f0d99d" stroke-width="1.8" stroke-linecap="round" opacity="0.88">
+    <path d="M13 28 L13 13 L28 13"/>
+    <path d="M307 28 L307 13 L292 13"/>
+    <path d="M13 68 L13 83 L28 83"/>
+    <path d="M307 68 L307 83 L292 83"/>
+  </g>
+  <circle cx="24" cy="48" r="2.2" fill="#f0d99d" opacity="0.75"/>
+  <circle cx="296" cy="48" r="2.2" fill="#f0d99d" opacity="0.75"/>
+</svg>

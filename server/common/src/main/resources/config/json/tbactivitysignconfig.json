@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1010101,
+    "groupId": 10101,
+    "day": 1,
+    "rewardBeans": 50
+  },
+  {
+    "id": 1010102,
+    "groupId": 10101,
+    "day": 2,
+    "rewardBeans": 60
+  },
+  {
+    "id": 1010103,
+    "groupId": 10101,
+    "day": 3,
+    "rewardBeans": 80
+  },
+  {
+    "id": 1010104,
+    "groupId": 10101,
+    "day": 4,
+    "rewardBeans": 80
+  },
+  {
+    "id": 1010105,
+    "groupId": 10101,
+    "day": 5,
+    "rewardBeans": 100
+  },
+  {
+    "id": 1010106,
+    "groupId": 10101,
+    "day": 6,
+    "rewardBeans": 120
+  },
+  {
+    "id": 1010107,
+    "groupId": 10101,
+    "day": 7,
+    "rewardBeans": 200
+  }
+]

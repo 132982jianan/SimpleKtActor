@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+//////////下面是一些结构//////////
+
+// 统一业务错误码
+enum ErrorCode {
+  ErrOk = 0;           // 成功
+  ErrUnknown = 1;      // 未知错误
+  ErrInvalidParam = 2; // 请求参数非法
+  ErrNotLoggedIn = 3;  // 玩家尚未登录
+  ErrServerBusy = 4;   // 服务繁忙或节点不可用
+
+  // ==================== 登录相关 (100~199) ====================
+  LoginAlreadyLogin = 100;   // 账号已在其他设备登录（已触发旧连接互踢，请重新登录）
+  LoginInvalidAccount = 101; // 登录账号名不合法
+  LoginSectorNotFound = 102; // 目标区服不存在
+
+  // ==================== 经济与匹配 (200~299) ====================
+  BeanNotEnough = 200;       // 豆子余额不足
+  MatchAlreadyInQueue = 201; // 玩家已在匹配队列中
+  MatchNotInQueue = 202;     // 玩家当前不在匹配队列中
+  MatchAlreadyInRoom = 203;  // 玩家当前正在对局房间中
+
+  // ==================== 对局房间 (300~399) ====================
+  RoomNotFound = 300;           // 房间不存在或已结束
+  RoomNotYourTurn = 301;        // 当前尚未轮到己方落子
+  RoomCellOccupied = 302;       // 目标棋格已有棋子
+  RoomOutOfBounds = 303;        // 落子坐标超出 0~14 棋盘范围
+  RoomAlreadyFinished = 304;    // 对局已经结束
+  RoomDrawAlreadyPending = 305; // 已有待处理的求和申请
+  RoomDrawNoPending = 306;      // 当前没有待处理的求和申请
+
+  // ==================== 聊天 (400~499) ====================
+  ChatEmptyContent = 400; // 聊天内容不能为空
+  ChatTooLong = 401;      // 聊天内容超过长度限制
+  ChatNoGuild = 402;      // 未加入公会无法在公会频道发言
+  ChatNotInRoom = 403;    // 未在房间内无法在房间频道发言
+  ChatNotFriend = 404;    // 对方不是好友无法发起私聊
+
+  // ==================== 好友 (500~599) ====================
+  FriendSelf = 500;                 // 不能对自己执行好友操作
+  FriendNotFound = 501;             // 目标玩家不存在
+  FriendAlready = 502;              // 对方已经是好友
+  FriendApplyExists = 503;          // 已经向对方发送过好友申请
+  FriendApplyNotFound = 504;        // 好友申请记录不存在
+  FriendNotFriend = 505;            // 对方不是好友
+  FriendGiftSendLimit = 506;        // 今日送礼次数已达上限（5次）
+  FriendGiftClaimLimit = 507;       // 今日领礼次数已达上限（5次）
+  FriendGiftAlreadySentToday = 508; // 今日已向该好友送过礼
+  FriendGiftNothingToClaim = 509;   // 没有来自该好友的可领礼物
+
+  // ==================== 公会 (600~699) ====================
+  GuildAlreadyIn = 600;         // 玩家已加入公会
+  GuildNotIn = 601;             // 玩家尚未加入公会
+  GuildNotFound = 602;          // 目标公会不存在
+  GuildNameExists = 603;        // 公会名称已被占用
+  GuildNameInvalid = 604;       // 公会名称不合法
+  GuildFull = 605;              // 公会成员已满
+  GuildNoPermission = 606;      // 当前职级无操作权限
+  GuildApplyNotFound = 607;     // 入会申请记录不存在
+  GuildTargetNotMember = 608;   // 目标玩家不在本公会中
+  GuildLeaderCannotLeave = 609; // 会长不能直接退出公会（需先转让或解散）
+
+  // ==================== 商城系统 (800~899) ====================
+  ShopDailyLimit   = 800; // 当日限购已用完
+  ShopOfferChanged = 801; // 商品、日期或购买次数已变化
+
+  // ==================== 对局回放 (900~999) ====================
+  ReplayUnavailable = 900;       // 棋谱已过期、不存在或当前玩家无权查看
+  TaskPeriodExpired = 10001;     // 任务周期已刷新
+  TaskRewardUnavailable = 10002; // 奖励未达成或已领取
+
+  // ==================== 拍卖行交易系统 (1100~1199) ====================
+  AuctionScoreOutOfRange = 1100;     // 上架积分超出允许范围
+  AuctionScoreNotEnough = 1101;      // 玩家积分不足，无法上架
+  AuctionListingLimitReached = 1102; // 同时上架商品数量已达上限
+  AuctionItemNotFound = 1103;        // 商品不存在或已被购买/下架
+  AuctionBuySelf = 1104;             // 不能购买自己上架的商品
+  AuctionNotOwner = 1105;            // 只能下架自己上架的商品
+  AuctionBusyInGame = 1106;          // 匹配或对局进行中，暂不可交易
+  AuctionPriceMismatch = 1107;       // 商品积分与确认信息不一致，请刷新重试
+
+  // ==================== 欢乐斗地主 (1200~1299) ====================
+  DdzTierNotFound = 1200;       // 场次不存在或未开放
+  DdzBeansOverTierLimit = 1201; // 豆子超出该场次上限，请前往更高场次
+  DdzRoomNotFound = 1202;       // 斗地主房间不存在或已结束
+  DdzInvalidPhase = 1203;       // 当前阶段不允许此操作
+  DdzNotYourTurn = 1204;        // 当前未轮到你操作
+  DdzInvalidBid = 1205;         // 叫分不合法或未高于当前最高分
+  DdzInvalidCards = 1206;       // 出牌不在手牌中、重复或不是合法牌型
+  DdzCannotBeatLast = 1207;     // 所出牌型无法压过上家
+  DdzCannotPass = 1208;         // 拥有牌权首出时不可不出
+  DdzReplayUnavailable = 1209;  // 牌局回放已过期、不存在或无权查看
+
+  // ==================== 经典大众麻将 (1300~1399) ====================
+  MjTierNotFound = 1300;       // 场次不存在或未开放
+  MjBeansOverTierLimit = 1301; // 豆子超出该场次上限，请前往更高场次
+  MjRoomNotFound = 1302;       // 麻将房间不存在或已结束
+  MjInvalidPhase = 1303;       // 当前阶段不允许此操作
+  MjNotYourTurn = 1304;        // 当前未轮到你操作
+  MjTileNotInHand = 1305;      // 所选牌不在当前手牌中
+  MjCannotChi = 1306;          // 不满足吃牌条件或吃牌组合非法
+  MjCannotPeng = 1307;         // 不满足碰牌条件
+  MjCannotGang = 1308;         // 不满足杠牌条件或牌墙已空不可开杠
+  MjCannotHu = 1309;           // 不满足胡牌条件或处于过水不胡锁定中
+  MjCannotPass = 1310;         // 当前无待响应操作，不可过牌
+  MjReplayUnavailable = 1311;  // 牌局回放已过期、不存在或无权查看
+
+  // ==================== 活动系统 (1400~1499) ====================
+  ActivityNotFound = 1400;          // 活动未开启或已结束
+  ActivityRewardUnavailable = 1401; // 活动奖励未达成或已领取
+}

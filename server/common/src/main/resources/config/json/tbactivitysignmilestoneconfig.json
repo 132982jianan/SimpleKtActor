@@ -1,0 +1,20 @@
+[
+  {
+    "id": 101011,
+    "groupId": 10101,
+    "needDays": 3,
+    "rewardBeans": 100
+  },
+  {
+    "id": 101012,
+    "groupId": 10101,
+    "needDays": 5,
+    "rewardBeans": 180
+  },
+  {
+    "id": 101013,
+    "groupId": 10101,
+    "needDays": 7,
+    "rewardBeans": 300
+  }
+]

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#f5d98e" stop-opacity="0.34"/>
+      <stop offset="70%" stop-color="#c9a050" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#c9a050" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="woodTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b4728"/>
+      <stop offset="50%" stop-color="#6b3019"/>
+      <stop offset="100%" stop-color="#481e0f"/>
+    </linearGradient>
+    <linearGradient id="woodRim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#b46b3b"/>
+      <stop offset="100%" stop-color="#532312"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0bc"/>
+      <stop offset="42%" stop-color="#dfb15c"/>
+      <stop offset="85%" stop-color="#9e6d29"/>
+      <stop offset="100%" stop-color="#d5a650"/>
+    </linearGradient>
+    <linearGradient id="jadeTablet" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#e9f4e7"/>
+      <stop offset="35%" stop-color="#b8d6bf"/>
+      <stop offset="75%" stop-color="#7fa98e"/>
+      <stop offset="100%" stop-color="#557d67"/>
+    </linearGradient>
+    <linearGradient id="jadeEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9bc0a7"/>
+      <stop offset="100%" stop-color="#3c614d"/>
+    </linearGradient>
+    <radialGradient id="whiteStone" cx="35%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#eef2ea"/>
+      <stop offset="100%" stop-color="#a7b7af"/>
+    </radialGradient>
+    <radialGradient id="blackStone" cx="32%" cy="26%" r="70%">
+      <stop offset="0%" stop-color="#6a7577"/>
+      <stop offset="45%" stop-color="#293133"/>
+      <stop offset="100%" stop-color="#101517"/>
+    </radialGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#2b1b0e" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="160" cy="242" rx="112" ry="26" fill="#3a2815" opacity="0.18"/>
+  <circle cx="160" cy="164" r="134" fill="url(#glow)"/>
+
+  <!-- Carved Rosewood & Gold Lacquer Tray -->
+  <g filter="url(#drop)">
+    <path d="M46 196 C46 176 92 162 160 162 C228 162 274 176 274 196 L264 226 C264 244 218 258 160 258 C102 258 56 244 56 226 Z" fill="url(#woodRim)" stroke="#3e180c" stroke-width="2"/>
+    <ellipse cx="160" cy="194" rx="112" ry="34" fill="url(#woodTop)" stroke="url(#gold)" stroke-width="3.5"/>
+    <ellipse cx="160" cy="194" rx="96" ry="25" fill="#4f2213" stroke="#d5a650" stroke-width="1.2" opacity="0.9"/>
+    <!-- Gold corner ornaments on tray lip -->
+    <path d="M88 228 Q160 245 232 228" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="160" cy="240" r="5" fill="url(#gold)"/>
+    <circle cx="136" cy="237" r="3" fill="url(#gold)"/>
+    <circle cx="184" cy="237" r="3" fill="url(#gold)"/>
+  </g>
+
+  <!-- Back stacked Jade Score Tablet -->
+  <g transform="translate(152 138) rotate(-14)">
+    <rect x="-52" y="-70" width="104" height="136" rx="16" fill="url(#jadeEdge)"/>
+    <rect x="-48" y="-74" width="96" height="132" rx="14" fill="url(#jadeTablet)" stroke="url(#gold)" stroke-width="3"/>
+    <rect x="-38" y="-64" width="76" height="112" rx="9" fill="none" stroke="#c89b4b" stroke-width="1.4" opacity="0.85"/>
+    <!-- Carved cloud medallion -->
+    <circle cx="0" cy="-10" r="24" fill="none" stroke="#5b846d" stroke-width="2" opacity="0.55"/>
+    <path d="M-15 -10 C-15 -22 15 -22 15 -10 C15 2 -15 2 -15 -10 Z" fill="none" stroke="#f5dfa0" stroke-width="2"/>
+    <circle cx="0" cy="-10" r="6" fill="url(#gold)"/>
+  </g>
+
+  <!-- Front upright Gold-Inlaid Jade Tablet -->
+  <g transform="translate(174 134) rotate(8)" filter="url(#drop)">
+    <rect x="-54" y="-74" width="108" height="142" rx="17" fill="url(#jadeEdge)"/>
+    <rect x="-50" y="-78" width="100" height="138" rx="15" fill="url(#jadeTablet)" stroke="url(#gold)" stroke-width="3.6"/>
+    <rect x="-40" y="-68" width="80" height="118" rx="10" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+    <!-- Top hanger eyelet -->
+    <circle cx="0" cy="-58" r="5" fill="#466b57" stroke="url(#gold)" stroke-width="2"/>
+    <!-- Delicate Go Grid Motif & Cloud Crest -->
+    <g stroke="#4f7862" stroke-width="1.3" opacity="0.55">
+      <line x1="-24" y1="-34" x2="24" y2="-34"/>
+      <line x1="-24" y1="-18" x2="24" y2="-18"/>
+      <line x1="-24" y1="-2" x2="24" y2="-2"/>
+      <line x1="-24" y1="14" x2="24" y2="14"/>
+      <line x1="-24" y1="-34" x2="-24" y2="14"/>
+      <line x1="-8" y1="-34" x2="-8" y2="14"/>
+      <line x1="8" y1="-34" x2="8" y2="14"/>
+      <line x1="24" y1="-34" x2="24" y2="14"/>
+    </g>
+    <!-- Gold plum blossom inlay -->
+    <circle cx="-8" cy="-18" r="5.5" fill="url(#gold)"/>
+    <circle cx="8" cy="-2" r="5.5" fill="url(#gold)"/>
+    <circle cx="-8" cy="-2" r="4.5" fill="#f7fbf4" stroke="#85a690" stroke-width="1"/>
+    <path d="M-26 30 Q0 42 26 30" fill="none" stroke="url(#gold)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="0" cy="36" r="4" fill="url(#gold)"/>
+  </g>
+
+  <!-- Glossy White & Black Go Stones resting on tray -->
+  <g filter="url(#drop)">
+    <ellipse cx="102" cy="196" rx="22" ry="13" fill="url(#whiteStone)" stroke="#8fa49a" stroke-width="1"/>
+    <ellipse cx="138" cy="208" rx="21" ry="12.5" fill="url(#blackStone)" stroke="#1a2224" stroke-width="1"/>
+    <ellipse cx="122" cy="183" rx="18" ry="10.5" fill="url(#blackStone)" stroke="#1a2224" stroke-width="1"/>
+    <ellipse cx="218" cy="199" rx="22" ry="13" fill="url(#whiteStone)" stroke="#8fa49a" stroke-width="1"/>
+    <ellipse cx="192" cy="210" rx="20" ry="12" fill="url(#whiteStone)" stroke="#8fa49a" stroke-width="1"/>
+    <!-- Specular shines -->
+    <ellipse cx="95" cy="191" rx="7" ry="3.2" fill="#ffffff" opacity="0.85"/>
+    <ellipse cx="211" cy="194" rx="7" ry="3.2" fill="#ffffff" opacity="0.85"/>
+    <ellipse cx="131" cy="203" rx="6" ry="2.6" fill="#9fb2b5" opacity="0.5"/>
+  </g>
+</svg>

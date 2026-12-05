@@ -1,0 +1,175 @@
+services:
+  nacos:
+    image: "${NACOS_IMAGE}"
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - NACOS_APPLICATION_PORT=38848
+      - PREFER_HOST_MODE=hostname
+      - MODE=standalone
+      - NACOS_AUTH_IDENTITY_KEY=nacos
+      - NACOS_AUTH_IDENTITY_VALUE=nacos123abc#
+      - NACOS_AUTH_TOKEN=VGhpc0lzTXlDdXN0b21TZWNyZXRLZXkwMTIzNDU2Nzg=
+    volumes:
+      - ./logs/nacos:/home/nacos/logs
+      - ./data/nacos:/home/nacos/data
+    ports:
+      - "${HOST_PORT_NACOS}:8080"
+      - "${HOST_PORT_NACOS_HTTP}:38848"
+      - "${HOST_PORT_NACOS_GRPC}:39848"
+    restart: on-failure
+
+  redis:
+    image: "${REDIS_IMAGE}"
+    command: redis-server /etc/redis/redis.conf
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+    volumes:
+      - ./etc/redis/redis.conf:/etc/redis/redis.conf
+      - ./data/redis:/data
+    ports:
+      - "${HOST_PORT_REDIS}:36379"
+    restart: on-failure
+
+  mongodb:
+    user: "${MONGODB_CONTAINER_USER}"
+    image: "${MONGODB_IMAGE}"
+    command: mongod --port 37017
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+    volumes:
+      - ./data/mongodb/db:/data/db
+      - ./data/mongodb/configdb:/data/configdb
+      - ./logs/mongodb:/var/log/mongodb
+    ports:
+      - "${HOST_PORT_MONGODB}:37017"
+    restart: on-failure
+
+  portal:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=portal --id=1
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=portal
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "${HOST_PORT_PORTAL}:20000"
+      - "21000:21000"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+    restart: on-failure
+
+  game1:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=game --id=1
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=game1
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "${HOST_PORT_GAME1:-20100}:20100"
+      - "21200:21200"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+    restart: on-failure
+
+  game2:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=game --id=2
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=game2
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "${HOST_PORT_GAME2:-20101}:20101"
+      - "21201:21201"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+    restart: on-failure
+
+  center:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=center --id=1
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=center
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "21300:21300"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+    restart: on-failure
+
+  room1:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=room --id=1
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=room1
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "21400:21400"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+    restart: on-failure
+
+  room2:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=room --id=2
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=room2
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "21401:21401"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+    restart: on-failure
+
+  insight:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=insight --id=1
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=insight
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "${HOST_PORT_INSIGHT}:20900"
+      - "21500:21500"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+    restart: on-failure

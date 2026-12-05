@@ -1,0 +1,71 @@
+syntax = "proto3";
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+message TaskListReq {}
+message TaskListResp {
+  ErrorCode code = 1; // 错误码
+  repeated TaskPage pages = 2; // 日常及周常清单
+}
+
+message TaskClaimReq {
+  TaskPeriod period = 1; // 领取范围
+  string periodStart = 2; // 客户端展示的上海周期起始日期
+  TaskClaimKind kind = 3; // 单任务、单档位或当前页全部
+  int32 rewardId = 4; // 任务编号或档位编号，一键领取时为零
+}
+message TaskClaimResp {
+  ErrorCode code = 1; // 错误码
+  int64 addedBeans = 2; // 本次实际发放豆数
+  repeated TaskPage pages = 3; // 最新清单
+}
+
+message TaskUpdatePush {
+  repeated TaskPage pages = 1; // 登录、跨天及进度变化后的清单
+}
+
+//////////下面是一些结构//////////
+
+enum TaskPeriod {
+  TaskPeriodUnknown = 0; // 未指定
+  TaskDaily = 1; // 日常
+  TaskWeekly = 2; // 周常
+}
+
+enum TaskClaimKind {
+  TaskClaimUnknown = 0; // 未指定
+  TaskClaimItem = 1; // 单条任务
+  TaskClaimTier = 2; // 单个活跃度档位
+  TaskClaimAll = 3; // 当前页可领取的全部奖励
+}
+
+message TaskPage {
+  TaskPeriod period = 1; // 日常或周常
+  string periodStart = 2; // 上海周期起始日期
+  int64 expiresAt = 3; // 下次刷新时间戳（毫秒）
+  int32 activity = 4; // 已领取任务累计的活跃度
+  repeated TaskItem items = 5; // 按策划顺序显示的任务
+  repeated TaskTier tiers = 6; // 活跃度奖励档位
+  int32 minMovesPerPlayer = 7; // 认输或协议和棋计数所需的每方落子数
+}
+
+message TaskItem {
+  int32 taskId = 1; // 任务编号
+  string name = 2; // 任务名称
+  int32 target = 3; // 目标次数
+  int32 progress = 4; // 当前进度
+  int32 beans = 5; // 奖励豆数
+  int32 activity = 6; // 领取增加的活跃度
+  bool claimed = 7; // 已领取
+}
+
+message TaskTier {
+  int32 tierId = 1; // 档位编号
+  int32 threshold = 2; // 所需活跃度
+  int32 beans = 3; // 奖励豆数
+  bool claimed = 4; // 已领取
+}

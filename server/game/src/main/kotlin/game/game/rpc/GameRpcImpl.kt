@@ -1,0 +1,117 @@
+package game.game.rpc
+
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.game.modules.account.AccountService
+import game.game.modules.player.PlayerService
+import game.rpc.proto.GameAuctionSellerPayoutAnswer
+import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBroadcastAnswer
+import game.rpc.proto.GameBroadcastAsk
+import game.rpc.proto.GameDdzMatchSuccessAnswer
+import game.rpc.proto.GameDdzMatchSuccessAsk
+import game.rpc.proto.GameDdzSettleAnswer
+import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameGuildChangedAnswer
+import game.rpc.proto.GameGuildChangedAsk
+import game.rpc.proto.GameKickAccountAnswer
+import game.rpc.proto.GameKickAccountAsk
+import game.rpc.proto.GameMatchSuccessAnswer
+import game.rpc.proto.GameMatchSuccessAsk
+import game.rpc.proto.GameMjMatchSuccessAnswer
+import game.rpc.proto.GameMjMatchSuccessAsk
+import game.rpc.proto.GameMjSettleAnswer
+import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GamePushPlayerAnswer
+import game.rpc.proto.GamePushPlayerAsk
+import game.rpc.proto.GameRpcServiceGrpcKt
+import game.rpc.proto.GameSettleAnswer
+import game.rpc.proto.GameSettleAsk
+
+/*
+ 功能：Game 节点 gRPC 服务端实现，经 SingletonFactory 零 Bean 转换直接透传 Protobuf 至 AccountService / PlayerService。
+ */
+class GameRpcImpl : GameRpcServiceGrpcKt.GameRpcServiceCoroutineImplBase(), IService {
+    private val accountService: AccountService
+        get() = SingletonFactory.getInst(AccountService::class.java)
+
+    private val playerService: PlayerService
+        get() = SingletonFactory.getInst(PlayerService::class.java)
+
+    /*
+     功能：受理跨 Game 互踢旧账号占位请求，踢掉本节点上的旧账号连接。
+     */
+    override suspend fun kickAccount(request: GameKickAccountAsk): GameKickAccountAnswer {
+        return accountService.callAccountActorKick(request)
+    }
+
+    /*
+     功能：受理 Center 或 Room 向指定在线玩家推送客户端下行消息的请求。
+     */
+    override suspend fun pushToPlayer(request: GamePushPlayerAsk): GamePushPlayerAnswer {
+        return playerService.postPlayerActorPush(request)
+    }
+
+    /*
+     功能：受理向本 Game 节点全部在线玩家广播客户端下行消息的请求（如世界聊天）。
+     */
+    override suspend fun broadcastOnline(request: GameBroadcastAsk): GameBroadcastAnswer {
+        return playerService.postAllPlayerActorBroadcast(request)
+    }
+
+    /*
+     功能：受理 Center 五子棋匹配成功通知，为在线玩家绑定对局房间并推送客户端。
+     */
+    override suspend fun notifyMatchSuccess(request: GameMatchSuccessAsk): GameMatchSuccessAnswer {
+        return playerService.callPlayerActorMatchSuccess(request)
+    }
+
+    /*
+     功能：受理 Room 五子棋对局终局结算通知（在线走 PlayerActor，离线走兜底落库）。
+     */
+    override suspend fun notifyGameSettle(request: GameSettleAsk): GameSettleAnswer {
+        return playerService.callPlayerActorOrOfflineGameSettle(request)
+    }
+
+    /*
+     功能：受理 Center 玩家公会归属变更通知，同步更新在线 PlayerActor 或离线玩家文档。
+     */
+    override suspend fun notifyGuildChanged(request: GameGuildChangedAsk): GameGuildChangedAnswer {
+        return playerService.postPlayerActorOrOfflineGuildChanged(request)
+    }
+
+    /*
+     功能：受理 Center 拍卖成交卖家收益到账通知，为在线卖家自动入账豆子并推送提示。
+     */
+    override suspend fun notifyAuctionSellerPayout(request: GameAuctionSellerPayoutAsk): GameAuctionSellerPayoutAnswer {
+        return playerService.callPlayerActorAuctionSellerPayout(request)
+    }
+
+    /*
+     功能：受理 Center 斗地主匹配成功通知，为在线玩家绑定斗地主房间并推送客户端。
+     */
+    override suspend fun notifyDdzMatchSuccess(request: GameDdzMatchSuccessAsk): GameDdzMatchSuccessAnswer {
+        return playerService.callPlayerActorDdzMatchSuccess(request)
+    }
+
+    /*
+     功能：受理 Room 斗地主终局两阶段结算通知（在线走 PlayerActor，离线走兜底落库）。
+     */
+    override suspend fun notifyDdzGameSettle(request: GameDdzSettleAsk): GameDdzSettleAnswer {
+        return playerService.callPlayerActorOrOfflineDdzGameSettle(request)
+    }
+
+    /*
+     功能：受理 Center 经典麻将匹配成功通知，为在线玩家绑定麻将房间并推送客户端。
+     */
+    override suspend fun notifyMjMatchSuccess(request: GameMjMatchSuccessAsk): GameMjMatchSuccessAnswer {
+        return playerService.callPlayerActorMjMatchSuccess(request)
+    }
+
+    /*
+     功能：受理 Room 经典麻将终局两阶段结算通知（在线走 PlayerActor，离线走兜底落库）。
+     */
+    override suspend fun notifyMjGameSettle(request: GameMjSettleAsk): GameMjSettleAnswer {
+        return playerService.callPlayerActorOrOfflineMjGameSettle(request)
+    }
+}

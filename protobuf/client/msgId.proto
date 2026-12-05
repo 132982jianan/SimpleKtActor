@@ -1,0 +1,225 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+// 客户端与服务端通信消息 ID（本文件仅包含 enum MsgId；Req 为奇数，Resp 和 Push 为偶数）
+enum MsgId {
+  MsgNone = 0; // 无效消息占位
+
+  // ==================== 登录与会话 (100~199) ====================
+  MsgHeartBeatReq = 101;     // 心跳请求
+  MsgHeartBeatResp = 102;    // 心跳响应
+  MsgAccountLoginReq = 103;  // 账号登录请求
+  MsgAccountLoginResp = 104; // 账号登录响应
+  MsgSectorListReq = 105;    // 获取区服列表请求
+  MsgSectorListResp = 106;   // 获取区服列表响应
+  MsgPlayerLoginReq = 107;   // 选服进入游戏请求
+  MsgPlayerLoginResp = 108;  // 选服进入游戏响应
+
+  MsgAccountFailPush = 150;       // 账号登录失败推送
+  MsgAccountLogoutPush = 152;     // 账号登出或互踢推送
+  MsgPlayerLoginFinishPush = 154; // 角色登录完成推送
+  MsgPlayerInfoPush = 156;        // 玩家信息变动同步推送
+  MsgGameTimeSyncPush = 158;      // GM 调时同步推送
+
+  MsgPlayerDayChangedPush = 162; // 玩家业务日期变化
+
+  // ==================== 匹配系统 (200~299) ====================
+  MsgMatchStartReq = 201;   // 开始快速匹配请求
+  MsgMatchStartResp = 202;  // 开始快速匹配响应
+  MsgMatchCancelReq = 203;  // 取消快速匹配请求
+  MsgMatchCancelResp = 204; // 取消快速匹配响应
+
+  MsgMatchSuccessPush = 250; // 匹配成功推送
+
+  // ==================== 五子棋对局房间 (300~399) ====================
+  MsgRoomMoveReq = 301;         // 落子请求
+  MsgRoomMoveResp = 302;        // 落子响应
+  MsgRoomResignReq = 303;       // 认输请求
+  MsgRoomResignResp = 304;      // 认输响应
+  MsgRoomDrawOfferReq = 305;    // 发起求和请求
+  MsgRoomDrawOfferResp = 306;   // 发起求和响应
+  MsgRoomDrawRespondReq = 307;  // 回应求和请求
+  MsgRoomDrawRespondResp = 308; // 回应求和响应
+
+  MsgRoomSnapshotPush = 350;   // 全量房间快照推送
+  MsgRoomMovePush = 352;       // 落子广播推送
+  MsgRoomDrawOfferPush = 354;  // 收到对手求和推送
+  MsgRoomDrawResultPush = 356; // 求和结果推送
+  MsgRoomGameOverPush = 358;   // 对局结束结算推送
+  MsgOpponentStatusPush = 360; // 对手在线状态变更推送
+
+  // ==================== 聊天系统 (400~499) ====================
+  MsgChatSendReq = 401;     // 发送聊天请求
+  MsgChatSendResp = 402;    // 发送聊天响应
+  MsgChatHistoryReq = 403;  // 获取历史聊天记录请求
+  MsgChatHistoryResp = 404; // 获取历史聊天记录响应
+
+  MsgChatMessagePush = 450;      // 新聊天消息推送
+  MsgWorldChatHistoryPush = 452; // 登录同步世界聊天历史
+
+  // ==================== 好友系统 (500~599) ====================
+  MsgFriendListReq = 501;         // 获取好友列表请求
+  MsgFriendListResp = 502;        // 获取好友列表响应
+  MsgFriendApplyReq = 503;        // 发起好友申请请求
+  MsgFriendApplyResp = 504;       // 发起好友申请响应
+  MsgFriendApplyListReq = 505;    // 获取好友申请列表请求
+  MsgFriendApplyListResp = 506;   // 获取好友申请列表响应
+  MsgFriendHandleApplyReq = 507;  // 审批好友申请请求
+  MsgFriendHandleApplyResp = 508; // 审批好友申请响应
+  MsgFriendDeleteReq = 509;       // 删除好友请求
+  MsgFriendDeleteResp = 510;      // 删除好友响应
+  MsgFriendSearchReq = 511;       // 精准搜索玩家请求
+  MsgFriendSearchResp = 512;      // 精准搜索玩家响应
+  MsgFriendRecommendReq = 513;    // 获取推荐好友请求
+  MsgFriendRecommendResp = 514;   // 获取推荐好友响应
+  MsgFriendSendGiftReq = 515;     // 单人送礼请求
+  MsgFriendSendGiftResp = 516;    // 单人送礼响应
+  MsgFriendClaimGiftReq = 517;    // 单人领礼请求
+  MsgFriendClaimGiftResp = 518;   // 单人领礼响应
+  MsgFriendOneKeyGiftReq = 519;   // 一键领取与一键送礼请求
+  MsgFriendOneKeyGiftResp = 520;  // 一键领取与一键送礼响应
+
+  MsgFriendUpdatePush = 550; // 好友状态变更推送
+  MsgFriendListPush = 552;   // 同步好友列表与今日额度
+
+  // ==================== 公会系统 (600~699) ====================
+  MsgGuildInfoReq = 601;           // 查询我的公会详情请求
+  MsgGuildInfoResp = 602;          // 查询我的公会详情响应
+  MsgGuildListReq = 603;           // 获取公会列表或搜索请求
+  MsgGuildListResp = 604;          // 获取公会列表或搜索响应
+  MsgGuildCreateReq = 605;         // 创建公会请求
+  MsgGuildCreateResp = 606;        // 创建公会响应
+  MsgGuildApplyReq = 607;          // 申请加入公会请求
+  MsgGuildApplyResp = 608;         // 申请加入公会响应
+  MsgGuildHandleApplyReq = 609;    // 审批入会申请请求
+  MsgGuildHandleApplyResp = 610;   // 审批入会申请响应
+  MsgGuildKickReq = 611;           // 踢出公会成员请求
+  MsgGuildKickResp = 612;          // 踢出公会成员响应
+  MsgGuildLeaveReq = 613;          // 主动退出公会请求
+  MsgGuildLeaveResp = 614;         // 主动退出公会响应
+  MsgGuildUpdateNoticeReq = 615;   // 修改公会公告请求
+  MsgGuildUpdateNoticeResp = 616;  // 修改公会公告响应
+  MsgGuildUpdateSettingReq = 617;  // 修改公会设置请求
+  MsgGuildUpdateSettingResp = 618; // 修改公会设置响应
+  MsgGuildSetRoleReq = 619;        // 设置成员职级请求
+  MsgGuildSetRoleResp = 620;       // 设置成员职级响应
+  MsgGuildTransferReq = 621;       // 转让会长请求
+  MsgGuildTransferResp = 622;      // 转让会长响应
+  MsgGuildDisbandReq = 623;        // 解散公会请求
+  MsgGuildDisbandResp = 624;       // 解散公会响应
+
+  MsgGuildUpdatePush = 650; // 公会状态变更推送
+  MsgGuildInfoPush = 652;   // 登录同步所属公会资料
+
+  // ==================== 排行榜系统 (700~799) ====================
+  MsgRankListReq = 701;  // 获取积分排行榜请求
+  MsgRankListResp = 702; // 获取积分排行榜响应
+
+  // ==================== 商城系统 (800~899) ====================
+  MsgShopListReq  = 801;  // 查询商城货架
+  MsgShopListResp = 802;  // 商城商品与玩家额度
+  MsgShopBuyReq   = 803;  // 免费领取或模拟购买
+  MsgShopBuyResp  = 804;  // 购买结果
+  MsgShopShelfPush = 850; // 同步商城商品与今日额度
+
+  // ==================== 对局历史与回放 (900~999) ====================
+  MsgReplayListReq = 901;    // 本人的历史列表请求
+  MsgReplayListResp = 902;   // 历史列表响应
+  MsgReplayPlayReq   = 903;  // 完整棋谱请求
+  MsgReplayPlayResp   = 904; // 完整棋谱响应
+
+  MsgTaskListReq = 1001;    // 请求任务清单
+  MsgTaskListResp = 1002;   // 任务清单
+  MsgTaskClaimReq = 1003;   // 领取任务或档位奖励
+  MsgTaskClaimResp = 1004;  // 领取结果
+  MsgTaskUpdatePush = 1050; // 玩家任务状态更新
+
+  // ==================== 拍卖行交易系统 (1100~1199) ====================
+  MsgAuctionListReq = 1101;    // 查询拍卖市场、我的上架与公共成交记录
+  MsgAuctionListResp = 1102;   // 拍卖行列表响应
+  MsgAuctionCreateReq = 1103;  // 上架积分商品请求
+  MsgAuctionCreateResp = 1104; // 上架积分商品响应
+  MsgAuctionCancelReq = 1105;  // 下架积分商品请求
+  MsgAuctionCancelResp = 1106; // 下架积分商品响应
+  MsgAuctionBuyReq = 1107;     // 购买拍卖商品请求
+  MsgAuctionBuyResp = 1108;    // 购买拍卖商品响应
+  MsgAuctionSoldPush = 1150;   // 卖家商品成交自动到账通知推送
+
+  // ==================== 欢乐斗地主玩法 (1200~1299) ====================
+  MsgDdzTierListReq = 1201;     // 查询斗地主场次列表与当前排队人数请求
+  MsgDdzTierListResp = 1202;    // 斗地主场次列表响应
+  MsgDdzMatchStartReq = 1203;   // 开始指定场次斗地主匹配请求
+  MsgDdzMatchStartResp = 1204;  // 开始斗地主匹配响应
+  MsgDdzMatchCancelReq = 1205;  // 取消斗地主匹配请求
+  MsgDdzMatchCancelResp = 1206; // 取消斗地主匹配响应
+  MsgDdzBidReq = 1207;          // 叫分请求（0=不叫 / 1 / 2 / 3）
+  MsgDdzBidResp = 1208;         // 叫分响应
+  MsgDdzPlayReq = 1209;         // 出牌请求
+  MsgDdzPlayResp = 1210;        // 出牌响应
+  MsgDdzPassReq = 1211;         // 不出/过牌请求
+  MsgDdzPassResp = 1212;        // 不出/过牌响应
+  MsgDdzTrusteeReq = 1213;      // 手动开启或取消托管请求
+  MsgDdzTrusteeResp = 1214;     // 托管状态切换响应
+  MsgDdzReplayListReq = 1215;   // 查询本人 72 小时斗地主历史摘要请求
+  MsgDdzReplayListResp = 1216;  // 斗地主历史摘要列表响应
+  MsgDdzReplayPlayReq = 1217;   // 拉取单局斗地主明牌完整回放请求
+  MsgDdzReplayPlayResp = 1218;  // 斗地主单局完整回放响应
+
+  MsgDdzMatchSuccessPush = 1250;    // 斗地主匹配成功通知推送
+  MsgDdzRoomSnapshotPush = 1252;    // 斗地主全量房间快照推送（进房/流局重发/重连）
+  MsgDdzBidPush = 1254;             // 某座位叫分广播推送
+  MsgDdzLandlordDecidedPush = 1256; // 地主确定与底牌公开广播推送
+  MsgDdzPlayPush = 1258;            // 某座位出牌或不出广播推送
+  MsgDdzTrusteePush = 1260;         // 某座位托管状态变更广播推送
+  MsgDdzPlayerStatusPush = 1262;    // 某座位在线/离线状态变更广播推送
+  MsgDdzGameOverPush = 1264;        // 斗地主终局摊牌与豆子积分明细广播推送
+
+  // ==================== 经典大众麻将玩法 (1300~1399) ====================
+  MsgMjTierListReq = 1301;     // 查询麻将场次列表与当前排队人数请求
+  MsgMjTierListResp = 1302;    // 麻将场次列表响应
+  MsgMjMatchStartReq = 1303;   // 开始指定场次麻将匹配请求
+  MsgMjMatchStartResp = 1304;  // 开始麻将匹配响应
+  MsgMjMatchCancelReq = 1305;  // 取消麻将匹配请求
+  MsgMjMatchCancelResp = 1306; // 取消麻将匹配响应
+  MsgMjDiscardReq = 1307;      // 麻将出牌请求
+  MsgMjDiscardResp = 1308;     // 麻将出牌响应
+  MsgMjChiReq = 1309;          // 麻将吃牌请求
+  MsgMjChiResp = 1310;         // 麻将吃牌响应
+  MsgMjPengReq = 1311;         // 麻将碰牌请求
+  MsgMjPengResp = 1312;        // 麻将碰牌响应
+  MsgMjGangReq = 1313;         // 麻将杠牌请求（直杠/补杠/暗杠）
+  MsgMjGangResp = 1314;        // 麻将杠牌响应
+  MsgMjHuReq = 1315;           // 麻将胡牌请求（自摸/点炮/抢杠胡）
+  MsgMjHuResp = 1316;          // 麻将胡牌响应
+  MsgMjPassReq = 1317;         // 麻将过牌请求（放弃吃/碰/杠/胡）
+  MsgMjPassResp = 1318;        // 麻将过牌响应
+  MsgMjTrusteeReq = 1319;      // 手动开启或取消麻将托管请求
+  MsgMjTrusteeResp = 1320;     // 麻将托管状态切换响应
+  MsgMjReplayListReq = 1321;   // 查询本人 72 小时麻将历史摘要请求
+  MsgMjReplayListResp = 1322;  // 麻将历史摘要列表响应
+  MsgMjReplayPlayReq = 1323;   // 拉取单局麻将 4 家明牌完整回放请求
+  MsgMjReplayPlayResp = 1324;  // 麻将单局完整回放响应
+
+  MsgMjMatchSuccessPush = 1350; // 麻将匹配成功通知推送
+  MsgMjRoomSnapshotPush = 1352; // 麻将全量私有房间快照推送（开局/重连）
+  MsgMjDrawPush = 1354;         // 某座位摸牌通知推送（私有防透视）
+  MsgMjDiscardPush = 1356;      // 某座位出牌广播推送
+  MsgMjClaimPromptPush = 1358;  // 吃/碰/杠/胡响应窗口私有提示推送
+  MsgMjMeldPush = 1360;         // 吃/碰/直杠/补杠/暗杠落定推送
+  MsgMjTrusteePush = 1362;      // 某座位托管状态变更广播推送
+  MsgMjPlayerStatusPush = 1364; // 某座位在线/离线状态变更广播推送
+  MsgMjGameOverPush = 1366;     // 麻将终局 4 家摊牌与豆子积分明细广播推送
+
+  // ==================== 活动系统 (1400~1499) ====================
+  MsgActivityListReq = 1401;           // 查询当前开放活动列表请求
+  MsgActivityListResp = 1402;          // 当前开放活动列表响应
+  MsgActivitySignReq = 1403;           // 签到活动每日签到或领取累签奖励请求
+  MsgActivitySignResp = 1404;          // 签到活动操作响应
+  MsgActivityTimeGiftClaimReq = 1405;  // 定时福利活动领取请求
+  MsgActivityTimeGiftClaimResp = 1406; // 定时福利活动领取响应
+  MsgActivityUpdatePush = 1450;        // 活动列表与状态同步推送
+}

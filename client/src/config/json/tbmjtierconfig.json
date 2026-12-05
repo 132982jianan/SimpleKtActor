@@ -1,0 +1,38 @@
+[
+  {
+    "tierId": 1,
+    "name": "新手场",
+    "baseScore": 10,
+    "minBeans": 200,
+    "maxBeans": 0,
+    "maxMultiplier": 32,
+    "scoreWinDelta": 10,
+    "scoreLoseDelta": -10,
+    "enabled": true,
+    "sortOrder": 10
+  },
+  {
+    "tierId": 2,
+    "name": "进阶场",
+    "baseScore": 50,
+    "minBeans": 1000,
+    "maxBeans": 0,
+    "maxMultiplier": 64,
+    "scoreWinDelta": 15,
+    "scoreLoseDelta": -15,
+    "enabled": true,
+    "sortOrder": 20
+  },
+  {
+    "tierId": 3,
+    "name": "大师场",
+    "baseScore": 200,
+    "minBeans": 5000,
+    "maxBeans": 0,
+    "maxMultiplier": 128,
+    "scoreWinDelta": 20,
+    "scoreLoseDelta": -20,
+    "enabled": true,
+    "sortOrder": 30
+  }
+]

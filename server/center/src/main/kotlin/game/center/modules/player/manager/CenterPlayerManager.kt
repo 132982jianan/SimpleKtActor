@@ -1,0 +1,203 @@
+package game.center.modules.player.manager
+
+import com.google.protobuf.Message
+import game.center.modules.player.model.CenterOnlineSession
+import game.common.mongo.Db
+import game.common.nacos.NodeId
+import game.common.proto.ClientMsgProtocol
+import game.common.rpc.Cluster
+import game.common.service.IService
+import game.common.time.GameClock
+import game.proto.PlayerBrief
+import game.rpc.proto.GameBroadcastAsk
+import game.rpc.proto.GameGuildChangedAsk
+import game.rpc.proto.GamePushPlayerAsk
+import java.util.concurrent.ConcurrentHashMap
+
+/*
+ 功能：Center 全局在线玩家索引、资料缓存与下行推送管理器。
+ */
+object CenterPlayerManager : IService {
+    // 当前在线玩家会话表
+    private val playerId2CenterOnlineSessionMap = ConcurrentHashMap<Long, CenterOnlineSession>()
+
+    // 近期活跃玩家资料缓存
+    private val playerId2RecentPlayerBriefMap = ConcurrentHashMap<Long, PlayerBrief>()
+
+    /*
+     功能：记录玩家在指定 Game 上线。
+     */
+    fun onOnline(brief: PlayerBrief, gameNodeId: NodeId) {
+        val now = GameClock.nowMillis()
+        val onlineBrief = brief.toBuilder().setOnline(true).build()
+        playerId2CenterOnlineSessionMap[brief.playerId] = CenterOnlineSession(onlineBrief, gameNodeId, now)
+        playerId2RecentPlayerBriefMap[brief.playerId] = onlineBrief
+    }
+
+    /*
+     功能：记录玩家从指定 Game 下线。
+     */
+    fun onOffline(playerId: Long, gameNodeId: NodeId) {
+        val existingOnlineSession = playerId2CenterOnlineSessionMap[playerId]
+        if (existingOnlineSession != null && existingOnlineSession.gameNodeId == gameNodeId) {
+            playerId2CenterOnlineSessionMap.remove(playerId, existingOnlineSession)
+            playerId2RecentPlayerBriefMap[playerId] = existingOnlineSession.brief.toBuilder().setOnline(false).build()
+        }
+    }
+
+    /*
+     功能：更新玩家简要资料缓存。
+     */
+    fun updateBrief(brief: PlayerBrief) {
+        val onlineSession = playerId2CenterOnlineSessionMap[brief.playerId]
+        if (onlineSession != null) {
+            val updatedPlayerBrief = brief.toBuilder().setOnline(true).build()
+            playerId2CenterOnlineSessionMap[brief.playerId] = onlineSession.copy(
+                brief = updatedPlayerBrief,
+                lastActiveAt = GameClock.nowMillis(),
+            )
+            playerId2RecentPlayerBriefMap[brief.playerId] = updatedPlayerBrief
+        } else {
+            playerId2RecentPlayerBriefMap[brief.playerId] = brief.toBuilder().setOnline(false).build()
+        }
+    }
+
+    /*
+     功能：判断玩家当前是否在线。
+     */
+    fun isOnline(playerId: Long): Boolean {
+        return playerId2CenterOnlineSessionMap.containsKey(playerId)
+    }
+
+    /*
+     功能：获取在线玩家当前所在的 Game 节点 ID（不在线返回 null）。
+     */
+    fun getOnlineGameNodeId(playerId: Long): NodeId? {
+        return playerId2CenterOnlineSessionMap[playerId]?.gameNodeId
+    }
+
+    /*
+     功能：获取近期活跃玩家列表（优先标注实时在线状态）。
+     */
+    fun recentActivePlayers(): List<PlayerBrief> {
+        val onlineIds = playerId2CenterOnlineSessionMap.keys
+        return playerId2RecentPlayerBriefMap.values.map { brief ->
+            brief.toBuilder().setOnline(brief.playerId in onlineIds).build()
+        }
+    }
+
+    /*
+     功能：优先从缓存获取玩家资料，未命中时查询 MongoDB。
+     */
+    suspend fun getOrLoadBrief(playerId: Long): PlayerBrief? {
+        val onlineSession = playerId2CenterOnlineSessionMap[playerId]
+        if (onlineSession != null) {
+            return onlineSession.brief
+        }
+        val cachedPlayerBrief = playerId2RecentPlayerBriefMap[playerId]
+        if (cachedPlayerBrief != null) {
+            return cachedPlayerBrief.toBuilder().setOnline(false).build()
+        }
+        val dbPlayer = Db.dbPlayer.findOne(playerId) ?: return null
+        val loadedPlayerBrief = dbPlayer.toBrief(online = false)
+        playerId2RecentPlayerBriefMap[playerId] = loadedPlayerBrief
+        return loadedPlayerBrief
+    }
+
+    /*
+     功能：批量获取或加载多名玩家资料。
+     */
+    suspend fun getOrLoadBriefs(playerIds: Collection<Long>): Map<Long, PlayerBrief> {
+        val playerId2PlayerBriefMap = linkedMapOf<Long, PlayerBrief>()
+        val missingPlayerIds = mutableListOf<Long>()
+        for (playerId in playerIds) {
+            val onlineSession = playerId2CenterOnlineSessionMap[playerId]
+            if (onlineSession != null) {
+                playerId2PlayerBriefMap[playerId] = onlineSession.brief
+            } else {
+                val cachedPlayerBrief = playerId2RecentPlayerBriefMap[playerId]
+                if (cachedPlayerBrief != null) {
+                    playerId2PlayerBriefMap[playerId] = cachedPlayerBrief.toBuilder().setOnline(false).build()
+                } else {
+                    missingPlayerIds.add(playerId)
+                }
+            }
+        }
+        if (missingPlayerIds.isNotEmpty()) {
+            val dbPlayers = Db.dbPlayer.findManyByIds(missingPlayerIds)
+            for (dbPlayer in dbPlayers) {
+                val loadedPlayerBrief = dbPlayer.toBrief(online = false)
+                playerId2RecentPlayerBriefMap[dbPlayer._id] = loadedPlayerBrief
+                playerId2PlayerBriefMap[dbPlayer._id] = loadedPlayerBrief
+            }
+        }
+        return playerId2PlayerBriefMap
+    }
+
+    /*
+     功能：通过目标玩家所在 Game 推送 Protobuf 下行消息。
+     */
+    fun postGamePushToPlayer(playerId: Long, message: Message) {
+        val onlineSession = playerId2CenterOnlineSessionMap[playerId] ?: return
+        Cluster.postGame(onlineSession.gameNodeId) { stub ->
+            stub.pushToPlayer(
+                GamePushPlayerAsk.newBuilder()
+                    .setPlayerId(playerId)
+                    .setMsgId(ClientMsgProtocol.resolveOutboundMsgId(message))
+                    .setBody(message.toByteString())
+                    .build(),
+            )
+        }
+    }
+
+    /*
+     功能：向全部 Game 节点在线玩家广播 Protobuf 下行消息。
+     */
+    fun postAllGameBroadcastOnline(message: Message) {
+        val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
+        val body = message.toByteString()
+        Cluster.postAllGame { stub ->
+            stub.broadcastOnline(
+                GameBroadcastAsk.newBuilder()
+                    .setMsgId(msgId)
+                    .setBody(body)
+                    .build(),
+            )
+        }
+    }
+
+    /*
+     功能：同步玩家公会归属变更至缓存、在线 Game 或离线 MongoDB。
+     */
+    suspend fun postGameGuildChanged(playerId: Long, guildId: Long, guildName: String) {
+        val existingPlayerBrief = playerId2RecentPlayerBriefMap[playerId]
+        if (existingPlayerBrief != null) {
+            val updatedPlayerBrief = existingPlayerBrief.toBuilder()
+                .setGuildId(guildId)
+                .setGuildName(guildName)
+                .build()
+            playerId2RecentPlayerBriefMap[playerId] = updatedPlayerBrief
+            val onlineSession = playerId2CenterOnlineSessionMap[playerId]
+            if (onlineSession != null) {
+                playerId2CenterOnlineSessionMap[playerId] = onlineSession.copy(brief = updatedPlayerBrief)
+            }
+        }
+        val onlineSession = playerId2CenterOnlineSessionMap[playerId]
+        if (onlineSession != null) {
+            Cluster.postGame(onlineSession.gameNodeId) { stub ->
+                stub.notifyGuildChanged(
+                    GameGuildChangedAsk.newBuilder()
+                        .setPlayerId(playerId)
+                        .setGuildId(guildId)
+                        .setGuildName(guildName)
+                        .build(),
+                )
+            }
+            return
+        }
+        val dbPlayer = Db.dbPlayer.findOne(playerId)
+        if (dbPlayer != null) {
+            Db.dbPlayer.replace(dbPlayer.copy(guildId = guildId, guildName = guildName))
+        }
+    }
+}

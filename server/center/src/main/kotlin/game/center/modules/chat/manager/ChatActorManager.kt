@@ -1,0 +1,184 @@
+package game.center.modules.chat.manager
+
+import game.center.modules.chat.model.ChatActorState
+import game.center.modules.friend.FriendService
+import game.center.modules.player.CenterPlayerService
+import game.common.actor.ActorManagerService
+import game.common.modules.chat.config.ChatConfigModule
+import game.common.modules.id.IdService
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.common.time.GameClock
+import game.proto.ChatChannel
+import game.proto.ChatHistoryReq
+import game.proto.ChatHistoryResp
+import game.proto.ChatMessage
+import game.proto.ChatMessagePush
+import game.proto.ChatSendReq
+import game.proto.ChatSendResp
+import game.proto.ErrorCode
+
+/*
+ 功能：ChatActor 生命周期与 100% Protobuf 世界/好友私聊管理器。
+ */
+object ChatActorManager : IService {
+    private val actorManagerService: ActorManagerService
+        get() = SingletonFactory.getInst(ActorManagerService::class.java)
+
+    private val idService: IdService
+        get() = SingletonFactory.getInst(IdService::class.java)
+
+    // 跨模块玩家在线推送服务入口
+    private val centerPlayerService: CenterPlayerService
+        get() = SingletonFactory.getInst(CenterPlayerService::class.java)
+
+    // 跨模块好友关系查询服务入口
+    private val friendService: FriendService
+        get() = SingletonFactory.getInst(FriendService::class.java)
+
+    /*
+     功能：校验频道和发送内容，保存聊天记录并推送给接收玩家。
+     */
+    suspend fun handleChatSend(
+        state: ChatActorState,
+        senderId: Long,
+        request: ChatSendReq,
+    ): ChatSendResp {
+        val content = request.content.trim()
+        if (content.isEmpty()) {
+            return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
+        }
+        if (content.length > ChatConfigModule.chatMaxContentLen) {
+            return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
+        }
+
+        val senderBrief = centerPlayerService.getOrLoadBrief(senderId)
+        val senderName = senderBrief?.nickname ?: senderId.toString()
+        val now = GameClock.nowMillis()
+
+        when (request.channel) {
+            ChatChannel.ChatWorld -> {
+                val chatMsg = ChatMessage.newBuilder()
+                    .setMsgUid(idService.newChatId())
+                    .setChannel(ChatChannel.ChatWorld)
+                    .setSenderId(senderId)
+                    .setSenderName(senderName)
+                    .setTargetId(0L)
+                    .setContent(content)
+                    .setTimestamp(now)
+                    .build()
+
+                appendRing(state.worldHistory, chatMsg)
+                centerPlayerService.postAllGameBroadcastOnline(
+                    ChatMessagePush.newBuilder().setMessage(chatMsg).build(),
+                )
+                return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+            }
+
+            ChatChannel.ChatPrivate -> {
+                val targetId = request.targetId
+                if (targetId == 0L || targetId == senderId) {
+                    return ChatSendResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
+                }
+                val relation = friendService.callFriendActorRelationSnapshot(senderId)
+                if (targetId !in relation.friendIdsList) {
+                    return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotFriend).build()
+                }
+
+                val chatMsg = ChatMessage.newBuilder()
+                    .setMsgUid(idService.newChatId())
+                    .setChannel(ChatChannel.ChatPrivate)
+                    .setSenderId(senderId)
+                    .setSenderName(senderName)
+                    .setTargetId(targetId)
+                    .setContent(content)
+                    .setTimestamp(now)
+                    .build()
+
+                val sessionPairKey = privateSessionKey(senderId, targetId)
+                val privateHistoryDeque = state.playerPair2PrivateHistoryMap.computeIfAbsent(sessionPairKey) { ArrayDeque() }
+                appendRing(privateHistoryDeque, chatMsg)
+                state.playerId2PrivatePeerIdSetMap.getOrPut(senderId) { mutableSetOf() }.add(targetId)
+                state.playerId2PrivatePeerIdSetMap.getOrPut(targetId) { mutableSetOf() }.add(senderId)
+
+                val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
+                centerPlayerService.postGamePushToPlayer(senderId, push)
+                centerPlayerService.postGamePushToPlayer(targetId, push)
+
+                return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+            }
+
+            else -> {
+                return ChatSendResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
+            }
+        }
+    }
+
+    /*
+     功能：按频道读取世界聊天或指定私聊会话的最近消息。
+     */
+    fun handleChatHistory(
+        state: ChatActorState,
+        playerId: Long,
+        request: ChatHistoryReq,
+    ): ChatHistoryResp {
+        return when (request.channel) {
+            ChatChannel.ChatWorld -> {
+                ChatHistoryResp.newBuilder()
+                    .setCode(ErrorCode.ErrOk)
+                    .setChannel(ChatChannel.ChatWorld)
+                    .addAllMessages(state.worldHistory)
+                    .build()
+            }
+
+            ChatChannel.ChatPrivate -> {
+                val targetId = request.targetId
+                if (targetId == 0L) {
+                    val latestPrivateMessages = state.playerId2PrivatePeerIdSetMap[playerId].orEmpty().mapNotNull { peerId ->
+                        state.playerPair2PrivateHistoryMap[privateSessionKey(playerId, peerId)]?.lastOrNull()
+                    }
+                    return ChatHistoryResp.newBuilder()
+                        .setChannel(ChatChannel.ChatPrivate)
+                        .setCode(ErrorCode.ErrOk)
+                        .addAllMessages(latestPrivateMessages.sortedByDescending { it.timestamp })
+                        .build()
+                }
+                val sessionPairKey = privateSessionKey(playerId, targetId)
+                val privateMessages = state.playerPair2PrivateHistoryMap[sessionPairKey] ?: emptyList()
+                ChatHistoryResp.newBuilder()
+                    .setCode(ErrorCode.ErrOk)
+                    .setChannel(ChatChannel.ChatPrivate)
+                    .setTargetId(targetId)
+                    .addAllMessages(privateMessages)
+                    .build()
+            }
+
+            else -> {
+                ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
+            }
+        }
+    }
+
+    /*
+     功能：追加聊天消息，并按配置的历史条数移除最早记录。
+     */
+    private fun appendRing(deque: ArrayDeque<ChatMessage>, msg: ChatMessage) {
+        deque.addLast(msg)
+        while (deque.size > ChatConfigModule.chatHistoryLimit) {
+            deque.removeFirst()
+        }
+    }
+
+    /*
+     功能：按两个玩家 ID 的固定次序生成双方共用的私聊会话键。
+     */
+    private fun privateSessionKey(playerIdA: Long, playerIdB: Long): Pair<Long, Long> {
+        return if (playerIdA <= playerIdB) {
+            playerIdA to playerIdB
+        } else {
+            playerIdB to playerIdA
+        }
+    }
+
+
+}

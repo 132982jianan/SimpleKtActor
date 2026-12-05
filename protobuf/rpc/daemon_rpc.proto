@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+// 全集群通用节点运维 gRPC 服务（每个节点进程均默认挂载，支持分布式时间同步与节点状态采集）
+service DaemonRpcService {
+  // 同步分布式虚拟时间偏移量到本节点
+  rpc UpdateGameTime(DaemonUpdateGameTimeAsk) returns (DaemonUpdateGameTimeAnswer);
+  // 采集本节点运行时状态与逻辑时钟信息
+  rpc NodeStatus(DaemonNodeStatusAsk) returns (DaemonNodeStatusAnswer);
+  // 热重载本节点 Luban 全局配置表
+  rpc ReloadConfig(DaemonReloadConfigAsk) returns (DaemonReloadConfigAnswer);
+}
+
+// 同步分布式逻辑时间偏移
+message DaemonUpdateGameTimeAsk {
+  int64 offsetMillis = 1; // 相对系统真实时间的偏移毫秒数（>= 0）
+  bool forceReset = 2;    // 是否允许回退重置（开发调试模式使用）
+}
+message DaemonUpdateGameTimeAnswer {
+  string nodeKind = 1;           // 节点类型名称
+  int32 nodeId = 2;              // 节点 ID
+  bool applied = 3;              // 是否成功应用新偏移
+  int64 currentOffsetMillis = 4; // 应用后本节点当前偏移毫秒数
+  int64 currentGameTimeMillis = 5; // 应用后本节点当前分布式逻辑时间戳
+  string message = 6;            // 执行说明
+}
+
+// 采集节点运行状态
+message DaemonNodeStatusAsk {
+}
+message DaemonNodeStatusAnswer {
+  string nodeKind = 1;           // 节点类型名称
+  int32 nodeId = 2;              // 节点 ID
+  string processName = 3;        // 节点进程名（如 game1）
+  int64 startInstant = 4;        // 节点启动时间戳（毫秒）
+  int64 systemTimeMillis = 5;    // 节点当前物理系统时间戳（毫秒）
+  int64 gameTimeMillis = 6;      // 节点当前分布式逻辑时间戳（毫秒）
+  int64 offsetMillis = 7;        // 节点当前时间偏移毫秒数
+  int64 usedMemoryMb = 8;        // JVM 已用堆内存（MB）
+  int64 maxMemoryMb = 9;         // JVM 最大堆内存（MB）
+  int32 availableProcessors = 10; // 可用 CPU 逻辑核数
+}
+
+// 热重载 Luban 配置表
+message DaemonReloadConfigAsk {
+}
+message DaemonReloadConfigAnswer {
+  string nodeKind = 1; // 节点类型名称
+  int32 nodeId = 2;    // 节点 ID
+  bool ok = 3;         // 是否重载成功
+  string message = 4;  // 重载说明
+}
+
+//////////下面是一些结构//////////

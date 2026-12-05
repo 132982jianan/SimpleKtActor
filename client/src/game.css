@@ -1,0 +1,24 @@
+.game-scene {
+  --display: "KaiTi","STKaiti","FangSong","Noto Serif CJK SC",serif;
+  --gold: #edcd88; color: #f6f1e2; position: relative; isolation: isolate;
+  min-height: 100vh; min-height: 100svh; background-color: #122325;
+  background-position: center; background-size: cover; font-family: "Microsoft YaHei",sans-serif;
+}
+.game-scene::before { content: ""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+ background: linear-gradient(90deg,#031416aa 0%,#07171958 34%,transparent 67%),linear-gradient(0deg,#031317e0,transparent 24%,transparent 77%,#07191c99); }
+.game-scene button { cursor: pointer; }
+.game-scene button:disabled { cursor: default; opacity: .58; }
+.gold-action { color: #2c271b; background: linear-gradient(100deg,#b99a5a,#f5dfa6 45%,#cfad68);
+ border: 1px solid #e3c88a; outline: 1px solid #c8a86880; outline-offset: 3px; border-radius: 3px;
+ padding: 12px 32px; font: bold 21px var(--display); letter-spacing: .14em; box-shadow: 0 3px 18px #04151b66; }
+.gold-action:hover:not(:disabled) { filter: brightness(1.08); }
+.scene-btn { border: 1px solid #b9985f8c; background: #122627dc; color: #f3e5c8; border-radius: 4px; padding: 8px 13px; }
+.scene-btn:hover { background: #284342; }
+.seal { display: inline-grid; place-items: center; color: #ffe1b5; font: 600 15px/1.1 var(--display); background: #964832; border: 1px solid #d58f69; border-radius: 3px; width: 24px; padding:4px 2px; writing-mode:vertical-rl; vertical-align: middle; letter-spacing:.12em; }
+.game-dialog .btn { background:#30484c; color:#efe9d9; border:1px solid #80989836; border-radius:5px; }
+.game-dialog .btn.primary { background:#34675f; border-color:#8bb0a67a; }
+.game-dialog .btn.success { background:#35644f; }.game-dialog .btn.danger { background:#70443d; }
+.game-dialog .input { background:#102025; border:1px solid #73898580; }
+.game-dialog :is(.item-card,.contacts,.log,.prompt) { background-color:#112329; }
+:where(.game-scene,.game-dialog) button:focus-visible { outline:2px solid #ffe1a0; outline-offset:2px; }
+@media(max-width:650px){ .game-scene::before { background:linear-gradient(0deg,#04181dee 0%,#081c2080 40%,#0e252628 70%,#071b20a0); } }

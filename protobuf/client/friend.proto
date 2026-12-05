@@ -1,0 +1,137 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+
+// 获取好友列表
+message FriendListReq {
+}
+message FriendListResp {
+  ErrorCode code = 1;              // 错误码（ErrOk 表示成功）
+  repeated FriendItem friends = 2; // 好友条目列表
+  int32 sentTodayCount = 3;        // 今日已送礼次数
+  int32 sentDailyLimit = 4;        // 每日送礼上限次数（默认 5）
+  int32 claimedTodayCount = 5;     // 今日已领礼次数
+  int32 claimedDailyLimit = 6;     // 每日领礼上限次数（默认 5）
+  int32 pendingApplyCount = 7;     // 当前待处理的收到的好友申请数量
+}
+
+// 发起好友申请
+message FriendApplyReq {
+  int64 targetPlayerId = 1; // 目标玩家 ID
+}
+message FriendApplyResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示申请成功或双方自动成为好友）
+}
+
+// 获取收到的好友申请列表
+message FriendApplyListReq {
+}
+message FriendApplyListResp {
+  ErrorCode code = 1;                   // 错误码（ErrOk 表示成功）
+  repeated FriendApplyItem applies = 2; // 收到的待审批好友申请列表
+}
+
+// 审批好友申请
+message FriendHandleApplyReq {
+  int64 fromPlayerId = 1; // 申请人玩家 ID
+  bool accept = 2;         // 是否同意（true=同意成为好友 false=拒绝）
+}
+message FriendHandleApplyResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示处理成功）
+}
+
+// 删除好友
+message FriendDeleteReq {
+  int64 targetPlayerId = 1; // 要删除的好友玩家 ID
+}
+message FriendDeleteResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示删除成功）
+}
+
+// 精准搜索玩家（按 playerId 或昵称）
+message FriendSearchReq {
+  string keyword = 1; // 搜索关键字（playerId 或玩家昵称）
+}
+message FriendSearchResp {
+  ErrorCode code = 1;               // 错误码（ErrOk 表示成功）
+  repeated PlayerBrief results = 2; // 匹配到的玩家摘要列表
+}
+
+// 获取推荐好友
+message FriendRecommendReq {
+}
+message FriendRecommendResp {
+  ErrorCode code = 1;                  // 错误码（ErrOk 表示成功）
+  repeated PlayerBrief recommends = 2; // 系统推荐的在线或近期活跃玩家列表
+}
+
+// 单人送礼（送方获得配置奖励）
+message FriendSendGiftReq {
+  int64 targetPlayerId = 1; // 接收礼物的好友玩家 ID
+}
+message FriendSendGiftResp {
+  ErrorCode code = 1;        // 错误码（ErrOk 表示送礼成功）
+  int64 targetPlayerId = 2; // 接收礼物的好友玩家 ID
+  int64 remainBeans = 3;     // 奖励后当前剩余豆子余额
+  int32 sentTodayCount = 4;  // 今日累计已送礼次数
+  int64 addedBeans = 5;      // 本次送礼获得的奖励豆子
+}
+
+// 单人领礼（收方获得配置奖励）
+message FriendClaimGiftReq {
+  int64 fromPlayerId = 1; // 赠送礼物的好友玩家 ID
+}
+message FriendClaimGiftResp {
+  ErrorCode code = 1;          // 错误码（ErrOk 表示领礼成功）
+  int64 fromPlayerId = 2;     // 赠送礼物的好友玩家 ID
+  int64 addedBeans = 3;        // 本次领取获得的豆子数量
+  int64 remainBeans = 4;       // 领豆后当前剩余豆子余额
+  int32 claimedTodayCount = 5; // 今日累计已领礼次数
+}
+
+// 一键领取与一键送礼
+message FriendOneKeyGiftReq {
+}
+message FriendOneKeyGiftResp {
+  ErrorCode code = 1;          // 错误码（ErrOk 表示执行完成）
+  int32 claimedCount = 2;      // 本次一键领取的礼物份数
+  int64 claimedBeans = 3;      // 本次一键领取获得的豆子总数
+  int32 sentCount = 4;         // 本次一键送出的礼物份数
+  reserved 5;                  // 停用旧版送礼消耗字段
+  int64 remainBeans = 6;       // 执行完毕后当前剩余豆子余额
+  int32 sentTodayCount = 7;    // 今日累计已送礼次数
+  int32 claimedTodayCount = 8; // 今日累计已领礼次数
+  int64 sentRewardBeans = 9;   // 本次一键送礼获得的奖励豆子总数
+}
+
+// 好友状态变更推送（通知客户端刷新列表、申请或礼物红点）
+message FriendUpdatePush {
+  string reason = 1; // 变更触发原因标识（如 apply/accept/delete/gift/online）
+}
+
+// 同步好友列表与今日额度
+message FriendListPush {
+  FriendListResp list = 1;         // 同步好友列表与今日额度
+}
+
+//////////下面是一些结构//////////
+
+// 好友列表条目
+message FriendItem {
+  PlayerBrief brief = 1;     // 好友基础档案信息
+  bool sentGiftToday = 2;    // 今日是否已向该好友送过礼
+  bool hasClaimableGift = 3; // 是否有来自该好友的待领取礼物
+  int64 addedAt = 4;         // 成为好友的时间戳（毫秒）
+}
+
+// 好友申请条目
+message FriendApplyItem {
+  PlayerBrief fromPlayer = 1; // 申请人玩家基础档案
+  int64 applyAt = 2;          // 发起申请的时间戳（毫秒）
+}

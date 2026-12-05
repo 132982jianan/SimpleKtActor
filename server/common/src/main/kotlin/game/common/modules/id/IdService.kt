@@ -1,0 +1,97 @@
+package game.common.modules.id
+
+import game.common.context.NodeContext
+import game.common.db.DbGlobal
+import game.common.modules.id.model.GuildId
+import game.common.modules.id.model.IdGroup
+import game.common.modules.id.model.PlayerId
+import game.common.mongo.Db
+import game.common.mongo.GlobalDb
+import game.common.nacos.NodeKind
+import game.common.service.IService
+
+class IdService : IService {
+    private val chatIdGroup by lazy {
+        val selfNode = NodeContext.selfNodeInfo
+        val group = if (selfNode.kind == NodeKind.center) {
+            0
+        } else {
+            selfNode.nodeId.id
+        }
+        require(group in 0..1023)
+        IdGroup(group)
+    }
+
+    /*
+     功能：从本节点的发号器生成聊天消息 ID。
+     */
+    fun newChatId(): Long = chatIdGroup.genId()
+
+    /*
+     功能：分配数据库序列并按区码生成玩家 ID。
+     */
+    suspend fun newPlayerId(): PlayerId {
+        val seq = Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.Player, 1)
+        return PlayerId.genPlayerId(seq, GlobalDb.code)
+    }
+
+    /*
+     功能：原子递增全局房间序列，返回新房间 ID。
+     */
+    suspend fun newRoomId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.Room, 1)
+    }
+
+    /** 每份棋谱分配独立的 MongoDB 原子序号，删除过期棋谱不回收编号。 */
+    suspend fun newReplayId(): Long = Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.Replay, 1)
+
+    /*
+     功能：分配数据库序列并按区码生成公会 ID。
+     */
+    suspend fun newGuildId(): GuildId {
+        val seq = Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.Guild, 1)
+        return GuildId.create(seq, GlobalDb.code)
+    }
+
+    /*
+     功能：原子递增拍卖行在售商品序列，返回新商品 ID。
+     */
+    suspend fun newAuctionItemId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.AuctionItem, 1)
+    }
+
+    /*
+     功能：原子递增拍卖行成交记录序列，返回新成交记录 ID。
+     */
+    suspend fun newAuctionRecordId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.AuctionRecord, 1)
+    }
+
+    /*
+     功能：原子递增斗地主房间序列，返回新斗地主房间 ID。
+     */
+    suspend fun newDdzRoomId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.DdzRoom, 1)
+    }
+
+    /*
+     功能：原子递增斗地主牌局回放序列，返回新回放 ID（删除过期回放不回收编号）。
+     */
+    suspend fun newDdzReplayId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.DdzReplay, 1)
+    }
+
+    /*
+     功能：原子递增麻将房间序列，返回新麻将房间 ID。
+     */
+    suspend fun newMjRoomId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.MjRoom, 1)
+    }
+
+    /*
+     功能：原子递增麻将牌局回放序列，返回新回放 ID（删除过期回放不回收编号）。
+     */
+    suspend fun newMjReplayId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.MjReplay, 1)
+    }
+}

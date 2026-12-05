@@ -1,0 +1,340 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+import "chat.proto";
+
+// 查询斗地主场次配置列表与各场当前排队人数
+message DdzTierListReq {
+}
+message DdzTierListResp {
+  ErrorCode code = 1;             // 错误码（ErrOk 表示成功）
+  repeated DdzTierInfo tiers = 2; // 场次配置与当前队列信息列表
+}
+
+// 开始斗地主指定场次匹配（不预扣豆，仅校验入场豆子门槛）
+message DdzMatchStartReq {
+  int32 tierId = 1; // 目标场次 ID
+}
+message DdzMatchStartResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示入队或即时匹配成功）
+  int32 tierId = 2;      // 已加入的场次 ID
+  int32 queueSize = 3;   // 该场次当前等待队列人数
+  int64 remainBeans = 4; // 玩家当前豆子余额
+}
+
+// 取消斗地主匹配
+message DdzMatchCancelReq {
+}
+message DdzMatchCancelResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示取消成功）
+}
+
+// 斗地主叫分操作（0=不叫 / 1 / 2 / 3）
+message DdzBidReq {
+  int32 score = 1; // 叫分值（0=不叫，1~3=叫对应分数）
+}
+message DdzBidResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示叫分生效）
+}
+
+// 斗地主出牌操作
+message DdzPlayReq {
+  repeated int32 cards = 1; // 打出的扑克牌编码列表（0~53）
+}
+message DdzPlayResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示出牌成功）
+}
+
+// 斗地主不出/过牌操作
+message DdzPassReq {
+}
+message DdzPassResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示过牌成功）
+}
+
+// 手动开启或取消托管
+message DdzTrusteeReq {
+  bool enabled = 1; // 是否开启托管（true=开启 false=取消）
+}
+message DdzTrusteeResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示切换成功）
+  bool enabled = 2;   // 切换后的最新托管状态
+}
+
+// 查询本人最近 72 逻辑小时内的斗地主历史摘要
+message DdzReplayListReq {
+}
+message DdzReplayListResp {
+  ErrorCode code = 1;                  // 错误码（ErrOk 表示成功）
+  repeated DdzReplaySummary games = 2; // 牌局摘要列表（按结束时间倒序）
+}
+
+// 拉取单局斗地主明牌完整回放
+message DdzReplayPlayReq {
+  int64 replayId = 1; // 斗地主棋谱唯一 ID
+}
+message DdzReplayPlayResp {
+  ErrorCode code = 1;                             // 错误码（ErrOk 表示成功）
+  int64 replayId = 2;                             // 斗地主棋谱唯一 ID
+  DdzReplaySummary summary = 3;                   // 本局摘要信息
+  repeated DdzReplayInitialHand initialHands = 4; // 三家初始 17 张手牌
+  repeated int32 bottomCards = 5;                 // 3 张底牌
+  int32 firstBidSeat = 6;                         // 本轮首叫座位号（0~2）
+  repeated DdzReplayAction actions = 7;           // 按发生顺序排列的全部动作
+}
+
+// 斗地主匹配成功通知推送
+message DdzMatchSuccessPush {
+  int64 roomId = 1;    // 分配的斗地主房间 ID
+  int32 tierId = 2;    // 所属场次 ID
+  string tierName = 3; // 所属场次名称
+  int32 mySeat = 4;    // 己方分配座位号（0~2）
+}
+
+// 斗地主全量房间快照推送（按玩家私发，防透视）
+message DdzRoomSnapshotPush {
+  int64 roomId = 1;                                // 房间 ID
+  int32 tierId = 2;                                // 场次 ID
+  string tierName = 3;                             // 场次名称
+  int64 baseScore = 4;                             // 本场底分（豆子）
+  int32 maxMultiplier = 5;                         // 本场封顶倍数
+  DdzPhase phase = 6;                              // 当前阶段
+  int32 redealCount = 7;                           // 当前已流局重发次数
+  int32 mySeat = 8;                                // 己方座位号（0~2）
+  repeated int32 myCards = 9;                      // 仅本人可见的当前手牌（降序）
+  repeated DdzSeatInfo seats = 10;                 // 三家座位公开信息
+  int32 landlordSeat = 11;                         // 地主座位号（未确定时为 -1）
+  repeated int32 bottomCards = 12;                 // 3 张底牌（叫分期为空，确定地主后公开）
+  int32 highestBid = 13;                           // 当前最高叫分（0~3）
+  int32 multiplier = 14;                           // 当前牌局总倍数
+  int32 bombCount = 15;                            // 当前已打出炸弹/火箭总次数
+  int32 currentTurnSeat = 16;                      // 当前行动座位号（已结束为 -1）
+  int64 turnRemainMs = 17;                         // 当前行动剩余毫秒数
+  int32 lastPlaySeat = 18;                         // 当前桌面牌权归属座位（无待压牌为 -1）
+  DdzCardPlay lastPlay = 19;                       // 当前桌面待压的上一手牌型
+  repeated DdzSeatLastAction seatLastActions = 20; // 三家各自最近一次桌面动作气泡
+  repeated ChatMessage recentChats = 21;           // 房间内近期聊天记录（最多 50 条）
+}
+
+// 某座位叫分广播推送
+message DdzBidPush {
+  int64 roomId = 1;       // 房间 ID
+  int32 seat = 2;         // 叫分座位号（0~2）
+  int32 bidScore = 3;     // 所叫分数（0=不叫 / 1 / 2 / 3）
+  int32 highestBid = 4;   // 当前最高叫分
+  int32 nextTurnSeat = 5; // 下一行动座位号（本轮结束时为 -1）
+  int64 turnRemainMs = 6; // 下一行动剩余毫秒数
+  bool autoTrustee = 7;   // 是否为超时/托管自动叫分
+}
+
+// 地主确定与底牌公开广播推送
+message DdzLandlordDecidedPush {
+  int64 roomId = 1;               // 房间 ID
+  int32 landlordSeat = 2;         // 地主座位号（0~2）
+  int32 bidScore = 3;             // 最终成交叫分（1~3）
+  int32 multiplier = 4;           // 初始总倍数
+  repeated int32 bottomCards = 5; // 公开的 3 张底牌
+  int32 landlordCardCount = 6;    // 地主当前手牌数（20 张）
+  int32 currentTurnSeat = 7;      // 先手出牌座位（即地主座位）
+  int64 turnRemainMs = 8;         // 首手出牌剩余毫秒数
+}
+
+// 某座位出牌或不出广播推送
+message DdzPlayPush {
+  int64 roomId = 1;          // 房间 ID
+  int32 seat = 2;            // 行动座位号（0~2）
+  bool isPass = 3;           // 是否为不出/过牌
+  DdzCardPlay play = 4;      // 出牌详情（isPass=false 时有效）
+  int32 remainCardCount = 5; // 该座位出牌后剩余手牌张数
+  int32 multiplier = 6;      // 本手后的最新总倍数
+  int32 bombCount = 7;       // 本局累计炸弹/火箭次数
+  int32 nextTurnSeat = 8;    // 下一行动座位号（终局时为 -1）
+  int64 turnRemainMs = 9;    // 下一行动剩余毫秒数
+  bool newRound = 10;        // 下一行动方是否获得自由首出牌权
+  bool autoTrustee = 11;     // 是否为超时/托管自动操作
+}
+
+// 某座位托管状态变更广播推送
+message DdzTrusteePush {
+  int64 roomId = 1; // 房间 ID
+  int32 seat = 2;   // 变更座位号（0~2）
+  bool trustee = 3; // 最新托管状态（true=托管中 false=人工控制）
+}
+
+// 某座位在线/离线状态变更广播推送
+message DdzPlayerStatusPush {
+  int64 roomId = 1;   // 房间 ID
+  int32 seat = 2;     // 座位号（0~2）
+  int64 playerId = 3; // 玩家 ID
+  bool online = 4;    // 最新在线状态
+}
+
+// 斗地主终局摊牌与豆子积分结算广播推送
+message DdzGameOverPush {
+  int64 roomId = 1;                      // 房间 ID
+  int32 tierId = 2;                      // 场次 ID
+  string tierName = 3;                   // 场次名称
+  int32 landlordSeat = 4;                // 地主座位号（0~2）
+  bool landlordWon = 5;                  // 地主是否获胜（false=农民获胜）
+  int64 baseScore = 6;                   // 本场底分
+  int32 bidScore = 7;                    // 叫分倍数（1~3）
+  int32 bombCount = 8;                   // 炸弹/火箭总次数
+  DdzSpringType springType = 9;          // 春天/反春类型
+  int32 finalMultiplier = 10;            // 最终封顶后总倍数
+  repeated DdzSettleDetail details = 11; // 三家摊牌与豆子积分结算明细
+}
+
+//////////下面是一些结构//////////
+
+// 斗地主牌局阶段枚举
+enum DdzPhase {
+  DdzPhaseUnknown = 0;  // 未知阶段
+  DdzPhaseBidding = 1;  // 叫分阶段
+  DdzPhasePlaying = 2;  // 出牌阶段
+  DdzPhaseFinished = 3; // 已结束阶段
+}
+
+// 斗地主 14 种合法牌型枚举
+enum DdzPatternType {
+  DdzPatternNone = 0;               // 非法或空牌型
+  DdzPatternSingle = 1;             // 单张
+  DdzPatternPair = 2;               // 对子
+  DdzPatternTriple = 3;             // 三不带
+  DdzPatternTripleWithOne = 4;      // 三带一
+  DdzPatternTripleWithPair = 5;     // 三带二
+  DdzPatternStraight = 6;           // 单顺（>=5张连续单牌）
+  DdzPatternDoubleStraight = 7;     // 连对（>=3对连续对子）
+  DdzPatternAirplane = 8;           // 飞机不带（>=2组连续三张）
+  DdzPatternAirplaneWithSingle = 9; // 飞机带单翅膀
+  DdzPatternAirplaneWithPair = 10;  // 飞机带对翅膀
+  DdzPatternFourWithTwoSingle = 11; // 四带二单
+  DdzPatternFourWithTwoPair = 12;   // 四带二对
+  DdzPatternBomb = 13;              // 炸弹（4张同点）
+  DdzPatternRocket = 14;            // 火箭/王炸（小王+大王）
+}
+
+// 春天/反春翻倍类型枚举
+enum DdzSpringType {
+  DdzSpringNone = 0;     // 无春天
+  DdzSpringLandlord = 1; // 春天（地主胜且农民0出牌）
+  DdzSpringFarmer = 2;   // 反春（农民胜且地主仅出1手）
+}
+
+// 斗地主桌面最近动作气泡类型
+enum DdzLastActionKind {
+  DdzActionNone = 0; // 无动作
+  DdzActionBid = 1;  // 叫分或“不叫”
+  DdzActionPlay = 2; // 出牌
+  DdzActionPass = 3; // 不出
+}
+
+// 斗地主回放动作类型
+enum DdzReplayActionKind {
+  DdzReplayUnknown = 0;        // 未知动作
+  DdzReplayBid = 1;            // 叫分（0=不叫 / 1 / 2 / 3）
+  DdzReplayLandlordDecide = 2; // 确定地主并收取底牌
+  DdzReplayPlay = 3;           // 出牌
+  DdzReplayPass = 4;           // 不出
+}
+
+// 斗地主场次信息
+message DdzTierInfo {
+  int32 tierId = 1;         // 场次 ID
+  string name = 2;          // 场次名称（新手场/进阶场/大师场）
+  int64 baseScore = 3;      // 底分（豆子）
+  int64 minBeans = 4;       // 最低入场豆门槛
+  int64 maxBeans = 5;       // 最高入场豆上限（0表示不限）
+  int32 maxMultiplier = 6;  // 封顶倍数
+  int32 scoreWinDelta = 7;  // 胜局积分变动
+  int32 scoreLoseDelta = 8; // 负局积分变动
+  int32 queueSize = 9;      // 当前正在排队人数
+}
+
+// 斗地主座位公开信息（不含手牌明细）
+message DdzSeatInfo {
+  int32 seat = 1;        // 座位号（0~2）
+  PlayerBrief brief = 2; // 玩家基础档案
+  int32 cardCount = 3;   // 剩余手牌张数
+  int32 bidScore = 4;    // 叫分记录（-1=未叫，0=不叫，1~3=已叫分）
+  bool isLandlord = 5;   // 是否为地主
+  bool online = 6;       // 当前是否在线
+  bool trustee = 7;      // 当前是否处于托管状态
+}
+
+// 一手合法出牌数据
+message DdzCardPlay {
+  DdzPatternType patternType = 1; // 识别出的牌型
+  int32 mainRank = 2;             // 主牌点数等级（0=3 .. 12=2, 13=小王, 14=大王）
+  int32 chainLength = 3;          // 连续组数（顺子张数/连对对数/飞机三张组数，非连牌型为 1）
+  repeated int32 cards = 4;       // 出牌列表（0~53，按展示序排列）
+}
+
+// 某座位最近一次桌面动作（供重连还原三方出牌/不出/叫分气泡）
+message DdzSeatLastAction {
+  int32 seat = 1;             // 座位号（0~2）
+  DdzLastActionKind kind = 2; // 最近动作类型
+  int32 bidScore = 3;         // 叫分值（kind=DdzActionBid 时有效）
+  DdzCardPlay play = 4;       // 出牌详情（kind=DdzActionPlay 时有效）
+}
+
+// 单家终局结算与摊牌明细
+message DdzSettleDetail {
+  int32 seat = 1;                 // 座位号（0~2）
+  int64 playerId = 2;             // 玩家 ID
+  string nickname = 3;            // 玩家昵称
+  bool isLandlord = 4;            // 是否地主
+  repeated int32 remainCards = 5; // 终局摊牌剩余手牌（胜方为空）
+  int64 beansDelta = 6;           // 本局豆子实际盈亏（正赢负输）
+  int64 newBeans = 7;             // 结算后最新豆子余额
+  bool bankrupt = 8;              // 是否触发破产保护（豆子清零）
+  int32 scoreDelta = 9;           // 本局通用积分变动
+  int32 newScore = 10;            // 结算后最新通用积分
+}
+
+// 斗地主历史回放摘要
+message DdzReplaySummary {
+  int64 replayId = 1;                // 全局唯一回放 ID
+  int32 tierId = 2;                  // 场次 ID
+  string tierName = 3;               // 场次名称
+  int64 baseScore = 4;               // 底分
+  int64 endedAt = 5;                 // 终局逻辑时间戳（毫秒）
+  int64 expiresAt = 6;               // 过期逻辑时间戳（毫秒）
+  int32 landlordSeat = 7;            // 地主座位号（0~2）
+  bool landlordWon = 8;              // 地主是否获胜
+  int32 finalMultiplier = 9;         // 最终总倍数
+  DdzSpringType springType = 10;     // 春天/反春类型
+  repeated DdzReplaySeat seats = 11; // 三家结算摘要信息
+}
+
+// 斗地主历史回放单家摘要
+message DdzReplaySeat {
+  int32 seat = 1;       // 座位号（0~2）
+  int64 playerId = 2;   // 玩家 ID
+  string nickname = 3;  // 终局昵称
+  bool isLandlord = 4;  // 是否地主
+  int64 beansDelta = 5; // 本局豆子实际变动
+  int32 scoreDelta = 6; // 本局积分变动
+}
+
+// 斗地主回放初始手牌
+message DdzReplayInitialHand {
+  int32 seat = 1;           // 座位号（0~2）
+  repeated int32 cards = 2; // 初始 17 张手牌（降序）
+}
+
+// 斗地主回放单步动作
+message DdzReplayAction {
+  DdzReplayActionKind kind = 1;   // 动作类型
+  int32 seat = 2;                 // 执行动作的座位号（0~2）
+  int32 bidScore = 3;             // 叫分值或最终成交叫分
+  repeated int32 cards = 4;       // 出牌列表（出牌动作时有值）
+  DdzPatternType patternType = 5; // 识别牌型（出牌动作时有值）
+  int32 multiplierAfter = 6;      // 本步后的当前倍数
+  bool autoTrustee = 7;           // 是否托管/超时自动代打
+}

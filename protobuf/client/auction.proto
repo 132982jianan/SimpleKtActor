@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 获取拍卖行列表、我的挂单与公共成交记录
+message AuctionListReq {
+  AuctionSortType sortType = 1; // 市场列表排序方式
+}
+message AuctionListResp {
+  ErrorCode code = 1;               // 错误码（ErrOk 表示成功）
+  repeated AuctionItem items = 2;   // 全服在售商品列表
+  repeated AuctionItem myItems = 3; // 我当前上架中的商品列表
+  repeated AuctionRecord records = 4; // 全服最近公共成交记录
+}
+
+// 上架积分商品（10~50 积分，1:1 换豆子）
+message AuctionCreateReq {
+  int32 score = 1; // 出售的积分数量
+}
+message AuctionCreateResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示成功）
+  AuctionItem item = 2;  // 新上架的商品详情
+  int32 currentScore = 3; // 上架扣减后玩家当前最新积分
+}
+
+// 主动下架我的商品并退回积分
+message AuctionCancelReq {
+  int64 itemId = 1; // 待下架商品 ID
+}
+message AuctionCancelResp {
+  ErrorCode code = 1;     // 错误码（ErrOk 表示成功）
+  int64 itemId = 2;       // 已下架商品 ID
+  int32 refundedScore = 3; // 退回的积分数量
+  int32 currentScore = 4; // 退回后玩家当前最新积分
+}
+
+// 一口价购买他人上架的积分商品
+message AuctionBuyReq {
+  int64 itemId = 1;       // 待购买商品 ID
+  int32 expectedScore = 2; // 确认购买的商品积分数量（防止信息不一致误购）
+}
+message AuctionBuyResp {
+  ErrorCode code = 1;       // 错误码（ErrOk 表示成功）
+  AuctionRecord record = 2; // 成交记录详情
+  int32 currentScore = 3;   // 成交后买家最新积分
+  int64 currentBeans = 4;   // 成交后买家最新豆子数
+}
+
+// 卖家商品成交自动到账通知推送（在线即时推送或登录自动结算离线收益时推送）
+message AuctionSoldPush {
+  repeated AuctionRecord records = 1; // 本次自动到账的售出成交记录列表
+  int64 totalBeans = 2;               // 本次到账总豆子数
+  bool offlineSettled = 3;            // 是否为离线期间成交并于本次登录自动结算
+}
+
+//////////下面是一些结构//////////
+
+// 拍卖市场排序方式枚举
+enum AuctionSortType {
+  AuctionSortNewest = 0;    // 按最新上架时间倒序
+  AuctionSortScoreAsc = 1;  // 按商品积分从低到高排序
+  AuctionSortScoreDesc = 2; // 按商品积分从高到低排序
+}
+
+// 拍卖行在售积分商品信息
+message AuctionItem {
+  int64 itemId = 1;          // 商品唯一 ID
+  int64 sellerPlayerId = 2;  // 卖家玩家 ID
+  string sellerNickname = 3; // 卖家玩家昵称
+  int32 score = 4;           // 出售积分数量（同时也是等额豆子售价）
+  int64 createdAtMillis = 5; // 上架逻辑时间戳（毫秒）
+}
+
+// 拍卖行公共成交记录信息
+message AuctionRecord {
+  int64 recordId = 1;        // 成交记录唯一 ID
+  int64 itemId = 2;          // 原商品 ID
+  int64 sellerPlayerId = 3;  // 卖家玩家 ID
+  string sellerNickname = 4; // 卖家玩家昵称
+  int64 buyerPlayerId = 5;   // 买家玩家 ID
+  string buyerNickname = 6;  // 买家玩家昵称
+  int32 score = 7;           // 成交积分数量
+  int64 beans = 8;           // 成交豆子数量（与积分等额）
+  int64 soldAtMillis = 9;    // 成交逻辑时间戳（毫秒）
+}

@@ -1,0 +1,426 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+import "chat.proto";
+
+// 查询麻将场次配置列表与各场当前排队人数
+message MjTierListReq {
+}
+message MjTierListResp {
+  ErrorCode code = 1;            // 错误码（ErrOk 表示成功）
+  repeated MjTierInfo tiers = 2; // 场次配置与当前队列信息列表
+}
+
+// 开始麻将指定场次匹配（不预扣豆，仅校验入场豆子门槛）
+message MjMatchStartReq {
+  int32 tierId = 1; // 目标场次 ID
+}
+message MjMatchStartResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示入队或即时匹配成功）
+  int32 tierId = 2;      // 已加入的场次 ID
+  int32 queueSize = 3;   // 该场次当前等待队列人数
+  int64 remainBeans = 4; // 玩家当前豆子余额
+}
+
+// 取消麻将匹配
+message MjMatchCancelReq {
+}
+message MjMatchCancelResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示取消成功）
+}
+
+// 麻将出牌操作
+message MjDiscardReq {
+  int32 tile = 1; // 打出的牌种编码（0~33）
+}
+message MjDiscardResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示出牌成功）
+}
+
+// 麻将吃牌操作（携带用于与上家打牌组成顺子的 2 张暗手牌）
+message MjChiReq {
+  int32 handTile1 = 1; // 暗手牌第 1 张牌种编码（0~26）
+  int32 handTile2 = 2; // 暗手牌第 2 张牌种编码（0~26）
+}
+message MjChiResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已受理吃牌）
+}
+
+// 麻将碰牌操作
+message MjPengReq {
+}
+message MjPengResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已受理碰牌）
+}
+
+// 麻将杠牌操作（响应期直杠、出牌期暗杠或补杠）
+message MjGangReq {
+  int32 tile = 1; // 目标杠牌编码（0~33；响应期直杠可传 -1 或目标牌）
+}
+message MjGangResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已受理杠牌）
+}
+
+// 麻将胡牌操作（出牌期自摸、响应期点炮胡或抢杠胡）
+message MjHuReq {
+}
+message MjHuResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已受理胡牌）
+}
+
+// 麻将过牌操作（响应窗口放弃吃/碰/杠/胡）
+message MjPassReq {
+}
+message MjPassResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已受理过牌）
+}
+
+// 手动开启或取消麻将托管
+message MjTrusteeReq {
+  bool enabled = 1; // 是否开启托管（true=开启 false=取消）
+}
+message MjTrusteeResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示切换成功）
+  bool enabled = 2;   // 切换后的最新托管状态
+}
+
+// 查询本人最近 72 逻辑小时内的麻将历史摘要
+message MjReplayListReq {
+}
+message MjReplayListResp {
+  ErrorCode code = 1;                 // 错误码（ErrOk 表示成功）
+  repeated MjReplaySummary games = 2; // 牌局摘要列表（按结束时间倒序）
+}
+
+// 拉取单局麻将 4 家明牌完整回放
+message MjReplayPlayReq {
+  int64 replayId = 1; // 麻将回放唯一 ID
+}
+message MjReplayPlayResp {
+  ErrorCode code = 1;                            // 错误码（ErrOk 表示成功）
+  int64 replayId = 2;                            // 麻将回放唯一 ID
+  MjReplaySummary summary = 3;                   // 本局摘要信息
+  repeated MjReplayInitialHand initialHands = 4; // 四家初始手牌（庄 14 张 / 闲 13 张）
+  int32 initialWallCount = 5;                    // 发牌后的初始牌墙剩余张数（83 张）
+  repeated MjReplayAction actions = 6;           // 按发生顺序排列的全部动作
+}
+
+// 麻将匹配成功通知推送
+message MjMatchSuccessPush {
+  int64 roomId = 1;    // 分配的麻将房间 ID
+  int32 tierId = 2;    // 所属场次 ID
+  string tierName = 3; // 所属场次名称
+  int32 mySeat = 4;    // 己方分配座位号（0~3）
+}
+
+// 麻将全量私有房间快照推送（按玩家私发，防透视）
+message MjRoomSnapshotPush {
+  int64 roomId = 1;                       // 房间 ID
+  int32 tierId = 2;                       // 场次 ID
+  string tierName = 3;                    // 场次名称
+  int64 baseScore = 4;                    // 本场底分（豆子）
+  int32 maxMultiplier = 5;                // 本场封顶倍数
+  MjPhase phase = 6;                      // 当前牌局阶段
+  int32 dealerSeat = 7;                   // 庄家座位号（0~3）
+  int32 mySeat = 8;                       // 己方座位号（0~3）
+  int32 wallRemainCount = 9;              // 牌墙剩余张数
+  repeated int32 myCards = 10;            // 仅本人可见的当前暗手牌（升序）
+  int32 myDrawnTile = 11;                 // 本人刚摸到的牌（无则为 -1）
+  repeated MjSeatInfo seats = 12;         // 四家座位公开信息
+  int32 currentTurnSeat = 13;             // 当前出牌座位号（无则为 -1）
+  int32 lastDiscardSeat = 14;             // 最近出牌座位号（无则为 -1）
+  int32 lastDiscardTile = 15;             // 最近打出牌编码（无则为 -1）
+  int64 turnRemainMs = 16;                // 当前出牌或响应窗口剩余毫秒数
+  MjClaimPrompt pendingClaim = 17;        // 若本人处于响应窗口待表态则携带候选操作
+  repeated int32 selfAnGangTiles = 18;    // 本人出牌期可暗杠的牌种列表
+  repeated int32 selfBuGangTiles = 19;    // 本人出牌期可补杠的牌种列表
+  bool canSelfHu = 20;                    // 本人出牌期当前是否可自摸胡牌
+  repeated ChatMessage recentChats = 21;  // 房间内近期聊天记录（最多 50 条）
+}
+
+// 某座位摸牌通知推送（按接收者私发防透视）
+message MjDrawPush {
+  int64 roomId = 1;                    // 房间 ID
+  int32 seat = 2;                      // 摸牌座位号（0~3）
+  int32 tile = 3;                      // 摸到的牌种编码（仅摸牌者本人可见，他家为 -1）
+  bool fromTail = 4;                   // 是否为开杠后从牌尾补摸
+  int32 wallRemainCount = 5;           // 摸牌后牌墙剩余张数
+  int32 seatHandCount = 6;             // 该座位摸牌后的暗手牌张数
+  int64 turnRemainMs = 7;              // 本轮出牌剩余毫秒数
+  repeated int32 selfAnGangTiles = 8;  // 摸牌者当前可暗杠的牌种列表（他家为空）
+  repeated int32 selfBuGangTiles = 9;  // 摸牌者当前可补杠的牌种列表（他家为空）
+  bool canSelfHu = 10;                 // 摸牌者当前是否可自摸胡牌（他家为 false）
+}
+
+// 某座位出牌广播推送
+message MjDiscardPush {
+  int64 roomId = 1;        // 房间 ID
+  int32 seat = 2;          // 出牌座位号（0~3）
+  int32 tile = 3;          // 打出的牌种编码（0~33）
+  int32 seatHandCount = 4; // 该座位出牌后的暗手牌张数
+  bool autoTrustee = 5;    // 是否为超时/托管自动出牌
+  int32 nextTurnSeat = 6;  // 下一出牌座位号（进入响应窗口或终局时为 -1）
+  int64 turnRemainMs = 7;  // 下一阶段剩余毫秒数
+}
+
+// 吃/碰/杠/胡响应窗口私有提示推送（仅向有候选动作的玩家私发）
+message MjClaimPromptPush {
+  int64 roomId = 1;                    // 房间 ID
+  MjClaimWindowKind windowKind = 2;    // 响应窗口类型（1=出牌响应 2=抢杠胡响应）
+  int32 sourceSeat = 3;                // 触发牌来源座位号（出牌者或补杠者）
+  int32 targetTile = 4;                // 目标牌种编码（0~33）
+  int64 remainMs = 5;                  // 响应窗口剩余毫秒数
+  bool canHu = 6;                      // 是否可点炮胡/抢杠胡
+  bool canPeng = 7;                    // 是否可碰
+  bool canZhiGang = 8;                 // 是否可直杠
+  repeated MjChiOption chiOptions = 9; // 可选吃牌组合列表（仅下家可能非空）
+}
+
+// 吃/碰/直杠/补杠/暗杠落定推送（按接收者私发，隐藏他家暗杠牌面）
+message MjMeldPush {
+  int64 roomId = 1;                   // 房间 ID
+  int32 seat = 2;                     // 执行副露的座位号（0~3）
+  MjMeld meld = 3;                    // 落定的副露记录（他家视角暗杠隐藏牌面）
+  int32 seatHandCount = 4;            // 该座位副露后的暗手牌张数
+  int32 currentTurnSeat = 5;          // 当前出牌座位号（杠牌待补摸时为该座位）
+  int64 turnRemainMs = 6;             // 当前出牌剩余毫秒数
+  repeated int32 selfAnGangTiles = 7; // 吃/碰后本人仍可暗杠的牌种（仅执行者本人可见）
+  repeated int32 selfBuGangTiles = 8; // 吃/碰后本人仍可补杠的牌种（仅执行者本人可见）
+  bool canSelfHu = 9;                 // 本人当前是否可自摸（仅执行者本人可见）
+}
+
+// 某座位托管状态变更广播推送
+message MjTrusteePush {
+  int64 roomId = 1; // 房间 ID
+  int32 seat = 2;   // 变更座位号（0~3）
+  bool trustee = 3; // 最新托管状态（true=托管中 false=人工控制）
+}
+
+// 某座位在线/离线状态变更广播推送
+message MjPlayerStatusPush {
+  int64 roomId = 1;   // 房间 ID
+  int32 seat = 2;     // 座位号（0~3）
+  int64 playerId = 3; // 玩家 ID
+  bool online = 4;    // 最新在线状态
+}
+
+// 麻将终局 4 家摊牌、番型明细与豆子/积分结算广播推送
+message MjGameOverPush {
+  int64 roomId = 1;                     // 房间 ID
+  int32 tierId = 2;                     // 场次 ID
+  string tierName = 3;                  // 场次名称
+  int32 dealerSeat = 4;                 // 庄家座位号（0~3）
+  MjEndType endType = 5;                // 结局类型
+  int32 loserSeat = 6;                  // 放炮或被抢杠者座位号（自摸/流局为 -1）
+  int32 winningTile = 7;                // 最终胡牌牌种编码（流局为 -1）
+  int64 baseScore = 8;                  // 本场底分（豆子）
+  int32 wallRemainCount = 9;            // 终局剩余牌墙张数
+  repeated MjSettleDetail details = 10; // 四家摊牌、番型与豆子积分结算明细
+}
+
+//////////下面是一些结构//////////
+
+// 麻将牌局阶段枚举
+enum MjPhase {
+  MjPhaseUnknown = 0;         // 未知阶段
+  MjPhaseWaitDiscard = 1;     // 等待当前玩家出牌（含自摸/暗杠/补杠）
+  MjPhaseClaimWindow = 2;     // 出牌后的吃/碰/直杠/点炮胡并发响应窗口
+  MjPhaseQiangGangWindow = 3; // 补杠后的抢杠胡响应窗口
+  MjPhaseFinished = 4;        // 已结束阶段
+}
+
+// 麻将副露类型枚举
+enum MjMeldType {
+  MjMeldUnknown = 0; // 未知副露
+  MjMeldChi = 1;     // 吃（顺子）
+  MjMeldPeng = 2;    // 碰（明刻）
+  MjMeldZhiGang = 3; // 直杠（明杠）
+  MjMeldBuGang = 4;  // 补杠（加杠，明杠）
+  MjMeldAnGang = 5;  // 暗杠
+}
+
+// 麻将响应窗口类型枚举
+enum MjClaimWindowKind {
+  MjClaimWindowUnknown = 0;   // 未知窗口
+  MjClaimWindowDiscard = 1;   // 出牌响应窗口（吃/碰/直杠/点炮胡）
+  MjClaimWindowQiangGang = 2; // 抢杠胡响应窗口（仅胡/过）
+}
+
+// 麻将终局类型枚举
+enum MjEndType {
+  MjEndUnknown = 0;       // 未知结局
+  MjEndZiMo = 1;          // 自摸
+  MjEndDianPaoSingle = 2; // 点炮单响
+  MjEndDianPaoMulti = 3;  // 一炮多响
+  MjEndQiangGangHu = 4;   // 抢杠胡
+  MjEndDraw = 5;          // 荒庄流局
+}
+
+// 经典大众麻将番型枚举
+enum MjFanType {
+  MjFanUnknown = 0;         // 未知番型
+  MjFanPingHu = 1;          // 平胡（+0番，保底1倍）
+  MjFanZiMo = 2;            // 自摸（+1番）
+  MjFanMenQing = 3;         // 门前清（+1番）
+  MjFanDuanYaoJiu = 4;      // 断幺九（+1番）
+  MjFanJianKe = 5;          // 箭刻（+1番/组）
+  MjFanMingGang = 6;        // 明杠（+1番/组）
+  MjFanAnGang = 7;          // 暗杠（+2番/组）
+  MjFanGangShangKaiHua = 8; // 杠上开花（+1番）
+  MjFanQiangGangHu = 9;     // 抢杠胡（+1番）
+  MjFanHaiDiLaoYue = 10;    // 海底捞月（+1番）
+  MjFanPengPengHu = 11;     // 碰碰胡（+2番）
+  MjFanHunYiSe = 12;        // 混一色（+2番）
+  MjFanYiTiaoLong = 13;     // 一条龙（+2番）
+  MjFanQiDui = 14;          // 七对（+2番）
+  MjFanHaoHuaQiDui = 15;    // 豪华七对（+3番起）
+  MjFanQingYiSe = 16;       // 清一色（+3番）
+  MjFanXiaoSanYuan = 17;    // 小三元（+3番）
+  MjFanDaSanYuan = 18;      // 大三元（+4番）
+  MjFanShiSanYao = 19;      // 十三幺（+4番）
+  MjFanTianHu = 20;         // 天胡（+4番）
+  MjFanDiHu = 21;           // 地胡（+4番）
+}
+
+// 麻将回放动作类型枚举
+enum MjReplayActionKind {
+  MjReplayUnknown = 0;  // 未知动作
+  MjReplayDraw = 1;     // 牌头正常摸牌
+  MjReplayDrawTail = 2; // 杠后牌尾补摸
+  MjReplayDiscard = 3;  // 出牌
+  MjReplayChi = 4;      // 吃牌
+  MjReplayPeng = 5;     // 碰牌
+  MjReplayZhiGang = 6;  // 直杠
+  MjReplayBuGang = 7;   // 补杠
+  MjReplayAnGang = 8;   // 暗杠
+  MjReplayHu = 9;       // 胡牌
+  MjReplayLiuju = 10;   // 荒庄流局
+}
+
+// 麻将场次信息
+message MjTierInfo {
+  int32 tierId = 1;         // 场次 ID
+  string name = 2;          // 场次名称（新手场/进阶场/大师场）
+  int64 baseScore = 3;      // 底分（豆子）
+  int64 minBeans = 4;       // 最低入场豆门槛
+  int64 maxBeans = 5;       // 最高入场豆上限（0表示不限）
+  int32 maxMultiplier = 6;  // 封顶倍数
+  int32 scoreWinDelta = 7;  // 胜局积分变动
+  int32 scoreLoseDelta = 8; // 负局积分变动
+  int32 queueSize = 9;      // 当前正在排队人数
+}
+
+// 单个副露记录
+message MjMeld {
+  MjMeldType meldType = 1;  // 副露类型
+  int32 targetTile = 2;     // 核心目标牌编码（他家视角暗杠为 -1）
+  repeated int32 tiles = 3; // 构成该副露的牌列表（他家视角暗杠为空）
+  int32 fromSeat = 4;       // 来源座位号（暗杠为自身座位）
+}
+
+// 麻将座位公开信息（不含他人暗手牌）
+message MjSeatInfo {
+  int32 seat = 1;              // 座位号（0~3）
+  PlayerBrief brief = 2;       // 玩家基础档案
+  int32 handCount = 3;         // 暗手牌张数
+  repeated MjMeld melds = 4;   // 公开副露列表
+  repeated int32 discards = 5; // 公开牌河列表（按打出顺序）
+  bool isDealer = 6;           // 是否为庄家
+  bool online = 7;             // 当前是否在线
+  bool trustee = 8;            // 当前是否处于托管状态
+}
+
+// 吃牌候选组合（需与目标牌共同构成同花色顺子）
+message MjChiOption {
+  int32 handTile1 = 1; // 暗手牌第 1 张牌种编码
+  int32 handTile2 = 2; // 暗手牌第 2 张牌种编码
+}
+
+// 响应窗口候选提示结构（快照内嵌恢复用）
+message MjClaimPrompt {
+  MjClaimWindowKind windowKind = 1;    // 响应窗口类型
+  int32 sourceSeat = 2;                // 触发牌来源座位号
+  int32 targetTile = 3;                // 目标牌种编码
+  int64 remainMs = 4;                  // 响应窗口剩余毫秒数
+  bool canHu = 5;                      // 是否可胡
+  bool canPeng = 6;                    // 是否可碰
+  bool canZhiGang = 7;                 // 是否可直杠
+  repeated MjChiOption chiOptions = 8; // 可选吃牌组合列表
+}
+
+// 单个命中番型明细
+message MjFanItem {
+  MjFanType fanType = 1; // 番型枚举
+  int32 fanCount = 2;    // 该项贡献的总番数
+  int32 count = 3;       // 命中组数（如 2 组箭刻则为 2，普通番型为 1）
+}
+
+// 单家终局摊牌与结算明细
+message MjSettleDetail {
+  int32 seat = 1;                 // 座位号（0~3）
+  int64 playerId = 2;             // 玩家 ID
+  string nickname = 3;            // 玩家昵称
+  bool isDealer = 4;              // 是否庄家
+  bool isWinner = 5;              // 是否胡牌赢家
+  int32 outcome = 6;              // 胜负结果（1=胡牌胜 2=付豆负 3=平局含旁观与流局）
+  repeated int32 remainCards = 7; // 终局摊牌暗手牌（升序）
+  repeated MjMeld melds = 8;      // 终局完整副露列表（含暗杠真实牌面）
+  repeated MjFanItem fans = 9;    // 胡牌命中番型明细列表（未胡为空）
+  int32 totalFan = 10;            // 累计总番数
+  int32 finalMultiplier = 11;     // 最终封顶后倍数
+  int64 beansDelta = 12;          // 本局豆子实际盈亏（正赢负输）
+  int64 newBeans = 13;            // 结算后最新豆子余额
+  bool bankrupt = 14;             // 是否触发破产保护（豆子清零）
+  int32 scoreDelta = 15;          // 本局通用积分变动
+  int32 newScore = 16;            // 结算后最新通用积分
+}
+
+// 麻将历史回放摘要
+message MjReplaySummary {
+  int64 replayId = 1;               // 全局唯一回放 ID
+  int32 tierId = 2;                 // 场次 ID
+  string tierName = 3;              // 场次名称
+  int64 baseScore = 4;              // 底分（豆子）
+  int64 endedAt = 5;                // 终局逻辑时间戳（毫秒）
+  int64 expiresAt = 6;              // 过期逻辑时间戳（毫秒）
+  int32 dealerSeat = 7;             // 庄家座位号（0~3）
+  MjEndType endType = 8;            // 终局类型
+  int32 maxMultiplier = 9;          // 本局胡牌最高倍数（流局为 0）
+  repeated MjReplaySeat seats = 10; // 四家结算摘要信息
+}
+
+// 麻将历史回放单家摘要
+message MjReplaySeat {
+  int32 seat = 1;            // 座位号（0~3）
+  int64 playerId = 2;        // 玩家 ID
+  string nickname = 3;       // 终局昵称
+  bool isWinner = 4;         // 是否胡牌赢家
+  int32 outcome = 5;         // 胜负结果（1=胜 2=负 3=平）
+  int32 totalFan = 6;        // 胡牌总番数
+  int32 finalMultiplier = 7; // 胡牌最终倍数
+  int64 beansDelta = 8;      // 本局豆子实际变动
+  int32 scoreDelta = 9;      // 本局积分变动
+}
+
+// 麻将回放初始手牌
+message MjReplayInitialHand {
+  int32 seat = 1;           // 座位号（0~3）
+  repeated int32 cards = 2; // 初始暗手牌（升序，庄 14 张 / 闲 13 张）
+}
+
+// 麻将回放单步动作
+message MjReplayAction {
+  MjReplayActionKind kind = 1;  // 动作类型
+  int32 seat = 2;               // 执行动作的座位号（0~3，流局为 -1）
+  int32 tile = 3;               // 核心牌种编码（无则为 -1）
+  repeated int32 meldTiles = 4; // 吃/碰/杠副露涉及的牌列表
+  int32 fromSeat = 5;           // 目标牌来源座位号（无则为 -1）
+  bool autoTrustee = 6;         // 是否超时/托管自动执行
+  int32 wallRemainAfter = 7;    // 本步执行后的牌墙剩余张数
+}

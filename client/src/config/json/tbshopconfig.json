@@ -1,0 +1,38 @@
+[
+  {
+    "shopId": 1001,
+    "name": "每日赠礼",
+    "priceFen": 0,
+    "beans": 200,
+    "dailyLimit": 1,
+    "iconKey": "bowl",
+    "sortOrder": 10
+  },
+  {
+    "shopId": 1002,
+    "name": "随手一局",
+    "priceFen": 500,
+    "beans": 50,
+    "dailyLimit": 3,
+    "iconKey": "pouch",
+    "sortOrder": 20
+  },
+  {
+    "shopId": 1003,
+    "name": "棋友小袋",
+    "priceFen": 1000,
+    "beans": 100,
+    "dailyLimit": 2,
+    "iconKey": "pair",
+    "sortOrder": 30
+  },
+  {
+    "shopId": 1004,
+    "name": "松间礼匣",
+    "priceFen": 3000,
+    "beans": 300,
+    "dailyLimit": 1,
+    "iconKey": "chest",
+    "sortOrder": 40
+  }
+]

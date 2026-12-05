@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 开始快速匹配（预扣 50 豆）
+message MatchStartReq {
+}
+message MatchStartResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示入队成功，BeanNotEnough 表示豆子不足）
+  int64 remainBeans = 2; // 扣费后的剩余豆子余额
+  int32 queueSize = 3;   // 当前匹配队列人数
+}
+
+// 取消快速匹配（移出队列后全额退还 50 豆）
+message MatchCancelReq {
+}
+message MatchCancelResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示取消并退豆成功）
+  int64 remainBeans = 2; // 退费后的剩余豆子余额
+}
+
+// 匹配成功推送
+message MatchSuccessPush {
+  int64 roomId = 1;       // 分配的对局房间 ID
+  int64 opponentId = 2;   // 对手玩家 ID
+  string opponentName = 3; // 对手玩家昵称
+  int32 myColor = 4;       // 己方执子颜色（1=黑棋先手 2=白棋）
+}
+
+//////////下面是一些结构//////////

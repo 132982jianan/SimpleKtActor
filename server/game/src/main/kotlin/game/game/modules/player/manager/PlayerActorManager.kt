@@ -1,0 +1,426 @@
+package game.game.modules.player.manager
+
+import game.common.actor.Actor
+import game.common.actor.ActorManagerService
+import game.common.db.DbPlayer
+import game.common.modules.account.config.AccountConfigModule
+import game.common.modules.match.config.MatchConfigModule
+import game.common.modules.player.PlayerOnlineService
+import game.common.modules.player.config.PlayerConfigModule
+import game.common.mongo.Db
+import game.common.nacos.NodeId
+import game.common.rpc.Cluster
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.common.time.GameClock
+import game.common.context.NodeContext
+import game.game.modules.player.manager.PlayerSyncManager
+import game.game.modules.player.model.Player
+import game.game.modules.player.model.PlayerActorId
+import game.game.modules.rank.RankService
+import game.proto.ErrorCode
+import game.proto.GameType
+import game.proto.PlayerLoginFinishPush
+import game.proto.PlayerLoginResp
+import game.rpc.proto.ActorAnswer
+import game.rpc.proto.CenterPlayerOfflineAsk
+import game.rpc.proto.CenterPlayerOnlineAsk
+import game.rpc.proto.DdzRoomPlayerOfflineAsk
+import game.rpc.proto.DdzRoomPlayerReconnectAsk
+import game.rpc.proto.GameAuctionSellerPayoutAnswer
+import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBroadcastAnswer
+import game.rpc.proto.GameBroadcastAsk
+import game.rpc.proto.GameDdzMatchSuccessAnswer
+import game.rpc.proto.GameDdzMatchSuccessAsk
+import game.rpc.proto.GameDdzSettleAnswer
+import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameGuildChangedAsk
+import game.rpc.proto.GameMatchSuccessAnswer
+import game.rpc.proto.GameMatchSuccessAsk
+import game.rpc.proto.GameMjMatchSuccessAnswer
+import game.rpc.proto.GameMjMatchSuccessAsk
+import game.rpc.proto.GameMjSettleAnswer
+import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GamePushPlayerAnswer
+import game.rpc.proto.GamePushPlayerAsk
+import game.rpc.proto.GameSettleAnswer
+import game.rpc.proto.GameSettleAsk
+import game.rpc.proto.MjRoomPlayerOfflineAsk
+import game.rpc.proto.MjRoomPlayerReconnectAsk
+import game.rpc.proto.PlayerClientMsgAsk
+import game.rpc.proto.PlayerHeartbeatAsk
+import game.rpc.proto.PlayerLoginAsk
+import game.rpc.proto.PlayerLogoutAsk
+import game.rpc.proto.RoomPlayerOfflineAsk
+import game.rpc.proto.RoomPlayerReconnectAsk
+import io.github.oshai.kotlinlogging.KotlinLogging
+
+/*
+ 功能：PlayerActor 生命周期、资产串行修改与全 Protobuf 邮箱投递管理器。
+ */
+object PlayerActorManager : IService {
+    private val playerDailyResetManager: PlayerDailyResetManager
+        get() = SingletonFactory.getInst(PlayerDailyResetManager::class.java)
+
+    private val playerSaveManager: PlayerSaveManager
+        get() = SingletonFactory.getInst(PlayerSaveManager::class.java)
+
+    private val rankService: RankService
+        get() = SingletonFactory.getInst(RankService::class.java)
+
+    private val playerSyncManager: PlayerSyncManager
+        get() = SingletonFactory.getInst(PlayerSyncManager::class.java)
+
+    private val actorManagerService: ActorManagerService
+        get() = SingletonFactory.getInst(ActorManagerService::class.java)
+
+    private val playerOnlineService: PlayerOnlineService
+        get() = SingletonFactory.getInst(PlayerOnlineService::class.java)
+
+    // 模块日志
+    private val logger = KotlinLogging.logger {}
+
+    /*
+     功能：使用 Protobuf 触发玩家登录上线。
+     */
+    suspend fun callPlayerActorLogin(playerId: Long, request: PlayerLoginAsk): ActorAnswer {
+        return actorManagerService.callProto(PlayerActorId(playerId), request)
+            ?: ActorAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：使用 Protobuf 触发玩家登出下线。
+     */
+    suspend fun callPlayerActorLogout(playerId: Long, request: PlayerLogoutAsk): ActorAnswer {
+        return actorManagerService.callProto(PlayerActorId(playerId), request)
+            ?: ActorAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：使用 Protobuf 异步投递客户端上行消息至 PlayerActor。
+     */
+    fun postPlayerActorClientMsg(playerId: Long, request: PlayerClientMsgAsk): Boolean {
+        return actorManagerService.postProto(PlayerActorId(playerId), request) != null
+    }
+
+    /*
+     功能：使用 Protobuf 异步投递玩家心跳至 PlayerActor。
+     */
+    fun postPlayerActorHeartbeat(playerId: Long): Boolean {
+        return actorManagerService.postProto(PlayerActorId(playerId), PlayerHeartbeatAsk.getDefaultInstance()) != null
+    }
+
+    /*
+     功能：直接透传 GamePushPlayerAsk Protobuf 向指定在线玩家推送消息。
+     */
+    fun postPlayerActorPush(request: GamePushPlayerAsk): GamePushPlayerAnswer {
+        val ok = actorManagerService.postProto(PlayerActorId(request.playerId), request) != null
+        return GamePushPlayerAnswer.newBuilder().setOk(ok).build()
+    }
+
+    /*
+     功能：使用 Protobuf 向本 Game 全部在线玩家广播消息。
+     */
+    fun postAllPlayerActorBroadcast(request: GameBroadcastAsk): GameBroadcastAnswer {
+        val pushReq = GamePushPlayerAsk.newBuilder()
+            .setMsgId(request.msgId)
+            .setBody(request.body)
+            .build()
+        val count = actorManagerService.broadcastProto<PlayerActorId, GamePushPlayerAsk>(pushReq)
+        return GameBroadcastAnswer.newBuilder().setDeliveredCount(count).build()
+    }
+
+    /*
+     功能：直接透传 GameMatchSuccessAsk Protobuf 绑定对局房间。
+     */
+    suspend fun callPlayerActorMatchSuccess(request: GameMatchSuccessAsk): GameMatchSuccessAnswer {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+            ?: GameMatchSuccessAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递对局结算 Protobuf（不在线时返回 null 交由离线兜底）。
+     */
+    suspend fun callPlayerActorGameSettle(request: GameSettleAsk): GameSettleAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递公会变更 Protobuf（返回是否成功投递）。
+     */
+    fun postPlayerActorGuildChanged(request: GameGuildChangedAsk): Boolean {
+        return actorManagerService.postProto(PlayerActorId(request.playerId), request) != null
+    }
+
+    /*
+     功能：向在线卖家 PlayerActor 投递拍卖成交自动到账通知（不在线时返回 ok=false 交由登录补偿）。
+     */
+    suspend fun callPlayerActorAuctionSellerPayout(request: GameAuctionSellerPayoutAsk): GameAuctionSellerPayoutAnswer {
+        return actorManagerService.callProto(PlayerActorId(request.sellerPlayerId), request)
+            ?: GameAuctionSellerPayoutAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：透传 GameDdzMatchSuccessAsk 绑定斗地主房间。
+     */
+    suspend fun callPlayerActorDdzMatchSuccess(request: GameDdzMatchSuccessAsk): GameDdzMatchSuccessAnswer {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+            ?: GameDdzMatchSuccessAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递斗地主终局两阶段结算（不在线时返回 null 交由离线兜底）。
+     */
+    suspend fun callPlayerActorDdzGameSettle(request: GameDdzSettleAsk): GameDdzSettleAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：透传 GameMjMatchSuccessAsk 绑定麻将房间。
+     */
+    suspend fun callPlayerActorMjMatchSuccess(request: GameMjMatchSuccessAsk): GameMjMatchSuccessAnswer {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+            ?: GameMjMatchSuccessAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递麻将终局两阶段结算（不在线时返回 null 交由离线兜底）。
+     */
+    suspend fun callPlayerActorMjGameSettle(request: GameMjSettleAsk): GameMjSettleAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
+     */
+    suspend fun handleLogin(
+        actor: Actor<PlayerActorId, Player>,
+        req: PlayerLoginAsk,
+        spawning: Boolean,
+    ) {
+        val playerId = actor.actorId.playerId
+        val now = GameClock.now()
+        if (spawning || !actor.hasState()) {
+            val storedPlayer = Db.dbPlayer.findOne(playerId)
+            val player = storedPlayer?.copy(lastLoginAt = now) ?: DbPlayer(
+                _id = playerId,
+                accountId = req.accountId,
+                sectorId = req.sectorId,
+                nickname = req.loginName,
+                score = PlayerConfigModule.initScore,
+                beans = PlayerConfigModule.initBeans,
+                createdAt = now,
+                lastLoginAt = now,
+            )
+            actor.state = Player(dbPlayer = player, sessionId = req.sessionId)
+            if (storedPlayer == null) {
+                playerSaveManager.saveChangedProfile(actor.state)
+            }
+            playerSaveManager.scheduleProfileSave(actor)
+        } else {
+            // 已在线的档案可能尚未存盘，重复进入区服时继续使用 Actor 内的最新值。
+            actor.state.dbPlayer = actor.state.dbPlayer.copy(lastLoginAt = now)
+            actor.state.sessionId = req.sessionId
+        }
+        val state = actor.state
+        val selfGameId = NodeContext.selfNodeIdValue
+
+        playerOnlineService.setPlayerOnline(state.dbPlayer._id, selfGameId)
+        rankService.syncPlayerRank(state.dbPlayer)
+
+        var inRoom = false
+        var roomId = 0L
+        var roomNodeId: NodeId? = null
+        var activeGameType = GameType.GameUnknown
+
+        val onlineResp = Cluster.callCenter { stub ->
+            stub.playerOnline(
+                CenterPlayerOnlineAsk.newBuilder()
+                    .setBrief(state.dbPlayer.toBrief(online = true))
+                    .setGameNodeId(selfGameId)
+                    .build(),
+            )
+        }
+        if (onlineResp != null) {
+            if (onlineResp.guildId != state.dbPlayer.guildId || onlineResp.guildName != state.dbPlayer.guildName) {
+                state.dbPlayer = state.dbPlayer.copy(
+                    guildId = onlineResp.guildId,
+                    guildName = onlineResp.guildName,
+                )
+            }
+            if (onlineResp.inRoom && onlineResp.roomId != 0L && onlineResp.roomNodeId > 0) {
+                inRoom = true
+                roomId = onlineResp.roomId
+                roomNodeId = NodeId(onlineResp.roomNodeId)
+                activeGameType = if (onlineResp.gameType != GameType.GameUnknown) {
+                    onlineResp.gameType
+                } else {
+                    GameType.GameGomoku
+                }
+                state.roomId = roomId
+                state.roomNodeId = roomNodeId
+                state.activeGameType = activeGameType
+                state.matchingGameType = GameType.GameUnknown
+                state.matchingTierId = 0
+            }
+        }
+
+        playerDailyResetManager.synchronize(state, login = true)
+        val brief = state.dbPlayer.toBrief(online = true)
+        playerSyncManager.postToClient(
+            state,
+            PlayerLoginResp.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setPlayer(brief)
+                .setSectorId(AccountConfigModule.defaultSector.sectorId)
+                .setServerTime(GameClock.nowMillis())
+                .build(),
+        )
+        playerSyncManager.postToClient(
+            state,
+            PlayerLoginFinishPush.newBuilder()
+                .setPlayerId(state.dbPlayer._id)
+                .setInRoom(inRoom)
+                .setRoomId(roomId)
+                .setGameType(activeGameType)
+                .build(),
+        )
+
+        if (inRoom && roomNodeId != null) {
+            val reconnectOk = when (activeGameType) {
+                GameType.GameDdz -> {
+                    val reconnectResp = Cluster.callDdzRoom(roomNodeId) { stub ->
+                        stub.playerReconnect(
+                            DdzRoomPlayerReconnectAsk.newBuilder()
+                                .setRoomId(roomId)
+                                .setPlayerId(state.dbPlayer._id)
+                                .setNewGameNodeId(selfGameId)
+                                .setLatestBrief(brief)
+                                .build(),
+                        )
+                    }
+                    reconnectResp != null && reconnectResp.ok
+                }
+                GameType.GameMahjong -> {
+                    val reconnectResp = Cluster.callMjRoom(roomNodeId) { stub ->
+                        stub.playerReconnect(
+                            MjRoomPlayerReconnectAsk.newBuilder()
+                                .setRoomId(roomId)
+                                .setPlayerId(state.dbPlayer._id)
+                                .setNewGameNodeId(selfGameId)
+                                .setLatestBrief(brief)
+                                .build(),
+                        )
+                    }
+                    reconnectResp != null && reconnectResp.ok
+                }
+                else -> {
+                    val reconnectResp = Cluster.callRoom(roomNodeId) { stub ->
+                        stub.playerReconnect(
+                            RoomPlayerReconnectAsk.newBuilder()
+                                .setRoomId(roomId)
+                                .setPlayerId(state.dbPlayer._id)
+                                .setNewGameNodeId(selfGameId)
+                                .setLatestBrief(brief)
+                                .build(),
+                        )
+                    }
+                    reconnectResp != null && reconnectResp.ok
+                }
+            }
+            if (!reconnectOk) {
+                state.roomId = null
+                state.roomNodeId = null
+                state.activeGameType = GameType.GameUnknown
+            }
+        }
+        logger.info { "PlayerActor 登录完成: playerId=${state.dbPlayer._id}, inRoom=$inRoom, gameType=$activeGameType, roomId=$roomId" }
+    }
+
+    /*
+     功能：通知相关节点玩家离线，处理退队退款并强制保存最终主档。
+     */
+    suspend fun handleLogout(actor: Actor<PlayerActorId, Player>) {
+        if (!actor.hasState()) {
+            actor.close()
+            return
+        }
+        val state = actor.state
+        val playerId = state.dbPlayer._id
+        val selfGameId = NodeContext.selfNodeIdValue
+
+        //通知中心服，玩家下线了
+        val offlineResp = Cluster.callCenter { stub ->
+            stub.playerOffline(
+                CenterPlayerOfflineAsk.newBuilder()
+                    .setPlayerId(playerId)
+                    .setGameNodeId(selfGameId)
+                    .build(),
+            )
+        }
+
+        // 如果之前正在五子棋匹配，退还五子棋预扣的 50 豆（斗地主匹配不预扣豆）
+        if (offlineResp != null && offlineResp.removedFromMatch) {
+            state.dbPlayer = state.dbPlayer.copy(beans = state.dbPlayer.beans + MatchConfigModule.matchEntryFee)
+            rankService.syncPlayerRank(state.dbPlayer)
+            logger.info { "玩家下线时自动退出五子棋匹配队列并退还 ${MatchConfigModule.matchEntryFee} 豆: playerId=$playerId" }
+        }
+        state.matchingGameType = GameType.GameUnknown
+        state.matchingTierId = 0
+
+        // 如果之前在房间中，按玩法通知对应房间服务标记离线
+        val activeRoomId = state.roomId
+        val activeRoomNode = state.roomNodeId
+        if (activeRoomId != null && activeRoomNode != null) {
+            when (state.activeGameType) {
+                GameType.GameDdz -> {
+                    Cluster.postDdzRoom(activeRoomNode) { stub ->
+                        stub.playerOffline(
+                            DdzRoomPlayerOfflineAsk.newBuilder()
+                                .setRoomId(activeRoomId)
+                                .setPlayerId(playerId)
+                                .build(),
+                        )
+                    }
+                }
+                GameType.GameMahjong -> {
+                    Cluster.postMjRoom(activeRoomNode) { stub ->
+                        stub.playerOffline(
+                            MjRoomPlayerOfflineAsk.newBuilder()
+                                .setRoomId(activeRoomId)
+                                .setPlayerId(playerId)
+                                .build(),
+                        )
+                    }
+                }
+                else -> {
+                    Cluster.postRoom(activeRoomNode) { stub ->
+                        stub.playerOffline(
+                            RoomPlayerOfflineAsk.newBuilder()
+                                .setRoomId(activeRoomId)
+                                .setPlayerId(playerId)
+                                .build(),
+                        )
+                    }
+                }
+            }
+        }
+
+        //db落库
+        val saved = playerSaveManager.saveProfileOnLogout(state)
+
+        //在线状态移除
+        playerOnlineService.removePlayerOnline(playerId)
+
+        //玩家actor移除
+        actor.close()
+
+        if (saved) {
+            logger.info { "PlayerActor 下线保存完成: playerId=$playerId" }
+        } else {
+            logger.error { "PlayerActor 下线保存失败，已释放玩家状态: playerId=$playerId" }
+        }
+    }
+
+}

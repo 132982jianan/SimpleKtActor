@@ -1,0 +1,4 @@
+host: "redis"
+port: 36379
+password: "redis_password"
+database: 0

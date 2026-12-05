@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "room.proto";
+import "error.proto";
+
+// 查询当前会话玩家在最近 72 个逻辑小时内结束的全部对局。
+message ReplayListReq {
+}
+message ReplayListResp {
+  ErrorCode code = 1;                // 错误码
+  repeated ReplaySummary games = 2;  // 对局摘要，按结束时间倒序
+}
+
+// 播放选中的棋谱。服务端根据当前玩家身份和逻辑时间重新校验。
+message ReplayPlayReq {
+  int64 replayId = 1;                // 列表返回的唯一棋谱 ID
+}
+message ReplayPlayResp {
+  ErrorCode code = 1;                // 错误码
+  int64 replayId = 2;                // 对应的棋谱 ID
+  repeated ReplayAction actions = 3; // 按发生顺序排列的动作
+}
+
+//////////下面是一些结构//////////
+
+// 列表中展示的一盘棋。
+message ReplaySummary {
+  int64 replayId = 1;                // 全局自增棋谱 ID，与房间编号无关
+  int64 endedAt = 2;                 // 终局逻辑时间，毫秒
+  int64 expiresAt = 3;               // 过期逻辑时间，毫秒
+  repeated ReplaySeat players = 4;   // 双方执子与终局昵称
+  PieceColor winner = 5;             // 胜方，和棋为 PieceNone
+  GameOverReason reason = 6;         // 结束原因
+  int32 moveCount = 7;               // 实际落子手数
+  int32 boardSize = 8;               // 本局棋盘边长
+}
+
+// 本局棋手的终局信息。
+message ReplaySeat {
+  int64 playerId = 1;                // 棋手 ID
+  string nickname = 2;               // 本局结束时的昵称
+  PieceColor color = 3;              // 执子颜色
+}
+
+// 回放中的一个步骤，非落子动作不修改棋盘。
+message ReplayAction {
+  ReplayActionKind kind = 1;         // 动作类型
+  PieceColor color = 2;              // 执行动作的一方
+  int32 x = 3;                       // 落子横坐标，其他动作忽略
+  int32 y = 4;                       // 落子纵坐标，其他动作忽略
+}
+
+// 回放动作类型。
+enum ReplayActionKind {
+  ReplayUnknown = 0;                 // 未指定
+  ReplayMove = 1;                    // 落子
+  ReplayResign = 2;                  // 认输
+  ReplayOfferDraw = 3;               // 发起求和
+  ReplayRejectDraw = 4;              // 拒绝求和
+  ReplayAcceptDraw = 5;              // 同意求和
+}

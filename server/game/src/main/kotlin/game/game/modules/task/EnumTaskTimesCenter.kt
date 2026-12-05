@@ -1,0 +1,76 @@
+package game.game.modules.task
+
+import game.common.xls.ETaskType
+import game.game.modules.event.model.IPlayerEventData
+import game.game.modules.event.model.PlayerAuctionTradedEventData
+import game.game.modules.event.model.PlayerGameSettledEventData
+import game.game.modules.event.model.PlayerSentGiftsEventData
+import game.game.modules.task.enums.EnumOperator
+import game.game.modules.task.enums.EnumTaskProgressUpdate
+
+/**
+ * 计数型任务配置枚举：根据玩家业务事件提取本次增量，按更新规则推进进度。
+ */
+enum class EnumTaskTimesCenter(
+    val eTaskType: Int,
+    val eventClass: Class<out IPlayerEventData>,
+    val processor: (IPlayerEventData) -> Long,
+    val updateRule: EnumTaskProgressUpdate,
+    val enumOperator: EnumOperator,
+) {
+    // 累计完成 X 局有效对局：每次满足条件的对局结算计 1 次。
+    PLAY_GAME_NUM(
+        eTaskType = ETaskType.play_game_num,
+        eventClass = PlayerGameSettledEventData::class.java,
+        processor = { eventData ->
+            val gameSettledEvent = eventData as PlayerGameSettledEventData
+            if (gameSettledEvent.isEligible()) {
+                1L
+            } else {
+                0L
+            }
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计赢得 X 局有效对局：有效对局且胜方（outcome == 1）计 1 次。
+    WIN_GAME_NUM(
+        eTaskType = ETaskType.win_game_num,
+        eventClass = PlayerGameSettledEventData::class.java,
+        processor = { eventData ->
+            val gameSettledEvent = eventData as PlayerGameSettledEventData
+            if (gameSettledEvent.isEligible() && gameSettledEvent.outcome == 1) {
+                1L
+            } else {
+                0L
+            }
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计向好友成功送礼 X 次：按 Center 确认送出的实际份数计入。
+    SEND_GIFT_NUM(
+        eTaskType = ETaskType.send_gift_num,
+        eventClass = PlayerSentGiftsEventData::class.java,
+        processor = { eventData ->
+            val sentGiftsEvent = eventData as PlayerSentGiftsEventData
+            sentGiftsEvent.sentCount.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计完成 X 次拍卖行交易：买家购入成交或卖家售出自动到账结算均计入。
+    AUCTION_TRADE_NUM(
+        eTaskType = ETaskType.auction_trade_num,
+        eventClass = PlayerAuctionTradedEventData::class.java,
+        processor = { eventData ->
+            val auctionTradedEvent = eventData as PlayerAuctionTradedEventData
+            auctionTradedEvent.tradeCount.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+}

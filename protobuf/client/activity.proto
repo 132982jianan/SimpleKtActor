@@ -1,0 +1,103 @@
+syntax = "proto3";
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 查询当前开放的活动页签及子活动列表
+message ActivityListReq {}
+message ActivityListResp {
+  ErrorCode code = 1;                // 错误码（ErrOk 表示成功）
+  repeated ActivityTabView tabs = 2; // 当前开放的活动页签及子活动
+}
+
+// 签到活动：每日签到领奖或领取累计签到宝箱
+message ActivitySignReq {
+  int32 activityId = 1;      // 活动实例 ID
+  ActivitySignKind kind = 2; // 每日签到或领取累签宝箱
+  int32 targetId = 3;        // 每日签到时为天数（1~7），领累签宝箱时为档位 ID
+}
+message ActivitySignResp {
+  ErrorCode code = 1;                // 错误码（ErrOk 表示成功）
+  int64 addedBeans = 2;              // 本次实际发放豆数
+  repeated ActivityTabView tabs = 3; // 最新活动列表
+}
+
+// 定时吉时福利活动：领取本期固定豆子奖励
+message ActivityTimeGiftClaimReq {
+  int32 activityId = 1; // 活动实例 ID
+}
+message ActivityTimeGiftClaimResp {
+  ErrorCode code = 1;                // 错误码（ErrOk 表示成功）
+  int64 addedBeans = 2;              // 本次实际发放豆数
+  repeated ActivityTabView tabs = 3; // 最新活动列表
+}
+
+// 服务端推送：登录、跨天及心跳检测到活动启停变化后的最新活动列表
+message ActivityUpdatePush {
+  repeated ActivityTabView tabs = 1; // 最新活动页签及子活动列表
+}
+
+//////////下面是一些结构//////////
+
+// 签到活动操作类型枚举
+enum ActivitySignKind {
+  ActivitySignUnknown = 0;   // 未指定
+  ActivitySignDay = 1;       // 每日签到领奖
+  ActivitySignMilestone = 2; // 领取累计签到宝箱
+}
+
+// 活动中心页签视图
+message ActivityTabView {
+  int32 tabId = 1;                      // 页签 ID
+  string name = 2;                      // 页签名称
+  string subtitle = 3;                  // 页签副标题
+  repeated ActivityView activities = 4; // 该页签下当前开放的子活动
+}
+
+// 单个开放活动视图
+message ActivityView {
+  int32 activityId = 1; // 活动实例 ID
+  string name = 2;      // 活动名称
+  int32 genreId = 3;    // 活动模板类型（对应 EActivityGenre）
+  int64 openTime = 4;   // 开启时间戳（毫秒）
+  int64 closeTime = 5;  // 结束时间戳（毫秒，0 表示常驻）
+  oneof detail {
+    ActivitySignView sign = 10;          // 签到活动详情
+    ActivityTimeGiftView timeGift = 11;  // 定时福利活动详情
+  }
+}
+
+// 签到活动详情视图
+message ActivitySignView {
+  int32 currentDay = 1;                             // 活动已开启第几天（从 1 开始）
+  int32 signedCount = 2;                            // 已累计签到天数
+  repeated ActivitySignDayItem days = 3;            // 每日签到项列表
+  repeated ActivitySignMilestoneItem milestones = 4; // 累计签到宝箱列表
+}
+
+// 签到活动单日项
+message ActivitySignDayItem {
+  int32 day = 1;         // 第几天（1~7）
+  int32 rewardBeans = 2; // 奖励豆数
+  bool unlocked = 3;     // 是否已到解锁天数
+  bool claimed = 4;      // 是否已签到领取
+}
+
+// 签到活动累签宝箱档位
+message ActivitySignMilestoneItem {
+  int32 milestoneId = 1; // 累签档位 ID
+  int32 needDays = 2;    // 所需累计签到天数
+  int32 rewardBeans = 3; // 奖励豆数
+  bool claimed = 4;      // 是否已领取
+}
+
+// 定时吉时福利活动详情视图
+message ActivityTimeGiftView {
+  string title = 1;      // 福利标题
+  string desc = 2;       // 福利说明
+  int32 rewardBeans = 3; // 奖励豆数
+  bool claimed = 4;      // 本期是否已领取
+}

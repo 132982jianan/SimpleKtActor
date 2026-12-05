@@ -1,0 +1,18 @@
+[
+  {
+    "rankId": 1,
+    "name": "积分榜",
+    "redisKey": "wzq:rank:score",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "desc": "按当前积分降序，同分按先达成优先"
+  },
+  {
+    "rankId": 2,
+    "name": "豆子榜",
+    "redisKey": "wzq:rank:beans",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "desc": "按当前豆子降序，同豆按先达成优先"
+  }
+]

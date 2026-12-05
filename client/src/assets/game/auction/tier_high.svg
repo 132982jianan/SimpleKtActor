@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#ffe599" stop-opacity="0.46"/>
+      <stop offset="55%" stop-color="#d9a646" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#d9a646" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="casket" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8d3f23"/>
+      <stop offset="55%" stop-color="#612513"/>
+      <stop offset="100%" stop-color="#3e1509"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f7dc92"/>
+      <stop offset="100%" stop-color="#c38e37"/>
+    </linearGradient>
+    <linearGradient id="goldRich" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff5c8"/>
+      <stop offset="32%" stop-color="#f1c568"/>
+      <stop offset="72%" stop-color="#b9822c"/>
+      <stop offset="100%" stop-color="#e7ba62"/>
+    </linearGradient>
+    <linearGradient id="emeraldTop" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#a5dfc0"/>
+      <stop offset="45%" stop-color="#4e9b79"/>
+      <stop offset="100%" stop-color="#225e48"/>
+    </linearGradient>
+    <linearGradient id="emeraldFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3f8769"/>
+      <stop offset="100%" stop-color="#194838"/>
+    </linearGradient>
+    <linearGradient id="emeraldSide" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2e6d54"/>
+      <stop offset="100%" stop-color="#12362a"/>
+    </linearGradient>
+    <radialGradient id="pearlStone" cx="35%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#f2f4ec"/>
+      <stop offset="100%" stop-color="#a3b5ad"/>
+    </radialGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#2c1709" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="160" cy="252" rx="116" ry="24" fill="#3a2310" opacity="0.2"/>
+  <circle cx="160" cy="150" r="144" fill="url(#aura)"/>
+
+  <!-- Rosewood Treasure Casket Pedestal lined with golden silk -->
+  <g filter="url(#shadow)">
+    <polygon points="54,196 160,162 266,196 254,238 160,264 66,238" fill="url(#casket)" stroke="#3b160b" stroke-width="2"/>
+    <polygon points="62,196 160,166 258,196 160,224" fill="url(#silk)" stroke="url(#goldRich)" stroke-width="3"/>
+    <!-- Front Casket Gold Clasps & Filigree -->
+    <path d="M66 238 L160 264 L254 238" fill="none" stroke="url(#goldRich)" stroke-width="3"/>
+    <polygon points="146,225 174,225 170,247 160,253 150,247" fill="url(#goldRich)" stroke="#744b15" stroke-width="1.5"/>
+    <circle cx="160" cy="238" r="4" fill="#5e2412"/>
+    <path d="M84 218 L126 230 M194 230 L236 218" stroke="url(#goldRich)" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Imperial Emerald Jade & Pure Gold Seal (翠玉金印) -->
+  <g filter="url(#shadow)">
+    <!-- Lower Gold Base Frame of Seal -->
+    <polygon points="94,180 160,158 226,180 226,192 160,214 94,192" fill="url(#goldRich)" stroke="#7a5018" stroke-width="1.6"/>
+    <!-- Jade Block Body -->
+    <polygon points="100,136 160,116 220,136 160,156" fill="url(#emeraldTop)" stroke="url(#goldRich)" stroke-width="2.2"/>
+    <polygon points="100,136 160,156 160,204 100,184" fill="url(#emeraldFront)" stroke="url(#goldRich)" stroke-width="2"/>
+    <polygon points="220,136 160,156 160,204 220,184" fill="url(#emeraldSide)" stroke="url(#goldRich)" stroke-width="2"/>
+    <!-- Carved Gold Cloud Inlays on Seal Faces -->
+    <path d="M112 152 L148 164 L148 188 L112 176 Z" fill="none" stroke="url(#goldRich)" stroke-width="1.8" opacity="0.9"/>
+    <path d="M172 164 L208 152 L208 176 L172 188 Z" fill="none" stroke="url(#goldRich)" stroke-width="1.8" opacity="0.85"/>
+    <!-- Gold Dragon-Arch / Cloud Handle Knob on Top -->
+    <path d="M130 132 C130 82 190 82 190 132 L176 136 C176 102 144 102 144 136 Z" fill="url(#goldRich)" stroke="#7b4f15" stroke-width="2"/>
+    <circle cx="160" cy="84" r="14" fill="url(#goldRich)" stroke="#7b4f15" stroke-width="2"/>
+    <circle cx="156" cy="80" r="4.5" fill="#fff9dd" opacity="0.85"/>
+    <!-- Flowing Crimson & Gold Tassel Ribbon -->
+    <path d="M174 114 C205 110 232 132 238 172" fill="none" stroke="#c5442b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M174 114 C205 110 232 132 238 172" fill="none" stroke="#f4c76b" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <circle cx="238" cy="174" r="6" fill="url(#goldRich)" stroke="#7a4c16" stroke-width="1.2"/>
+    <path d="M235 180 L231 206 M238 180 L238 209 M241 180 L245 206" stroke="#c5442b" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Radiant White Jade Go Stones beside Casket -->
+  <g filter="url(#shadow)">
+    <ellipse cx="86" cy="206" rx="19" ry="11.5" fill="url(#pearlStone)" stroke="#8ca298" stroke-width="1"/>
+    <ellipse cx="112" cy="218" rx="18" ry="11" fill="url(#pearlStone)" stroke="#8ca298" stroke-width="1"/>
+    <ellipse cx="222" cy="213" rx="19" ry="11.5" fill="url(#pearlStone)" stroke="#8ca298" stroke-width="1"/>
+    <ellipse cx="80" cy="202" rx="6" ry="2.6" fill="#ffffff" opacity="0.9"/>
+    <ellipse cx="216" cy="209" rx="6" ry="2.6" fill="#ffffff" opacity="0.9"/>
+  </g>
+
+  <!-- Subtle Golden Sparkles -->
+  <g fill="#fff2be">
+    <path d="M88 98 L91 90 L94 98 L102 101 L94 104 L91 112 L88 104 L80 101 Z" opacity="0.9"/>
+    <path d="M234 92 L236 86 L238 92 L244 94 L238 96 L236 102 L234 96 L228 94 Z" opacity="0.85"/>
+    <circle cx="116" cy="70" r="2.5" opacity="0.8"/>
+    <circle cx="208" cy="74" r="2.2" opacity="0.75"/>
+  </g>
+</svg>

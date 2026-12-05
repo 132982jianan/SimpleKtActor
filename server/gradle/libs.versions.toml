@@ -1,0 +1,60 @@
+[versions]
+# 严格对齐 SLM 工程库版本（Gradle 9.2.0 + Kotlin 2.3.0）
+org-apache-commons-commons-pool2 = "2.11.1"
+netty = "4.1.112.Final"
+io-github-oshai-kotlin-logging-jvm = "7.0.3"
+protobuf = "4.33.0"
+kotlin = "2.3.0"
+ktor = "3.3.3"
+kotlinx-coroutines-core = "1.10.2"
+kotlinx-serialization = "1.9.0"
+kotlinx-datetime = "0.7.1"
+kotlinx-cli = "0.3.6"
+kaml = "0.61.0"
+mongodb-driver = "5.5.1"
+slf4j = "2.0.16"
+log4j2 = "2.24.1"
+nacos = "3.1.0"
+lettuce = "6.4.0.RELEASE"
+caffeine = "3.2.2"
+# OC 风格 gRPC 与类扫描版本
+grpc = "1.68.1"
+grpc-kotlin = "1.4.1"
+reflections = "0.10.2"
+
+[libraries]
+io-netty-netty-all = { module = "io.netty:netty-all", version.ref = "netty" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines-core" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-cli = { module = "org.jetbrains.kotlinx:kotlinx-cli", version.ref = "kotlinx-cli" }
+kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kaml" }
+io-github-oshai-kotlin-logging-jvm = { module = "io.github.oshai:kotlin-logging-jvm", version.ref = "io-github-oshai-kotlin-logging-jvm" }
+com-google-protobuf-protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobuf" }
+com-google-protobuf-protobuf-java-util = { module = "com.google.protobuf:protobuf-java-util", version.ref = "protobuf" }
+com-google-protobuf-protobuf-kotlin = { module = "com.google.protobuf:protobuf-kotlin", version.ref = "protobuf" }
+grpc-kotlin-stub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpc-kotlin" }
+grpc-protobuf = { module = "io.grpc:grpc-protobuf", version.ref = "grpc" }
+grpc-netty-shaded = { module = "io.grpc:grpc-netty-shaded", version.ref = "grpc" }
+grpc-services = { module = "io.grpc:grpc-services", version.ref = "grpc" }
+mongodb-driver-kotlin-coroutine = { module = "org.mongodb:mongodb-driver-kotlin-coroutine", version.ref = "mongodb-driver" }
+mongodb-driver-core = { module = "org.mongodb:mongodb-driver-core", version.ref = "mongodb-driver" }
+bson = { module = "org.mongodb:bson", version.ref = "mongodb-driver" }
+bson-kotlinx = { module = "org.mongodb:bson-kotlinx", version.ref = "mongodb-driver" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j2" }
+log4j-slf4j2-impl = { module = "org.apache.logging.log4j:log4j-slf4j2-impl", version.ref = "log4j2" }
+log4j-layout-template-json = { module = "org.apache.logging.log4j:log4j-layout-template-json", version.ref = "log4j2" }
+nacos-client = { module = "com.alibaba.nacos:nacos-client", version.ref = "nacos" }
+nacos-common = { module = "com.alibaba.nacos:nacos-common", version.ref = "nacos" }
+nacos-api = { module = "com.alibaba.nacos:nacos-api", version.ref = "nacos" }
+lettuce-core = { module = "io.lettuce:lettuce-core", version.ref = "lettuce" }
+ktor-bom = { module = "io.ktor:ktor-bom", version.ref = "ktor" }
+org-apache-commons-commons-pool2 = { module = "org.apache.commons:commons-pool2", version.ref = "org-apache-commons-commons-pool2" }
+com-github-ben-manes-caffeine-caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
+reflections = { module = "org.reflections:reflections", version.ref = "reflections" }
+
+[plugins]
+protobuf = { id = "com.google.protobuf", version = "0.9.5" }
+kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+ktor = { id = "io.ktor.plugin", version.ref = "ktor" }

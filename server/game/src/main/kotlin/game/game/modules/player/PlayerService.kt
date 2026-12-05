@@ -1,0 +1,291 @@
+package game.game.modules.player
+
+import com.google.protobuf.ByteString
+import com.google.protobuf.Message
+import game.common.actor.Actor
+import game.common.db.DbPlayer
+import game.common.modules.event.EventService
+import game.common.proto.ClientMsgProtocol
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.common.time.GameClock
+import game.game.clientMessage.registry.PlayerRequestRegistry
+import game.game.modules.event.model.PlayerMinuteHeartbeatEventData
+import game.game.modules.ddz.DdzService
+import game.game.modules.mj.MjService
+import game.game.modules.player.manager.PlayerActorManager
+import game.game.modules.player.manager.PlayerDailyResetManager
+import game.game.modules.player.manager.PlayerOfflineManager
+import game.game.modules.player.manager.PlayerSaveManager
+import game.game.modules.player.manager.PlayerSyncManager
+import game.game.modules.player.model.Player
+import game.game.modules.player.model.PlayerActorId
+import game.proto.MsgId
+import game.rpc.proto.ActorAnswer
+import game.rpc.proto.GameAuctionSellerPayoutAnswer
+import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBroadcastAnswer
+import game.rpc.proto.GameBroadcastAsk
+import game.rpc.proto.GameDdzMatchSuccessAnswer
+import game.rpc.proto.GameDdzMatchSuccessAsk
+import game.rpc.proto.GameDdzSettleAnswer
+import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameGuildChangedAnswer
+import game.rpc.proto.GameGuildChangedAsk
+import game.rpc.proto.GameMatchSuccessAnswer
+import game.rpc.proto.GameMatchSuccessAsk
+import game.rpc.proto.GameMjMatchSuccessAnswer
+import game.rpc.proto.GameMjMatchSuccessAsk
+import game.rpc.proto.GameMjSettleAnswer
+import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GamePushPlayerAnswer
+import game.rpc.proto.GamePushPlayerAsk
+import game.rpc.proto.GameSettleAnswer
+import game.rpc.proto.GameSettleAsk
+import game.rpc.proto.PlayerClientMsgAsk
+import game.rpc.proto.PlayerLoginAsk
+import game.rpc.proto.PlayerLogoutAsk
+import io.github.oshai.kotlinlogging.KotlinLogging
+
+/*
+ 功能：Game 玩家领域的唯一对外服务入口，全部跨模块调用使用 Protobuf 消息通信。
+ */
+object PlayerService : IService {
+    private const val MINUTE_HEARTBEAT_INTERVAL_MILLIS = 60_000L
+
+    private val eventService: EventService
+        get() = SingletonFactory.getInst(EventService::class.java)
+
+    private val playerDailyResetManager: PlayerDailyResetManager
+        get() = SingletonFactory.getInst(PlayerDailyResetManager::class.java)
+
+    private val playerSaveManager: PlayerSaveManager
+        get() = SingletonFactory.getInst(PlayerSaveManager::class.java)
+
+    private val logger = KotlinLogging.logger {}
+
+    private val playerRequestRegistry: PlayerRequestRegistry
+        get() = SingletonFactory.getInst(PlayerRequestRegistry::class.java)
+
+    private val playerSyncManager: PlayerSyncManager
+        get() = SingletonFactory.getInst(PlayerSyncManager::class.java)
+
+    // 玩家在线 Actor 管理器
+    private val playerActorManager: PlayerActorManager
+        get() = SingletonFactory.getInst(PlayerActorManager::class.java)
+
+    // 离线玩家对局结算与公会同步兜底管理器
+    private val playerOfflineManager: PlayerOfflineManager
+        get() = SingletonFactory.getInst(PlayerOfflineManager::class.java)
+
+    private val ddzService: DdzService
+        get() = SingletonFactory.getInst(DdzService::class.java)
+
+    private val mjService: MjService
+        get() = SingletonFactory.getInst(MjService::class.java)
+
+    /*
+     功能：受理玩家上线登录请求。
+     */
+    suspend fun callPlayerActorLogin(playerId: Long, request: PlayerLoginAsk): ActorAnswer {
+        return playerActorManager.callPlayerActorLogin(playerId, request)
+    }
+
+    /*
+     功能：受理玩家登出下线请求。
+     */
+    suspend fun callPlayerActorLogout(playerId: Long, request: PlayerLogoutAsk): ActorAnswer {
+        return playerActorManager.callPlayerActorLogout(playerId, request)
+    }
+
+    /*
+     功能：受理玩家客户端上行业务消息。
+     */
+    fun postPlayerActorClientMsg(playerId: Long, request: PlayerClientMsgAsk): Boolean {
+        return playerActorManager.postPlayerActorClientMsg(playerId, request)
+    }
+
+    /*
+     功能：异步投递玩家心跳至 PlayerActor。
+     */
+    fun postPlayerActorHeartbeat(playerId: Long): Boolean {
+        return playerActorManager.postPlayerActorHeartbeat(playerId)
+    }
+
+    /*
+     功能：向指定在线玩家推送下行消息。
+     */
+    fun postPlayerActorPush(request: GamePushPlayerAsk): GamePushPlayerAnswer {
+        return playerActorManager.postPlayerActorPush(request)
+    }
+
+    /*
+     功能：向本 Game 全部在线玩家广播消息。
+     */
+    fun postAllPlayerActorBroadcast(request: GameBroadcastAsk): GameBroadcastAnswer {
+        return playerActorManager.postAllPlayerActorBroadcast(request)
+    }
+
+    /*
+     功能：通知玩家匹配成功并绑定房间。
+     */
+    suspend fun callPlayerActorMatchSuccess(request: GameMatchSuccessAsk): GameMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorMatchSuccess(request)
+    }
+
+    /*
+     功能：处理玩家对局结算（在线走 PlayerActor 串行处理，离线走兜底落库）。
+     */
+    suspend fun callPlayerActorOrOfflineGameSettle(request: GameSettleAsk): GameSettleAnswer {
+        val onlineResp = playerActorManager.callPlayerActorGameSettle(request)
+        if (onlineResp != null) {
+            return onlineResp
+        }
+        return playerOfflineManager.settleOffline(request)
+    }
+
+    /*
+     功能：通知玩家公会归属变更（不在线时同步更新持久化文档）。
+     */
+    suspend fun postPlayerActorOrOfflineGuildChanged(request: GameGuildChangedAsk): GameGuildChangedAnswer {
+        val delivered = playerActorManager.postPlayerActorGuildChanged(request)
+        if (!delivered) {
+            playerOfflineManager.updateOfflineGuild(request)
+        }
+        return GameGuildChangedAnswer.newBuilder().setOk(true).build()
+    }
+
+    /*
+     功能：通知在线卖家拍卖成交并自动发放豆子收益（不在线时返回 ok=false，由 Center 保留待下次登录自动补偿）。
+     */
+    suspend fun callPlayerActorAuctionSellerPayout(request: GameAuctionSellerPayoutAsk): GameAuctionSellerPayoutAnswer {
+        return playerActorManager.callPlayerActorAuctionSellerPayout(request)
+    }
+
+    /*
+     功能：通知玩家斗地主匹配成功并绑定斗地主房间。
+     */
+    suspend fun callPlayerActorDdzMatchSuccess(request: GameDdzMatchSuccessAsk): GameDdzMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorDdzMatchSuccess(request)
+    }
+
+    /*
+     功能：处理玩家斗地主终局两阶段结算（在线走 PlayerActor 串行处理，离线走 DdzService 兜底落库）。
+     */
+    suspend fun callPlayerActorOrOfflineDdzGameSettle(request: GameDdzSettleAsk): GameDdzSettleAnswer {
+        val onlineResp = playerActorManager.callPlayerActorDdzGameSettle(request)
+        if (onlineResp != null) {
+            return onlineResp
+        }
+        return ddzService.applyOfflineDdzSettlement(request)
+    }
+
+    /*
+     功能：通知玩家麻将匹配成功并绑定麻将房间。
+     */
+    suspend fun callPlayerActorMjMatchSuccess(request: GameMjMatchSuccessAsk): GameMjMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorMjMatchSuccess(request)
+    }
+
+    /*
+     功能：处理玩家麻将终局两阶段结算（在线走 PlayerActor 串行处理，离线走 MjService 兜底落库）。
+     */
+    suspend fun callPlayerActorOrOfflineMjGameSettle(request: GameMjSettleAsk): GameMjSettleAnswer {
+        val onlineResp = playerActorManager.callPlayerActorMjGameSettle(request)
+        if (onlineResp != null) {
+            return onlineResp
+        }
+        return mjService.applyOfflineMjSettlement(request)
+    }
+
+    /*
+     功能：将玩家简要资料和在线状态同步给 Center。
+     */
+    fun postCenterUpdatePlayerBrief(dbPlayer: DbPlayer, online: Boolean) {
+        playerSyncManager.postCenterUpdatePlayerBrief(dbPlayer, online)
+    }
+
+    /*
+     功能：向当前客户端推送最新的玩家资料与资产。
+     */
+    fun postPlayerInfoSync(player: Player) {
+        playerSyncManager.postPlayerInfoSync(player)
+    }
+
+    /*
+     功能：将业务响应或推送发送给玩家当前绑定的客户端连接。
+     */
+    fun postToClient(player: Player, message: Message) {
+        playerSyncManager.postToClient(player, message)
+    }
+
+    /*
+     功能：将已编码的跨节点消息按原协议号转发给客户端。
+     */
+    fun postBytesToClient(player: Player, msgId: MsgId, body: ByteString) {
+        playerSyncManager.postBytesToClient(player, msgId, body)
+    }
+
+    /*
+     功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
+     */
+    suspend fun handlePlayerLogin(
+        actor: Actor<PlayerActorId, Player>,
+        req: PlayerLoginAsk,
+        spawning: Boolean,
+    ) {
+        playerActorManager.handleLogin(actor, req, spawning)
+    }
+
+    /*
+     功能：处理玩家下线，等待最终主档写入后关闭玩家 Actor。
+     */
+    suspend fun saveAndLogoutPlayer(actor: Actor<PlayerActorId, Player>) {
+        playerActorManager.handleLogout(actor)
+    }
+
+    suspend fun checkPlayerDay(player: Player) {
+        playerDailyResetManager.synchronize(player, login = false)
+    }
+
+    /*
+     功能：在玩家邮箱内执行心跳检测，按分钟节流发布 PlayerMinuteHeartbeatEventData（参考 SLM heartbeatMinute）。
+     */
+    suspend fun handlePlayerHeartbeat(player: Player) {
+        val nowMillis = GameClock.nowMillis()
+        val nextBeat = player.nextMinuteHeartbeatMillis
+        val due = nextBeat <= nowMillis || nextBeat - nowMillis > MINUTE_HEARTBEAT_INTERVAL_MILLIS
+        if (!due) {
+            return
+        }
+        player.nextMinuteHeartbeatMillis = nowMillis + MINUTE_HEARTBEAT_INTERVAL_MILLIS
+        eventService.sendEventData(PlayerMinuteHeartbeatEventData(player, nowMillis)) { listenerClass, ex ->
+            logger.error(ex) { "玩家分钟级心跳监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+        }
+    }
+
+    /*
+     功能：按协议找到 Game 领域 Handler，在当前玩家邮箱内执行。
+     */
+    suspend fun dispatchPlayerRequest(actor: Actor<PlayerActorId, Player>, req: PlayerClientMsgAsk) {
+        if (!actor.hasState()) {
+            return
+        }
+        val player = actor.state
+        val handler = playerRequestRegistry.find<Player>(req.msgId)
+        if (handler == null) {
+            logger.warn { "未注册的玩家请求：playerId=${player.playerId}, msgId=${req.msgIdValue}" }
+            return
+        }
+        if (!handler.dispatchPlayerRequest(player, req.body, player.dbPlayer.accountId, player.playerId)) {
+            val reply = ClientMsgProtocol.buildInvalidRequestReply(req.msgId, remainBeans = player.dbPlayer.beans)
+            postBytesToClient(player, reply.msgId, reply.body)
+        }
+    }
+    /*
+     功能：在玩家自己的邮箱内检查主档变更并执行定时存盘。
+     */
+    suspend fun saveChangedProfile(player: Player) {
+        playerSaveManager.saveChangedProfile(player)
+    }
+}

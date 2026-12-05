@@ -1,0 +1,77 @@
+package game.common.actor
+
+import com.google.protobuf.MessageLite
+import game.rpc.proto.ActorAnswer
+import kotlin.reflect.KClass
+
+/**
+ * Actor 注册 DSL 构建器（按 Protobuf 消息类型注册处理器）。
+ */
+class ActorRegistryBuilder<ActorId : ActorIdBase, ActorState : ActorStateBase<ActorId>> {
+    private val protoClass2ActorTaskMap = mutableMapOf<KClass<out MessageLite>, ActorTask<ActorId, ActorState, *, *>>()
+
+    inline fun <reified Ask : MessageLite, reified Answer : MessageLite> protoSpawn(
+        noinline func: suspend Ask.(Actor<ActorId, ActorState>) -> Answer,
+    ) {
+        registerProto(
+            Ask::class,
+            Answer::class,
+            ActorTask<ActorId, ActorState, Answer, Ask>(
+                spawn = true,
+                request = false,
+            ) { actor, req, _ ->
+                req.func(actor)
+            },
+        )
+    }
+
+    inline fun <reified Ask : MessageLite, reified Answer : MessageLite> protoRequest(
+        noinline func: suspend Ask.(Actor<ActorId, ActorState>) -> Answer,
+    ) {
+        registerProto(
+            Ask::class,
+            Answer::class,
+            ActorTask<ActorId, ActorState, Answer, Ask>(
+                spawn = false,
+                request = true,
+            ) { actor, req, _ ->
+                req.func(actor)
+            },
+        )
+    }
+
+    inline fun <reified Ask : MessageLite, reified Answer : MessageLite> protoRequestSpawn(
+        noinline func: suspend Ask.(Actor<ActorId, ActorState>, Boolean) -> Answer,
+    ) {
+        registerProto(
+            Ask::class,
+            Answer::class,
+            ActorTask<ActorId, ActorState, Answer, Ask>(
+                spawn = true,
+                request = true,
+            ) { actor, req, spawning ->
+                req.func(actor, spawning)
+            },
+        )
+    }
+
+    @PublishedApi
+    internal fun <Ask : MessageLite, Answer : MessageLite> registerProto(
+        askType: KClass<Ask>,
+        answerType: KClass<Answer>,
+        task: ActorTask<ActorId, ActorState, Answer, Ask>,
+    ) {
+        val rpcPackage = ActorAnswer::class.java.packageName
+        require(askType.java.packageName == rpcPackage && askType.java.simpleName.endsWith("Ask")) {
+            "Actor 入站消息必须使用内部 XxxAsk，实际为 ${askType.java.name}"
+        }
+        require(answerType.java.packageName == rpcPackage && answerType.java.simpleName.endsWith("Answer")) {
+            "Actor 回包必须使用内部 XxxAnswer，实际为 ${answerType.java.name}"
+        }
+        protoClass2ActorTaskMap[askType] = task
+    }
+
+    fun build(): ActorRegistry<ActorId, ActorState> {
+        return ActorRegistry(protoClass2ActorTaskMap.toMap())
+    }
+}

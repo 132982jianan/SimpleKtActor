@@ -1,0 +1,105 @@
+package game.room
+
+import game.common.CommonStart
+import game.common.constant.PackageConstant
+import game.common.lifecycle.IServerStart
+import game.common.log.CallOrigin
+import game.common.log.CallOriginContext
+import game.common.nacos.NacosClient
+import game.common.nacos.NodeId
+import game.common.nacos.NodeKind
+import game.common.rpc.RpcServer
+import game.common.service.SingletonFactory
+import game.room.modules.ddz.DdzRoomService
+import game.room.modules.mj.MjRoomService
+import game.room.modules.room.RoomService
+import game.room.rpc.DdzRoomRpcImpl
+import game.room.rpc.MjRoomRpcImpl
+import game.room.rpc.RoomRpcImpl
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.withContext
+
+/*
+ 功能：Room 房间服唯一启动类，纯内存承载五子棋对局，支持多实例端口自增。
+ */
+object RoomStart : IServerStart {
+    private val roomService: RoomService
+        get() = SingletonFactory.getInst(RoomService::class.java)
+
+    private val ddzRoomService: DdzRoomService
+        get() = SingletonFactory.getInst(DdzRoomService::class.java)
+
+    private val mjRoomService: MjRoomService
+        get() = SingletonFactory.getInst(MjRoomService::class.java)
+
+    private val roomRpcImpl: RoomRpcImpl
+        get() = SingletonFactory.getInst(RoomRpcImpl::class.java)
+
+    private val ddzRoomRpcImpl: DdzRoomRpcImpl
+        get() = SingletonFactory.getInst(DdzRoomRpcImpl::class.java)
+
+    private val mjRoomRpcImpl: MjRoomRpcImpl
+        get() = SingletonFactory.getInst(MjRoomRpcImpl::class.java)
+
+    // 模块日志
+    private val logger = KotlinLogging.logger {}
+
+    // 节点类型标识
+    override val kind: NodeKind = NodeKind.room
+
+    // 本节点 gRPC 服务实例
+    private var rpcServer: RpcServer? = null
+
+    override suspend fun start(nodeId: NodeId) {
+        // step1: 初始化公共基础设施并装配 Room 业务组件（同步初始化 NodeContext）
+        val nodeInfo = CommonStart.start(
+            kind = NodeKind.room,
+            nodeId = nodeId,
+            PackageConstant.ROOM_SERVICES,
+        )
+
+        // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主与经典大众麻将独立服务）
+        val rpc = RpcServer(nodeInfo.privateRpcPort, roomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl)
+        rpc.start()
+        rpcServer = rpc
+
+        // step3: 标记 gRPC 就绪并向 Nacos 注册本节点
+        rpc.markReady()
+        NacosClient.registerCurrentNode(nodeInfo)
+
+        logger.info { "Room 节点启动完成: process=${nodeInfo.processName}, rpcPort=${nodeInfo.privateRpcPort}" }
+    }
+
+    override suspend fun stop() {
+        // step1: 从 Nacos 注销本 Room 节点
+        NacosClient.deregisterCurrentNode()
+
+        // step2: 通知本节点全部五子棋与斗地主房间 Actor 结束运行
+        withContext(CallOriginContext(CallOrigin.formatComponent("RoomStart.stop"))) {
+            try {
+                roomService.callAllRoomActorShutdown()
+            } catch (_: IllegalStateException) {
+                // 未完成装配时忽略关闭
+            }
+            try {
+                ddzRoomService.callAllDdzRoomActorShutdown()
+            } catch (_: IllegalStateException) {
+                // 未完成装配时忽略关闭
+            }
+            try {
+                mjRoomService.callAllMjRoomActorShutdown()
+            } catch (_: IllegalStateException) {
+                // 未完成装配时忽略关闭
+            }
+        }
+
+        // step3: 关闭节点间 gRPC 服务
+        rpcServer?.stop()
+        rpcServer = null
+
+        // step4: 释放公共组件和基础设施资源
+        CommonStart.stop()
+
+        logger.info { "Room 节点已停止" }
+    }
+}

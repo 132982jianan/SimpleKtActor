@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 发送聊天消息
+message ChatSendReq {
+  ChatChannel channel = 1; // 目标聊天频道
+  int64 targetId = 2;     // 私聊目标玩家 ID（仅私聊频道必传，其余频道可留空）
+  string content = 3;      // 聊天文本内容（最大 200 字符）
+}
+message ChatSendResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示发送成功）
+}
+
+// 获取历史聊天记录（纯内存最近 50 条）
+message ChatHistoryReq {
+  ChatChannel channel = 1; // 目标聊天频道
+  int64 targetId = 2;     // 私聊对象 ID，0 表示查询自己的私聊会话列表
+}
+message ChatHistoryResp {
+  ErrorCode code = 1;                // 错误码（ErrOk 表示查询成功）
+  ChatChannel channel = 2;           // 查询的聊天频道
+  int64 targetId = 3;               // 对应的私聊目标 ID 或房间/公会 ID
+  repeated ChatMessage messages = 4; // 历史按时间升序；私聊会话列表返回每个对话的最新一条，按时间降序
+}
+
+// 新聊天消息推送
+message ChatMessagePush {
+  ChatMessage message = 1; // 新收到的聊天消息实体
+}
+
+// 登录同步世界聊天历史
+message WorldChatHistoryPush {
+  ChatHistoryResp history = 1;     // 登录同步世界聊天历史
+}
+
+//////////下面是一些结构//////////
+
+// 聊天频道枚举
+enum ChatChannel {
+  ChatUnknown = 0; // 未知频道
+  ChatWorld = 1;   // 世界大厅聊天频道
+  ChatRoom = 2;    // 五子棋对局房间频道
+  ChatGuild = 3;   // 公会内部频道
+  ChatPrivate = 4; // 好友一对一私聊频道
+}
+
+// 聊天消息实体
+message ChatMessage {
+  int64 msgUid = 1;       // 消息唯一标识 ID
+  ChatChannel channel = 2; // 所属聊天频道
+  int64 senderId = 3;     // 发送方玩家 ID
+  string senderName = 4;   // 发送方玩家昵称
+  int64 targetId = 5;     // 目标标识（私聊为对方 playerId，房间为 roomId，公会为 guildId）
+  string content = 6;      // 聊天文本内容
+  int64 timestamp = 7;     // 发送时间服务端时间戳（毫秒）
+}

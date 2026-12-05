@@ -1,0 +1,238 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "msgId.proto";
+import "error.proto";
+import "login.proto";
+import "room.proto";
+import "auction.proto";
+
+// Game 节点内部 gRPC 服务
+service GameRpcService {
+  // ==================== 账号与会话 ====================
+  // 跨 Game 互踢旧账号占位
+  rpc KickAccount(GameKickAccountAsk) returns (GameKickAccountAnswer);
+
+  // ==================== 消息推送与广播 ====================
+  // Center/Room 通过 Game 向指定在线玩家推送客户端消息
+  rpc PushToPlayer(GamePushPlayerAsk) returns (GamePushPlayerAnswer);
+  // Center 向本 Game 所有在线玩家广播消息（如世界聊天）
+  rpc BroadcastOnline(GameBroadcastAsk) returns (GameBroadcastAnswer);
+
+  // ==================== 对局与社交通知 ====================
+  // Center 通知玩家匹配成功并绑定房间
+  rpc NotifyMatchSuccess(GameMatchSuccessAsk) returns (GameMatchSuccessAnswer);
+  // Room 通知玩家对局结束结算（豆子/积分/战绩）
+  rpc NotifyGameSettle(GameSettleAsk) returns (GameSettleAnswer);
+  // Center 通知玩家公会归属变更
+  rpc NotifyGuildChanged(GameGuildChangedAsk) returns (GameGuildChangedAnswer);
+  // Center 通知在线卖家商品已售出并自动发放豆子收益
+  rpc NotifyAuctionSellerPayout(GameAuctionSellerPayoutAsk) returns (GameAuctionSellerPayoutAnswer);
+  // Center 通知玩家斗地主匹配成功并绑定斗地主房间
+  rpc NotifyDdzMatchSuccess(GameDdzMatchSuccessAsk) returns (GameDdzMatchSuccessAnswer);
+  // Room 通知玩家斗地主终局两阶段结算（先扣输家、后发赢家）
+  rpc NotifyDdzGameSettle(GameDdzSettleAsk) returns (GameDdzSettleAnswer);
+  // Center 通知玩家麻将匹配成功并绑定麻将房间
+  rpc NotifyMjMatchSuccess(GameMjMatchSuccessAsk) returns (GameMjMatchSuccessAnswer);
+  // Room 通知玩家麻将终局两阶段结算（先扣输家、后分赢家）
+  rpc NotifyMjGameSettle(GameMjSettleAsk) returns (GameMjSettleAnswer);
+}
+
+// ==================== 账号与会话 ====================
+
+// 账号登录
+message GameAccountLoginAsk {
+  string accountId = 1; // 账号唯一 ID（格式：{loginType}_{loginName}）
+  string loginName = 2; // 玩家原始登录名
+  int64 sessionId = 4;  // 来源 SessionActor 会话 ID
+}
+message GameAccountLoginAnswer {
+  bool ok = 1;                   // 登录占位是否成功
+  proto.ErrorCode errorCode = 2; // 失败时的业务错误码
+  string message = 3;            // 失败时的提示说明
+}
+
+// 账号登出/断线通知
+message GameAccountLogoutAsk {
+  string accountId = 1;          // 账号唯一 ID
+  int64 sessionId = 2;           // 断开连接的 SessionActor 会话 ID
+  proto.LogoutReason reason = 3; // 下线原因
+}
+message GameAccountLogoutAnswer {
+  bool ok = 1; // 是否已受理登出通知
+}
+
+// 客户端上行业务消息转发
+message GameClientMsgAsk {
+  string accountId = 1;  // 来源账号唯一 ID
+  int64 sessionId = 2;   // 来源 SessionActor 会话 ID
+  proto.MsgId msgId = 3; // 客户端消息 ID
+  bytes body = 4;        // 客户端消息体二进制数据
+}
+message GameClientMsgAnswer {
+  bool ok = 1; // 是否成功转发
+}
+
+// 跨 Game 互踢旧账号
+message GameKickAccountAsk {
+  string accountId = 1;          // 需要被踢出的账号唯一 ID
+  proto.LogoutReason reason = 2; // 踢出原因
+  string message = 3;            // 踢出提示文案
+}
+message GameKickAccountAnswer {
+  bool ok = 1; // 是否已触发旧连接踢出
+}
+
+// ==================== 消息推送与广播 ====================
+
+// 向指定在线玩家推送下行消息
+message GamePushPlayerAsk {
+  int64 playerId = 1;    // 目标玩家 ID
+  proto.MsgId msgId = 2; // 推送消息 ID
+  bytes body = 3;        // 推送消息体二进制数据
+}
+message GamePushPlayerAnswer {
+  bool ok = 1; // 是否成功投递到在线玩家
+}
+
+// 向本 Game 全部在线玩家广播消息
+message GameBroadcastAsk {
+  proto.MsgId msgId = 1; // 广播消息 ID
+  bytes body = 2;        // 广播消息体二进制数据
+}
+message GameBroadcastAnswer {
+  int32 deliveredCount = 1; // 成功投递的在线玩家数量
+}
+
+// ==================== 对局与社交通知 ====================
+
+// 匹配成功通知
+message GameMatchSuccessAsk {
+  int64 playerId = 1;      // 玩家 ID
+  int64 roomId = 2;        // 分配的对局房间 ID
+  int32 roomNodeId = 3;    // 承载该房间的 Room 节点 ID
+  int64 opponentId = 4;    // 对手玩家 ID
+  string opponentName = 5; // 对手玩家昵称
+  int32 myColor = 6;       // 己方执子颜色（1=黑 2=白）
+}
+message GameMatchSuccessAnswer {
+  bool ok = 1; // 是否已绑定房间并推送给玩家
+}
+
+// 对局结束结算通知
+message GameSettleAsk {
+  int64 playerId = 1;               // 玩家 ID
+  int64 roomId = 2;                 // 已结束的对局房间 ID
+  int32 outcome = 3;                // 本局胜负结果（1=胜 2=负 3=和）
+  int64 beansDelta = 4;             // 本局豆子变动值（胜+100/和+50/负0）
+  int32 scoreDelta = 5;             // 本局积分变动值（胜+25/负-15/和+5）
+  proto.PieceColor winnerColor = 6; // 获胜方棋子颜色
+  int64 winnerPlayerId = 7;         // 获胜方玩家 ID（和棋为 0）
+  proto.GameOverReason reason = 8;  // 对局结束原因
+  int64 replayId = 9;               // 任务计数去重用棋谱编号
+  int64 endedAtMillis = 10;         // 棋谱终局逻辑时间
+  int32 moveCount = 11;             // 双方总落子数（黑白交替）
+  int32 taskMinMovesPerPlayer = 12; // Room 在终局时采样，双方任务结算使用相同门槛
+}
+message GameSettleAnswer {
+  bool ok = 1;        // 结算是否入库成功
+  int64 newBeans = 2; // 结算后玩家最新豆子余额
+  int32 newScore = 3; // 结算后玩家最新积分
+}
+
+// 玩家公会归属变更通知
+message GameGuildChangedAsk {
+  int64 playerId = 1;   // 玩家 ID
+  int64 guildId = 2;    // 最新所属公会 ID（退会或解散为 0）
+  string guildName = 3; // 最新所属公会名称（退会或解散为空）
+}
+message GameGuildChangedAnswer {
+  bool ok = 1; // 是否更新成功
+}
+
+// 卖家商品成交自动发放豆子通知
+message GameAuctionSellerPayoutAsk {
+  int64 sellerPlayerId = 1;       // 卖家玩家 ID
+  proto.AuctionRecord record = 2; // 成交记录详情
+}
+message GameAuctionSellerPayoutAnswer {
+  bool ok = 1; // 是否已在 PlayerActor 成功入账（false 时 Center 保留未结状态待下次登录自动结算）
+}
+
+// 斗地主匹配成功通知
+message GameDdzMatchSuccessAsk {
+  int64 playerId = 1;   // 玩家 ID
+  int64 roomId = 2;     // 分配的斗地主房间 ID
+  int32 roomNodeId = 3; // 承载该房间的 Room 节点 ID
+  int32 tierId = 4;     // 场次 ID
+  string tierName = 5;  // 场次名称
+  int32 mySeat = 6;     // 己方座位号（0~2）
+}
+message GameDdzMatchSuccessAnswer {
+  bool ok = 1; // 是否已绑定斗地主房间并推送给玩家
+}
+
+// 斗地主终局两阶段结算通知
+message GameDdzSettleAsk {
+  int64 playerId = 1;          // 玩家 ID
+  int64 roomId = 2;            // 已结束的斗地主房间 ID
+  int64 replayId = 3;          // 斗地主回放 ID（任务计数去重）
+  int64 endedAtMillis = 4;     // 终局逻辑时间戳（毫秒）
+  int32 tierId = 5;            // 场次 ID
+  bool isLandlord = 6;         // 本局是否担任地主
+  bool won = 7;                // 本局是否获胜
+  int64 plannedBeansDelta = 8; // 计划豆子变动（输家为负，赢家为正）
+  int32 scoreDelta = 9;        // 本局通用积分变动（胜正负负）
+  bool springTriggered = 10;   // 本局是否触发春天或反春
+  int32 finalMultiplier = 11;  // 本局最终总倍数
+}
+message GameDdzSettleAnswer {
+  bool ok = 1;                // 结算是否成功
+  int64 actualBeansDelta = 2; // 实际豆子变动（受防负豆保护，输家可能绝对值小于计划值）
+  int64 newBeans = 3;         // 结算后玩家最新豆子余额
+  int32 newScore = 4;         // 结算后玩家最新通用积分
+  bool bankrupt = 5;          // 是否触发破产保护（输家豆子清零）
+}
+
+// 麻将匹配成功通知
+message GameMjMatchSuccessAsk {
+  int64 playerId = 1;   // 玩家 ID
+  int64 roomId = 2;     // 分配的麻将房间 ID
+  int32 roomNodeId = 3; // 承载该房间的 Room 节点 ID
+  int32 tierId = 4;     // 场次 ID
+  string tierName = 5;  // 场次名称
+  int32 mySeat = 6;     // 己方座位号（0~3）
+}
+message GameMjMatchSuccessAnswer {
+  bool ok = 1; // 是否已绑定麻将房间并推送给玩家
+}
+
+// 麻将终局两阶段结算通知
+message GameMjSettleAsk {
+  int64 playerId = 1;          // 玩家 ID
+  int64 roomId = 2;            // 已结束的麻将房间 ID
+  int64 replayId = 3;          // 麻将回放 ID（任务计数去重）
+  int64 endedAtMillis = 4;     // 终局逻辑时间戳（毫秒）
+  int32 tierId = 5;            // 场次 ID
+  int32 outcome = 6;           // 本局胜负结果（1=胡牌胜 2=付豆负 3=平局含旁观与流局）
+  bool zimoWin = 7;            // 本人是否自摸胡牌
+  bool dianpaoWin = 8;         // 本人是否接炮胡牌（含抢杠胡）
+  bool isDianpaoLoser = 9;     // 本人是否为放炮或被抢杠者
+  int64 plannedBeansDelta = 10; // 计划豆子变动（输家为负，赢家为正，平局为 0）
+  int32 scoreDelta = 11;       // 本局通用积分变动（胜正负负平0）
+  int32 totalFan = 12;         // 本人胡牌总番数（未胡为 0）
+  int32 finalMultiplier = 13;  // 本人胡牌最终倍数（未胡为 0）
+}
+message GameMjSettleAnswer {
+  bool ok = 1;                // 结算是否成功
+  int64 actualBeansDelta = 2; // 实际豆子变动（受防负豆保护，输家可能绝对值小于计划值）
+  int64 newBeans = 3;         // 结算后玩家最新豆子余额
+  int32 newScore = 4;         // 结算后玩家最新通用积分
+  bool bankrupt = 5;          // 是否触发破产保护（输家豆子清零）
+}
+
+//////////下面是一些结构//////////
