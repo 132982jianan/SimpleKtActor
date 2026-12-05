@@ -1,109 +1,420 @@
-# 休闲游戏大厅
+<div align="center">
 
-这是一个可以在本机启动的多人在线五子棋项目。两名玩家通过浏览器登录同一区服，在大厅匹配后进入 15×15 棋盘对弈。仓库包含 Vue 游戏客户端、Kotlin 多节点服务端、独立的运维前端，以及协议、策划配置和 Docker Compose 部署脚本。
+# SimpleKtActor · 松间游艺大厅
 
-## 本地跑通第一局
+**基于 Kotlin 协程组合式 Actor 模型的分布式多玩法实时棋牌游戏全栈开源项目**
 
-以下命令适用于 Windows PowerShell。准备 JDK 21、Node.js（建议 22 LTS）和 npm，并启动支持 Linux 容器的 Docker Compose 环境。仓库已包含 Gradle Wrapper。只有重新导出 Excel 配置时才需要额外安装 .NET 8。
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![JDK](https://img.shields.io/badge/JDK-21-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![Gradle](https://img.shields.io/badge/Gradle-9.2.0-02303A?logo=gradle&logoColor=white)](https://gradle.org/)
+[![Netty](https://img.shields.io/badge/Netty-4.1-009639)](https://netty.io/)
+[![gRPC](https://img.shields.io/badge/gRPC%20%2B%20Protobuf-4.33-4285F4)](https://grpc.io/)
+[![Vue 3](https://img.shields.io/badge/Vue-3%20%2B%20TypeScript-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
+[![Docker Compose](https://img.shields.io/badge/Docker%20Compose-One--Click-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-1. **启动服务端。** 在仓库根目录运行以下命令。脚本会用 Gradle 打包服务端，把产物复制到 `deploy/data/gameserver/`，然后启动基础服务和游戏节点。首次运行需要下载依赖和镜像。
+一款可直接在本机一键拉起 **10 容器微服务集群** 的生产级游戏服务端架构实战项目。<br/>
+完整涵盖 **经典五子棋**、**三人欢乐斗地主**、**四人 3D 经典大众麻将** 三大实时对战玩法，以及 **拍卖行、活动中心、任务系统、商城、双维度排行榜、公会、好友、多频道聊天、72 小时复盘与分布式逻辑时钟运维台** 等商业化全栈系统。
 
-   ```powershell
-   if (!(Test-Path .\deploy\.env)) { Copy-Item .\deploy\.env.example .\deploy\.env }
-   .\deploy\run.bat
-   ```
+<br/>
 
-2. **确认集群就绪。** 打开 [Portal 的 Game 地址查询接口](http://127.0.0.1:20000/game)。Game、Center 和 Room 均有健康实例时，默认第一个节点的响应为 `{"ip":"127.0.0.1","port":20100}`。客户端据此连接 `ws://127.0.0.1:20100/ws`。缺少地址时，先检查容器状态与注册日志。
+<img src="imgs/02_lobby.png" alt="松间游艺多玩法大厅" width="92%" />
 
-3. **启动游戏客户端。** 在仓库根目录打开另一个终端，执行以下命令，再访问 [游戏大厅入口](http://127.0.0.1:5180)。用两个浏览器窗口、两个不同的调试账号登录，选择「1服」，分别点击「开始快速匹配」。匹配成功后黑方先行。
+</div>
 
-   ```powershell
-   cd .\client
-   npm ci
-   npm run dev
-   ```
+---
 
-4. **按需打开运维台。** 在仓库根目录另开终端，执行以下命令，访问 [运维台](http://127.0.0.1:5174)。它通过 Vite 代理访问 Insight 的 HTTP 接口，可查看节点状态、调整全服逻辑时间和重载配置。
+## 目录
 
-   ```powershell
-   cd .\server\insight_web
-   npm ci
-   npm run dev
-   ```
+- [核心技术亮点](#核心技术亮点)
+- [服务端集群运行效果](#服务端集群运行效果)
+- [客户端全功能实机展示](#客户端全功能实机展示)
+  - [1. 登录选服、多玩法大厅与个人战绩](#1-登录选服多玩法大厅与个人战绩)
+  - [2. 经典五子棋与 72 小时棋谱回放](#2-经典五子棋与-72-小时棋谱回放)
+  - [3. 三人欢乐斗地主](#3-三人欢乐斗地主)
+  - [4. 四人经典大众麻将（3D 国风牌桌）](#4-四人经典大众麻将3d-国风牌桌)
+  - [5. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）](#5-经济与商业化系统拍卖行--商城--活动--任务--排行榜)
+  - [6. 社交系统全家桶（公会 · 好友 · 多频道聊天室）](#6-社交系统全家桶公会--好友--多频道聊天室)
+- [系统架构与五类节点设计](#系统架构与五类节点设计)
+- [5 分钟本地跑通全集群](#5-分钟本地跑通全集群)
+- [项目目录导航](#项目目录导航)
+- [二次开发与修改指南](#二次开发与修改指南)
 
-结束联调时，在各前端终端按 `Ctrl+C`，并在仓库根目录运行 `docker compose -f .\deploy\docker-compose.yml down`。数据库的挂载数据保留在本机。当前配置用于本地开发，包含调试登录和能修改全服状态的运维接口，请勿直接暴露到公网。
+---
 
-## 玩法与功能
+## 核心技术亮点
 
-| 功能 | 当前行为 |
+- **纯 Kotlin 协程组合式 Actor 并发架构**：玩家资产、匹配队列、房间牌局、好友关系、公会审批、拍卖撮合全部基于 Actor 邮箱串行仲裁，**业务层零 Redis 分布式锁**，彻底消除并发超卖、重复入会、负豆扣款等竞态问题。
+- **五类节点微服务集群与端口自增**：`Portal`、`Game (×N)`、`Center`、`Room (×N)`、`Insight` 单一代码仓聚合打包，通过 `--kind` 与 `--id` 启动并自动递增对外/内部 RPC 端口，依托 **Nacos 3.1** 实现服务发现与水平扩展。
+- **全链路 Protobuf + 显式 gRPC 通信**：客户端基于 Netty WebSocket（varint32 分帧 + **RSA 密钥交换 + 128-bit AES 全帧加密** + Protobuf）；服务端进程间通过 `Cluster.call / post` 封装 gRPC 连接池，Actor 邮箱原生支持 Protobuf 零 Bean 转换透传。
+- **多玩法平行可扩展房间服**：单 `Room` 节点同时承载五子棋、三人斗地主、四人经典大众麻将，按 `modules/<玩法>/` 垂直隔离；进行中对局纯内存运行，支持任意玩家断线重连无缝恢复完整牌桌快照，终局统一归档 72 小时可回放棋谱/牌谱。
+- **数据驱动的策划表与热重载**：内置自包含 **Luban 4.11** 导出管线（无需外部绝对路径），配置玩法场次、商城货架、日常/周常任务、三层活动体系与排行榜规则，支持通过 `Insight` 运维台一键全集群热重载。
+- **分布式逻辑时钟（`GameClock`）与集群运维**：全服统一逻辑时钟并持久化至 Redis，支持运维台一键快进时间（跨日/跨周/指定未来时间）测试跨天签到、限购刷新、任务重置与棋谱过期，并实时巡检全集群节点堆内存与时钟偏移。
+
+---
+
+## 服务端集群运行效果
+
+一条命令（`.\deploy\run.bat`）即可通过 Docker Compose 在本机拉起 **10 个容器**（`nacos`、`mongodb`、`redis`、`portal`、`game1`、`game2`、`center`、`room1`、`room2`、`insight`），无需自建业务镜像，挂载构建产物即刻启动：
+
+<div align="center">
+  <img src="imgs/server.png" alt="Docker Compose 10容器服务端集群运行总览" width="96%" />
+  <br/>
+  <sub>Docker 10 容器完整微服务集群稳定运行总览（双 Game + 双 Room + Portal + Center + Insight + Nacos + MongoDB + Redis）</sub>
+</div>
+
+---
+
+## 客户端全功能实机展示
+
+### 1. 登录选服、多玩法大厅与个人战绩
+
+- **登录与账号互踢**：客户端向 Portal 轮询获取健康 Game 节点并建立 RSA/AES 加密 WebSocket；同账号重复登录通过 MongoDB 原子占位触发跨服互踢，保障全局单会话一致。
+- **多玩法游艺大厅**：国风松间美学 UI，一屏直达经典五子棋、欢乐斗地主、经典大众麻将三大玩法，跨玩法匹配由服务端无锁互斥保护；顶部展示通用积分与豆子，底部集成 9 大系统入口与红点提示。
+- **三玩法独立战绩档案**：点击左上角头像可查看玩家 ID、所属公会以及五子棋胜负平、斗地主地主/农民胜率与春天/最高倍数、麻将自摸/接炮/最高番数等独立数据统计。
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/01_login.png" alt="登录界面" /><br/>
+      <b>登录与连接设置</b><br/>
+      <sub>支持 Portal 地址配置、调试账号登录、选服与跨服互踢</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/03_profile.png" alt="玩家个人资料与三玩法战绩" /><br/>
+      <b>三玩法独立战绩资料卡</b><br/>
+      <sub>按玩法独立聚合战绩（五子棋 / 斗地主 / 经典麻将）</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 2. 经典五子棋与 72 小时棋谱回放
+
+- **15×15 无禁手木盘对弈**：全局 FIFO 匹配，随机分配黑白、黑先手，支持落子高亮、求和、认输与房间内实时聊天；任意一方（甚至双方）掉线绝不判负、绝不毁房，重连自动下发全量棋盘快照续弈。
+- **终局棋谱与自动播放复盘**：每一步有效落子、求和、认输均按逻辑时钟归档至 MongoDB，支持在大厅「对局历史」中回看最近 **72 个游戏逻辑小时** 内的全部对局，支持逐步自动播放、暂停与重新播放。
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/04_gomoku_playing.png" alt="经典五子棋实局对战" /><br/>
+      <b>经典五子棋 15×15 实时对弈</b><br/>
+      <sub>支持在线状态同步、房间实时聊天、求和/认输与断线续盘</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/05_gomoku_replay.png" alt="五子棋终局棋谱回放" /><br/>
+      <b>72 小时终局棋谱回放播放器</b><br/>
+      <sub>支持五子棋 / 斗地主 / 麻将多玩法历史复盘，还原每步落子与终局裁决</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 3. 三人欢乐斗地主
+
+- **多档底分场次**：由 `DdzTierConfig.xlsx` 驱动新手场 / 进阶场 / 大师场多档底分、入场豆门槛与封顶倍数，余额不足一键引导商城或任务补豆。
+- **经典叫分与完整牌型**：随机首叫（不叫 / 1 分 / 2 分 / 3 分，流局自动重发），完整实现 **14 种标准牌型**（单张、对子、三带、顺子、连对、飞机、四带二、炸弹、王炸）与上下文歧义解析及一键智能「提示」。
+- **防透视与无锁守恒结算**：服务端按玩家视角私发手牌快照；支持物理倒计时防竞态自动托管，炸弹/王炸/春天/反春翻倍，终局采用两阶段无锁豆子守恒结算（先扣输家防负豆，再按实扣总额精准分给赢家）并生成三家明牌复盘。
+
+<div align="center">
+  <img src="imgs/08_ddz_playing.png" alt="欢乐斗地主三人实战牌桌" width="90%" />
+  <br/>
+  <sub>欢乐斗地主 3 人实战牌桌：底牌公示、地主/农民身份标识、实时倍率、倒计时、智能提示与出牌交互</sub>
+</div>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/06_ddz_tiers.png" alt="欢乐斗地主选择场次" /><br/>
+      <b>多档场次选择弹窗</b><br/>
+      <sub>Luban 配置表驱动底分、入场门槛与封顶倍率</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/07_ddz_bidding.png" alt="欢乐斗地主叫分阶段" /><br/>
+      <b>三人经典叫分抢地主</b><br/>
+      <sub>支持不叫 / 1 分 / 2 分 / 3 分，叫 3 分直定地主</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 4. 四人经典大众麻将（3D 国风牌桌）
+
+- **3D 质感国风牌桌**：红木桌框 + 碧玉绒布牌面 + 立体 3D 麻将牌与中央风位罗盘，实时高亮当前出牌方、最后打出的牌与剩余牌山张数。
+- **完整国粹规则与 21 种翻倍番型**：136 张无花牌随机定庄，支持 **吃、碰、直杠、补杠、暗杠、自摸、点炮、抢杠胡、一炮多响**；支持标准胡、七对、豪华七对、十三幺及 21 种翻倍番型自动多拆解取最优解。
+- **零多余等待并发响应窗 & 分级托管**：多玩家同时具备吃/碰/杠/胡响应权时，服务端实时按优先级提前裁决；支持过水不胡锁定、合法无作弊听牌余张提示、防透视私有快照、一炮多响破产按比例守恒分摊以及四家明牌逐步复盘。
+
+<div align="center">
+  <img src="imgs/10_mj_playing.png" alt="经典大众麻将3D国风牌桌" width="90%" />
+  <br/>
+  <sub>四人经典大众麻将 3D 牌桌实战：红木立体牌桌、中央风向罗盘、牌河记录、手牌选中高亮与快捷出牌</sub>
+</div>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/11_mj_action.png" alt="麻将吃碰杠胡实时响应弹窗" /><br/>
+      <b>吃 / 碰 / 杠 / 胡实时响应窗口</b><br/>
+      <sub>并发响应优先级仲裁，响应超时仅自动「过」不强制切托管</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/09_mj_tiers.png" alt="经典大众麻将场次选择" /><br/>
+      <b>麻将多档底分场次</b><br/>
+      <sub>多场次独立匹配队列与封顶番倍配置，支持热重载</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 5. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）
+
+- **松间拍卖行**：玩家可将富余积分自由上架为商品（1:1 兑豆无手续费），支持按时间/价格排序浏览市场、管理个人挂单、随时下架退分及查询历史成交记录；全流程经 Center `AuctionActor` 与 Game `PlayerActor` 无锁串行协调，保障跨玩家资产守恒。
+- **活动中心**：采用三层 Luban 配置表（时间控制策略 × 页签聚合 × 模板实例）+ 多态活动存档架构，支持创角偏移、固定日期、开服偏移、常驻 4 种时间策略与互斥组；已落地「新人七日棋礼」逐日解锁签到与 3/5/7 天累签里程碑宝箱，依托心跳分钟级检测实现无定时器自动启停与推送。
+- **日常 & 周常任务系统**：采用双枚举事件驱动（计数型增量累加 + 状态型实时重算），自动接取并跨五子棋/斗地主/麻将/社交/拍卖联动统计，按上海逻辑时钟零点自动刷新，支持一键领取当前页签所有已完成任务与活跃度宝箱。
+- **棋亭商城 & 双维度排行榜**：商城由 `ShopConfig.xlsx` 配置每日免费领豆与多档模拟购买限购并支持热重载；排行榜基于 Redis ZSet 独立维护 **积分榜** 与 **豆子榜**，同分按首次达成先后保序。
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/16_auction_market.png" alt="松间拍卖行市场" /><br/>
+      <b>松间拍卖行 · 拍卖市场</b><br/>
+      <sub>自由排序筛选、多档视觉勋章展示与一键购买</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/17_auction_mine.png" alt="松间拍卖行我的上架" /><br/>
+      <b>松间拍卖行 · 我的上架</b><br/>
+      <sub>快捷档位/滑块自由定价，预扣积分、未售可随时下架退分</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/15_activity.png" alt="活动中心新人七日棋礼" /><br/>
+      <b>活动中心 · 新人七日棋礼</b><br/>
+      <sub>三层 Luban 配置驱动，支持逐日签到与累签里程碑宝箱</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/12_shop.png" alt="棋亭商城" /><br/>
+      <b>棋亭商城</b><br/>
+      <sub>每日免费 200 豆 + 多档模拟购买，按上海逻辑时钟零点重置限购</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/13_tasks_daily.png" alt="大厅日常任务与活跃度" /><br/>
+      <b>日常任务与日活跃度宝箱</b><br/>
+      <sub>多玩法对局自动推进进度，支持「一键领取」任务与活跃度档位</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/14_tasks_weekly.png" alt="大厅周常任务" /><br/>
+      <b>周常任务与周活跃度进度</b><br/>
+      <sub>每周一上海零点自动重置，跨玩法与社交行为联动</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/18_rank_score.png" alt="实时积分排行榜" /><br/>
+      <b>积分排行榜（Redis ZSet）</b><br/>
+      <sub>实时全服积分排名，同分按首次达成先后精准保序</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/19_rank_beans.png" alt="实时豆子排行榜" /><br/>
+      <b>豆子排行榜（Redis ZSet）</b><br/>
+      <sub>与积分榜独立维护，打开面板按需实时拉取</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 6. 社交系统全家桶（公会 · 好友 · 多频道聊天室）
+
+- **公会系统（双层 Actor 无环架构）**：由 `GuildManagerActor` + `GuildActor` 协同，通过 `CommitJoin` 单协程原子裁决消除并发多入会竞态；支持创建公会、列表/搜索、自动加入开关、入会审批、公告编辑、副会长职级管理、会长转让、踢人与解散。
+- **好友与送礼系统**：由 `FriendManagerActor` + 玩家独立 `FriendActor` 串行维护，支持精准搜索、推荐好友、申请审批、在线状态展示、单人/一键送礼与领礼（离线礼物跨日逐份保留，每日额度按逻辑时钟 0 点刷新）。
+- **四频道实时聊天**：支持 **世界频道**（全服广播）、**公会频道**（公会成员推送）、**好友私聊**（校验好友关系与会话列表）以及对局内 **房间频道**。
+
+<table>
+  <tr>
+    <td width="33.3%" align="center">
+      <img src="imgs/20_guild.png" alt="公会系统" /><br/>
+      <b>公会管理（松间弈社）</b><br/>
+      <sub>创建、公告、成员职级、审批与直达公会聊天</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="imgs/21_friend.png" alt="好友系统" /><br/>
+      <b>好友与每日送礼</b><br/>
+      <sub>精准搜索、推荐好友、申请审批与一键领送豆子</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="imgs/22_chat.png" alt="多频道聊天室" /><br/>
+      <b>多频道实时聊天室</b><br/>
+      <sub>支持世界、公会、好友私聊与房间内四频道互通</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 系统架构与五类节点设计
+
+### 分布式拓扑与请求链路
+
+```mermaid
+flowchart LR
+    Client["Vue 3 游戏客户端<br/>(WebSocket + RSA/AES + Protobuf)"]
+    OpsWeb["Vue 3 运维前端<br/>(insight_web)"]
+
+    Portal["Portal 节点<br/>(Ktor HTTP 20000)"]
+    Game["Game 节点 ×N<br/>(Netty WS 20100+ / gRPC 21200+)<br/>SessionActor / AccountActor / PlayerActor"]
+    Center["Center 节点<br/>(gRPC 21300)<br/>Match / RoomMgr / Chat / Friend / Guild / Auction"]
+    Room["Room 节点 ×N<br/>(gRPC 21400+)<br/>Gomoku / Ddz / Mj RoomActor"]
+    Insight["Insight 运维节点<br/>(Ktor HTTP 20900 / gRPC 21500)"]
+
+    Infra[("Nacos 3.1 服务发现<br/>MongoDB 5.0 持久化<br/>Redis 7.0 排行榜/时钟/快照")]
+
+    Client -- "1. HTTP GET /game 轮询选服" --> Portal
+    Client -- "2. 加密 WebSocket 长连接" --> Game
+    Game <-- "Cluster.call / post (gRPC)" --> Center
+    Game <-- "Cluster.call / post (gRPC)" --> Room
+    Center <-- "房间创建与路由调度 (gRPC)" --> Room
+    OpsWeb -- "HTTP API" --> Insight
+    Insight -- "DaemonRpc 广播<br/>调时 / 巡检 / 热重载" --> Game
+    Insight -- "DaemonRpc 广播" --> Center
+    Insight -- "DaemonRpc 广播" --> Room
+    Game --- Infra
+    Center --- Infra
+    Room --- Infra
+    Portal --- Infra
+    Insight --- Infra
+```
+
+### 五类节点职责与端口自增规则
+
+同类型节点只需传入 `--id=<N>`（默认 `1`），即可自动递增监听端口（`basePort + id - 1`），支持平滑横向扩容：
+
+| 节点类型 | 默认实例数 | 对外入口端口 | 内部 gRPC 端口 | 核心职责与承载 Actor |
+| --- | :---: | --- | --- | --- |
+| **`portal`** | 1 | HTTP `20000` | `21000` | 检查 `game` / `center` / `room` 健康状态，按节点编号轮询分配 Game WebSocket 地址 |
+| **`game`** | 2（可扩展） | WS `20100+` | `21200+` | RSA/AES 加密握手、账号原子占位与跨服互踢、玩家主档与资产串行管理、任务/活动/商城/排行榜、上下行路由（`SessionActor` / `AccountActor` / `PlayerActor`） |
+| **`center`** | 1 | — | `21300` | 三玩法全局匹配队列、纯内存房间路由表、世界/私聊聊天中心、好友、公会、拍卖行（`MatchActor` / `DdzMatchActor` / `MjMatchActor` / `RoomMgrActor` / `ChatActor` / `FriendActor` / `GuildActor` / `AuctionActor`） |
+| **`room`** | 2（可扩展） | — | `21400+` | 多玩法纯内存实时对局服：同时挂载五子棋（`RoomActor`）、三人斗地主（`DdzRoomActor`）、四人经典麻将（`MjRoomActor`） |
+| **`insight`** | 1 | HTTP `20900` | `21500` | 全集群节点健康巡检（逻辑时钟与 JVM 堆内存）、全服推进/重置分布式逻辑时间、一键 Luban 配置热重载 |
+
+### 核心工程实践
+
+| 维度 | 技术选型与实现亮点 |
 | --- | --- |
-| 登录与重连 | 使用调试账号登录并进入 1 服。同账号重复登录会触发互踢。对局中断线不会判负，房间仍在时，以原账号重新进服即可收到完整棋盘快照。 |
-| 匹配与对局 | 全局按排队顺序匹配，随机分配黑白。15×15 棋盘无禁手，支持落子、认输、求和与房间聊天，满盘未分胜负则判和。 |
-| 对局历史 | 大厅可回放本人最近 72 个游戏逻辑小时内已结束的对局。棋谱从空盘逐步自动播放，可暂停、继续，包含认输和求和过程。GM 快进可测试过期，重置时间不会恢复已过期棋谱。 |
-| 豆子与积分 | 默认初始各 1000，大厅「商城」含每日免费 200 豆及 ¥5 / ¥10 / ¥30 三档模拟购买，不扣款。价格、发豆数与每人每日限购在 `excel/Excels/ShopConfig.xlsx` 配置，导出后可用 Insight 热重载。匹配预扣 50 豆，取消退回。开局后双方均消耗入场豆，结算不发豆。胜方加 10 积分，负方扣 10 积分（最低 0 分），和棋积分不变。积分榜和豆子榜独立排名。 |
-| 聊天与好友 | 支持世界、房间、公会和好友私聊。可搜索或推荐好友、申请和审批、删除好友，以及单人或批量收送礼物。 |
-| 公会 | 支持创建、搜索、申请、审批或自动加入，以及公告、成员职级、会长转让和解散。 |
-| 集群运维 | Insight 可查看节点逻辑时钟和 JVM 堆内存、同步时间偏移、触发 Luban 配置热重载。商城限购和好友送礼使用同一逻辑时钟，按上海时区跨日。 |
+| **后端技术栈** | Kotlin `2.3.0` + JDK `21` + Gradle `9.2.0` + Netty `4.1` + Ktor `3.3.3` + gRPC `1.68.1` / `grpc-kotlin 1.4.1` + Protobuf `4.33.0` |
+| **数据与注册中心** | MongoDB `5.0`（协程驱动 + `bson-kotlinx`）+ Redis `7.0`（Lettuce 协程，统一 `RedisKeyEnum`，无 Lua 脚本）+ Nacos `3.1` |
+| **前端技术栈** | Vue `3` + Vite `6` + TypeScript + Pinia + `protobufjs`（静态导出代码，零运行时解析 `.proto`） |
+| **玩家主档存盘策略** | 首次建档立即落盘；在线变更由 `PlayerActor` 串行修改，每 5 分钟脏检查差异落盘；正常下线与优雅停服强制刷盘后再释放账号占位 |
+| **强类型协议分发** | 客户端 `Req` 奇数、`Resp/Push` 偶数；Game 侧单请求单 `AbsPlayerRequestHandler`，启动自动校验缺失/重复注册，回包按 Protobuf 类型自动推导消息号 |
 
-玩法数值以 [GlobalConfig.xlsx](excel/Excels/GlobalConfig.xlsx) 为准。
+---
 
-## 一次请求怎样穿过集群
+## 5 分钟本地跑通全集群
 
-客户端向 Portal 请求一次地址，随后直接连接 Game。Portal 对健康的 Game 实例轮询分配，一条 WebSocket 从握手到断开始终属于同一实例。玩家开始匹配时，Game 的 PlayerActor 串行预扣入场费，Center 处理全局排队，Room 保存棋盘。房间的落子结果经各玩家当前连接的 Game 推送。
+> 以下示例基于 **Windows PowerShell**。
+>
+> **前置环境**：JDK 21、Node.js（建议 22 LTS）与 npm、支持 Linux 容器的 Docker Desktop / Docker Compose（仓库已自带 Gradle Wrapper；仅重新导出策划 Excel 表时需要额外安装 .NET 8）。
 
-| 节点 | 默认实例 | 客户端或运维入口 | 内部 gRPC 端口 | 主要职责 |
-| --- | ---: | --- | --- | --- |
-| Portal | 1 | HTTP 20000 | 21000 | 检查必要节点是否就绪，轮询分配 Game WebSocket 地址。 |
-| Game | 2 | WebSocket 20100、20101 | 21200、21201 | 加密握手、会话、账号占位与互踢、玩家档案、豆子和积分、排行榜、上下行路由。 |
-| Center | 1 | — | 21300 | 全局匹配队列、房间路由、聊天、好友和公会。 |
-| Room | 2 | — | 21400、21401 | 校验落子、判定胜负、处理求和与认输，保存进行中的对局。 |
-| Insight | 1 | HTTP 20900 | 21500 | 收集节点状态，广播时间偏移和配置重载请求。 |
+### 第一步：一键启动 10 容器服务端集群
 
-- **通信。** 游戏 WebSocket 使用 varint32 分帧和 Protobuf 消息。服务端进程之间通过 `Cluster.call` / `Cluster.post` 发起 gRPC 调用。各领域由 Actor 串行处理状态变更，例如单个玩家的豆子由其 `PlayerActor` 修改。
-- **数据归属。** MongoDB 保存账号、玩家与社交关系等持久数据。Redis 保存排行榜、在线快照和逻辑时间偏移。Nacos 用于节点注册与发现。
-- **恢复边界。** 棋盘在 Room 内存中，房间路由在 Center 内存中。玩家掉线后可以续局，但重启对应 Room 或 Center 会丢失棋盘或路由。测试断线恢复时请保持服务端运行。
+在仓库根目录执行以下命令，脚本将自动调用 Gradle 聚合打包并启动 Nacos、MongoDB、Redis 及全部五类游戏节点（首次启动会拉取基础镜像与依赖）：
 
-### 从哪里找业务入口
+```powershell
+if (!(Test-Path .\deploy\.env)) { Copy-Item .\deploy\.env.example .\deploy\.env }
+.\deploy\run.bat
+```
 
-| 请求 | 客户端协议 Handler 所在位置 |
+### 第二步：验证集群就绪
+
+浏览器访问 Portal 入口 [http://127.0.0.1:20000/game](http://127.0.0.1:20000/game)。当 Game、Center 与 Room 均完成 Nacos 注册后，将返回可用 Game 节点地址，例如：
+
+```json
+{"ip":"127.0.0.1","port":20100}
+```
+
+### 第三步：启动游戏客户端并体验多人实战
+
+在仓库根目录新开终端启动前端开发服务器，然后访问 [http://127.0.0.1:5180](http://127.0.0.1:5180)：
+
+```powershell
+cd .\client
+npm install
+npm run dev
+```
+
+- **单人体验**：任意输入调试账号（如 `demo1`）登录并进入「1服」，即可体验商城、七日签到活动、任务、拍卖行、排行榜、公会与世界聊天。
+- **多人联机实战**：直接在浏览器中打开多个标签页并登录不同账号（如 `p1`、`p2`、`p3`、`p4`）——
+  - 开 **2 个标签页** → 匹配体验 **经典五子棋** 实时对弈与 72 小时棋谱回放；
+  - 开 **3 个标签页** → 同选「新手场」匹配体验 **欢乐斗地主** 叫分抢地主与出牌；
+  - 开 **4 个标签页** → 同选「新手场」匹配体验 **经典大众麻将** 3D 牌桌吃碰杠胡。
+
+### 第四步：按需启动分布式运维台（Insight）
+
+新开终端启动运维前端，访问 [http://127.0.0.1:5174](http://127.0.0.1:5174)，可实时查看全集群节点堆内存、推进/重置全服逻辑时间（一键测试跨日签到与限购刷新）或触发全服策划表热重载：
+
+```powershell
+cd .\server\insight_web
+npm install
+npm run dev
+```
+
+### 停止集群
+
+在各前端终端按 `Ctrl + C`，并在仓库根目录执行：
+
+```powershell
+docker compose -f .\deploy\docker-compose.yml down
+```
+
+> **安全提示**：当前默认配置面向本地开发与学习演示（包含无密码调试登录及修改全服时间的运维接口），请勿直接暴露至公网生产环境。
+
+---
+
+## 项目目录导航
+
+```text
+SimpleKtActor/
+├── imgs/                   # README 展示用集群与客户端全功能高清截图
+├── client/                 # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
+│   └── src/
+│       ├── components/     # 大厅、五子棋、斗地主(ddz/)、3D麻将(mj/)、拍卖行、活动、任务、社交面板
+│       ├── net/            # WebSocket 客户端、RSA/AES 加解密、Protobuf 编解码与 Portal 寻址
+│       ├── stores/         # Pinia 状态管理（gameStore / ddzStore / mjStore / replayHistory）
+│       └── proto/          # 静态导出的 Protobuf TypeScript/JS 协议代码
+├── server/                 # Kotlin 2.3.0 + Gradle 9.2.0 多模块服务端
+│   ├── common/             # Actor 框架、Cluster(call/post)、GameClock、Mongo/Redis、Luban 配置模块、Protobuf/gRPC 生成代码
+│   ├── portal/             # Portal 入口服（轮询分配 Game 节点）
+│   ├── game/               # Game 逻辑服（会话、账号、玩家、任务、活动、商城、排行、各玩法接入）
+│   ├── center/             # Center 中心服（三玩法匹配、房间路由、聊天、好友、公会、拍卖行）
+│   ├── room/               # Room 对局服（五子棋 / 斗地主 / 经典麻将纯内存牌局引擎）
+│   ├── insight/            # Insight 运维服（分布式调时、节点巡检、全服配置热重载）
+│   ├── insight_web/        # 独立的 Vue 3 集群运维前端
+│   └── server/             # 聚合打包与统一启动入口（game.ApplicationKt）
+├── protobuf/               # 客户端协议 (client/)、服务端内部 gRPC 与 Actor 协议 (rpc/) 及导出脚本
+├── excel/                  # Luban 4.11 策划表 (Excels/)、随仓工具 (Tools/Luban/) 与一键导出脚本
+├── deploy/                 # Docker Compose 编排、Redis 配置、环境变量示例与一键部署脚本 run.bat
+├── AGENTS.md               # 完整项目架构设计、协议约定与编码规范文档
+└── README.md               # 项目说明文档
+```
+
+---
+
+## 二次开发与修改指南
+
+| 修改目标 | 操作流程与验证命令 |
 | --- | --- |
-| 开始、取消匹配 | [Game 的 match 模块](server/game/src/main/kotlin/game/game/modules/match/handler/) |
-| 好友送礼、领礼 | [Game 的 friend 模块](server/game/src/main/kotlin/game/game/modules/friend/handler/)处理玩家豆子，[Center 的 friend 模块](server/center/src/main/kotlin/game/center/modules/friend/)维护好友关系和每日限额 |
-| 添加、审批好友 | [Game 的 friend/handler](server/game/src/main/kotlin/game/game/modules/friend/handler/) |
-| 创建、加入公会和成员升职 | [Game 的 guild/handler](server/game/src/main/kotlin/game/game/modules/guild/handler/) 下的 `MsgGuildCreateHandler`、`MsgGuildApplyHandler`、`MsgGuildSetRoleHandler` |
+| **新增或修改客户端协议** | 编辑 `protobuf/client/*.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数约定），在根目录运行 `.\protobuf\导出协议.bat` 更新 `client/src/proto/`，服务端由 Gradle 自动编译。 |
+| **新增或修改内部 RPC / Actor 协议** | 编辑 `protobuf/rpc/*.proto`（遵循 `Ask / Answer` 命名约定）及对应模块实现，在 `server/` 目录下执行 `.\gradlew.bat test` 完成编译与单测验证。 |
+| **调整游戏数值、商城、任务或活动表** | 编辑 `excel/Excels/*.xlsx`，在根目录运行 `.\excel\导出配置.bat` 同步导出前后端 JSON 与代码；运行中的本地集群可重新执行 `.\deploy\run.bat` 或通过 Insight 一键热重载。 |
+| **修改游戏或运维前端页面** | 在 `client/` 或 `server/insight_web/` 下执行 `npm run build` 完成 TypeScript 类型检查与构建验证。 |
 
-客户端协议入口按泛型解码。业务回复只传消息体，例如 `playerService.postToClient(player, rankListResponse)`，公共层按 Protobuf 类型推导消息号。
-
-所有客户端请求在 Game 各领域的 `handler/` 目录注册一次，共用 `PlayerRequestHandler<Owner, Request>`。例如 `MsgGuildCreateHandler → Game.GuildService → Center.GuildCreate RPC → GuildManagerActor`。房间操作同样从 Game 的 room 模块进入。登录后的业务使用运行时 `Player`，其中的 `DbPlayer` 是 MongoDB 主档。心跳和账号登录可在会话阶段执行，获取区服与角色登录由账号 Actor 执行。
-
-## 目录导航
-
-| 路径 | 从这里可以找到什么 |
-| --- | --- |
-| [client/](client/) | 游戏前端（Vue 3、Vite、TypeScript、Pinia）。`src/components/` 是登录、大厅、房间和社交面板，`src/stores/` 管理游戏状态，`src/net/` 负责连接与编解码。 |
-| [server/](server/) | Kotlin 2.3.0、Gradle 9.2.0 多模块工程。`portal/`、`game/`、`center/`、`room/`、`insight/` 对应上表五类节点。 |
-| [server/common/](server/common/) | Actor 框架、集群通信、数据库访问、逻辑时钟和配置加载等共享实现，也是服务端编译 Protobuf 的入口。 |
-| [server/server/](server/server/) | 聚合打包与统一启动入口 `game.ApplicationKt`，通过 `--kind` 和 `--id` 选择节点角色和实例。 |
-| [server/insight_web/](server/insight_web/) | 独立的 Vue 运维前端，有自己的 npm 依赖和开发服务器。 |
-| [protobuf/](protobuf/) | `client/` 定义游戏消息、协议号和错误码，`rpc/` 定义节点间 gRPC 与 Actor 内部消息。 |
-| [excel/](excel/) | `Excels/` 存放策划表，`Tools/Luban/` 随仓提供导出工具，`luban.conf` 定义前后端导出目标。 |
-| [deploy/](deploy/) | Compose 定义、环境变量示例、Redis 配置及一键运行脚本。两个 Vue 前端均在宿主机独立运行。 |
-
-## 修改与验证
-
-| 你要改什么 | 修改后要做什么 |
-| --- | --- |
-| 客户端协议 | 修改 [protobuf/client/](protobuf/client/) 下的定义和协议号。先在 `client/` 执行 `npm ci`，再从根目录运行 `.\protobuf\导出协议.bat`，将生成的 `client/src/proto/` 与定义一起提交。服务端由 Gradle 编译同一套定义。 |
-| 内部 RPC | 修改 [protobuf/rpc/](protobuf/rpc/) 及对应 Kotlin 实现。在 `server/` 下运行 `.\gradlew.bat test` 编译并执行服务端测试。 |
-| 玩法数值 | 修改 Excel 源表，从根目录运行 `.\excel\导出配置.bat`，将源表和前后端生成的代码、JSON 一起提交。本地 Compose 集群可重新运行 `.\deploy\run.bat`，把新配置同步到挂载目录。 |
-| 游戏或运维界面 | 在对应前端目录运行 `npm run build` 做类型检查和生产构建，再用 `npm run dev` 验证实际页面。 |
-
-提交前请阅读 [AGENTS.md](AGENTS.md) 中的领域分层、Actor 通信、协议号和编码规范。请保留 Gradle Wrapper、npm 锁文件、Luban 工具及配置示例，个人环境变量、依赖缓存、部署数据和日志由 [.gitignore](.gitignore) 排除。
-
-### 开发库与协议版本
-
-此版本使用数值业务 ID 和 MongoDB 原生日期。开发环境请使用新库，并配套部署同一次导出的客户端和服务端协议。旧版字符串 ID 和时间戳字段没有迁移或兼容逻辑。
-
-## 玩家主档存盘
-
-首次建档立即写入 MongoDB。在线变更由 PlayerActor 串行处理，每五分钟检查一次，只写入与上次成功存盘不同的主档。正常下线和优雅停服会强制保存最终状态，再释放账号占位。进程异常终止可能丢失上次成功存盘之后的变更。离线结算和好友、公会关系仍按各自流程持久化。
+完整架构设计、领域分层约束（`XxxService` / `XxxManager` / `XxxActorHandler`）、Actor 通信范式、协议命名规范与编码细则请查阅 **[AGENTS.md](AGENTS.md)**。
