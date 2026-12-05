@@ -280,4 +280,44 @@ class MsgLogTest {
             loggerContext.updateLoggers()
         }
     }
+
+    @Test
+    fun `http message log formats route params response error and truncation`() {
+        val okLine = MsgLog.formatHttpLine(
+            httpMethod = "GET",
+            requestPath = "/game",
+            statusCode = 200,
+            costMillis = 2L,
+            requestParams = "{}",
+            responseBody = """{"ip":"127.0.0.1","port":20100}""",
+        )
+        assertEquals(
+            """[HTTP] GET /game status=200 cost=2ms req={} resp={"ip":"127.0.0.1","port":20100}""",
+            okLine,
+        )
+
+        val errLine = MsgLog.formatHttpErrorLine(
+            httpMethod = "POST",
+            requestPath = "/api/game-time/update",
+            statusCode = 500,
+            costMillis = 5L,
+            requestParams = """{"body":{"action":"reset"}}""",
+            exception = IllegalStateException("time sync failed"),
+        )
+        assertEquals(
+            """[HTTP-ERR] POST /api/game-time/update status=500 cost=5ms req={"body":{"action":"reset"}} err=IllegalStateException: time sync failed""",
+            errLine,
+        )
+
+        val longResponse = "x".repeat(5000)
+        val truncatedLine = MsgLog.formatHttpLine(
+            httpMethod = "GET",
+            requestPath = "/api/config/global",
+            statusCode = 200,
+            costMillis = 1L,
+            requestParams = "{}",
+            responseBody = longResponse,
+        )
+        assertTrue(truncatedLine.contains("...(truncated,len=5000)"))
+    }
 }

@@ -2,10 +2,15 @@ package game.common.http
 
 import game.common.log.CallOrigin
 import game.common.log.CallOriginContext
+import game.common.log.MsgLog
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.ContentTransformationException
+import io.ktor.server.plugins.NotFoundException
+import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.resources.Resources
 import io.ktor.server.resources.handle
@@ -19,17 +24,31 @@ import io.ktor.util.reflect.TypeInfo
 import kotlin.reflect.KType
 import kotlin.reflect.full.allSupertypes
 import kotlin.reflect.jvm.jvmErasure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
 
 object HttpHandlerRegistry {
+    val httpJson: Json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    }
+
     private data class Binding(
         val method: HttpVerb,
         val path: String,
         val resource: KSerializer<Any>,
         val request: KType,
         val response: KType,
+        val requestSerializer: KSerializer<Any?>?,
+        val responseSerializer: KSerializer<Any?>?,
         val controller: IResourceHandler<Any, Any, Any>,
     )
 
@@ -41,13 +60,31 @@ object HttpHandlerRegistry {
                 "Controller 缺少 @HttpEndpoint：${controller.javaClass.name}"
             }
             val contract = controller::class.allSupertypes.single { it.classifier == IResourceHandler::class }
-            val (path, req, rep) = contract.arguments.map { requireNotNull(it.type) }
-            val resource = serializer(path) as KSerializer<Any>
-            require(endpoint.method != HttpVerb.GET || req.classifier == Unit::class) {
+            val (pathType, requestType, responseType) = contract.arguments.map { requireNotNull(it.type) }
+            val resourceSerializer = serializer(pathType) as KSerializer<Any>
+            require(endpoint.method != HttpVerb.GET || requestType.classifier == Unit::class) {
                 "GET Controller 不能声明请求体：${controller.javaClass.name}"
             }
-            Binding(endpoint.method, resources.encodeToPathPattern(resource), resource, req, rep,
-                controller as IResourceHandler<Any, Any, Any>)
+            val requestSerializer = if (requestType.classifier == Unit::class) {
+                null
+            } else {
+                runCatching { serializer(requestType) }.getOrNull()
+            }
+            val responseSerializer = if (responseType.classifier == Unit::class) {
+                null
+            } else {
+                runCatching { serializer(responseType) }.getOrNull()
+            }
+            Binding(
+                method = endpoint.method,
+                path = resources.encodeToPathPattern(resourceSerializer),
+                resource = resourceSerializer,
+                request = requestType,
+                response = responseType,
+                requestSerializer = requestSerializer,
+                responseSerializer = responseSerializer,
+                controller = controller as IResourceHandler<Any, Any, Any>,
+            )
         }
         val unique = mutableSetOf<Pair<HttpVerb, String>>()
         for (binding in bindings) {
@@ -68,19 +105,160 @@ object HttpHandlerRegistry {
                         handle(binding.resource) { resource ->
                             addCorsHeaders(call, methods)
                             call.response.header(HttpHeaders.CacheControl, "no-store")
-                            val req = if (binding.request.classifier == Unit::class) {
-                                Unit
-                            } else {
-                                call.receive<Any>(TypeInfo(binding.request.jvmErasure, binding.request))
+                            val startNanos = System.nanoTime()
+                            val requestPath = call.request.path()
+                            var requestBody: Any = Unit
+                            try {
+                                requestBody = if (binding.request.classifier == Unit::class) {
+                                    Unit
+                                } else {
+                                    call.receive<Any>(TypeInfo(binding.request.jvmErasure, binding.request))
+                                }
+                                val controllerOrigin = CallOrigin.formatComponent(binding.controller.javaClass.simpleName)
+                                val responseBody = withContext(CallOriginContext(controllerOrigin)) {
+                                    binding.controller.handlerCall(this@handle, resource, requestBody)
+                                }
+                                val costMillis = (System.nanoTime() - startNanos) / 1_000_000L
+                                val statusCode = call.response.status()?.value ?: HttpStatusCode.OK.value
+                                if (MsgLog.isHttpInfoEnabled()) {
+                                    MsgLog.logHttp(
+                                        httpMethod = binding.method.name,
+                                        requestPath = requestPath,
+                                        statusCode = statusCode,
+                                        costMillis = costMillis,
+                                        requestParams = formatRequestParams(call, binding, resource, requestBody),
+                                        responseBody = formatResponseBody(binding, responseBody),
+                                    )
+                                }
+                                call.respond(responseBody, TypeInfo(binding.response.jvmErasure, binding.response))
+                            } catch (cancellationException: CancellationException) {
+                                throw cancellationException
+                            } catch (exception: Throwable) {
+                                val costMillis = (System.nanoTime() - startNanos) / 1_000_000L
+                                val errorStatusCode = resolveErrorStatusCode(call, exception)
+                                MsgLog.logHttpError(
+                                    httpMethod = binding.method.name,
+                                    requestPath = requestPath,
+                                    statusCode = errorStatusCode,
+                                    costMillis = costMillis,
+                                    requestParams = formatRequestParams(call, binding, resource, requestBody),
+                                    exception = exception,
+                                )
+                                throw exception
                             }
-                            val controllerOrigin = CallOrigin.formatComponent(binding.controller.javaClass.simpleName)
-                            val result = withContext(CallOriginContext(controllerOrigin)) {
-                                binding.controller.handlerCall(this@handle, resource, req)
-                            }
-                            call.respond(result, TypeInfo(binding.response.jvmErasure, binding.response))
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun formatRequestParams(
+        call: ApplicationCall,
+        binding: Binding,
+        resource: Any,
+        requestBody: Any,
+    ): String {
+        val queryJsonObject = buildQueryJsonObject(call)
+        val pathJsonObject = buildPathJsonObject(binding, resource, queryJsonObject.keys)
+        val bodyJsonElement = buildRequestBodyElement(binding, requestBody)
+        val sectionName2ElementMap = linkedMapOf<String, JsonElement>()
+        if (pathJsonObject.isNotEmpty()) {
+            sectionName2ElementMap["path"] = pathJsonObject
+        }
+        if (queryJsonObject.isNotEmpty()) {
+            sectionName2ElementMap["query"] = queryJsonObject
+        }
+        if (bodyJsonElement != null) {
+            sectionName2ElementMap["body"] = bodyJsonElement
+        }
+        return httpJson.encodeToString(JsonObject.serializer(), JsonObject(sectionName2ElementMap))
+    }
+
+    private fun buildQueryJsonObject(call: ApplicationCall): JsonObject {
+        val queryEntries = call.request.queryParameters.entries()
+        if (queryEntries.isEmpty()) {
+            return JsonObject(emptyMap())
+        }
+        val queryParamName2ElementMap = linkedMapOf<String, JsonElement>()
+        for ((paramName, paramValues) in queryEntries) {
+            queryParamName2ElementMap[paramName] = if (paramValues.size <= 1) {
+                JsonPrimitive(paramValues.firstOrNull().orEmpty())
+            } else {
+                JsonArray(paramValues.map { JsonPrimitive(it) })
+            }
+        }
+        return JsonObject(queryParamName2ElementMap)
+    }
+
+    private fun buildPathJsonObject(
+        binding: Binding,
+        resource: Any,
+        queryParamNames: Set<String>,
+    ): JsonObject {
+        val encodedResource = runCatching {
+            httpJson.encodeToJsonElement(binding.resource, resource)
+        }.getOrNull()
+        if (encodedResource !is JsonObject || encodedResource.isEmpty()) {
+            return JsonObject(emptyMap())
+        }
+        val pathParamName2ElementMap = linkedMapOf<String, JsonElement>()
+        for ((paramName, paramElement) in encodedResource) {
+            if (paramName !in queryParamNames) {
+                pathParamName2ElementMap[paramName] = paramElement
+            }
+        }
+        return JsonObject(pathParamName2ElementMap)
+    }
+
+    private fun buildRequestBodyElement(binding: Binding, requestBody: Any): JsonElement? {
+        if (requestBody === Unit) {
+            return null
+        }
+        val requestSerializer = binding.requestSerializer
+        if (requestSerializer != null) {
+            val encodedBody = runCatching {
+                httpJson.encodeToJsonElement(requestSerializer, requestBody)
+            }.getOrNull()
+            if (encodedBody != null) {
+                return encodedBody
+            }
+        }
+        return JsonPrimitive(requestBody.toString())
+    }
+
+    private fun formatResponseBody(binding: Binding, responseBody: Any): String {
+        if (responseBody === Unit) {
+            return "{}"
+        }
+        val responseSerializer = binding.responseSerializer
+        if (responseSerializer != null) {
+            val encodedResponse = runCatching {
+                httpJson.encodeToString(responseSerializer, responseBody)
+            }.getOrNull()
+            if (encodedResponse != null) {
+                return encodedResponse
+            }
+        }
+        return responseBody.toString()
+    }
+
+    private fun resolveErrorStatusCode(call: ApplicationCall, exception: Throwable): Int {
+        val existingStatus = call.response.status()
+        if (existingStatus != null) {
+            return existingStatus.value
+        }
+        return when (exception) {
+            is BadRequestException,
+            is ContentTransformationException,
+            -> {
+                HttpStatusCode.BadRequest.value
+            }
+            is NotFoundException -> {
+                HttpStatusCode.NotFound.value
+            }
+            else -> {
+                HttpStatusCode.InternalServerError.value
             }
         }
     }

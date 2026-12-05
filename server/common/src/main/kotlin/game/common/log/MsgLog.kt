@@ -13,13 +13,14 @@ import io.github.oshai.kotlinlogging.Level
 import io.grpc.Status
 
 /*
- 功能：统一的客户端协议收发（[RECV]/[SEND]）、节点间 gRPC（[RPC-SEND]/[RPC-RECV]/[RPC-ERR]）与 Actor 流向（[ACTOR-RECV]/[ACTOR-SEND]）日志工具。
+ 功能：统一的客户端协议收发（[RECV]/[SEND]）、HTTP 接口（[HTTP]/[HTTP-ERR]）、节点间 gRPC（[RPC-SEND]/[RPC-RECV]/[RPC-ERR]）与 Actor 流向（[ACTOR-RECV]/[ACTOR-SEND]）日志工具。
  */
 object MsgLog {
     private const val EMPTY_IDENTITY: String = "-"
     private const val MAX_DETAIL_LOG_BYTES: Int = 4096
 
     private val clientMsgLogger: KLogger = KotlinLogging.logger("ClientMsg")
+    private val httpMsgLogger: KLogger = KotlinLogging.logger("HttpMsg")
     private val rpcMsgLogger: KLogger = KotlinLogging.logger("RpcMsg")
     private val actorMsgLogger: KLogger = KotlinLogging.logger("ActorMsg")
 
@@ -145,6 +146,84 @@ object MsgLog {
         clientMsgLogger.at(logLevel) {
             this.message = formatClientMessageLine("SEND", accountId, playerId, msgId, parsedMessage, bodySize)
         }
+    }
+
+    fun isHttpInfoEnabled(): Boolean {
+        return httpMsgLogger.isLoggingEnabledFor(Level.INFO)
+    }
+
+    fun logHttp(
+        httpMethod: String,
+        requestPath: String,
+        statusCode: Int,
+        costMillis: Long,
+        requestParams: String,
+        responseBody: String,
+    ) {
+        if (!httpMsgLogger.isLoggingEnabledFor(Level.INFO)) {
+            return
+        }
+        httpMsgLogger.info {
+            formatHttpLine(
+                httpMethod = httpMethod,
+                requestPath = requestPath,
+                statusCode = statusCode,
+                costMillis = costMillis,
+                requestParams = requestParams,
+                responseBody = responseBody,
+            )
+        }
+    }
+
+    fun logHttpError(
+        httpMethod: String,
+        requestPath: String,
+        statusCode: Int,
+        costMillis: Long,
+        requestParams: String,
+        exception: Throwable,
+    ) {
+        httpMsgLogger.warn {
+            formatHttpErrorLine(
+                httpMethod = httpMethod,
+                requestPath = requestPath,
+                statusCode = statusCode,
+                costMillis = costMillis,
+                requestParams = requestParams,
+                exception = exception,
+            )
+        }
+    }
+
+    fun formatHttpLine(
+        httpMethod: String,
+        requestPath: String,
+        statusCode: Int,
+        costMillis: Long,
+        requestParams: String,
+        responseBody: String,
+    ): String {
+        return "[HTTP] $httpMethod $requestPath status=$statusCode cost=${costMillis}ms " +
+            "req=${truncateHttpPayload(requestParams)} resp=${truncateHttpPayload(responseBody)}"
+    }
+
+    fun formatHttpErrorLine(
+        httpMethod: String,
+        requestPath: String,
+        statusCode: Int,
+        costMillis: Long,
+        requestParams: String,
+        exception: Throwable,
+    ): String {
+        val errorClassName = exception.javaClass.simpleName.ifEmpty { "Throwable" }
+        val errorMessage = exception.message
+        val errorDetail = if (errorMessage.isNullOrBlank()) {
+            errorClassName
+        } else {
+            "$errorClassName: $errorMessage"
+        }
+        return "[HTTP-ERR] $httpMethod $requestPath status=$statusCode cost=${costMillis}ms " +
+            "req=${truncateHttpPayload(requestParams)} err=$errorDetail"
     }
 
     fun logRpcSend(
@@ -329,5 +408,12 @@ object MsgLog {
             return EMPTY_IDENTITY
         }
         return origin
+    }
+
+    private fun truncateHttpPayload(rawPayload: String): String {
+        if (rawPayload.length <= MAX_DETAIL_LOG_BYTES) {
+            return rawPayload
+        }
+        return "${rawPayload.substring(0, MAX_DETAIL_LOG_BYTES)}...(truncated,len=${rawPayload.length})"
     }
 }

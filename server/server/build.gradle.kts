@@ -7,6 +7,7 @@ plugins {
 
 dependencies {
     testImplementation(kotlin("test-junit5"))
+    testImplementation(libs.log4j.core)
     implementation(libs.kotlinx.cli)
     implementation(project(":common"))
     implementation(project(":portal"))
