@@ -46,8 +46,10 @@ wzq_test/
 │   │   ├── error.proto       # 统一业务错误码（无通用 MsgErrorPush，错误码一律在各 Resp 返回）
 │   │   ├── login.proto       # 账号登录、1服区服列表、玩家登录、心跳
 │   │   ├── shop.proto        # 商城列表、模拟购买与商城数据推送
-│   │   ├── match.proto       # 匹配开始/取消/匹配成功推送
-│   │   ├── room.proto        # 棋盘快照、落子、认输、求和、结算、对手在线状态
+│   │   ├── gomoku.proto      # 五子棋匹配、棋盘快照、落子、认输、求和、结算与 72 小时回放
+│   │   ├── ddz.proto         # 欢乐斗地主场次、匹配、叫分、出牌、托管与 72 小时回放
+│   │   ├── mj.proto          # 经典大众麻将场次、匹配、吃碰杠胡、托管与 72 小时回放
+│   │   ├── fish.proto        # 多人在线捕鱼场次、房池、入座开火、弹药商店与场景同步
 │   │   ├── chat.proto        # 世界/房间/公会/好友私聊
 │   │   ├── friend.proto      # 好友列表/申请/审批/删除/搜索/推荐好友/送礼收礼/一键领送
 │   │   ├── guild.proto       # 公会创建/列表搜索/申请/审批/成员管理/公告/职级/转让/解散
@@ -55,7 +57,10 @@ wzq_test/
 │   ├── rpc/                  # 服务端进程间 gRPC 与 Actor 内部 Protobuf 定义
 │   │   ├── game_rpc.proto
 │   │   ├── center_rpc.proto
-│   │   ├── room_rpc.proto
+│   │   ├── gomoku_room_rpc.proto
+│   │   ├── ddz_room_rpc.proto
+│   │   ├── mj_room_rpc.proto
+│   │   ├── fish_room_rpc.proto
 │   │   ├── daemon_rpc.proto  # 全集群节点通用运维服务（分布式时间同步/节点状态/配置热重载）
 │   │   └── actor_internal.proto # Actor 间内部通信 Protobuf 消息
 │   └── 导出协议.bat           # 导出 protobuf/client/*.proto 为静态 TS/JS 代码至 client/src/proto/
@@ -91,8 +96,8 @@ wzq_test/
 |---|---|---|---|---|---|
 | `portal` | 唯一（1） | HTTP `20000` | `21000` | Game、Center、Room 就绪后，按节点编号轮询返回 Game 的 IP 和 WebSocket 端口 | 无业务 Actor |
 | `game` | N（默认 2） | WS `20100+` | `21200+` | 账号原子占位与跨服互踢、1服选服、玩家档案/豆子/积分/每日领豆、积分榜与豆子榜（Redis ZSet）、全链路会话枢纽 | `SessionActor`、`AccountActor`、`PlayerActor` |
-| `center` | 唯一（1） | — | `21300` | 全局 FIFO 匹配、纯内存房间路由表、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、拍卖行、斗地主与经典麻将多场次匹配与路由、多人捕鱼三场次动态房间池 | `MatchActor`、`RoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`FishRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`AuctionActor` |
-| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局与场景服：同时挂载五子棋（`RoomRpcService`）、斗地主（`DdzRoomRpcService`）、经典大众麻将（`MjRoomRpcService`）与多人在线捕鱼（`FishSceneRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `RoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将）、`FishSceneActor`（多人捕鱼） |
+| `center` | 唯一（1） | — | `21300` | 五子棋/斗地主/麻将匹配与纯内存房间路由、多人捕鱼三场次动态房间池、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、拍卖行 | `GomokuMatchActor`、`GomokuRoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`FishRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`AuctionActor` |
+| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局与场景服：同时挂载五子棋（`GomokuRoomRpcService`）、斗地主（`DdzRoomRpcService`）、经典大众麻将（`MjRoomRpcService`）与多人在线捕鱼（`FishSceneRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `GomokuRoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将）、`FishSceneActor`（多人捕鱼） |
 | `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整、全集群节点状态采集、Luban 配置全服热重载 HTTP API | 无业务 Actor |
 
 ### 3.2 跨进程 `Cluster`（`call` / `post`）与全 Protobuf Actor 通信
@@ -105,7 +110,7 @@ wzq_test/
   - 每个进程的 `RpcServer` 自动挂载 `DaemonRpcImpl`（用于接收 `insight` 广播的分布式时间同步、节点巡检与配置重载）、`HealthStatusManager` 与 `ProtoReflectionService`。
 - **Actor 与模块间通信全 Protobuf 化**：
   - `ActorManagerService` 与 `ActorRegistryBuilder` 一等公民支持 Protobuf：`protoSpawn` / `protoRequest` / `protoRequestSpawn` 与 `callProto` / `postProto` / `broadcastProto` / `finalizeProto`。
-  - Game 握手完成后用 Protobuf `SessionConnectedAsk` 创建会话，Netty `Channel` 只保存在本地初始状态中。全服所有跨进程 RPC、跨领域调用与 Actor 间通信均直接透传 Protobuf（`game_rpc.proto`、`center_rpc.proto`、`room_rpc.proto`、`daemon_rpc.proto`、`actor_internal.proto`），**杜绝重复编写 Kotlin Request/Reply Bean 包装类**；仅棋盘状态机（`GomokuBoard`）等纯进程内业务模型使用 Kotlin 类。
+  - Game 握手完成后用 Protobuf `SessionConnectedAsk` 创建会话，Netty `Channel` 只保存在本地初始状态中。全服所有跨进程 RPC、跨领域调用与 Actor 间通信均直接透传 Protobuf（`game_rpc.proto`、`center_rpc.proto`、`gomoku_room_rpc.proto`、`ddz_room_rpc.proto`、`mj_room_rpc.proto`、`fish_room_rpc.proto`、`daemon_rpc.proto`、`actor_internal.proto`），**杜绝重复编写 Kotlin Request/Reply Bean 包装类**；仅棋盘状态机（`GomokuBoard`）等纯进程内业务模型使用 Kotlin 类。
 - **OC 风格领域模型与 `SingletonFactory` 依赖注入**：
   - 每个 Gradle 模块根包下**仅保留唯一启动类**（`CommonStart`、`PortalStart`、`GameStart`、`CenterStart`、`RoomStart`、`InsightStart`、`Application`）。
   - 业务功能统一按领域组织在 `modules/<领域>/` 下：领域根包**仅保留唯一的 `XxxService`** 作为对外唯一入口；各子功能实现为 `XxxManager` 放入 `manager/`；数据模型（`data class` / State / ActorId / HTTP Model）放入 `model/`；每个 HTTP 请求对应 `controller/` 下的一个 `XxxController`。
@@ -175,14 +180,14 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 3. **MongoDB 原子占位与互踢**：
    - 本 Game 已存在 `AccountActor`：踢掉旧连接（下发 `AccountLogoutPush(LogoutOtherLogin)` 并关连接），拒绝本次新登录返回 `AccountFailPush(LoginAlreadyLogin)`，由客户端重试登录。
    - 本 Game 不存在 `AccountActor`：执行 `findOneNullAndUpdate` -> 若无文档则 `insert` -> 若主键冲突则查 `oldGameId` 跨服 `kickAccount`（失联且物理时间超 1 分钟则原子清空过期占位），并拒绝本次新登录返回 `LoginAlreadyLogin`。
-4. 占位成功后返回 `AccountLoginResp` -> 客户端请求 `MsgSectorListReq` 返回固定 1 服 -> `MsgPlayerLoginReq(sectorId = 1)` 创建/初始化 `PlayerActor`，自动检查 `Center.RoomMgrActor` 是否存在未结束对局并触发断线重连恢复。
+4. 占位成功后返回 `AccountLoginResp` -> 客户端请求 `MsgSectorListReq` 返回固定 1 服 -> `MsgPlayerLoginReq(sectorId = 1)` 创建/初始化 `PlayerActor`，自动检查 `Center` 各玩法 `XxxRoomMgrActor` 是否存在未结束对局并触发断线重连恢复。
 
 ---
 
 ## 6. 五子棋玩法、纯内存断线重连、豆子经济与每日领豆
 
 - **五子棋规则**：15×15 无禁手，随机黑白，黑先手，无单步超时；支持落子、认输、求和（发起/同意/拒绝）、房间聊天，225 格满盘判和。
-- **纯内存房间与断线重连**：房间状态不入 MongoDB；任意一方（甚至双方）离线绝不判负、绝不毁房，重连进 1 服后 `RoomActor` 更新新 `gameNodeId` 并下发全量 `RoomSnapshotPush` 无缝续玩。
+- **纯内存房间与断线重连**：房间状态不入 MongoDB；任意一方（甚至双方）离线绝不判负、绝不毁房，重连进 1 服后 `GomokuRoomActor` 更新新 `gameNodeId` 并下发全量 `GomokuRoomSnapshotPush` 无缝续玩。
 - **全局数值由 Excel 竖表（`GlobalConfig.xlsx`）统一配置**：
   - 初始 `1000` 豆、`1000` 积分；商城的免费和模拟购买商品独立配置在 `ShopConfig.xlsx`。每行定义价格（分）、到账豆数、每日限购、插画和顺序。PlayerActor 按上海逻辑日期和商品编号记录已购次数，回拨日期不清空记录。
   - 每人匹配预扣 `50` 豆，开局前成功取消匹配全额退回。胜、负、和均不发豆、不退入场费；积分胜 `+10`、负 `-10`（最低 `0`）、和棋不变。
@@ -195,7 +200,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 
 - 进行中的 Room 保持纯内存。创建时由 IdService 的独立 Replay 序列分配棋谱 ID；每次通过业务校验的落子、认输、发起/拒绝/同意求和各记录一步。五连或满盘由最后一次落子结束，不额外添加动作。
 - 终局记录使用上海逻辑时钟的结束时间。双方共用一份 MongoDB Replay 文档，棋谱 ID 不复用，断线和聊天不入棋谱。
-- 大厅用空的 ReplayListReq 查询本人最近 72 小时的全部摘要。点击后只传 replayId，Game 按当前玩家身份和服务端逻辑时间再次校验，再返回完整步骤。列表和播放协议不暴露房间号。
+- 大厅用空的 `GomokuReplayListReq` 查询本人最近 72 小时的全部五子棋摘要。点击后只传 replayId，Game 按当前玩家身份和服务端逻辑时间再次校验，再返回完整步骤。列表和播放协议不暴露房间号。
 - 满 72 小时即不可见。Center 定期清理过期文档，GM 重置前按回拨前的逻辑时间清理，避免复活。客户端只读播放，每秒推进一步，允许暂停和继续。
 
 ### 日常、周常任务与活跃度
@@ -222,7 +227,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 
 ## 7. Center 社交系统（聊天、好友、公会——纯 Actor 无分布式锁）
 
-- **聊天四频道**：世界大厅聊天（`ChatActor` 内存 50 条广播全服）、公会聊天（`GuildActor` 内存 50 条推公会成员）、好友私聊（`ChatActor` 校验好友关系，按会话内存 50 条推双方）、房间聊天（`RoomActor` 内存 50 条推双方）。大厅从功能按钮打开二级弹窗；聊天室统一世界、公会、私聊三个页签，按玩家列出最近私聊会话，好友和公会入口直接定位到对应频道。
+- **聊天四频道**：世界大厅聊天（`ChatActor` 内存 50 条广播全服）、公会聊天（`GuildActor` 内存 50 条推公会成员）、好友私聊（`ChatActor` 校验好友关系，按会话内存 50 条推双方）、房间聊天（各玩法房间 Actor 内存 50 条推房内成员）。大厅从功能按钮打开二级弹窗；聊天室统一世界、公会、私聊三个页签，按玩家列出最近私聊会话，好友和公会入口直接定位到对应频道。
 - **好友系统（`FriendManagerActor` + `FriendActor`）**：列表、申请/审批、删除、精准搜索、推荐好友、单人送礼/领礼（送方成功赠送时加 10 豆，收方主动领取时加 10 豆，离线礼物跨日逐份保留，每日送/领上限均由 Excel 配置为 5 次，同好友每日限送 1 次，按分布式时钟 0 点重置）及一键领取 & 一键送礼。每份 `DbFriend` 仅由对应玩家的 `FriendActor` 串行修改。
 - **公会系统（`GuildManagerActor` + `GuildActor`）**：无环单向调用 + `CommitJoin` 单协程原子裁决，彻底消除并发多入会竞态；支持创建、列表/搜索、多申请、自动加入开关、审批、踢人、退出、公告、副会长职级设置、转让会长、解散。
 

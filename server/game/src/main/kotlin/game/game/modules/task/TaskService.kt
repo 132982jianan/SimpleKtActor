@@ -24,8 +24,8 @@ import game.proto.TaskClaimResp
 import game.proto.TaskListResp
 import game.proto.TaskUpdatePush
 import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameMjSettleAsk
-import game.rpc.proto.GameSettleAsk
 
 /**
  * 任务领域唯一对外入口：负责事件注册、客户端协议处理与离线结算任务推进。
@@ -136,7 +136,7 @@ object TaskService : IService {
     /*
      功能：离线五子棋对局结算复用同一套计数型与状态型任务推进链路，返回更新后的玩家主档。
      */
-    fun recordOfflineSettlement(profile: DbPlayer, settlement: GameSettleAsk): DbPlayer {
+    fun recordOfflineGomokuSettlement(profile: DbPlayer, settlement: GameGomokuSettleAsk): DbPlayer {
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromGomoku(
             player = null,

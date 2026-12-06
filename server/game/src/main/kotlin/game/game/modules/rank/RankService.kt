@@ -45,9 +45,9 @@ object RankService : IService {
                 nickname = player.nickname,
                 score = player.score,
                 beans = player.beans,
-                wins = player.wins,
-                losses = player.losses,
-                draws = player.draws,
+                wins = player.gomokuStats.wins,
+                losses = player.gomokuStats.losses,
+                draws = player.gomokuStats.draws,
             ),
         )
     }

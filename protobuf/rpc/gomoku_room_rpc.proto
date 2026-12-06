@@ -1,0 +1,142 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "chat.proto";
+import "gomoku.proto";
+import "common.proto";
+import "error.proto";
+
+// Room 节点五子棋玩法独立 gRPC 服务（纯内存 GomokuRoomActor 五子棋对局）
+service GomokuRoomRpcService {
+  // ==================== 房间生命周期 ====================
+  // Center.GomokuMatchActor 通知创建纯内存五子棋房间
+  rpc CreateGomokuRoom(GomokuRoomCreateAsk) returns (GomokuRoomCreateAnswer);
+  // 玩家断线重连恢复五子棋房间状态并更新最新 gameNodeId
+  rpc PlayerReconnect(GomokuRoomPlayerReconnectAsk) returns (GomokuRoomPlayerReconnectAnswer);
+  // 玩家断线标记离线（不判负、不毁房）
+  rpc PlayerOffline(GomokuRoomPlayerOfflineAsk) returns (GomokuRoomPlayerOfflineAnswer);
+
+  // ==================== 对局操作 ====================
+  // Game 请求落子
+  rpc GomokuMove(GomokuRoomMoveAsk) returns (GomokuRoomMoveAnswer);
+  // Game 请求认输
+  rpc GomokuResign(GomokuRoomResignAsk) returns (GomokuRoomResignAnswer);
+  // Game 请求发起求和
+  rpc GomokuDrawOffer(GomokuRoomDrawOfferAsk) returns (GomokuRoomDrawOfferAnswer);
+  // Game 请求回应求和
+  rpc GomokuDrawRespond(GomokuRoomDrawRespondAsk) returns (GomokuRoomDrawRespondAnswer);
+
+  // ==================== 房间聊天 ====================
+  // Game 请求读取五子棋房间聊天历史
+  rpc GomokuRoomChatHistory(GomokuRoomChatHistoryAsk) returns (GomokuRoomChatHistoryAnswer);
+  // Game 请求发送五子棋房间聊天消息
+  rpc GomokuRoomChatSend(GomokuRoomChatSendAsk) returns (GomokuRoomChatSendAnswer);
+}
+
+// ==================== 房间生命周期 ====================
+
+// 创建五子棋对局房间
+message GomokuRoomCreateAsk {
+  int64 roomId = 1;                         // 分配的房间唯一 ID
+  repeated GomokuRoomPlayerInit players = 2; // 对局双方初始信息列表（黑方与白方）
+}
+message GomokuRoomCreateAnswer {
+  bool ok = 1;        // 房间是否创建成功
+  string message = 2; // 失败原因描述
+}
+
+// 玩家断线重连恢复五子棋房间
+message GomokuRoomPlayerReconnectAsk {
+  int64 roomId = 1;                  // 目标五子棋房间 ID
+  int64 playerId = 2;                // 重连玩家 ID
+  int32 newGameNodeId = 3;           // 重连后玩家最新的 Game 节点 ID
+  proto.PlayerBrief latestBrief = 4; // 重连后玩家最新的基础档案
+}
+message GomokuRoomPlayerReconnectAnswer {
+  bool ok = 1;              // 重连是否成功
+  proto.ErrorCode code = 2; // 错误码（房间不存在返回 GomokuRoomNotFound）
+}
+
+// 玩家断线标记离线
+message GomokuRoomPlayerOfflineAsk {
+  int64 roomId = 1;   // 目标五子棋房间 ID
+  int64 playerId = 2; // 离线玩家 ID
+}
+message GomokuRoomPlayerOfflineAnswer {
+  bool ok = 1;              // 是否成功标记离线
+  proto.ErrorCode code = 2; // 错误码
+}
+
+// ==================== 对局操作 ====================
+
+// 落子
+message GomokuRoomMoveAsk {
+  int64 playerId = 1;            // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;              // 本次操作所属的房间 ID
+  proto.GomokuMoveReq request = 3; // 已在 Game 解码的业务参数
+}
+message GomokuRoomMoveAnswer {
+  proto.GomokuMoveResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 认输
+message GomokuRoomResignAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;   // 本次操作所属的房间 ID
+}
+message GomokuRoomResignAnswer {
+  proto.GomokuResignResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 发起求和
+message GomokuRoomDrawOfferAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;   // 本次操作所属的房间 ID
+}
+message GomokuRoomDrawOfferAnswer {
+  proto.GomokuDrawOfferResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 回应求和
+message GomokuRoomDrawRespondAsk {
+  int64 playerId = 1;                   // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;                     // 本次操作所属的房间 ID
+  proto.GomokuDrawRespondReq request = 3; // 已在 Game 解码的业务参数
+}
+message GomokuRoomDrawRespondAnswer {
+  proto.GomokuDrawRespondResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// ==================== 房间聊天 ====================
+
+// 读取五子棋房间聊天历史
+message GomokuRoomChatHistoryAsk {
+  int64 playerId = 1; // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;   // 本次操作所属的房间 ID
+}
+message GomokuRoomChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // Game 返回给客户端的业务响应
+}
+
+// 发送五子棋房间聊天消息
+message GomokuRoomChatSendAsk {
+  int64 playerId = 1;            // 由 Game 会话确认的玩家 ID
+  int64 roomId = 2;              // 本次操作所属的房间 ID
+  proto.ChatSendReq request = 3; // 已在 Game 解码的业务参数
+}
+message GomokuRoomChatSendAnswer {
+  proto.ChatSendResp response = 1; // Game 返回给客户端的业务响应
+}
+
+//////////下面是一些结构//////////
+
+// 五子棋房间初始玩家信息
+message GomokuRoomPlayerInit {
+  proto.PlayerBrief brief = 1; // 玩家基础档案
+  int32 gameNodeId = 2;        // 玩家当前所在 Game 节点 ID
+  int32 color = 3;             // 分配的执子颜色（1=黑棋先手 2=白棋）
+}

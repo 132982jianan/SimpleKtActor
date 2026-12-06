@@ -95,32 +95,30 @@ message PlayerClientMsgAsk {
   bytes body = 3;        // 客户端消息体二进制数据
 }
 
-// ==================== RoomActor 内部协议 ====================
+// ==================== 经典五子棋内部协议 ====================
 
-// Room 节点停服时广播关闭全部 RoomActor
-message RoomShutdownAsk {
+// Room 节点停服时广播关闭全部 GomokuRoomActor
+message GomokuRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
 }
 
-// ==================== RoomMgrActor 内部协议 ====================
-
-// 登记新建对局房间路由索引
-message RoomMgrRegisterAsk {
+// 登记新建五子棋对局房间路由索引
+message GomokuRoomMgrRegisterAsk {
   int64 roomId = 1;             // 房间唯一 ID
   int32 roomNodeId = 2;         // 承载该房间的 Room 节点 ID
   repeated int64 playerIds = 3; // 对局双方玩家 ID 列表
 }
-message RoomMgrRegisterAnswer {
+message GomokuRoomMgrRegisterAnswer {
   bool ok = 1; // 是否登记成功
 }
 
-// 查询玩家当前活跃房间路由
-message RoomMgrQueryPlayerAsk {
+// 查询玩家当前活跃五子棋房间路由
+message GomokuRoomMgrQueryPlayerAsk {
   int64 playerId = 1; // 待查询玩家 ID
 }
-message RoomMgrQueryPlayerAnswer {
-  bool inRoom = 1;      // 玩家是否在未结束房间中
-  int64 roomId = 2;     // 所在房间 ID（无房间为 0）
+message GomokuRoomMgrQueryPlayerAnswer {
+  bool inRoom = 1;      // 玩家是否在未结束五子棋房间中
+  int64 roomId = 2;     // 所在五子棋房间 ID（无房间为 0）
   int32 roomNodeId = 3; // 所在 Room 节点 ID（无房间为 0）
 }
 

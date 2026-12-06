@@ -18,12 +18,14 @@ import game.rpc.proto.GameFishRewardBatchAnswer
 import game.rpc.proto.GameFishRewardBatchAsk
 import game.rpc.proto.GameFishSeatLeaveSettleAnswer
 import game.rpc.proto.GameFishSeatLeaveSettleAsk
+import game.rpc.proto.GameGomokuMatchSuccessAnswer
+import game.rpc.proto.GameGomokuMatchSuccessAsk
+import game.rpc.proto.GameGomokuSettleAnswer
+import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameGuildChangedAnswer
 import game.rpc.proto.GameGuildChangedAsk
 import game.rpc.proto.GameKickAccountAnswer
 import game.rpc.proto.GameKickAccountAsk
-import game.rpc.proto.GameMatchSuccessAnswer
-import game.rpc.proto.GameMatchSuccessAsk
 import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
@@ -31,8 +33,6 @@ import game.rpc.proto.GameMjSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
 import game.rpc.proto.GameRpcServiceGrpcKt
-import game.rpc.proto.GameSettleAnswer
-import game.rpc.proto.GameSettleAsk
 
 /*
  功能：Game 节点 gRPC 服务端实现，经 SingletonFactory 零 Bean 转换直接透传 Protobuf 至 AccountService / PlayerService。
@@ -73,17 +73,17 @@ class GameRpcImpl : GameRpcServiceGrpcKt.GameRpcServiceCoroutineImplBase(), ISer
     }
 
     /*
-     功能：受理 Center 五子棋匹配成功通知，为在线玩家绑定对局房间并推送客户端。
+     功能：受理 Center 五子棋匹配成功通知，为在线玩家绑定五子棋对局房间并推送客户端。
      */
-    override suspend fun notifyMatchSuccess(request: GameMatchSuccessAsk): GameMatchSuccessAnswer {
-        return playerService.callPlayerActorMatchSuccess(request)
+    override suspend fun notifyGomokuMatchSuccess(request: GameGomokuMatchSuccessAsk): GameGomokuMatchSuccessAnswer {
+        return playerService.callPlayerActorGomokuMatchSuccess(request)
     }
 
     /*
-     功能：受理 Room 五子棋对局终局结算通知（在线走 PlayerActor，离线走兜底落库）。
+     功能：受理 Room 五子棋对局终局结算通知（在线走 PlayerActor，离线走 GomokuService 兜底落库）。
      */
-    override suspend fun notifyGameSettle(request: GameSettleAsk): GameSettleAnswer {
-        return playerService.callPlayerActorOrOfflineGameSettle(request)
+    override suspend fun notifyGomokuGameSettle(request: GameGomokuSettleAsk): GameGomokuSettleAnswer {
+        return playerService.callPlayerActorOrOfflineGomokuGameSettle(request)
     }
 
     /*

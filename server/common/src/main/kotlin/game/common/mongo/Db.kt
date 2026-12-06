@@ -10,8 +10,8 @@ import game.common.db.DbGuild
 import game.common.db.DbGuildName
 import com.mongodb.client.model.Indexes
 import game.common.db.DbDdzReplay
+import game.common.db.DbGomokuReplay
 import game.common.db.DbMjReplay
-import game.common.db.DbReplay
 import game.common.db.DbPlayer
 
 /**
@@ -22,7 +22,7 @@ object Db {
         private set
     lateinit var dbAccount: DbCollection<String, DbAccount>
         private set
-    lateinit var dbReplay: DbCollection<Long, DbReplay>
+    lateinit var dbGomokuReplay: DbCollection<Long, DbGomokuReplay>
         private set
     lateinit var dbDdzReplay: DbCollection<Long, DbDdzReplay>
         private set
@@ -49,9 +49,9 @@ object Db {
         // 所有业务集合在起服时建好，空集合不写入占位文档。
         dbGlobal = DbCollection.create(database)
         dbAccount = DbCollection.create(database)
-        dbReplay = DbCollection.create(database)
-        dbReplay.createIndex(DbReplay::endedAt)
-        dbReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("players.playerId"), Indexes.descending("endedAt", "_id")))
+        dbGomokuReplay = DbCollection.create(database)
+        dbGomokuReplay.createIndex(DbGomokuReplay::endedAt)
+        dbGomokuReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("players.playerId"), Indexes.descending("endedAt", "_id")))
         dbDdzReplay = DbCollection.create(database)
         dbDdzReplay.createIndex(DbDdzReplay::endedAt)
         dbDdzReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("players.playerId"), Indexes.descending("endedAt", "_id")))

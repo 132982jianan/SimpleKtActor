@@ -76,7 +76,7 @@
 | **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 10 容器集群编排文件 `docker-compose.yml`、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
 | **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼场次、鱼种炮台、商城、任务、活动、排行榜等 17+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
 | **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、四大玩法实战、复盘、经济商业化与社交系统全套界面图。 |
-| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 18 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 8 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
+| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 16 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，四大玩法各自对应 `gomoku.proto` / `ddz.proto` / `mj.proto` / `fish.proto`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 8 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
 | **`server/`** | 分布式服务端与运维后台 | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动五类微服务节点（`portal` / `game` / `center` / `room` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、Gradle 构建约定（`buildSrc/`）及子游戏架构设计文档（`biz/`）。 |
 
 ### 详细目录树
@@ -85,7 +85,7 @@
 SimpleKtActor/
 ├── client/                 # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
 │   └── src/
-│       ├── components/     # 大厅、五子棋、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、拍卖行、活动、任务、社交面板
+│       ├── components/     # 大厅、五子棋(gomoku/)、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、拍卖行、活动、任务、社交面板
 │       ├── net/            # WebSocket 客户端、RSA/AES 加解密、Protobuf 编解码与 Portal 寻址
 │       ├── stores/         # Pinia 状态管理（gameStore / ddzStore / mjStore / fishStore / replayHistory）
 │       ├── utils/          # 斗地主/麻将规则、捕鱼确定性路径与 Canvas 2D 60fps 渲染引擎
@@ -458,8 +458,8 @@ flowchart LR
 | --- | :---: | --- | --- | --- |
 | **`portal`** | 1 | HTTP `20000` | `21000` | 检查 `game` / `center` / `room` 健康状态，按节点编号轮询分配 Game WebSocket 地址 |
 | **`game`** | 2（可扩展） | WS `20100+` | `21200+` | RSA/AES 加密握手、账号原子占位与跨服互踢、玩家主档与资产串行管理、任务/活动/商城/排行榜、上下行路由（`SessionActor` / `AccountActor` / `PlayerActor`） |
-| **`center`** | 1 | — | `21300` | 三款棋牌全局匹配队列、纯内存房间路由表、捕鱼三场次动态房间池、世界/私聊聊天中心、好友、公会、拍卖行（`MatchActor` / `DdzMatchActor` / `MjMatchActor` / `RoomMgrActor` / `FishRoomMgrActor` / `ChatActor` / `FriendActor` / `GuildActor` / `AuctionActor`） |
-| **`room`** | 2（可扩展） | — | `21400+` | 多玩法纯内存实时对局与场景服：同时挂载五子棋（`RoomActor`）、三人斗地主（`DdzRoomActor`）、四人经典麻将（`MjRoomActor`）与 20Hz 多人捕鱼（`FishSceneActor`） |
+| **`center`** | 1 | — | `21300` | 三款棋牌全局匹配队列、纯内存房间路由表、捕鱼三场次动态房间池、世界/私聊聊天中心、好友、公会、拍卖行（`GomokuMatchActor` / `DdzMatchActor` / `MjMatchActor` / `GomokuRoomMgrActor` / `DdzRoomMgrActor` / `MjRoomMgrActor` / `FishRoomMgrActor` / `ChatActor` / `FriendActor` / `GuildActor` / `AuctionActor`） |
+| **`room`** | 2（可扩展） | — | `21400+` | 多玩法纯内存实时对局与场景服：同时挂载五子棋（`GomokuRoomActor`）、三人斗地主（`DdzRoomActor`）、四人经典麻将（`MjRoomActor`）与 20Hz 多人捕鱼（`FishSceneActor`） |
 | **`insight`** | 1 | HTTP `20900` | `21500` | 全集群节点健康巡检（逻辑时钟与 JVM 堆内存）、全服推进/重置分布式逻辑时间、一键 Luban 配置热重载 |
 
 ### 核心工程实践

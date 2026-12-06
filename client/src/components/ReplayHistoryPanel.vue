@@ -136,12 +136,12 @@ import { useGameStore } from '../stores/gameStore'
 import { useDdzStore } from '../stores/ddzStore'
 import { useMjStore } from '../stores/mjStore'
 import { endTypeLabel } from '../utils/mjRules'
-import GomokuBoard from './GomokuBoard.vue'
+import GomokuBoard from './gomoku/GomokuBoard.vue'
 import DdzReplayPlayer from './ddz/DdzReplayPlayer.vue'
 import MjReplayPlayer from './mj/MjReplayPlayer.vue'
 import historyIcon from '../assets/game/history.svg'
 
-type Summary = ProtoView<proto.IReplaySummary>
+type Summary = ProtoView<proto.IGomokuReplaySummary>
 type DdzSummary = ProtoView<proto.IDdzReplaySummary>
 type MjSummary = ProtoView<proto.IMjReplaySummary>
 
@@ -151,7 +151,7 @@ const mj = useMjStore()
 const history = store.replayHistory
 
 const tab = ref<'gomoku' | 'ddz' | 'mj'>('gomoku')
-const white = proto.PieceColor.PieceWhite
+const white = proto.GomokuPieceColor.GomokuPieceWhite
 const step = ref(0), paused = ref(false)
 let timer: number | undefined
 const size = computed(() => history.selectedGame?.boardSize || 15)
@@ -165,8 +165,8 @@ const myColor = (game: Summary) => self(game)?.color === white ? '我执白' : '
 const outcome = (game: Summary) => !game.winner ? 'draw' : game.winner === self(game)?.color ? 'win' : 'loss'
 const resultLabel = (game: Summary) => ({win:'胜',loss:'负',draw:'和'})[outcome(game)]
 const reason = (kind?: number | null) => ({
-  [proto.GameOverReason.GameOverFiveInRow]:'五子连珠', [proto.GameOverReason.GameOverResign]:'认输',
-  [proto.GameOverReason.GameOverDrawAgree]:'协议和棋', [proto.GameOverReason.GameOverBoardFull]:'满盘和棋',
+  [proto.GomokuGameOverReason.GomokuGameOverFiveInRow]:'五子连珠', [proto.GomokuGameOverReason.GomokuGameOverResign]:'认输',
+  [proto.GomokuGameOverReason.GomokuGameOverDrawAgree]:'协议和棋', [proto.GomokuGameOverReason.GomokuGameOverBoardFull]:'满盘和棋',
 }[Number(kind)] || '终局')
 const formatter = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 const dateText = (time: Summary['endedAt'] | DdzSummary['endedAt']) => formatter.format(Number(time))
@@ -179,11 +179,11 @@ const currentAction = computed(() => {
   if (!action) return '开局 · 等待第一步'
   const label = side(action.color)
   switch (action.kind) {
-    case proto.ReplayActionKind.ReplayMove: return label + '落子 · ' + String.fromCharCode(65 + (action.x ?? 0)) + ((action.y ?? 0) + 1)
-    case proto.ReplayActionKind.ReplayOfferDraw: return label + '发起求和'
-    case proto.ReplayActionKind.ReplayRejectDraw: return label + '拒绝求和'
-    case proto.ReplayActionKind.ReplayAcceptDraw: return label + '同意求和'
-    case proto.ReplayActionKind.ReplayResign: return label + '认输'
+    case proto.GomokuReplayActionKind.GomokuReplayMove: return label + '落子 · ' + String.fromCharCode(65 + (action.x ?? 0)) + ((action.y ?? 0) + 1)
+    case proto.GomokuReplayActionKind.GomokuReplayOfferDraw: return label + '发起求和'
+    case proto.GomokuReplayActionKind.GomokuReplayRejectDraw: return label + '拒绝求和'
+    case proto.GomokuReplayActionKind.GomokuReplayAcceptDraw: return label + '同意求和'
+    case proto.GomokuReplayActionKind.GomokuReplayResign: return label + '认输'
     default: return '对局动作'
   }
 })
@@ -247,7 +247,7 @@ function schedule() {
   if (paused.value || finished.value || !history.playResponse) return
   timer = window.setTimeout(() => {
     const action = actions.value[step.value]
-    if (action?.kind === proto.ReplayActionKind.ReplayMove) {
+    if (action?.kind === proto.GomokuReplayActionKind.GomokuReplayMove) {
       const x = action.x ?? 0, y = action.y ?? 0
       board.value[y * size.value + x] = action.color || 0
       lastMove.value = { x, y }

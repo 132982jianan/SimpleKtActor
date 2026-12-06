@@ -2,10 +2,10 @@ package game.game.modules.event.model
 
 import game.common.xls.EGameType
 import game.game.modules.player.model.Player
-import game.proto.GameOverReason
+import game.proto.GomokuGameOverReason
 import game.rpc.proto.GameDdzSettleAsk
+import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameMjSettleAsk
-import game.rpc.proto.GameSettleAsk
 
 /**
  * 统一跨玩法对局结算业务事件（兼容五子棋、斗地主及后续扩展玩法）；在线结算携带 Player，离线结算时 player 为空。
@@ -32,17 +32,17 @@ data class PlayerGameSettledEventData(
     companion object {
         fun fromGomoku(
             player: Player?,
-            settlement: GameSettleAsk,
+            settlement: GameGomokuSettleAsk,
             nowMillis: Long,
         ): PlayerGameSettledEventData {
             val gomokuEligible = if (settlement.replayId <= 0L || settlement.endedAtMillis <= 0L) {
                 false
             } else {
                 when (settlement.reason) {
-                    GameOverReason.GameOverFiveInRow, GameOverReason.GameOverBoardFull -> {
+                    GomokuGameOverReason.GomokuGameOverFiveInRow, GomokuGameOverReason.GomokuGameOverBoardFull -> {
                         true
                     }
-                    GameOverReason.GameOverResign, GameOverReason.GameOverDrawAgree -> {
+                    GomokuGameOverReason.GomokuGameOverResign, GomokuGameOverReason.GomokuGameOverDrawAgree -> {
                         settlement.moveCount / 2 >= settlement.taskMinMovesPerPlayer
                     }
                     else -> {

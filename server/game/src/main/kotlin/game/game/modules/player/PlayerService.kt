@@ -13,6 +13,7 @@ import game.game.clientMessage.registry.PlayerRequestRegistry
 import game.game.modules.event.model.PlayerMinuteHeartbeatEventData
 import game.game.modules.ddz.DdzService
 import game.game.modules.fish.FishService
+import game.game.modules.gomoku.GomokuService
 import game.game.modules.mj.MjService
 import game.game.modules.player.manager.PlayerActorManager
 import game.game.modules.player.manager.PlayerDailyResetManager
@@ -37,18 +38,18 @@ import game.rpc.proto.GameFishRewardBatchAnswer
 import game.rpc.proto.GameFishRewardBatchAsk
 import game.rpc.proto.GameFishSeatLeaveSettleAnswer
 import game.rpc.proto.GameFishSeatLeaveSettleAsk
+import game.rpc.proto.GameGomokuMatchSuccessAnswer
+import game.rpc.proto.GameGomokuMatchSuccessAsk
+import game.rpc.proto.GameGomokuSettleAnswer
+import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameGuildChangedAnswer
 import game.rpc.proto.GameGuildChangedAsk
-import game.rpc.proto.GameMatchSuccessAnswer
-import game.rpc.proto.GameMatchSuccessAsk
 import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
 import game.rpc.proto.GameMjSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
-import game.rpc.proto.GameSettleAnswer
-import game.rpc.proto.GameSettleAsk
 import game.rpc.proto.PlayerClientMsgAsk
 import game.rpc.proto.PlayerLoginAsk
 import game.rpc.proto.PlayerLogoutAsk
@@ -84,6 +85,9 @@ object PlayerService : IService {
     // 离线玩家对局结算与公会同步兜底管理器
     private val playerOfflineManager: PlayerOfflineManager
         get() = SingletonFactory.getInst(PlayerOfflineManager::class.java)
+
+    private val gomokuService: GomokuService
+        get() = SingletonFactory.getInst(GomokuService::class.java)
 
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
@@ -144,21 +148,21 @@ object PlayerService : IService {
     }
 
     /*
-     功能：通知玩家匹配成功并绑定房间。
+     功能：通知玩家五子棋匹配成功并绑定五子棋房间。
      */
-    suspend fun callPlayerActorMatchSuccess(request: GameMatchSuccessAsk): GameMatchSuccessAnswer {
-        return playerActorManager.callPlayerActorMatchSuccess(request)
+    suspend fun callPlayerActorGomokuMatchSuccess(request: GameGomokuMatchSuccessAsk): GameGomokuMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorGomokuMatchSuccess(request)
     }
 
     /*
-     功能：处理玩家对局结算（在线走 PlayerActor 串行处理，离线走兜底落库）。
+     功能：处理玩家五子棋对局结算（在线走 PlayerActor 串行处理，离线走 GomokuService 兜底落库）。
      */
-    suspend fun callPlayerActorOrOfflineGameSettle(request: GameSettleAsk): GameSettleAnswer {
-        val onlineResp = playerActorManager.callPlayerActorGameSettle(request)
+    suspend fun callPlayerActorOrOfflineGomokuGameSettle(request: GameGomokuSettleAsk): GameGomokuSettleAnswer {
+        val onlineResp = playerActorManager.callPlayerActorGomokuGameSettle(request)
         if (onlineResp != null) {
             return onlineResp
         }
-        return playerOfflineManager.settleOffline(request)
+        return gomokuService.applyOfflineGomokuSettlement(request)
     }
 
     /*

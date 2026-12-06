@@ -6,13 +6,12 @@ import game.common.service.SingletonFactory
 import game.game.modules.auction.AuctionService
 import game.game.modules.ddz.DdzService
 import game.game.modules.fish.FishService
+import game.game.modules.gomoku.GomokuService
 import game.game.modules.guild.GuildService
-import game.game.modules.match.MatchService
 import game.game.modules.mj.MjService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
 import game.game.modules.player.model.PlayerActorId
-import game.game.modules.room.RoomService
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
@@ -24,18 +23,18 @@ import game.rpc.proto.GameFishRewardBatchAnswer
 import game.rpc.proto.GameFishRewardBatchAsk
 import game.rpc.proto.GameFishSeatLeaveSettleAnswer
 import game.rpc.proto.GameFishSeatLeaveSettleAsk
+import game.rpc.proto.GameGomokuMatchSuccessAnswer
+import game.rpc.proto.GameGomokuMatchSuccessAsk
+import game.rpc.proto.GameGomokuSettleAnswer
+import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameGuildChangedAnswer
 import game.rpc.proto.GameGuildChangedAsk
-import game.rpc.proto.GameMatchSuccessAnswer
-import game.rpc.proto.GameMatchSuccessAsk
 import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
 import game.rpc.proto.GameMjSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
-import game.rpc.proto.GameSettleAnswer
-import game.rpc.proto.GameSettleAsk
 import game.rpc.proto.PlayerCheckDayAsk
 import game.rpc.proto.PlayerClientMsgAsk
 import game.rpc.proto.PlayerHeartbeatAsk
@@ -50,11 +49,8 @@ class PlayerActorHandler : IActorHandler {
     private val playerService: PlayerService
         get() = SingletonFactory.getInst(PlayerService::class.java)
 
-    private val roomService: RoomService
-        get() = SingletonFactory.getInst(RoomService::class.java)
-
-    private val matchService: MatchService
-        get() = SingletonFactory.getInst(MatchService::class.java)
+    private val gomokuService: GomokuService
+        get() = SingletonFactory.getInst(GomokuService::class.java)
 
     private val guildService: GuildService
         get() = SingletonFactory.getInst(GuildService::class.java)
@@ -121,7 +117,7 @@ class PlayerActorHandler : IActorHandler {
                 ActorAnswer.newBuilder().setOk(true).build()
             }
 
-            //功能：（Center.ChatActor、Center.FriendActor、Center.GuildActor 或 Room.RoomActor -> Game.PlayerActor）通过玩家绑定的本地会话向客户端转发指定消息。
+            //功能：（Center.ChatActor、Center.FriendActor、Center.GuildActor 或 Room 各玩法 Actor -> Game.PlayerActor）通过玩家绑定的本地会话向客户端转发指定消息。
             protoRequest<GamePushPlayerAsk, GamePushPlayerAnswer> { actor ->
                 if (actor.hasState()) {
                     playerService.postBytesToClient(actor.state, msgId, body)
@@ -129,15 +125,15 @@ class PlayerActorHandler : IActorHandler {
                 GamePushPlayerAnswer.newBuilder().setOk(true).build()
             }
 
-            //功能：（Center.MatchActor -> Game.PlayerActor）为在线玩家绑定匹配成功的房间并通知客户端。
-            protoRequest<GameMatchSuccessAsk, GameMatchSuccessAnswer> { actor ->
-                matchService.applyMatchAssignment(actor, this)
-                GameMatchSuccessAnswer.newBuilder().setOk(true).build()
+            //功能：（Center.GomokuMatchActor -> Game.PlayerActor）为在线玩家绑定匹配成功的五子棋房间并通知客户端。
+            protoRequest<GameGomokuMatchSuccessAsk, GameGomokuMatchSuccessAnswer> { actor ->
+                gomokuService.applyGomokuMatchAssignment(actor, this)
+                GameGomokuMatchSuccessAnswer.newBuilder().setOk(true).build()
             }
 
-            //功能：（Room.RoomActor -> Game.PlayerActor）更新在线玩家的豆子、积分和战绩，并同步结算结果。
-            protoRequest<GameSettleAsk, GameSettleAnswer> { actor ->
-                roomService.applyGameSettlement(actor, this)
+            //功能：（Room.GomokuRoomActor -> Game.PlayerActor）更新在线玩家的豆子、积分和五子棋战绩，并同步结算结果。
+            protoRequest<GameGomokuSettleAsk, GameGomokuSettleAnswer> { actor ->
+                gomokuService.applyOnlineGomokuSettlement(actor, this)
             }
 
             //功能：（Center.GuildManagerActor -> Game.PlayerActor）更新玩家档案中的公会归属并同步给客户端。

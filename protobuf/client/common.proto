@@ -29,21 +29,19 @@ message HeadProfile {
 
 // 玩家简要信息（大厅/好友/公会/对局通用）
 message PlayerBrief {
-  int64 playerId = 1;          // 玩家唯一 ID
-  string nickname = 2;         // 玩家昵称
-  int32 score = 3;             // 玩家当前积分
-  int64 beans = 4;             // 玩家当前豆子余额
-  int32 wins = 5;              // 累计胜场数（五子棋）
-  int32 losses = 6;            // 累计负场数（五子棋）
-  int32 draws = 7;             // 累计平局数（五子棋）
-  bool online = 8;             // 是否在线
-  HeadProfile head = 9;        // 头像配置信息
-  int64 guildId = 10;          // 所属公会 ID（无公会为 0）
-  string guildName = 11;       // 所属公会名称（无公会为空）
-  DdzStatsBrief ddzStats = 12;    // 斗地主战绩摘要
-  MjStatsBrief mjStats = 13;      // 经典麻将战绩摘要
-  int64 fishBullets = 14;         // 当前捕鱼炮塔子弹库存
-  FishStatsBrief fishStats = 15;  // 多人捕鱼战绩摘要
+  int64 playerId = 1;               // 玩家唯一 ID
+  string nickname = 2;              // 玩家昵称
+  int32 score = 3;                  // 玩家当前积分
+  int64 beans = 4;                  // 玩家当前豆子余额
+  bool online = 5;                  // 是否在线
+  HeadProfile head = 6;             // 头像配置信息
+  int64 guildId = 7;                // 所属公会 ID（无公会为 0）
+  string guildName = 8;             // 所属公会名称（无公会为空）
+  GomokuStatsBrief gomokuStats = 9; // 五子棋战绩摘要
+  DdzStatsBrief ddzStats = 10;      // 斗地主战绩摘要
+  MjStatsBrief mjStats = 11;        // 经典麻将战绩摘要
+  int64 fishBullets = 12;           // 当前捕鱼炮塔子弹库存
+  FishStatsBrief fishStats = 13;    // 多人捕鱼战绩摘要
 }
 
 // 游戏玩法类型
@@ -53,6 +51,13 @@ enum GameType {
   GameDdz = 2;     // 欢乐斗地主（三人）
   GameMahjong = 3; // 经典大众麻将（四人）
   GameFishing = 4; // 多人在线捕鱼（4座+10观战）
+}
+
+// 经典五子棋个人战绩摘要
+message GomokuStatsBrief {
+  int32 wins = 1;   // 五子棋累计胜场数
+  int32 losses = 2; // 五子棋累计负场数
+  int32 draws = 3;  // 五子棋累计平局数
 }
 
 // 斗地主个人战绩摘要

@@ -2,6 +2,7 @@ package game.common.db
 
 import game.common.db.model.DdzPlayerStats
 import game.common.db.model.FishPlayerStats
+import game.common.db.model.GomokuPlayerStats
 import game.common.db.model.MjPlayerStats
 import game.common.db.model.TaskProgress
 import game.common.db.model.activity.PlayerActivityData
@@ -27,9 +28,7 @@ data class DbPlayer(
     val nickname: String,
     val score: Int = PlayerConfigModule.initScore,
     val beans: Long = PlayerConfigModule.initBeans,
-    val wins: Int = 0,
-    val losses: Int = 0,
-    val draws: Int = 0,
+    val gomokuStats: GomokuPlayerStats = GomokuPlayerStats(),
     val ddzStats: DdzPlayerStats = DdzPlayerStats(),
     val mjStats: MjPlayerStats = MjPlayerStats(),
     val fishBullets: Long = 0L,
@@ -52,9 +51,6 @@ data class DbPlayer(
             .setNickname(nickname)
             .setScore(score)
             .setBeans(beans)
-            .setWins(wins)
-            .setLosses(losses)
-            .setDraws(draws)
             .setOnline(online)
             .setHead(
                 HeadProfile.newBuilder()
@@ -64,6 +60,7 @@ data class DbPlayer(
             )
             .setGuildId(guildId)
             .setGuildName(guildName)
+            .setGomokuStats(gomokuStats.toProto())
             .setDdzStats(ddzStats.toProto())
             .setMjStats(mjStats.toProto())
             .setFishBullets(fishBullets)

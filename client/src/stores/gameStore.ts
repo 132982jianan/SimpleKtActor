@@ -85,15 +85,15 @@ export const useGameStore = defineStore('game', () => {
 
   // ==================== 五子棋房间状态 ====================
   const roomId = ref('')
-  const roomPlayers = ref<ProtoView<proto.IRoomPlayerInfo>[]>([])
+  const roomPlayers = ref<ProtoView<proto.IGomokuRoomPlayerInfo>[]>([])
   const board = ref<number[]>(new Array(globalConfig.boardSize * globalConfig.boardSize).fill(0))
-  const currentTurn = ref<number>(proto.PieceColor.PieceBlack)
-  const lastMove = ref<ProtoView<proto.IMoveRecord> | null>(null)
+  const currentTurn = ref<number>(proto.GomokuPieceColor.GomokuPieceBlack)
+  const lastMove = ref<ProtoView<proto.IGomokuMoveRecord> | null>(null)
   const totalSteps = ref(0)
   const roomFinished = ref(false)
   const pendingDrawOfferBy = ref('')
   const incomingDrawOffer = ref<{ fromPlayerId: string; fromNickname: string } | null>(null)
-  const gameOverData = ref<ProtoView<proto.IRoomGameOverPush> | null>(null)
+  const gameOverData = ref<ProtoView<proto.IGomokuGameOverPush> | null>(null)
   const roomChats = ref<ProtoView<proto.IChatMessage>[]>([])
 
   // ==================== 聊天状态 ====================
@@ -422,29 +422,29 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function startMatch() {
-    socket.send(proto.MsgId.MsgMatchStartReq)
+    socket.send(proto.MsgId.MsgGomokuMatchStartReq)
   }
 
   function cancelMatch() {
-    socket.send(proto.MsgId.MsgMatchCancelReq)
+    socket.send(proto.MsgId.MsgGomokuMatchCancelReq)
   }
 
   function makeMove(x: number, y: number) {
-    const body = proto.RoomMoveReq.encode(proto.RoomMoveReq.fromObject({ x, y })).finish()
-    socket.send(proto.MsgId.MsgRoomMoveReq, body)
+    const body = proto.GomokuMoveReq.encode(proto.GomokuMoveReq.fromObject({ x, y })).finish()
+    socket.send(proto.MsgId.MsgGomokuMoveReq, body)
   }
 
   function resignGame() {
-    socket.send(proto.MsgId.MsgRoomResignReq)
+    socket.send(proto.MsgId.MsgGomokuResignReq)
   }
 
   function offerDraw() {
-    socket.send(proto.MsgId.MsgRoomDrawOfferReq)
+    socket.send(proto.MsgId.MsgGomokuDrawOfferReq)
   }
 
   function respondDraw(accept: boolean) {
-    const body = proto.RoomDrawRespondReq.encode(proto.RoomDrawRespondReq.fromObject({ accept })).finish()
-    socket.send(proto.MsgId.MsgRoomDrawRespondReq, body)
+    const body = proto.GomokuDrawRespondReq.encode(proto.GomokuDrawRespondReq.fromObject({ accept })).finish()
+    socket.send(proto.MsgId.MsgGomokuDrawRespondReq, body)
     incomingDrawOffer.value = null
   }
 
@@ -718,11 +718,11 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgReplayListResp: {
+      case M.MsgGomokuReplayListResp: {
         replayHistory.receiveList(body, serverTimeMillis.value)
         break
       }
-      case M.MsgReplayPlayResp: {
+      case M.MsgGomokuReplayPlayResp: {
         replayHistory.receivePlay(body)
         break
       }
@@ -925,8 +925,8 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgMatchStartResp: {
-        const resp = decodeView(proto.MatchStartResp, body)
+      case M.MsgGomokuMatchStartResp: {
+        const resp = decodeView(proto.GomokuMatchStartResp, body)
         if (resp.code === E.ErrOk) {
           matching.value = true
           matchQueueSize.value = resp.queueSize || 1
@@ -937,8 +937,8 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgMatchCancelResp: {
-        const resp = decodeView(proto.MatchCancelResp, body)
+      case M.MsgGomokuMatchCancelResp: {
+        const resp = decodeView(proto.GomokuMatchCancelResp, body)
         matching.value = false
         if (resp.code === E.ErrOk) {
           showToast(`已取消匹配并退还 ${globalConfig.matchEntryFee} 豆`)
@@ -948,8 +948,8 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgMatchSuccessPush: {
-        const push = decodeView(proto.MatchSuccessPush, body)
+      case M.MsgGomokuMatchSuccessPush: {
+        const push = decodeView(proto.GomokuMatchSuccessPush, body)
         matching.value = false
         roomId.value = push.roomId || ''
         activeGameType.value = proto.GameType.GameGomoku
@@ -960,15 +960,15 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgRoomSnapshotPush: {
-        const snap = decodeView(proto.RoomSnapshotPush, body)
+      case M.MsgGomokuRoomSnapshotPush: {
+        const snap = decodeView(proto.GomokuRoomSnapshotPush, body)
         roomId.value = snap.roomId || ''
         activeGameType.value = proto.GameType.GameGomoku
         roomPlayers.value = snap.players || []
         board.value = snap.board && snap.board.length > 0
           ? [...snap.board]
           : new Array(globalConfig.boardSize * globalConfig.boardSize).fill(0)
-        currentTurn.value = snap.currentTurn || proto.PieceColor.PieceBlack
+        currentTurn.value = snap.currentTurn || proto.GomokuPieceColor.GomokuPieceBlack
         lastMove.value = snap.lastMove && snap.lastMove.step ? snap.lastMove : null
         totalSteps.value = snap.totalSteps || 0
         roomFinished.value = !!snap.finished
@@ -987,16 +987,16 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgRoomMoveResp: {
-        const resp = decodeView(proto.RoomMoveResp, body)
+      case M.MsgGomokuMoveResp: {
+        const resp = decodeView(proto.GomokuMoveResp, body)
         if (resp.code !== E.ErrOk) {
           showToast(errorCodeText(resp.code), true)
         }
         break
       }
 
-      case M.MsgRoomMovePush: {
-        const push = decodeView(proto.RoomMovePush, body)
+      case M.MsgGomokuMovePush: {
+        const push = decodeView(proto.GomokuMovePush, body)
         if (push.move) {
           const x = push.move.x ?? 0
           const y = push.move.y ?? 0
@@ -1007,22 +1007,22 @@ export const useGameStore = defineStore('game', () => {
           lastMove.value = push.move
           totalSteps.value = push.move.step ?? totalSteps.value + 1
         }
-        currentTurn.value = push.nextTurn ?? proto.PieceColor.PieceNone
+        currentTurn.value = push.nextTurn ?? proto.GomokuPieceColor.GomokuPieceNone
         pendingDrawOfferBy.value = ''
         incomingDrawOffer.value = null
         break
       }
 
-      case M.MsgRoomResignResp: {
-        const resp = decodeView(proto.RoomResignResp, body)
+      case M.MsgGomokuResignResp: {
+        const resp = decodeView(proto.GomokuResignResp, body)
         if (resp.code !== E.ErrOk) {
           showToast(errorCodeText(resp.code), true)
         }
         break
       }
 
-      case M.MsgRoomDrawOfferResp: {
-        const resp = decodeView(proto.RoomDrawOfferResp, body)
+      case M.MsgGomokuDrawOfferResp: {
+        const resp = decodeView(proto.GomokuDrawOfferResp, body)
         if (resp.code === E.ErrOk) {
           pendingDrawOfferBy.value = myPlayerId.value
           showToast('已向对手发起求和，等待对方回应')
@@ -1032,8 +1032,8 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgRoomDrawOfferPush: {
-        const push = decodeView(proto.RoomDrawOfferPush, body)
+      case M.MsgGomokuDrawOfferPush: {
+        const push = decodeView(proto.GomokuDrawOfferPush, body)
         pendingDrawOfferBy.value = push.fromPlayerId || ''
         incomingDrawOffer.value = {
           fromPlayerId: push.fromPlayerId || '',
@@ -1042,16 +1042,16 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgRoomDrawRespondResp: {
-        const resp = decodeView(proto.RoomDrawRespondResp, body)
+      case M.MsgGomokuDrawRespondResp: {
+        const resp = decodeView(proto.GomokuDrawRespondResp, body)
         if (resp.code !== E.ErrOk) {
           showToast(errorCodeText(resp.code), true)
         }
         break
       }
 
-      case M.MsgRoomDrawResultPush: {
-        const push = decodeView(proto.RoomDrawResultPush, body)
+      case M.MsgGomokuDrawResultPush: {
+        const push = decodeView(proto.GomokuDrawResultPush, body)
         pendingDrawOfferBy.value = ''
         incomingDrawOffer.value = null
         if (!push.accepted) {
@@ -1060,8 +1060,8 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgRoomGameOverPush: {
-        const push = decodeView(proto.RoomGameOverPush, body)
+      case M.MsgGomokuGameOverPush: {
+        const push = decodeView(proto.GomokuGameOverPush, body)
         roomFinished.value = true
         pendingDrawOfferBy.value = ''
         incomingDrawOffer.value = null
@@ -1069,8 +1069,8 @@ export const useGameStore = defineStore('game', () => {
         break
       }
 
-      case M.MsgOpponentStatusPush: {
-        const push = decodeView(proto.OpponentStatusPush, body)
+      case M.MsgGomokuPlayerStatusPush: {
+        const push = decodeView(proto.GomokuPlayerStatusPush, body)
         roomPlayers.value = roomPlayers.value.map((p) => {
           if (p.brief?.playerId === push.playerId) {
             return { ...p, online: !!push.online }

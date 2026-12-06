@@ -12,8 +12,8 @@ import game.rpc.proto.DaemonRpcServiceGrpcKt
 import game.rpc.proto.DdzRoomRpcServiceGrpcKt
 import game.rpc.proto.FishSceneRpcServiceGrpcKt
 import game.rpc.proto.GameRpcServiceGrpcKt
+import game.rpc.proto.GomokuRoomRpcServiceGrpcKt
 import game.rpc.proto.MjRoomRpcServiceGrpcKt
-import game.rpc.proto.RoomRpcServiceGrpcKt
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -135,8 +135,8 @@ object Cluster {
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun roomStub(client: RpcClient): RoomRpcServiceGrpcKt.RoomRpcServiceCoroutineStub {
-        return RoomRpcServiceGrpcKt.RoomRpcServiceCoroutineStub(client.channel)
+    private fun gomokuRoomStub(client: RpcClient): GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub {
+        return GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub(client.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
@@ -194,18 +194,18 @@ object Cluster {
         post(NodeKind.center, centerNode.nodeId, ::centerStub, block)
     }
 
-    suspend fun <R> callRoom(
+    suspend fun <R> callGomokuRoom(
         roomNodeId: NodeId,
-        block: suspend (RoomRpcServiceGrpcKt.RoomRpcServiceCoroutineStub) -> R,
+        block: suspend (GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub) -> R,
     ): R? {
-        return call(NodeKind.room, roomNodeId, ::roomStub, block)
+        return call(NodeKind.room, roomNodeId, ::gomokuRoomStub, block)
     }
 
-    fun postRoom(
+    fun postGomokuRoom(
         roomNodeId: NodeId,
-        block: suspend (RoomRpcServiceGrpcKt.RoomRpcServiceCoroutineStub) -> Unit,
+        block: suspend (GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub) -> Unit,
     ) {
-        post(NodeKind.room, roomNodeId, ::roomStub, block)
+        post(NodeKind.room, roomNodeId, ::gomokuRoomStub, block)
     }
 
     suspend fun <R> callDdzRoom(

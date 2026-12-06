@@ -5,8 +5,8 @@ import game.center.modules.ddzmatch.model.DdzMatchActorState
 import game.center.modules.ddzmatch.model.DdzMatchEntry
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
+import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
-import game.center.modules.roommgr.RoomRouteService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.modules.ddz.config.DdzConfigModule
@@ -31,8 +31,8 @@ import game.rpc.proto.DdzRoomMgrRegisterAsk
 import game.rpc.proto.DdzRoomPlayerInit
 import game.rpc.proto.FishRoomMgrQueryPlayerAsk
 import game.rpc.proto.GameDdzMatchSuccessAsk
+import game.rpc.proto.GomokuRoomMgrQueryPlayerAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
-import game.rpc.proto.RoomMgrQueryPlayerAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.random.Random
 
@@ -46,8 +46,8 @@ object DdzMatchActorManager : IService {
     private val idService: IdService
         get() = SingletonFactory.getInst(IdService::class.java)
 
-    private val roomRouteService: RoomRouteService
-        get() = SingletonFactory.getInst(RoomRouteService::class.java)
+    private val gomokuRoomRouteService: GomokuRoomRouteService
+        get() = SingletonFactory.getInst(GomokuRoomRouteService::class.java)
 
     private val ddzRoomRouteService: DdzRoomRouteService
         get() = SingletonFactory.getInst(DdzRoomRouteService::class.java)
@@ -105,8 +105,8 @@ object DdzMatchActorManager : IService {
                 .build()
 
         // 单向只读校验：是否已在五子棋房间或斗地主房间
-        val gomokuRoom = roomRouteService.callRoomManagerActorQueryPlayerRoom(
-            RoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        val gomokuRoom = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
+            GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (gomokuRoom.inRoom) {
             return CenterJoinDdzMatchAnswer.newBuilder()

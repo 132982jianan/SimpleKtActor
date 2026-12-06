@@ -227,7 +227,7 @@
         <h4 class="stat-section-title">经典五子棋战绩</h4>
         <dl class="info">
           <dt>胜 / 负 / 平</dt>
-          <dd>{{ store.player?.wins || 0 }} 胜　{{ store.player?.losses || 0 }} 负　{{ store.player?.draws || 0 }} 平</dd>
+          <dd>{{ gomokuStats.wins }} 胜　{{ gomokuStats.losses }} 负　{{ gomokuStats.draws }} 平</dd>
         </dl>
         <h4 class="stat-section-title">欢乐斗地主战绩</h4>
         <dl class="info">
@@ -372,6 +372,11 @@ const mj = useMjStore()
 const fish = useFishStore()
 
 const anyMatching = computed(() => store.matching || ddz.matching || mj.matching)
+const gomokuStats = computed(() => ({
+  wins: store.player?.gomokuStats?.wins ?? 0,
+  losses: store.player?.gomokuStats?.losses ?? 0,
+  draws: store.player?.gomokuStats?.draws ?? 0,
+}))
 const ddzStats = computed(() => ({
   wins: store.player?.ddzStats?.wins ?? 0,
   losses: store.player?.ddzStats?.losses ?? 0,

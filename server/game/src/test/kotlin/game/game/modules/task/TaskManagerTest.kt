@@ -17,7 +17,7 @@ import game.game.modules.task.manager.TaskEventTypeManager
 import game.game.modules.task.manager.TaskManager
 import game.game.modules.task.manager.TaskProtoManager
 import game.proto.ErrorCode
-import game.proto.GameOverReason
+import game.proto.GomokuGameOverReason
 import game.proto.TaskClaimKind
 import game.proto.TaskClaimReq
 import game.proto.TaskPeriod
@@ -28,7 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import game.rpc.proto.GameDdzSettleAsk
-import game.rpc.proto.GameSettleAsk
+import game.rpc.proto.GameGomokuSettleAsk
 
 class TaskManagerTest {
     private val sunday = Instant.parse("2026-12-06T15:59:59Z").toEpochMilli()
@@ -131,7 +131,7 @@ class TaskManagerTest {
 
     @Test
     fun onlyEligibleGamesCountAndReplayDeliveryIsIdempotent() {
-        for (reason in listOf(GameOverReason.GameOverResign, GameOverReason.GameOverDrawAgree)) {
+        for (reason in listOf(GomokuGameOverReason.GomokuGameOverResign, GomokuGameOverReason.GomokuGameOverDrawAgree)) {
             val shortGame = applySettlement(initialProfile, reason = reason, moves = 5)
             assertEquals(initialProfile, shortGame)
 
@@ -141,7 +141,7 @@ class TaskManagerTest {
             assertEquals(validGame, applySettlement(validGame, reason = reason, moves = 6))
         }
 
-        for (reason in listOf(GameOverReason.GameOverFiveInRow, GameOverReason.GameOverBoardFull)) {
+        for (reason in listOf(GomokuGameOverReason.GomokuGameOverFiveInRow, GomokuGameOverReason.GomokuGameOverBoardFull)) {
             val settled = applySettlement(initialProfile, reason = reason, minMoves = 112)
             assertEquals(1L, TaskManager.getTaskProgress(settled, ETaskOwner.week).tasks[201]?.progress)
         }
@@ -231,12 +231,12 @@ class TaskManagerTest {
         end: Long = sunday,
         now: Long = end,
         replayId: Long = 1L,
-        reason: GameOverReason = GameOverReason.GameOverResign,
+        reason: GomokuGameOverReason = GomokuGameOverReason.GomokuGameOverResign,
         moves: Int = 6,
         minMoves: Int = 3,
         outcome: Int = 2,
     ): DbPlayer {
-        val settlement = GameSettleAsk.newBuilder()
+        val settlement = GameGomokuSettleAsk.newBuilder()
             .setReplayId(replayId)
             .setEndedAtMillis(end)
             .setReason(reason)

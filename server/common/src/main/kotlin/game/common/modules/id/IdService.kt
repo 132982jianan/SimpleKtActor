@@ -36,14 +36,14 @@ class IdService : IService {
     }
 
     /*
-     功能：原子递增全局房间序列，返回新房间 ID。
+     功能：原子递增五子棋房间序列，返回新五子棋房间 ID。
      */
-    suspend fun newRoomId(): Long {
-        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.Room, 1)
+    suspend fun newGomokuRoomId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.GomokuRoom, 1)
     }
 
-    /** 每份棋谱分配独立的 MongoDB 原子序号，删除过期棋谱不回收编号。 */
-    suspend fun newReplayId(): Long = Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.Replay, 1)
+    /** 每份五子棋棋谱分配独立的 MongoDB 原子序号，删除过期棋谱不回收编号。 */
+    suspend fun newGomokuReplayId(): Long = Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.GomokuReplay, 1)
 
     /*
      功能：分配数据库序列并按区码生成公会 ID。

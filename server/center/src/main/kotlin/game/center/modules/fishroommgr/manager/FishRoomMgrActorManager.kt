@@ -4,8 +4,8 @@ import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.model.FishRoomMgrActorId
 import game.center.modules.fishroommgr.model.FishRoomMgrActorState
 import game.center.modules.fishroommgr.model.FishRoomSummary
+import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
-import game.center.modules.roommgr.RoomRouteService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.modules.fish.config.FishConfigModule
@@ -31,8 +31,8 @@ import game.rpc.proto.DdzRoomMgrQueryPlayerAsk
 import game.rpc.proto.FishRoomCreateAsk
 import game.rpc.proto.FishRoomMgrQueryPlayerAnswer
 import game.rpc.proto.FishRoomMgrQueryPlayerAsk
+import game.rpc.proto.GomokuRoomMgrQueryPlayerAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
-import game.rpc.proto.RoomMgrQueryPlayerAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 
 /*
@@ -47,8 +47,8 @@ object FishRoomMgrActorManager : IService {
     private val idService: IdService
         get() = SingletonFactory.getInst(IdService::class.java)
 
-    private val roomRouteService: RoomRouteService
-        get() = SingletonFactory.getInst(RoomRouteService::class.java)
+    private val gomokuRoomRouteService: GomokuRoomRouteService
+        get() = SingletonFactory.getInst(GomokuRoomRouteService::class.java)
 
     private val ddzRoomRouteService: DdzRoomRouteService
         get() = SingletonFactory.getInst(DdzRoomRouteService::class.java)
@@ -130,8 +130,8 @@ object FishRoomMgrActorManager : IService {
         val playerId = request.playerId
 
         // 1. 单向只读校验：不得与五子棋、斗地主或麻将对局冲突
-        val gomokuRoom = roomRouteService.callRoomManagerActorQueryPlayerRoom(
-            RoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        val gomokuRoom = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
+            GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (gomokuRoom.inRoom) {
             return CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build()

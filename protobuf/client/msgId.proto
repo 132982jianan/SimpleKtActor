@@ -27,30 +27,29 @@ enum MsgId {
 
   MsgPlayerDayChangedPush = 162; // 玩家业务日期变化
 
-  // ==================== 匹配系统 (200~299) ====================
-  MsgMatchStartReq = 201;   // 开始快速匹配请求
-  MsgMatchStartResp = 202;  // 开始快速匹配响应
-  MsgMatchCancelReq = 203;  // 取消快速匹配请求
-  MsgMatchCancelResp = 204; // 取消快速匹配响应
+  // ==================== 五子棋匹配与对局 (200~399) ====================
+  MsgGomokuMatchStartReq = 201;   // 开始五子棋快速匹配请求
+  MsgGomokuMatchStartResp = 202;  // 开始五子棋快速匹配响应
+  MsgGomokuMatchCancelReq = 203;  // 取消五子棋快速匹配请求
+  MsgGomokuMatchCancelResp = 204; // 取消五子棋快速匹配响应
 
-  MsgMatchSuccessPush = 250; // 匹配成功推送
+  MsgGomokuMatchSuccessPush = 250; // 五子棋匹配成功推送
 
-  // ==================== 五子棋对局房间 (300~399) ====================
-  MsgRoomMoveReq = 301;         // 落子请求
-  MsgRoomMoveResp = 302;        // 落子响应
-  MsgRoomResignReq = 303;       // 认输请求
-  MsgRoomResignResp = 304;      // 认输响应
-  MsgRoomDrawOfferReq = 305;    // 发起求和请求
-  MsgRoomDrawOfferResp = 306;   // 发起求和响应
-  MsgRoomDrawRespondReq = 307;  // 回应求和请求
-  MsgRoomDrawRespondResp = 308; // 回应求和响应
+  MsgGomokuMoveReq = 301;         // 五子棋落子请求
+  MsgGomokuMoveResp = 302;        // 五子棋落子响应
+  MsgGomokuResignReq = 303;       // 五子棋认输请求
+  MsgGomokuResignResp = 304;      // 五子棋认输响应
+  MsgGomokuDrawOfferReq = 305;    // 五子棋发起求和请求
+  MsgGomokuDrawOfferResp = 306;   // 五子棋发起求和响应
+  MsgGomokuDrawRespondReq = 307;  // 五子棋回应求和请求
+  MsgGomokuDrawRespondResp = 308; // 五子棋回应求和响应
 
-  MsgRoomSnapshotPush = 350;   // 全量房间快照推送
-  MsgRoomMovePush = 352;       // 落子广播推送
-  MsgRoomDrawOfferPush = 354;  // 收到对手求和推送
-  MsgRoomDrawResultPush = 356; // 求和结果推送
-  MsgRoomGameOverPush = 358;   // 对局结束结算推送
-  MsgOpponentStatusPush = 360; // 对手在线状态变更推送
+  MsgGomokuRoomSnapshotPush = 350; // 五子棋全量房间快照推送
+  MsgGomokuMovePush = 352;         // 五子棋落子广播推送
+  MsgGomokuDrawOfferPush = 354;    // 收到对手求和推送
+  MsgGomokuDrawResultPush = 356;   // 求和结果推送
+  MsgGomokuGameOverPush = 358;     // 五子棋对局结束结算推送
+  MsgGomokuPlayerStatusPush = 360; // 五子棋对手在线状态变更推送
 
   // ==================== 聊天系统 (400~499) ====================
   MsgChatSendReq = 401;     // 发送聊天请求
@@ -126,11 +125,11 @@ enum MsgId {
   MsgShopBuyResp  = 804;  // 购买结果
   MsgShopShelfPush = 850; // 同步商城商品与今日额度
 
-  // ==================== 对局历史与回放 (900~999) ====================
-  MsgReplayListReq = 901;    // 本人的历史列表请求
-  MsgReplayListResp = 902;   // 历史列表响应
-  MsgReplayPlayReq   = 903;  // 完整棋谱请求
-  MsgReplayPlayResp   = 904; // 完整棋谱响应
+  // ==================== 五子棋对局历史与回放 (900~999) ====================
+  MsgGomokuReplayListReq = 901;  // 五子棋历史列表请求
+  MsgGomokuReplayListResp = 902; // 五子棋历史列表响应
+  MsgGomokuReplayPlayReq = 903;  // 五子棋完整棋谱请求
+  MsgGomokuReplayPlayResp = 904; // 五子棋完整棋谱响应
 
   MsgTaskListReq = 1001;    // 请求任务清单
   MsgTaskListResp = 1002;   // 任务清单

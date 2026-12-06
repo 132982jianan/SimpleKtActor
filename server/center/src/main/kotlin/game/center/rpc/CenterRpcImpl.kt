@@ -6,12 +6,12 @@ import game.center.modules.ddzmatch.DdzMatchService
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
 import game.center.modules.friend.FriendService
+import game.center.modules.gomokumatch.GomokuMatchService
+import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.guild.GuildService
-import game.center.modules.match.MatchService
 import game.center.modules.mjmatch.MjMatchService
 import game.center.modules.mjroommgr.MjRoomRouteService
 import game.center.modules.player.CenterPlayerService
-import game.center.modules.roommgr.RoomRouteService
 import game.common.nacos.NodeId
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -30,8 +30,8 @@ import game.rpc.proto.CenterAuctionListAnswer
 import game.rpc.proto.CenterAuctionListAsk
 import game.rpc.proto.CenterCancelDdzMatchAnswer
 import game.rpc.proto.CenterCancelDdzMatchAsk
-import game.rpc.proto.CenterCancelMatchAnswer
-import game.rpc.proto.CenterCancelMatchAsk
+import game.rpc.proto.CenterCancelGomokuMatchAnswer
+import game.rpc.proto.CenterCancelGomokuMatchAsk
 import game.rpc.proto.CenterCancelMjMatchAnswer
 import game.rpc.proto.CenterCancelMjMatchAsk
 import game.rpc.proto.CenterChatHistoryAnswer
@@ -102,8 +102,8 @@ import game.rpc.proto.CenterGuildUpdateSettingAnswer
 import game.rpc.proto.CenterGuildUpdateSettingAsk
 import game.rpc.proto.CenterJoinDdzMatchAnswer
 import game.rpc.proto.CenterJoinDdzMatchAsk
-import game.rpc.proto.CenterJoinMatchAnswer
-import game.rpc.proto.CenterJoinMatchAsk
+import game.rpc.proto.CenterJoinGomokuMatchAnswer
+import game.rpc.proto.CenterJoinGomokuMatchAsk
 import game.rpc.proto.CenterJoinMjMatchAnswer
 import game.rpc.proto.CenterJoinMjMatchAsk
 import game.rpc.proto.CenterMjQueueStatsAnswer
@@ -114,8 +114,8 @@ import game.rpc.proto.CenterPlayerOfflineAnswer
 import game.rpc.proto.CenterPlayerOfflineAsk
 import game.rpc.proto.CenterPlayerOnlineAnswer
 import game.rpc.proto.CenterPlayerOnlineAsk
-import game.rpc.proto.CenterRoomFinishedAnswer
-import game.rpc.proto.CenterRoomFinishedAsk
+import game.rpc.proto.CenterGomokuRoomFinishedAnswer
+import game.rpc.proto.CenterGomokuRoomFinishedAsk
 import game.rpc.proto.CenterRpcServiceGrpcKt
 import game.rpc.proto.CenterSyncFishRoomStatsAnswer
 import game.rpc.proto.CenterSyncFishRoomStatsAsk
@@ -123,8 +123,8 @@ import game.rpc.proto.CenterUpdateBriefAnswer
 import game.rpc.proto.CenterUpdateBriefAsk
 import game.rpc.proto.DdzRoomMgrQueryPlayerAsk
 import game.rpc.proto.FishRoomMgrQueryPlayerAsk
+import game.rpc.proto.GomokuRoomMgrQueryPlayerAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
-import game.rpc.proto.RoomMgrQueryPlayerAsk
 
 /*
  功能：Center 节点 gRPC 服务端实现，经 SingletonFactory 零 Bean 转换直接委托给各领域唯一 XxxService。
@@ -133,11 +133,11 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
     private val centerPlayerService: CenterPlayerService
         get() = SingletonFactory.getInst(CenterPlayerService::class.java)
 
-    private val roomRouteService: RoomRouteService
-        get() = SingletonFactory.getInst(RoomRouteService::class.java)
+    private val gomokuRoomRouteService: GomokuRoomRouteService
+        get() = SingletonFactory.getInst(GomokuRoomRouteService::class.java)
 
-    private val matchService: MatchService
-        get() = SingletonFactory.getInst(MatchService::class.java)
+    private val gomokuMatchService: GomokuMatchService
+        get() = SingletonFactory.getInst(GomokuMatchService::class.java)
 
     private val chatService: ChatService
         get() = SingletonFactory.getInst(ChatService::class.java)
@@ -173,8 +173,8 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
         val gameNodeId = NodeId(request.gameNodeId)
         centerPlayerService.onOnline(request.brief, gameNodeId)
 
-        val gomokuRoomQuery = roomRouteService.callRoomManagerActorQueryPlayerRoom(
-            RoomMgrQueryPlayerAsk.newBuilder().setPlayerId(request.brief.playerId).build(),
+        val gomokuRoomQuery = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
+            GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(request.brief.playerId).build(),
         )
         val guildLookup = guildService.callGuildManagerActorLookupPlayerGuild(request.brief.playerId)
 
@@ -235,8 +235,8 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
      */
     override suspend fun playerOffline(request: CenterPlayerOfflineAsk): CenterPlayerOfflineAnswer {
         centerPlayerService.onOffline(request.playerId, NodeId(request.gameNodeId))
-        val cancelResp = matchService.callMatchActorCancelMatch(
-            CenterCancelMatchAsk.newBuilder().setPlayerId(request.playerId).build(),
+        val cancelResp = gomokuMatchService.callGomokuMatchActorCancelMatch(
+            CenterCancelGomokuMatchAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
         ddzMatchService.callDdzMatchActorCancelMatch(
             CenterCancelDdzMatchAsk.newBuilder().setPlayerId(request.playerId).build(),
@@ -246,7 +246,7 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
         )
         return CenterPlayerOfflineAnswer.newBuilder()
             .setOk(true)
-            .setRemovedFromMatch(cancelResp.removed)
+            .setRemovedFromGomokuMatch(cancelResp.removed)
             .build()
     }
 
@@ -261,22 +261,22 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
     /*
      功能：受理玩家加入五子棋快速匹配队列请求。
      */
-    override suspend fun joinMatch(request: CenterJoinMatchAsk): CenterJoinMatchAnswer {
-        return matchService.callMatchActorJoinMatch(request)
+    override suspend fun joinGomokuMatch(request: CenterJoinGomokuMatchAsk): CenterJoinGomokuMatchAnswer {
+        return gomokuMatchService.callGomokuMatchActorJoinMatch(request)
     }
 
     /*
      功能：受理玩家取消五子棋快速匹配请求并移出队列。
      */
-    override suspend fun cancelMatch(request: CenterCancelMatchAsk): CenterCancelMatchAnswer {
-        return matchService.callMatchActorCancelMatch(request)
+    override suspend fun cancelGomokuMatch(request: CenterCancelGomokuMatchAsk): CenterCancelGomokuMatchAnswer {
+        return gomokuMatchService.callGomokuMatchActorCancelMatch(request)
     }
 
     /*
      功能：受理 Room 节点五子棋终局通知并清理房间路由索引。
      */
-    override suspend fun roomFinished(request: CenterRoomFinishedAsk): CenterRoomFinishedAnswer {
-        return roomRouteService.callRoomManagerActorFinishRoom(request)
+    override suspend fun gomokuRoomFinished(request: CenterGomokuRoomFinishedAsk): CenterGomokuRoomFinishedAnswer {
+        return gomokuRoomRouteService.callGomokuRoomMgrActorFinishRoom(request)
     }
 
     /*

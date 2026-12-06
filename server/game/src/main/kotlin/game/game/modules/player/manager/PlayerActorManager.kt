@@ -4,7 +4,7 @@ import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.db.DbPlayer
 import game.common.modules.account.config.AccountConfigModule
-import game.common.modules.match.config.MatchConfigModule
+import game.common.modules.gomoku.config.GomokuConfigModule
 import game.common.modules.player.PlayerOnlineService
 import game.common.modules.player.config.PlayerConfigModule
 import game.common.mongo.Db
@@ -43,25 +43,25 @@ import game.rpc.proto.GameFishRewardBatchAnswer
 import game.rpc.proto.GameFishRewardBatchAsk
 import game.rpc.proto.GameFishSeatLeaveSettleAnswer
 import game.rpc.proto.GameFishSeatLeaveSettleAsk
+import game.rpc.proto.GameGomokuMatchSuccessAnswer
+import game.rpc.proto.GameGomokuMatchSuccessAsk
+import game.rpc.proto.GameGomokuSettleAnswer
+import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameGuildChangedAsk
-import game.rpc.proto.GameMatchSuccessAnswer
-import game.rpc.proto.GameMatchSuccessAsk
 import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
 import game.rpc.proto.GameMjSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
-import game.rpc.proto.GameSettleAnswer
-import game.rpc.proto.GameSettleAsk
+import game.rpc.proto.GomokuRoomPlayerOfflineAsk
+import game.rpc.proto.GomokuRoomPlayerReconnectAsk
 import game.rpc.proto.MjRoomPlayerOfflineAsk
 import game.rpc.proto.MjRoomPlayerReconnectAsk
 import game.rpc.proto.PlayerClientMsgAsk
 import game.rpc.proto.PlayerHeartbeatAsk
 import game.rpc.proto.PlayerLoginAsk
 import game.rpc.proto.PlayerLogoutAsk
-import game.rpc.proto.RoomPlayerOfflineAsk
-import game.rpc.proto.RoomPlayerReconnectAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 
 /*
@@ -158,17 +158,17 @@ object PlayerActorManager : IService {
     }
 
     /*
-     功能：直接透传 GameMatchSuccessAsk Protobuf 绑定对局房间。
+     功能：直接透传 GameGomokuMatchSuccessAsk Protobuf 绑定五子棋对局房间。
      */
-    suspend fun callPlayerActorMatchSuccess(request: GameMatchSuccessAsk): GameMatchSuccessAnswer {
+    suspend fun callPlayerActorGomokuMatchSuccess(request: GameGomokuMatchSuccessAsk): GameGomokuMatchSuccessAnswer {
         return actorManagerService.callProto(PlayerActorId(request.playerId), request)
-            ?: GameMatchSuccessAnswer.newBuilder().setOk(false).build()
+            ?: GameGomokuMatchSuccessAnswer.newBuilder().setOk(false).build()
     }
 
     /*
-     功能：尝试向在线 PlayerActor 投递对局结算 Protobuf（不在线时返回 null 交由离线兜底）。
+     功能：尝试向在线 PlayerActor 投递五子棋对局结算 Protobuf（不在线时返回 null 交由离线兜底）。
      */
-    suspend fun callPlayerActorGameSettle(request: GameSettleAsk): GameSettleAnswer? {
+    suspend fun callPlayerActorGomokuGameSettle(request: GameGomokuSettleAsk): GameGomokuSettleAnswer? {
         return actorManagerService.callProto(PlayerActorId(request.playerId), request)
     }
 
@@ -375,9 +375,9 @@ object PlayerActorManager : IService {
                     }
                 }
                 else -> {
-                    val reconnectResp = Cluster.callRoom(roomNodeId) { stub ->
+                    val reconnectResp = Cluster.callGomokuRoom(roomNodeId) { stub ->
                         stub.playerReconnect(
-                            RoomPlayerReconnectAsk.newBuilder()
+                            GomokuRoomPlayerReconnectAsk.newBuilder()
                                 .setRoomId(roomId)
                                 .setPlayerId(state.dbPlayer._id)
                                 .setNewGameNodeId(selfGameId)
@@ -419,11 +419,11 @@ object PlayerActorManager : IService {
             )
         }
 
-        // 如果之前正在五子棋匹配，退还五子棋预扣的 50 豆（斗地主匹配不预扣豆）
-        if (offlineResp != null && offlineResp.removedFromMatch) {
-            state.dbPlayer = state.dbPlayer.copy(beans = state.dbPlayer.beans + MatchConfigModule.matchEntryFee)
+        // 如果之前正在五子棋匹配，退还五子棋预扣的 50 豆（斗地主与麻将匹配不预扣豆）
+        if (offlineResp != null && offlineResp.removedFromGomokuMatch) {
+            state.dbPlayer = state.dbPlayer.copy(beans = state.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
             rankService.syncPlayerRank(state.dbPlayer)
-            logger.info { "玩家下线时自动退出五子棋匹配队列并退还 ${MatchConfigModule.matchEntryFee} 豆: playerId=$playerId" }
+            logger.info { "玩家下线时自动退出五子棋匹配队列并退还 ${GomokuConfigModule.matchEntryFee} 豆: playerId=$playerId" }
         }
         state.matchingGameType = GameType.GameUnknown
         state.matchingTierId = 0
@@ -464,9 +464,9 @@ object PlayerActorManager : IService {
                     }
                 }
                 else -> {
-                    Cluster.postRoom(activeRoomNode) { stub ->
+                    Cluster.postGomokuRoom(activeRoomNode) { stub ->
                         stub.playerOffline(
-                            RoomPlayerOfflineAsk.newBuilder()
+                            GomokuRoomPlayerOfflineAsk.newBuilder()
                                 .setRoomId(activeRoomId)
                                 .setPlayerId(playerId)
                                 .build(),

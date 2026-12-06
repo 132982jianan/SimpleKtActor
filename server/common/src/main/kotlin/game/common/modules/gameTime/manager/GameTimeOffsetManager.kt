@@ -1,8 +1,8 @@
 package game.common.modules.gameTime.manager
 
 import game.common.modules.ddz.DdzReplayArchiveService
+import game.common.modules.gomoku.GomokuReplayArchiveService
 import game.common.modules.mj.MjReplayArchiveService
-import game.common.modules.replay.ReplayArchiveService
 import game.common.redis.RedisKeyEnum
 import game.common.redis.RedisManager
 import game.common.service.IService
@@ -20,8 +20,8 @@ object GameTimeOffsetManager : IService {
     private const val LOCK_RETRY_COUNT = 20
     private const val LOCK_RETRY_INTERVAL_MILLIS = 50L
 
-    private val replayArchiveService: ReplayArchiveService
-        get() = SingletonFactory.getInst(ReplayArchiveService::class.java)
+    private val gomokuReplayArchiveService: GomokuReplayArchiveService
+        get() = SingletonFactory.getInst(GomokuReplayArchiveService::class.java)
 
     private val ddzReplayArchiveService: DdzReplayArchiveService
         get() = SingletonFactory.getInst(DdzReplayArchiveService::class.java)
@@ -73,7 +73,7 @@ object GameTimeOffsetManager : IService {
             // 回拨前按旧逻辑时间清理，即使无人查看或后台清理尚未运行，也不会复活棋谱。
             val previousOffsetMillis = readPersistedOffsetMillis()
             val previousLogicalNowMillis = GameClock.systemNowMillis() + previousOffsetMillis
-            replayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
+            gomokuReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             ddzReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             mjReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             writePersistedOffsetMillis(0L)

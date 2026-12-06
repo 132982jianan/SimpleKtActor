@@ -5,9 +5,9 @@ import type { GameSocket } from '../net/gameSocket'
 import { errorCodeText } from '../net/errorText'
 
 export function createReplayHistory(socket: GameSocket) {
-  const games = ref<ProtoView<proto.IReplaySummary>[]>([])
-  const selectedGame = ref<ProtoView<proto.IReplaySummary> | null>(null)
-  const playResponse = ref<ProtoView<proto.IReplayPlayResp> | null>(null)
+  const games = ref<ProtoView<proto.IGomokuReplaySummary>[]>([])
+  const selectedGame = ref<ProtoView<proto.IGomokuReplaySummary> | null>(null)
+  const playResponse = ref<ProtoView<proto.IGomokuReplayPlayResp> | null>(null)
   const loading = ref(false), error = ref('')
   let visible = false
 
@@ -25,20 +25,20 @@ export function createReplayHistory(socket: GameSocket) {
     playResponse.value = null
     error.value = ''
     loading.value = true
-    socket.send(proto.MsgId.MsgReplayListReq)
+    socket.send(proto.MsgId.MsgGomokuReplayListReq)
   }
-  function openGame(game: ProtoView<proto.IReplaySummary>) {
+  function openGame(game: ProtoView<proto.IGomokuReplaySummary>) {
     selectedGame.value = game
     playResponse.value = null
     loading.value = true
     error.value = ''
-    socket.send(proto.MsgId.MsgReplayPlayReq, proto.ReplayPlayReq.encode(proto.ReplayPlayReq.fromObject({
+    socket.send(proto.MsgId.MsgGomokuReplayPlayReq, proto.GomokuReplayPlayReq.encode(proto.GomokuReplayPlayReq.fromObject({
       replayId: game.replayId,
     })).finish())
   }
   function receiveList(bytes: Uint8Array, now: number) {
     if (!visible || selectedGame.value) return
-    const response = decodeView(proto.ReplayListResp, bytes)
+    const response = decodeView(proto.GomokuReplayListResp, bytes)
     loading.value = false
     if (response.code !== proto.ErrorCode.ErrOk) {
       error.value = errorCodeText(response.code)
@@ -47,11 +47,11 @@ export function createReplayHistory(socket: GameSocket) {
     games.value = response.games.filter(game => Number(game.expiresAt) > now)
   }
   function receivePlay(bytes: Uint8Array) {
-    const response = decodeView(proto.ReplayPlayResp, bytes)
+    const response = decodeView(proto.GomokuReplayPlayResp, bytes)
     if (!visible || !selectedGame.value || response.replayId !== selectedGame.value.replayId) return
     loading.value = false
     if (response.code !== proto.ErrorCode.ErrOk) {
-      if (response.code === proto.ErrorCode.ReplayUnavailable) {
+      if (response.code === proto.ErrorCode.GomokuReplayUnavailable) {
         games.value = games.value.filter(game => game.replayId !== response.replayId)
       }
       selectedGame.value = null

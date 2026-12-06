@@ -9,7 +9,7 @@
     <DdzRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameDdz" />
     <MjRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameMahjong" />
     <FishRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameFishing" />
-    <RoomView v-else-if="store.stage === 'room'" />
+    <GomokuRoomView v-else-if="store.stage === 'room'" />
 
     <!-- 被顶号互踢弹窗 -->
     <div v-if="store.kickedModalMessage" class="modal-mask">
@@ -30,7 +30,7 @@ import { useMjStore } from './stores/mjStore'
 import { useFishStore } from './stores/fishStore'
 import LoginView from './components/LoginView.vue'
 import LobbyView from './components/LobbyView.vue'
-import RoomView from './components/RoomView.vue'
+import GomokuRoomView from './components/gomoku/GomokuRoomView.vue'
 import DdzRoomView from './components/ddz/DdzRoomView.vue'
 import MjRoomView from './components/mj/MjRoomView.vue'
 import FishRoomView from './components/fish/FishRoomView.vue'

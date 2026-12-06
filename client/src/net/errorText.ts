@@ -28,25 +28,25 @@ export function errorCodeText(code: number | null | undefined): string {
       return '当前不在匹配队列中'
     case E.MatchAlreadyInRoom:
       return '您正在对局房间中'
-    case E.ReplayUnavailable:
+    case E.GomokuReplayUnavailable:
       return '这盘棋谱已过期或不可查看'
     case E.ShopDailyLimit:
       return '今日次数已用完，明天再来'
     case E.ShopOfferChanged:
       return '商品或购买次数已更新，请重新确认'
-    case E.RoomNotFound:
-      return '房间不存在或已结束'
-    case E.RoomNotYourTurn:
+    case E.GomokuRoomNotFound:
+      return '五子棋房间不存在或已结束'
+    case E.GomokuNotYourTurn:
       return '当前尚未轮到您落子'
-    case E.RoomCellOccupied:
+    case E.GomokuCellOccupied:
       return '该位置已有棋子'
-    case E.RoomOutOfBounds:
+    case E.GomokuOutOfBounds:
       return '落子坐标超出棋盘范围'
-    case E.RoomAlreadyFinished:
+    case E.GomokuAlreadyFinished:
       return '对局已经结束'
-    case E.RoomDrawAlreadyPending:
+    case E.GomokuDrawAlreadyPending:
       return '已有待处理的求和申请'
-    case E.RoomDrawNoPending:
+    case E.GomokuDrawNoPending:
       return '当前无待处理的求和申请'
     case E.ChatEmptyContent:
       return '聊天内容不能为空'

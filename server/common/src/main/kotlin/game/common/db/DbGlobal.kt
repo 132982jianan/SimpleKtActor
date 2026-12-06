@@ -20,8 +20,8 @@ data class DbGlobal(
     enum class SeqType {
         Guild,
         Player,
-        Room,
-        Replay,
+        GomokuRoom,
+        GomokuReplay,
         AuctionItem,
         AuctionRecord,
         DdzRoom,

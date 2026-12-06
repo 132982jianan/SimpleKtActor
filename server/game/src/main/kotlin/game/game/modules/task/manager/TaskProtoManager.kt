@@ -1,7 +1,7 @@
 package game.game.modules.task.manager
 
 import game.common.db.DbPlayer
-import game.common.modules.match.config.MatchConfigModule
+import game.common.modules.gomoku.config.GomokuConfigModule
 import game.common.modules.task.config.TaskConfigModule
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -34,7 +34,7 @@ object TaskProtoManager : IService {
         return TaskPage.newBuilder()
             .setPeriod(taskOwnerEnum.period)
             .setPeriodStart(cycle.periodStart?.toString() ?: "")
-            .setMinMovesPerPlayer(MatchConfigModule.taskMinMovesPerPlayer)
+            .setMinMovesPerPlayer(GomokuConfigModule.taskMinMovesPerPlayer)
             .setExpiresAt(cycle.expiresAt)
             .setActivity(ownerProgress.activity)
             .addAllItems(

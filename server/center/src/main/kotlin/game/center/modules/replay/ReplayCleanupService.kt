@@ -2,8 +2,8 @@ package game.center.modules.replay
 
 import game.common.coroutine.Dispatcher
 import game.common.modules.ddz.DdzReplayArchiveService
+import game.common.modules.gomoku.GomokuReplayArchiveService
 import game.common.modules.mj.MjReplayArchiveService
-import game.common.modules.replay.ReplayArchiveService
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
@@ -21,8 +21,8 @@ import kotlinx.coroutines.launch
  */
 object ReplayCleanupService : IService {
     private val logger = KotlinLogging.logger {}
-    private val replayArchiveService: ReplayArchiveService
-        get() = SingletonFactory.getInst(ReplayArchiveService::class.java)
+    private val gomokuReplayArchiveService: GomokuReplayArchiveService
+        get() = SingletonFactory.getInst(GomokuReplayArchiveService::class.java)
     private val ddzReplayArchiveService: DdzReplayArchiveService
         get() = SingletonFactory.getInst(DdzReplayArchiveService::class.java)
     private val mjReplayArchiveService: MjReplayArchiveService
@@ -37,7 +37,7 @@ object ReplayCleanupService : IService {
             while (isActive) {
                 try {
                     val nowMillis = GameClock.nowMillis()
-                    replayArchiveService.deleteExpiredAt(nowMillis)
+                    gomokuReplayArchiveService.deleteExpiredAt(nowMillis)
                     ddzReplayArchiveService.deleteExpiredAt(nowMillis)
                     mjReplayArchiveService.deleteExpiredAt(nowMillis)
                 } catch (cancelled: CancellationException) {

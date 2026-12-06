@@ -26,14 +26,14 @@ enum ErrorCode {
   MatchNotInQueue = 202;     // 玩家当前不在匹配队列中
   MatchAlreadyInRoom = 203;  // 玩家当前正在对局房间中
 
-  // ==================== 对局房间 (300~399) ====================
-  RoomNotFound = 300;           // 房间不存在或已结束
-  RoomNotYourTurn = 301;        // 当前尚未轮到己方落子
-  RoomCellOccupied = 302;       // 目标棋格已有棋子
-  RoomOutOfBounds = 303;        // 落子坐标超出 0~14 棋盘范围
-  RoomAlreadyFinished = 304;    // 对局已经结束
-  RoomDrawAlreadyPending = 305; // 已有待处理的求和申请
-  RoomDrawNoPending = 306;      // 当前没有待处理的求和申请
+  // ==================== 经典五子棋 (300~399) ====================
+  GomokuRoomNotFound = 300;       // 五子棋房间不存在或已结束
+  GomokuNotYourTurn = 301;        // 当前尚未轮到己方落子
+  GomokuCellOccupied = 302;       // 目标棋格已有棋子
+  GomokuOutOfBounds = 303;        // 落子坐标超出 0~14 棋盘范围
+  GomokuAlreadyFinished = 304;    // 对局已经结束
+  GomokuDrawAlreadyPending = 305; // 已有待处理的求和申请
+  GomokuDrawNoPending = 306;      // 当前没有待处理的求和申请
 
   // ==================== 聊天 (400~499) ====================
   ChatEmptyContent = 400; // 聊天内容不能为空
@@ -70,8 +70,8 @@ enum ErrorCode {
   ShopDailyLimit   = 800; // 当日限购已用完
   ShopOfferChanged = 801; // 商品、日期或购买次数已变化
 
-  // ==================== 对局回放 (900~999) ====================
-  ReplayUnavailable = 900;       // 棋谱已过期、不存在或当前玩家无权查看
+  // ==================== 五子棋对局回放 (900~999) ====================
+  GomokuReplayUnavailable = 900; // 棋谱已过期、不存在或当前玩家无权查看
   TaskPeriodExpired = 10001;     // 任务周期已刷新
   TaskRewardUnavailable = 10002; // 奖励未达成或已领取
 

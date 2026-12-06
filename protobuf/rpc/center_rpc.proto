@@ -23,15 +23,13 @@ service CenterRpcService {
   // 同步玩家档案摘要到 Center（积分/豆子/胜负变动时更新）
   rpc UpdatePlayerBrief(CenterUpdateBriefAsk) returns (CenterUpdateBriefAnswer);
 
-  // ==================== 快速匹配 ====================
-  // 加入快速匹配队列
-  rpc JoinMatch(CenterJoinMatchAsk) returns (CenterJoinMatchAnswer);
-  // 取消快速匹配
-  rpc CancelMatch(CenterCancelMatchAsk) returns (CenterCancelMatchAnswer);
-
-  // ==================== 房间路由 ====================
-  // Room 通知对局终局，清理内存房间路由索引
-  rpc RoomFinished(CenterRoomFinishedAsk) returns (CenterRoomFinishedAnswer);
+  // ==================== 经典五子棋匹配与路由 ====================
+  // 加入五子棋快速匹配队列
+  rpc JoinGomokuMatch(CenterJoinGomokuMatchAsk) returns (CenterJoinGomokuMatchAnswer);
+  // 取消五子棋快速匹配
+  rpc CancelGomokuMatch(CenterCancelGomokuMatchAsk) returns (CenterCancelGomokuMatchAnswer);
+  // Room 通知五子棋对局终局，清理内存房间路由索引
+  rpc GomokuRoomFinished(CenterGomokuRoomFinishedAsk) returns (CenterGomokuRoomFinishedAnswer);
 
   // ==================== 欢乐斗地主匹配与路由 ====================
   // 查询各斗地主场次当前排队人数
@@ -162,8 +160,8 @@ message CenterPlayerOfflineAsk {
   int32 gameNodeId = 2; // 玩家此前所在 Game 节点 ID
 }
 message CenterPlayerOfflineAnswer {
-  bool ok = 1;               // 是否已受理下线处理
-  bool removedFromMatch = 2; // 下线时是否从匹配队列中移除了该玩家（true 时 Game 退还 50 豆入场费）
+  bool ok = 1;                     // 是否已受理下线处理
+  bool removedFromGomokuMatch = 2; // 下线时是否从五子棋匹配队列中移除了该玩家（true 时 Game 退还 50 豆入场费）
 }
 
 // 同步玩家档案摘要
@@ -174,35 +172,33 @@ message CenterUpdateBriefAnswer {
   bool ok = 1; // 是否同步成功
 }
 
-// ==================== 快速匹配 ====================
+// ==================== 经典五子棋匹配与路由 ====================
 
-// 加入快速匹配队列
-message CenterJoinMatchAsk {
+// 加入五子棋快速匹配队列
+message CenterJoinGomokuMatchAsk {
   proto.PlayerBrief brief = 1; // 发起匹配的玩家基础档案
   int32 gameNodeId = 2;        // 玩家所在 Game 节点 ID
 }
-message CenterJoinMatchAnswer {
+message CenterJoinGomokuMatchAnswer {
   proto.ErrorCode code = 1; // 错误码（ErrOk 表示入队或即时匹配成功）
   int32 queueSize = 2;      // 当前等待队列人数
 }
 
-// 取消快速匹配
-message CenterCancelMatchAsk {
+// 取消五子棋快速匹配
+message CenterCancelGomokuMatchAsk {
   int64 playerId = 1; // 取消匹配的玩家 ID
 }
-message CenterCancelMatchAnswer {
+message CenterCancelGomokuMatchAnswer {
   proto.ErrorCode code = 1; // 错误码（ErrOk 表示成功移出队列）
   bool removed = 2;         // 是否确认从匹配队列中移除（为 true 时 Game 退还 50 豆）
 }
 
-// ==================== 房间路由 ====================
-
-// 对局终局房间清理通知
-message CenterRoomFinishedAsk {
-  int64 roomId = 1;             // 已结束的对局房间 ID
+// 五子棋对局终局房间清理通知
+message CenterGomokuRoomFinishedAsk {
+  int64 roomId = 1;             // 已结束的五子棋对局房间 ID
   repeated int64 playerIds = 2; // 参与该对局的双方玩家 ID 列表
 }
-message CenterRoomFinishedAnswer {
+message CenterGomokuRoomFinishedAnswer {
   bool ok = 1; // 是否清理成功
 }
 

@@ -8,7 +8,7 @@ option java_multiple_files = true;
 import "msgId.proto";
 import "error.proto";
 import "login.proto";
-import "room.proto";
+import "gomoku.proto";
 import "auction.proto";
 import "fish.proto";
 
@@ -27,10 +27,10 @@ service GameRpcService {
   rpc BatchPushClientMsg(GameBatchPushAsk) returns (GameBatchPushAnswer);
 
   // ==================== 对局与社交通知 ====================
-  // Center 通知玩家匹配成功并绑定房间
-  rpc NotifyMatchSuccess(GameMatchSuccessAsk) returns (GameMatchSuccessAnswer);
-  // Room 通知玩家对局结束结算（豆子/积分/战绩）
-  rpc NotifyGameSettle(GameSettleAsk) returns (GameSettleAnswer);
+  // Center 通知玩家五子棋匹配成功并绑定房间
+  rpc NotifyGomokuMatchSuccess(GameGomokuMatchSuccessAsk) returns (GameGomokuMatchSuccessAnswer);
+  // Room 通知玩家五子棋对局结束结算（豆子/积分/战绩）
+  rpc NotifyGomokuGameSettle(GameGomokuSettleAsk) returns (GameGomokuSettleAnswer);
   // Center 通知玩家公会归属变更
   rpc NotifyGuildChanged(GameGuildChangedAsk) returns (GameGuildChangedAnswer);
   // Center 通知在线卖家商品已售出并自动发放豆子收益
@@ -127,35 +127,35 @@ message GameBatchPushAnswer {
 
 // ==================== 对局与社交通知 ====================
 
-// 匹配成功通知
-message GameMatchSuccessAsk {
+// 五子棋匹配成功通知
+message GameGomokuMatchSuccessAsk {
   int64 playerId = 1;      // 玩家 ID
-  int64 roomId = 2;        // 分配的对局房间 ID
+  int64 roomId = 2;        // 分配的五子棋对局房间 ID
   int32 roomNodeId = 3;    // 承载该房间的 Room 节点 ID
   int64 opponentId = 4;    // 对手玩家 ID
   string opponentName = 5; // 对手玩家昵称
   int32 myColor = 6;       // 己方执子颜色（1=黑 2=白）
 }
-message GameMatchSuccessAnswer {
+message GameGomokuMatchSuccessAnswer {
   bool ok = 1; // 是否已绑定房间并推送给玩家
 }
 
-// 对局结束结算通知
-message GameSettleAsk {
-  int64 playerId = 1;               // 玩家 ID
-  int64 roomId = 2;                 // 已结束的对局房间 ID
-  int32 outcome = 3;                // 本局胜负结果（1=胜 2=负 3=和）
-  int64 beansDelta = 4;             // 本局豆子变动值（胜+100/和+50/负0）
-  int32 scoreDelta = 5;             // 本局积分变动值（胜+25/负-15/和+5）
-  proto.PieceColor winnerColor = 6; // 获胜方棋子颜色
-  int64 winnerPlayerId = 7;         // 获胜方玩家 ID（和棋为 0）
-  proto.GameOverReason reason = 8;  // 对局结束原因
-  int64 replayId = 9;               // 任务计数去重用棋谱编号
-  int64 endedAtMillis = 10;         // 棋谱终局逻辑时间
-  int32 moveCount = 11;             // 双方总落子数（黑白交替）
-  int32 taskMinMovesPerPlayer = 12; // Room 在终局时采样，双方任务结算使用相同门槛
+// 五子棋对局结束结算通知
+message GameGomokuSettleAsk {
+  int64 playerId = 1;                     // 玩家 ID
+  int64 roomId = 2;                       // 已结束的五子棋对局房间 ID
+  int32 outcome = 3;                      // 本局胜负结果（1=胜 2=负 3=和）
+  int64 beansDelta = 4;                   // 本局豆子变动值
+  int32 scoreDelta = 5;                   // 本局积分变动值
+  proto.GomokuPieceColor winnerColor = 6; // 获胜方棋子颜色
+  int64 winnerPlayerId = 7;               // 获胜方玩家 ID（和棋为 0）
+  proto.GomokuGameOverReason reason = 8;  // 对局结束原因
+  int64 replayId = 9;                     // 任务计数去重用棋谱编号
+  int64 endedAtMillis = 10;               // 棋谱终局逻辑时间
+  int32 moveCount = 11;                   // 双方总落子数（黑白交替）
+  int32 taskMinMovesPerPlayer = 12;       // Room 在终局时采样，双方任务结算使用相同门槛
 }
-message GameSettleAnswer {
+message GameGomokuSettleAnswer {
   bool ok = 1;        // 结算是否入库成功
   int64 newBeans = 2; // 结算后玩家最新豆子余额
   int32 newScore = 3; // 结算后玩家最新积分

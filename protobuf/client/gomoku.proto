@@ -1,0 +1,217 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+import "chat.proto";
+
+// 开始五子棋快速匹配（预扣 50 豆）
+message GomokuMatchStartReq {
+}
+message GomokuMatchStartResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示入队成功，BeanNotEnough 表示豆子不足）
+  int64 remainBeans = 2; // 扣费后的剩余豆子余额
+  int32 queueSize = 3;   // 当前匹配队列人数
+}
+
+// 取消五子棋快速匹配（移出队列后全额退还 50 豆）
+message GomokuMatchCancelReq {
+}
+message GomokuMatchCancelResp {
+  ErrorCode code = 1;    // 错误码（ErrOk 表示取消并退豆成功）
+  int64 remainBeans = 2; // 退费后的剩余豆子余额
+}
+
+// 落子操作
+message GomokuMoveReq {
+  int32 x = 1; // 落子列坐标（0~14）
+  int32 y = 2; // 落子行坐标（0~14）
+}
+message GomokuMoveResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示落子成功）
+}
+
+// 认输操作
+message GomokuResignReq {
+}
+message GomokuResignResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示认输生效）
+}
+
+// 发起求和
+message GomokuDrawOfferReq {
+}
+message GomokuDrawOfferResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示求和请求已发出）
+}
+
+// 回应求和
+message GomokuDrawRespondReq {
+  bool accept = 1; // 是否同意和棋（true=同意 false=拒绝）
+}
+message GomokuDrawRespondResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示处理成功）
+}
+
+// 查询当前会话玩家在最近 72 个逻辑小时内结束的全部五子棋对局
+message GomokuReplayListReq {
+}
+message GomokuReplayListResp {
+  ErrorCode code = 1;                     // 错误码
+  repeated GomokuReplaySummary games = 2; // 对局摘要，按结束时间倒序
+}
+
+// 播放选中的五子棋棋谱（服务端根据当前玩家身份和逻辑时间重新校验）
+message GomokuReplayPlayReq {
+  int64 replayId = 1; // 列表返回的唯一棋谱 ID
+}
+message GomokuReplayPlayResp {
+  ErrorCode code = 1;                       // 错误码
+  int64 replayId = 2;                       // 对应的棋谱 ID
+  repeated GomokuReplayAction actions = 3;  // 按发生顺序排列的动作
+}
+
+// 五子棋匹配成功推送
+message GomokuMatchSuccessPush {
+  int64 roomId = 1;        // 分配的对局房间 ID
+  int64 opponentId = 2;    // 对手玩家 ID
+  string opponentName = 3; // 对手玩家昵称
+  int32 myColor = 4;       // 己方执子颜色（1=黑棋先手 2=白棋）
+}
+
+// 五子棋全量房间快照推送（进房与断线重连恢复使用）
+message GomokuRoomSnapshotPush {
+  int64 roomId = 1;                            // 对局房间 ID
+  repeated GomokuRoomPlayerInfo players = 2;   // 双方玩家信息列表（黑白双方）
+  repeated int32 board = 3;                    // 长度为 225（15*15）的棋盘数组，索引 y*15+x 存储 GomokuPieceColor 枚举值
+  GomokuPieceColor currentTurn = 4;            // 当前轮到落子的颜色
+  GomokuMoveRecord lastMove = 5;               // 最后一手落子记录（开局尚未落子时为空）
+  int32 totalSteps = 6;                        // 当前已落子总步数
+  bool finished = 7;                           // 对局是否已结束
+  int64 pendingDrawOfferBy = 8;                // 待回应的求和发起方玩家 ID（无待处理求和时为 0）
+  repeated ChatMessage recentChats = 9;        // 房间内近期聊天记录（最多 50 条）
+}
+
+// 落子广播推送
+message GomokuMovePush {
+  int64 roomId = 1;              // 对局房间 ID
+  GomokuMoveRecord move = 2;     // 本次落子记录详情
+  GomokuPieceColor nextTurn = 3; // 下一手轮到落子的颜色
+}
+
+// 收到对手求和请求推送
+message GomokuDrawOfferPush {
+  int64 roomId = 1;        // 对局房间 ID
+  int64 fromPlayerId = 2;  // 发起求和的对手玩家 ID
+  string fromNickname = 3; // 发起求和的对手昵称
+}
+
+// 求和回应结果推送
+message GomokuDrawResultPush {
+  int64 roomId = 1;      // 对局房间 ID
+  bool accepted = 2;     // 对手是否同意和棋
+  int64 responderId = 3; // 回应求和的玩家 ID
+}
+
+// 五子棋对局结束结算推送
+message GomokuGameOverPush {
+  int64 roomId = 1;                            // 对局房间 ID
+  GomokuPieceColor winnerColor = 2;            // 获胜方棋子颜色（GomokuPieceNone 表示和棋）
+  int64 winnerPlayerId = 3;                    // 获胜方玩家 ID（和棋时为 0）
+  GomokuGameOverReason reason = 4;             // 对局结束原因
+  repeated GomokuSettleDetail details = 5;     // 双方豆子与积分结算明细
+}
+
+// 五子棋对手在线/离线状态变更推送
+message GomokuPlayerStatusPush {
+  int64 roomId = 1;   // 对局房间 ID
+  int64 playerId = 2; // 状态变更的玩家 ID
+  bool online = 3;    // 最新在线状态（true=在线 false=离线）
+}
+
+//////////下面是一些结构//////////
+
+// 五子棋棋子颜色
+enum GomokuPieceColor {
+  GomokuPieceNone = 0;  // 空位/无颜色
+  GomokuPieceBlack = 1; // 黑棋（先手）
+  GomokuPieceWhite = 2; // 白棋（后手）
+}
+
+// 五子棋对局结束原因
+enum GomokuGameOverReason {
+  GomokuGameOverNone = 0;      // 未结束
+  GomokuGameOverFiveInRow = 1; // 五子连珠获胜
+  GomokuGameOverResign = 2;    // 一方主动认输
+  GomokuGameOverDrawAgree = 3; // 双方协议和棋
+  GomokuGameOverBoardFull = 4; // 棋盘 225 格满子判和
+}
+
+// 五子棋房间内玩家信息
+message GomokuRoomPlayerInfo {
+  PlayerBrief brief = 1;      // 玩家基础档案
+  GomokuPieceColor color = 2; // 玩家本局执子颜色
+  bool online = 3;            // 玩家当前是否在线
+}
+
+// 五子棋单步落子记录
+message GomokuMoveRecord {
+  int32 step = 1;             // 落子序号（从 1 开始递增）
+  int32 x = 2;                // 落子列坐标（0~14）
+  int32 y = 3;                // 落子行坐标（0~14）
+  GomokuPieceColor color = 4; // 落子颜色
+  int64 playerId = 5;         // 落子玩家 ID
+  int64 timestamp = 6;        // 落子服务端时间戳（毫秒）
+}
+
+// 五子棋单方结算明细
+message GomokuSettleDetail {
+  int64 playerId = 1;         // 玩家 ID
+  string nickname = 2;        // 玩家昵称
+  GomokuPieceColor color = 3; // 玩家执子颜色
+  int64 beansDelta = 4;       // 本局豆子变动值
+  int64 newBeans = 5;         // 结算后最新豆子余额
+  int32 scoreDelta = 6;       // 本局积分变动值
+  int32 newScore = 7;         // 结算后最新积分
+}
+
+// 五子棋历史列表摘要
+message GomokuReplaySummary {
+  int64 replayId = 1;                     // 全局自增棋谱 ID，与房间编号无关
+  int64 endedAt = 2;                      // 终局逻辑时间，毫秒
+  int64 expiresAt = 3;                    // 过期逻辑时间，毫秒
+  repeated GomokuReplaySeat players = 4;  // 双方执子与终局昵称
+  GomokuPieceColor winner = 5;            // 胜方，和棋为 GomokuPieceNone
+  GomokuGameOverReason reason = 6;        // 结束原因
+  int32 moveCount = 7;                    // 实际落子手数
+  int32 boardSize = 8;                    // 本局棋盘边长
+}
+
+// 五子棋棋手终局信息
+message GomokuReplaySeat {
+  int64 playerId = 1;         // 棋手 ID
+  string nickname = 2;        // 本局结束时的昵称
+  GomokuPieceColor color = 3; // 执子颜色
+}
+
+// 五子棋回放步骤（非落子动作不修改棋盘）
+message GomokuReplayAction {
+  GomokuReplayActionKind kind = 1; // 动作类型
+  GomokuPieceColor color = 2;      // 执行动作的一方
+  int32 x = 3;                     // 落子横坐标，其他动作忽略
+  int32 y = 4;                     // 落子纵坐标，其他动作忽略
+}
+
+// 五子棋回放动作类型
+enum GomokuReplayActionKind {
+  GomokuReplayUnknown = 0;    // 未指定
+  GomokuReplayMove = 1;       // 落子
+  GomokuReplayResign = 2;     // 认输
+  GomokuReplayOfferDraw = 3;  // 发起求和
+  GomokuReplayRejectDraw = 4; // 拒绝求和
+  GomokuReplayAcceptDraw = 5; // 同意求和
+}

@@ -8,11 +8,11 @@ import game.common.service.SingletonFactory
 import game.game.modules.ddz.DdzService
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.fish.FishService
+import game.game.modules.gomoku.GomokuService
 import game.game.modules.guild.GuildService
 import game.game.modules.mj.MjService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.room.RoomService
 import game.proto.ChatChannel
 import game.proto.ChatHistoryReq
 import game.proto.ChatHistoryResp
@@ -44,8 +44,8 @@ object ChatService : IService {
     private val playerService: PlayerService
         get() = SingletonFactory.getInst(PlayerService::class.java)
 
-    private val roomService: RoomService
-        get() = SingletonFactory.getInst(RoomService::class.java)
+    private val gomokuService: GomokuService
+        get() = SingletonFactory.getInst(GomokuService::class.java)
 
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
@@ -73,7 +73,7 @@ object ChatService : IService {
                         fishService.handleFishRoomChatHistory(player)
                     }
                     else -> {
-                        roomService.handleRoomChatHistory(player)
+                        gomokuService.handleGomokuRoomChatHistory(player)
                     }
                 }
                 return
@@ -118,7 +118,7 @@ object ChatService : IService {
                         fishService.handleFishRoomChatSend(player, request)
                     }
                     else -> {
-                        roomService.handleRoomChatSend(player, request)
+                        gomokuService.handleGomokuRoomChatSend(player, request)
                     }
                 }
                 return

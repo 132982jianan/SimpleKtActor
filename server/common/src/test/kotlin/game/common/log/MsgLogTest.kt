@@ -15,10 +15,10 @@ import game.common.rpc.RpcServerLoggingInterceptor
 import game.proto.AccountFailPush
 import game.proto.AccountLoginReq
 import game.proto.ErrorCode
+import game.proto.GomokuMoveReq
+import game.proto.GomokuMoveResp
 import game.proto.LoginType
 import game.proto.MsgId
-import game.proto.RoomMoveReq
-import game.proto.RoomMoveResp
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.AuctionInitAsk
 import game.rpc.proto.DaemonReloadConfigAnswer
@@ -96,29 +96,29 @@ class MsgLogTest {
         )
         assertEquals("[RECV][LoginDebug_alice][-] MsgSectorListReq size=0 msg={}", accountStageRecv)
 
-        val moveReq = RoomMoveReq.newBuilder().setX(7).setY(8).build()
+        val moveReq = GomokuMoveReq.newBuilder().setX(7).setY(8).build()
         val inGameRecv = MsgLog.formatClientMessageLine(
             directionTag = "RECV",
             accountId = "LoginDebug_alice",
             playerId = 10001L,
-            msgId = MsgId.MsgRoomMoveReq,
+            msgId = MsgId.MsgGomokuMoveReq,
             message = moveReq,
             bodySize = moveReq.serializedSize,
         )
-        assertTrue(inGameRecv.startsWith("[RECV][LoginDebug_alice][10001] MsgRoomMoveReq size="))
+        assertTrue(inGameRecv.startsWith("[RECV][LoginDebug_alice][10001] MsgGomokuMoveReq size="))
         assertTrue(inGameRecv.contains("\"x\":7"))
         assertTrue(inGameRecv.contains("\"y\":8"))
 
-        val moveResp = RoomMoveResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+        val moveResp = GomokuMoveResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         val largeSend = MsgLog.formatClientMessageLine(
             directionTag = "SEND",
             accountId = "LoginDebug_alice",
             playerId = 10001L,
-            msgId = MsgId.MsgRoomMoveResp,
+            msgId = MsgId.MsgGomokuMoveResp,
             message = moveResp,
             bodySize = 8192,
         )
-        assertEquals("[SEND][LoginDebug_alice][10001] MsgRoomMoveResp size=8192", largeSend)
+        assertEquals("[SEND][LoginDebug_alice][10001] MsgGomokuMoveResp size=8192", largeSend)
     }
 
     @Test
@@ -129,10 +129,10 @@ class MsgLogTest {
 
         assertEquals(Level.TRACE, MsgLog.resolveClientMsgLogLevel(MsgId.MsgHeartBeatReq))
         assertEquals(Level.TRACE, MsgLog.resolveClientMsgLogLevel(MsgId.MsgHeartBeatResp))
-        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgRoomMoveReq))
-        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgRoomMoveResp))
+        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgGomokuMoveReq))
+        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgGomokuMoveResp))
         assertEquals(Level.DEBUG, MsgLog.resolveRpcLogLevel("DaemonRpcService/NodeStatus"))
-        assertEquals(Level.INFO, MsgLog.resolveRpcLogLevel("CenterRpcService/JoinMatch"))
+        assertEquals(Level.INFO, MsgLog.resolveRpcLogLevel("CenterRpcService/JoinGomokuMatch"))
         assertEquals(Level.TRACE, MsgLog.resolveActorLogLevel("SessionClientMsgAsk"))
         assertEquals(Level.INFO, MsgLog.resolveActorLogLevel("AuctionInitAsk"))
 

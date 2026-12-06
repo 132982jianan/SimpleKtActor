@@ -12,21 +12,21 @@ import game.common.rpc.RpcServer
 import game.common.service.SingletonFactory
 import game.room.modules.ddz.DdzRoomService
 import game.room.modules.fish.FishSceneService
+import game.room.modules.gomoku.GomokuRoomService
 import game.room.modules.mj.MjRoomService
-import game.room.modules.room.RoomService
 import game.room.rpc.DdzRoomRpcImpl
 import game.room.rpc.FishSceneRpcImpl
+import game.room.rpc.GomokuRoomRpcImpl
 import game.room.rpc.MjRoomRpcImpl
-import game.room.rpc.RoomRpcImpl
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.withContext
 
 /*
- 功能：Room 房间服唯一启动类，纯内存承载五子棋对局，支持多实例端口自增。
+ 功能：Room 房间服唯一启动类，纯内存平行承载五子棋、斗地主、经典麻将与多人捕鱼四个子游戏，支持多实例端口自增。
  */
 object RoomStart : IServerStart {
-    private val roomService: RoomService
-        get() = SingletonFactory.getInst(RoomService::class.java)
+    private val gomokuRoomService: GomokuRoomService
+        get() = SingletonFactory.getInst(GomokuRoomService::class.java)
 
     private val ddzRoomService: DdzRoomService
         get() = SingletonFactory.getInst(DdzRoomService::class.java)
@@ -37,8 +37,8 @@ object RoomStart : IServerStart {
     private val fishSceneService: FishSceneService
         get() = SingletonFactory.getInst(FishSceneService::class.java)
 
-    private val roomRpcImpl: RoomRpcImpl
-        get() = SingletonFactory.getInst(RoomRpcImpl::class.java)
+    private val gomokuRoomRpcImpl: GomokuRoomRpcImpl
+        get() = SingletonFactory.getInst(GomokuRoomRpcImpl::class.java)
 
     private val ddzRoomRpcImpl: DdzRoomRpcImpl
         get() = SingletonFactory.getInst(DdzRoomRpcImpl::class.java)
@@ -67,7 +67,7 @@ object RoomStart : IServerStart {
         )
 
         // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主、经典大众麻将与多人在线捕鱼独立服务）
-        val rpc = RpcServer(nodeInfo.privateRpcPort, roomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl, fishSceneRpcImpl)
+        val rpc = RpcServer(nodeInfo.privateRpcPort, gomokuRoomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl, fishSceneRpcImpl)
         rpc.start()
         rpcServer = rpc
 
@@ -82,10 +82,10 @@ object RoomStart : IServerStart {
         // step1: 从 Nacos 注销本 Room 节点
         NacosClient.deregisterCurrentNode()
 
-        // step2: 通知本节点全部五子棋与斗地主房间 Actor 结束运行
+        // step2: 通知本节点全部四玩法房间/场景 Actor 结束运行
         withContext(CallOriginContext(CallOrigin.formatComponent("RoomStart.stop"))) {
             try {
-                roomService.callAllRoomActorShutdown()
+                gomokuRoomService.callAllGomokuRoomActorShutdown()
             } catch (_: IllegalStateException) {
                 // 未完成装配时忽略关闭
             }

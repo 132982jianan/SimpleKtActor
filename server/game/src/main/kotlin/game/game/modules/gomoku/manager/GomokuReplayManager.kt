@@ -1,0 +1,65 @@
+package game.game.modules.gomoku.manager
+
+import game.common.modules.gomoku.GomokuReplayArchiveService
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.game.modules.player.PlayerService
+import game.game.modules.player.model.Player
+import game.proto.ErrorCode
+import game.proto.GomokuReplayListResp
+import game.proto.GomokuReplayPlayReq
+import game.proto.GomokuReplayPlayResp
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CancellationException
+
+/*
+ 功能：Game 侧五子棋 72 小时棋谱列表与播放查询管理器。
+ */
+object GomokuReplayManager : IService {
+    private val logger = KotlinLogging.logger {}
+
+    private val gomokuReplayArchiveService: GomokuReplayArchiveService
+        get() = SingletonFactory.getInst(GomokuReplayArchiveService::class.java)
+
+    private val gomokuReplayProtoManager: GomokuReplayProtoManager
+        get() = SingletonFactory.getInst(GomokuReplayProtoManager::class.java)
+
+    private val playerService: PlayerService
+        get() = SingletonFactory.getInst(PlayerService::class.java)
+
+    /*
+     功能：根据当前会话的玩家 ID 查询未过期五子棋对局，向客户端发送按结束时间倒序的摘要。
+     */
+    suspend fun handleGomokuReplayList(player: Player) {
+        val replayListResponse = try {
+            gomokuReplayProtoManager.toListResponse(gomokuReplayArchiveService.listForPlayer(player.playerId))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            logger.error(failure) { "读取五子棋对局历史失败: playerId=${player.playerId}" }
+            GomokuReplayListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
+        }
+        playerService.postToClient(player, replayListResponse)
+    }
+
+    /*
+     功能：按五子棋棋谱 ID 校验参赛身份和有效期，向当前玩家发送动作序列。
+     */
+    suspend fun handleGomokuReplayPlay(player: Player, replayPlayRequest: GomokuReplayPlayReq) {
+        val replayId = replayPlayRequest.replayId
+        val replayPlayResponse = try {
+            val dbReplay = gomokuReplayArchiveService.findForPlayer(player.playerId, replayId)
+            if (dbReplay == null) {
+                GomokuReplayPlayResp.newBuilder().setReplayId(replayId).setCode(ErrorCode.GomokuReplayUnavailable).build()
+            } else {
+                gomokuReplayProtoManager.toPlayResponse(dbReplay)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            logger.error(failure) { "读取五子棋棋谱失败: replayId=$replayId" }
+            GomokuReplayPlayResp.newBuilder().setReplayId(replayId).setCode(ErrorCode.ErrServerBusy).build()
+        }
+        playerService.postToClient(player, replayPlayResponse)
+    }
+}
