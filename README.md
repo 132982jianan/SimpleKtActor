@@ -12,15 +12,22 @@
 [![Vue 3](https://img.shields.io/badge/Vue-3%20%2B%20TypeScript-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![Docker Compose](https://img.shields.io/badge/Docker%20Compose-One--Click-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-[![QQ交流群](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-1134247984-12B7F5?logo=qq&logoColor=white)](https://qm.qq.com/q/JaZyZ28ywW)
-![作者QQ](https://img.shields.io/badge/%E4%BD%9C%E8%80%85QQ-1072772483-EB1923?logo=qq&logoColor=white)
-
 一款可直接在本机一键拉起 **10 容器微服务集群** 的生产级游戏服务端架构实战项目。<br/>
 完整涵盖 **经典五子棋**、**三人欢乐斗地主**、**四人 3D 经典大众麻将** 与 **四人多人在线捕鱼（+10 人观战）** 四大实时玩法，以及 **拍卖行、活动中心、任务系统、商城、双维度排行榜、公会、好友、多频道聊天、72 小时复盘与分布式逻辑时钟运维台** 等商业化全栈系统。
 
-<p>
-💬 <b>欢迎加入交流群</b>：<a href="https://qm.qq.com/q/JaZyZ28ywW">点击一键加入 QQ 群「SimpleKtActor分布式游戏服务器」（群号：<code>1134247984</code>）</a> ｜ <b>作者 QQ</b>：<code>1072772483</code>
-</p>
+</div>
+
+> [!IMPORTANT]
+> ### 🔥 欢迎加入技术交流 QQ 群
+>
+> [![点击一键加入 QQ 交流群](https://img.shields.io/badge/%E7%82%B9%E5%87%BB%E4%B8%80%E9%94%AE%E5%8A%A0%E5%85%A5%20QQ%20%E4%BA%A4%E6%B5%81%E7%BE%A4-1134247984-FF5722?style=for-the-badge&logo=qq&logoColor=white&labelColor=12B7F5)](https://qm.qq.com/q/JaZyZ28ywW)
+> &nbsp;
+> ![作者 QQ](https://img.shields.io/badge/%E4%BD%9C%E8%80%85%20QQ-1072772483-24292F?style=for-the-badge&logo=qq&logoColor=white&labelColor=EB1923)
+>
+> - **官方 QQ 交流群**：**[👉 点击这里一键加入「SimpleKtActor分布式游戏服务器」（群号：`1134247984`）](https://qm.qq.com/q/JaZyZ28ywW)**
+> - **作者 QQ**：**`1072772483`**（欢迎交流游戏服务端架构、Actor 模型设计与本地部署问题）
+
+<div align="center">
 
 <img src="imgs/02_lobby.png" alt="松间游艺多玩法大厅" width="92%" />
 
