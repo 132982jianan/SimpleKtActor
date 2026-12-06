@@ -38,6 +38,7 @@
 ## 目录
 
 - [核心技术亮点](#核心技术亮点)
+- [项目目录总览](#项目目录总览)
 - [全栈技术选型一览](#全栈技术选型一览)
 - [服务端集群运行效果](#服务端集群运行效果)
 - [客户端全功能实机展示](#客户端全功能实机展示)
@@ -50,7 +51,6 @@
   - [7. 社交系统全家桶（公会 · 好友 · 多频道聊天室）](#7-社交系统全家桶公会--好友--多频道聊天室)
 - [系统架构与五类节点设计](#系统架构与五类节点设计)
 - [5 分钟本地跑通全集群](#5-分钟本地跑通全集群)
-- [项目目录导航](#项目目录导航)
 - [二次开发与修改指南](#二次开发与修改指南)
 
 ---
@@ -63,6 +63,66 @@
 - **多玩法平行可扩展房间服**：单 `Room` 节点同时承载五子棋、三人斗地主、四人经典大众麻将与 **20Hz 实时多人捕鱼**，按 `modules/<玩法>/` 垂直隔离；进行中对局与场景纯内存运行，支持任意玩家断线重连无缝恢复快照；捕鱼采用 **双场景时钟 + 确定性路径 + Seat-Escrow 无锁弹药托管 + 按 Game 节点聚合广播**，保障高频开火零跨服延迟与多端毫秒级对齐。
 - **数据驱动的策划表与热重载**：内置自包含 **Luban 4.11** 导出管线（无需外部绝对路径），配置玩法场次、商城货架、日常/周常任务、三层活动体系与排行榜规则，支持通过 `Insight` 运维台一键全集群热重载。
 - **分布式逻辑时钟（`GameClock`）与集群运维**：全服统一逻辑时钟并持久化至 Redis，支持运维台一键快进时间（跨日/跨周/指定未来时间）测试跨天签到、限购刷新、任务重置与棋谱过期，并实时巡检全集群节点堆内存与时钟偏移。
+
+---
+
+## 项目目录总览
+
+### 顶层目录功能说明
+
+| 目录 | 定位 | 核心功能与包含内容 |
+| --- | --- | --- |
+| **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含多玩法 UI 与 3D 麻将（Three.js）/ 深海捕鱼（Canvas 2D 60fps）渲染、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及自动导出的静态 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
+| **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 10 容器集群编排文件 `docker-compose.yml`、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
+| **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼场次、鱼种炮台、商城、任务、活动、排行榜等 17+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
+| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、四大玩法实战、复盘、经济商业化与社交系统全套界面图。 |
+| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 18 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 8 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
+| **`server/`** | 分布式服务端与运维后台 | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动五类微服务节点（`portal` / `game` / `center` / `room` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、Gradle 构建约定（`buildSrc/`）及子游戏架构设计文档（`biz/`）。 |
+
+### 详细目录树
+
+```text
+SimpleKtActor/
+├── client/                 # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
+│   └── src/
+│       ├── components/     # 大厅、五子棋、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、拍卖行、活动、任务、社交面板
+│       ├── net/            # WebSocket 客户端、RSA/AES 加解密、Protobuf 编解码与 Portal 寻址
+│       ├── stores/         # Pinia 状态管理（gameStore / ddzStore / mjStore / fishStore / replayHistory）
+│       ├── utils/          # 斗地主/麻将规则、捕鱼确定性路径与 Canvas 2D 60fps 渲染引擎
+│       ├── proto/          # 由 protobuf/ 静态导出的 Protobuf TypeScript/JS 协议代码
+│       └── config/         # 由 excel/ 导出的前端 Luban 配置表 JSON 与 TypeScript 代码
+├── deploy/                 # Docker Compose 10 容器集群编排与一键部署
+│   ├── docker-compose.yml  # nacos / mongodb / redis / portal / game1-2 / center / room1-2 / insight 编排
+│   ├── run.bat             # 一键打包服务端、同步产物与配置并重启全集群
+│   ├── .env.example        # 环境变量与端口偏移模板
+│   ├── etc/redis/          # Redis 配置文件（redis.conf）
+│   └── data/               # 挂载的服务端发行目录（gameserver/）与中间件持久化数据
+├── excel/                  # Luban 4.11 策划配置表与导出工具链
+│   ├── Excels/             # GlobalConfig.xlsx、元数据表与 17+ 张玩法/商业化业务配置表
+│   ├── Defines/            # Luban 内置扩展类型定义
+│   ├── Tools/Luban/        # 随仓自包含的 Luban 导出工具
+│   ├── luban.conf          # 服务端 / 客户端导出目标配置
+│   └── 导出配置.bat         # 一键导出前后端 JSON 数据与强类型代码
+├── imgs/                   # README 展示用集群运行总览与客户端全功能高清截图
+├── protobuf/               # 全链路 Protobuf 协议定义与导出脚本
+│   ├── client/             # 客户端 <-> 服务端业务协议（msgId.proto + 各系统协议）
+│   ├── rpc/                # 服务端跨进程 gRPC 与 Actor 内部通信协议（Ask / Answer）
+│   └── 导出协议.bat         # 基于 pbjs/pbts 静态导出前端协议至 client/src/proto/
+├── server/                 # Kotlin 2.3.0 + Gradle 9.2.0 多模块服务端与运维后台
+│   ├── common/             # Actor 框架、Cluster(call/post)、GameClock、Mongo/Redis、Luban 配置模块、Protobuf/gRPC 生成代码
+│   ├── bson-kotlinx/       # MongoDB kotlinx.serialization BSON 序列化适配模块
+│   ├── portal/             # Portal 入口服（轮询分配健康 Game 节点）
+│   ├── game/               # Game 逻辑服（会话、账号、玩家、任务、活动、商城、排行、各玩法与捕鱼弹药托管接入）
+│   ├── center/             # Center 中心服（三款棋牌匹配、房间路由、捕鱼动态房池、聊天、好友、公会、拍卖行）
+│   ├── room/               # Room 对局/场景服（五子棋 / 斗地主 / 经典麻将 / 20Hz 多人捕鱼纯内存引擎）
+│   ├── insight/            # Insight 运维服（分布式调时、节点巡检、全服配置热重载）
+│   ├── server/             # 聚合打包与统一启动入口（game.ApplicationKt）
+│   ├── insight_web/        # 独立的 Vue 3 集群运维前端
+│   ├── biz/                # 斗地主、经典麻将、多人捕鱼子游戏架构设计文档
+│   └── buildSrc/           # Gradle 公共构建约定插件
+├── AGENTS.md               # 完整项目架构设计、协议约定与编码规范文档
+└── README.md               # 项目说明文档
+```
 
 ---
 
@@ -472,66 +532,6 @@ docker compose -f .\deploy\docker-compose.yml down
 ```
 
 > **安全提示**：当前默认配置面向本地开发与学习演示（包含无密码调试登录及修改全服时间的运维接口），请勿直接暴露至公网生产环境。
-
----
-
-## 项目目录导航
-
-### 顶层目录功能说明
-
-| 目录 | 定位 | 核心功能与包含内容 |
-| --- | --- | --- |
-| **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含多玩法 UI 与 3D 麻将（Three.js）/ 深海捕鱼（Canvas 2D 60fps）渲染、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及自动导出的静态 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
-| **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 10 容器集群编排文件 `docker-compose.yml`、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
-| **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼场次、鱼种炮台、商城、任务、活动、排行榜等 17+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
-| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、四大玩法实战、复盘、经济商业化与社交系统全套界面图。 |
-| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 18 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 8 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
-| **`server/`** | 分布式服务端与运维后台 | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动五类微服务节点（`portal` / `game` / `center` / `room` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、Gradle 构建约定（`buildSrc/`）及子游戏架构设计文档（`biz/`）。 |
-
-### 详细目录树
-
-```text
-SimpleKtActor/
-├── client/                 # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
-│   └── src/
-│       ├── components/     # 大厅、五子棋、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、拍卖行、活动、任务、社交面板
-│       ├── net/            # WebSocket 客户端、RSA/AES 加解密、Protobuf 编解码与 Portal 寻址
-│       ├── stores/         # Pinia 状态管理（gameStore / ddzStore / mjStore / fishStore / replayHistory）
-│       ├── utils/          # 斗地主/麻将规则、捕鱼确定性路径与 Canvas 2D 60fps 渲染引擎
-│       ├── proto/          # 由 protobuf/ 静态导出的 Protobuf TypeScript/JS 协议代码
-│       └── config/         # 由 excel/ 导出的前端 Luban 配置表 JSON 与 TypeScript 代码
-├── deploy/                 # Docker Compose 10 容器集群编排与一键部署
-│   ├── docker-compose.yml  # nacos / mongodb / redis / portal / game1-2 / center / room1-2 / insight 编排
-│   ├── run.bat             # 一键打包服务端、同步产物与配置并重启全集群
-│   ├── .env.example        # 环境变量与端口偏移模板
-│   ├── etc/redis/          # Redis 配置文件（redis.conf）
-│   └── data/               # 挂载的服务端发行目录（gameserver/）与中间件持久化数据
-├── excel/                  # Luban 4.11 策划配置表与导出工具链
-│   ├── Excels/             # GlobalConfig.xlsx、元数据表与 17+ 张玩法/商业化业务配置表
-│   ├── Defines/            # Luban 内置扩展类型定义
-│   ├── Tools/Luban/        # 随仓自包含的 Luban 导出工具
-│   ├── luban.conf          # 服务端 / 客户端导出目标配置
-│   └── 导出配置.bat         # 一键导出前后端 JSON 数据与强类型代码
-├── imgs/                   # README 展示用集群运行总览与客户端全功能高清截图
-├── protobuf/               # 全链路 Protobuf 协议定义与导出脚本
-│   ├── client/             # 客户端 <-> 服务端业务协议（msgId.proto + 各系统协议）
-│   ├── rpc/                # 服务端跨进程 gRPC 与 Actor 内部通信协议（Ask / Answer）
-│   └── 导出协议.bat         # 基于 pbjs/pbts 静态导出前端协议至 client/src/proto/
-├── server/                 # Kotlin 2.3.0 + Gradle 9.2.0 多模块服务端与运维后台
-│   ├── common/             # Actor 框架、Cluster(call/post)、GameClock、Mongo/Redis、Luban 配置模块、Protobuf/gRPC 生成代码
-│   ├── bson-kotlinx/       # MongoDB kotlinx.serialization BSON 序列化适配模块
-│   ├── portal/             # Portal 入口服（轮询分配健康 Game 节点）
-│   ├── game/               # Game 逻辑服（会话、账号、玩家、任务、活动、商城、排行、各玩法与捕鱼弹药托管接入）
-│   ├── center/             # Center 中心服（三款棋牌匹配、房间路由、捕鱼动态房池、聊天、好友、公会、拍卖行）
-│   ├── room/               # Room 对局/场景服（五子棋 / 斗地主 / 经典麻将 / 20Hz 多人捕鱼纯内存引擎）
-│   ├── insight/            # Insight 运维服（分布式调时、节点巡检、全服配置热重载）
-│   ├── server/             # 聚合打包与统一启动入口（game.ApplicationKt）
-│   ├── insight_web/        # 独立的 Vue 3 集群运维前端
-│   ├── biz/                # 斗地主、经典麻将、多人捕鱼子游戏架构设计文档
-│   └── buildSrc/           # Gradle 公共构建约定插件
-├── AGENTS.md               # 完整项目架构设计、协议约定与编码规范文档
-└── README.md               # 项目说明文档
-```
 
 ---
 
