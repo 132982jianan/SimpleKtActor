@@ -38,6 +38,7 @@
 ## 目录
 
 - [核心技术亮点](#核心技术亮点)
+- [全栈技术选型一览](#全栈技术选型一览)
 - [服务端集群运行效果](#服务端集群运行效果)
 - [客户端全功能实机展示](#客户端全功能实机展示)
   - [1. 登录选服、多玩法大厅与个人战绩](#1-登录选服多玩法大厅与个人战绩)
@@ -62,6 +63,51 @@
 - **多玩法平行可扩展房间服**：单 `Room` 节点同时承载五子棋、三人斗地主、四人经典大众麻将与 **20Hz 实时多人捕鱼**，按 `modules/<玩法>/` 垂直隔离；进行中对局与场景纯内存运行，支持任意玩家断线重连无缝恢复快照；捕鱼采用 **双场景时钟 + 确定性路径 + Seat-Escrow 无锁弹药托管 + 按 Game 节点聚合广播**，保障高频开火零跨服延迟与多端毫秒级对齐。
 - **数据驱动的策划表与热重载**：内置自包含 **Luban 4.11** 导出管线（无需外部绝对路径），配置玩法场次、商城货架、日常/周常任务、三层活动体系与排行榜规则，支持通过 `Insight` 运维台一键全集群热重载。
 - **分布式逻辑时钟（`GameClock`）与集群运维**：全服统一逻辑时钟并持久化至 Redis，支持运维台一键快进时间（跨日/跨周/指定未来时间）测试跨天签到、限购刷新、任务重置与棋谱过期，并实时巡检全集群节点堆内存与时钟偏移。
+
+---
+
+## 全栈技术选型一览
+
+### 后端技术栈（服务端集群）
+
+| 分类 | 技术 / 组件 | 版本 | 用途与工程实践 |
+| --- | --- | :---: | --- |
+| **语言与运行时** | Kotlin / JDK | `2.3.0` / `21` | 全服务端采用 Kotlin 编写，运行于 `eclipse-temurin:21-jdk-jammy` |
+| **并发与 Actor 模型** | `kotlinx-coroutines` + 自研组合式 Actor | `1.10.2` | 玩家、房间、匹配、好友、公会、拍卖均由 Actor 邮箱串行仲裁，业务层零 Redis 分布式锁 |
+| **构建与聚合打包** | Gradle + Version Catalog + `kotlinx-cli` | `9.2.0` / `0.3.6` | 多模块统一管理（`common` / `portal` / `game` / `center` / `room` / `insight`），单包 `server.jar` 按 `--kind` / `--id` 启动 |
+| **依赖注入与扫描** | Reflections + `SingletonFactory` | `0.10.2` | 启动时自动扫描 `IService` / `IActorHandler` / `AbsPlayerRequestHandler` 注册，按逆序优雅停服 |
+| **客户端长连接网关** | Netty（WebSocket + RSA/AES） | `4.1.112.Final` | `/ws` 接入、varint32 分帧、RSA 密钥交换 + 128-bit AES 全帧加密 + `ClientMsg` 编解码 |
+| **HTTP 服务框架** | Ktor Server / Client（Netty 引擎） | `3.3.3` | 支撑 `Portal` 选服入口与 `Insight` 运维 API，采用 `@Resource` 强类型路由与 `ContentNegotiation` |
+| **跨进程 RPC** | gRPC + `grpc-kotlin` | `1.68.1` / `1.4.1` | 基于 `Cluster.call / post` 封装连接池与 `DaemonRpc` 广播，启用 `HealthStatus` 与反射服务 |
+| **通信协议** | Protocol Buffers（`protoc` / Kotlin DSL） | `4.33.0` | 客户端协议与服务端内部 gRPC / Actor 邮箱全链路直传 Protobuf，零 Bean 转换开销 |
+| **序列化与时间** | `kotlinx-serialization` / `kaml` / Gson / `kotlinx-datetime` | `1.9.0` / `0.61.0` / `2.11.0` / `0.7.1` | JSON & YAML 配置解析、Luban 策划表加载、上海时区逻辑时钟与跨日/跨周计算 |
+| **缓存、日志与测试** | Caffeine / SLF4J / Log4j2 / `kotlin-logging` / JUnit 5 | `3.2.2` / `2.0.16` / `2.24.1` / `7.0.3` | 高性能本地缓存、结构化 JSON 日志、协议完整性与核心玩法/Actor 单测 |
+
+### 前端技术栈（游戏客户端 & 运维后台）
+
+| 分类 | 技术 / 组件 | 版本 | 用途与工程实践 |
+| --- | --- | :---: | --- |
+| **核心框架与语言** | Vue 3（Composition API）+ TypeScript | `3.5.13` / `5.7.3` | 游戏客户端（`client/`）与分布式运维前端（`server/insight_web/`）双独立工程，`vue-tsc` 严格类型检查 |
+| **构建工具** | Vite | `6.0.11` | 极速本地开发热更新与生产打包 |
+| **状态管理** | Pinia | `3.0.1` | 按领域拆分大厅、五子棋、斗地主、麻将、捕鱼与 72 小时复盘 Store |
+| **3D / 2D 游戏渲染** | Three.js / HTML5 Canvas 2D | `0.187.0` / 原生 | **Three.js** 构建 3D 国风麻将牌桌；**Canvas 2D（60fps HiDPI）** 驱动多人在线深海捕鱼与鱼潮特效 |
+| **协议与加密通信** | `protobufjs` + `protobufjs-cli` + `node-forge` | `7.4.0` / `1.1.3` / `1.3.1` | `pbjs` / `pbts` 静态导出 ES6 协议模块与 `.d.ts`（零运行时解析 `.proto`）；`node-forge` 实现 RSA 握手与 AES-128 加解密 |
+
+### 策划配表与协议工具链
+
+| 分类 | 工具 / 方案 | 说明 |
+| --- | --- | --- |
+| **Luban 策划配置表** | **Luban 4.11**（`.NET 8`，仓库自包含 `excel/Tools/Luban/`） | 支持竖表常量表 `GlobalConfig.xlsx` 与 17+ 张业务表（斗地主/麻将/捕鱼多档场次、15 种鱼类/炮台/弹药商店、商城货架、日常/周常任务与活跃度、三层活动体系、排行榜）；运行 `excel/导出配置.bat` 一键同步导出服务端 `java-json` + JSON 与前端 `typescript-json` + JSON，支持 `Insight` 一键全服热重载 |
+| **Protobuf 自动化导出** | Gradle `protobuf-gradle-plugin 0.9.5` + `protobuf/导出协议.bat` | 服务端构建自动编译 `protobuf/client` 与 `protobuf/rpc` 并生成 Descriptor Set 做启动校验；前端脚本一键输出 `client/src/proto/game_proto.{js,d.ts}` |
+
+### 中间件、数据存储与容器化部署
+
+| 分类 | 技术 / 组件 | 版本 | 用途与工程实践 |
+| --- | --- | :---: | --- |
+| **服务注册与发现** | Nacos（Server + `nacos-client` `pure`） | `3.1.0` | 五类节点 `NodeKind + NodeId` 自动注册发现与健康剔除；支持内置 YAML + 环境变量 + Nacos 配置优先覆盖 |
+| **文档数据库** | MongoDB + `mongodb-driver-kotlin-coroutine` + `:bson-kotlinx` | `5.0.14` / `5.5.1` | 账号原子占位、玩家主档存盘、72 小时棋谱归档，以及好友、公会、拍卖行数据持久化 |
+| **内存缓存与榜单** | Redis + Lettuce（协程客户端）+ Commons Pool2 | `7.0.15` / `6.4.0` | 积分榜 / 豆子榜 ZSet 保序排名、在线快照与分布式逻辑时钟偏移持久化；统一由 `RedisKeyEnum` 管理，无 Lua 脚本 |
+| **容器编排与部署** | Docker Compose + 华为云 SWR 公共加速镜像 | Compose v2 | 不自建业务镜像，通过 `deploy/run.bat` 打包并挂载至 `eclipse-temurin:21-jdk-jammy`，一键拉起 10 容器完整微服务集群 |
 
 ---
 
@@ -358,13 +404,12 @@ flowchart LR
 
 ### 核心工程实践
 
-| 维度 | 技术选型与实现亮点 |
+| 维度 | 设计约束与实现亮点 |
 | --- | --- |
-| **后端技术栈** | Kotlin `2.3.0` + JDK `21` + Gradle `9.2.0` + Netty `4.1` + Ktor `3.3.3` + gRPC `1.68.1` / `grpc-kotlin 1.4.1` + Protobuf `4.33.0` |
-| **数据与注册中心** | MongoDB `5.0`（协程驱动 + `bson-kotlinx`）+ Redis `7.0`（Lettuce 协程，统一 `RedisKeyEnum`，无 Lua 脚本）+ Nacos `3.1` |
-| **前端技术栈** | Vue `3` + Vite `6` + TypeScript + Pinia + `protobufjs`（静态导出代码，零运行时解析 `.proto`） |
+| **无锁并发与领域分层** | 模块按 `modules/<领域>/` 划分，对外仅暴露唯一 `XxxService`，内部由 `manager/`、`model/` 与 `actorHandler/` 协作；严禁跨领域绕过 `XxxService`，核心竞态全部由 Actor 邮箱串行解决 |
 | **玩家主档存盘策略** | 首次建档立即落盘；在线变更由 `PlayerActor` 串行修改，每 5 分钟脏检查差异落盘；正常下线与优雅停服强制刷盘后再释放账号占位 |
-| **强类型协议分发** | 客户端 `Req` 奇数、`Resp/Push` 偶数；Game 侧单请求单 `AbsPlayerRequestHandler`，启动自动校验缺失/重复注册，回包按 Protobuf 类型自动推导消息号 |
+| **强类型协议分发** | 客户端 `Req` 奇数、`Resp/Push` 偶数；Game 侧单请求单 `AbsPlayerRequestHandler`，启动自动校验缺失/重复注册，回包按 Protobuf 类型自动推导消息号；内部 RPC 与 Actor 消息统一采用 `Ask / Answer` 命名 |
+| **全服逻辑时钟与热重载** | 所有跨日/跨周刷新、活动开关、72 小时棋谱过期统一读取 `GameClock`；通过 `Insight` 广播 `DaemonRpc` 即可一键推进/重置全集群时间或热重载 Luban 策划表 |
 
 ---
 
