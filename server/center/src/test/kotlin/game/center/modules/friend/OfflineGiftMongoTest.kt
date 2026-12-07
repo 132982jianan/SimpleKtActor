@@ -19,10 +19,10 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 
 class OfflineGiftMongoTest {
     @Test
-    @EnabledIfEnvironmentVariable(named = "WZQ_TEST_MONGO_URI", matches = ".+")
+    @EnabledIfEnvironmentVariable(named = "GAME_TEST_MONGO_URI", matches = ".+")
     fun `unclaimed gifts from the same player survive midnight and are consumed once per gift`() = runBlocking {
         ConfigManager().load()
-        Mongo.init(MongoConfig(System.getenv("WZQ_TEST_MONGO_URI"), "wzq_gift_test_${UUID.randomUUID()}"))
+        Mongo.init(MongoConfig(System.getenv("GAME_TEST_MONGO_URI"), "game_gift_test_${UUID.randomUUID()}"))
         val database = Mongo.getDatabase()
         try {
             Db.start(database)

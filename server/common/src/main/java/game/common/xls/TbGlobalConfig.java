@@ -188,5 +188,41 @@ public final class TbGlobalConfig {
      * 捕鱼豆子收益批量回写间隔（毫秒）
      */
      public int getFishRewardSyncIntervalMs() { return _data.fishRewardSyncIntervalMs; }
+    /**
+     * 英雄峡谷盲选英雄倒计时（秒）
+     */
+     public int getMobaHeroSelectSec() { return _data.mobaHeroSelectSec; }
+    /**
+     * 英雄峡谷3D加载屏障最长等待（秒）
+     */
+     public int getMobaLoadTimeoutSec() { return _data.mobaLoadTimeoutSec; }
+    /**
+     * 英雄峡谷玩家断线切AI托管延迟（秒）
+     */
+     public int getMobaDisconnectAiSec() { return _data.mobaDisconnectAiSec; }
+    /**
+     * 英雄峡谷全员真人断线自动销毁（秒）
+     */
+     public int getMobaAllOfflineDestroySec() { return _data.mobaAllOfflineDestroySec; }
+    /**
+     * 英雄峡谷最早允许发起投降时间（秒）
+     */
+     public int getMobaSurrenderMinSec() { return _data.mobaSurrenderMinSec; }
+    /**
+     * 英雄峡谷进入决胜时刻时间（秒）
+     */
+     public int getMobaSuddenDeathSec() { return _data.mobaSuddenDeathSec; }
+    /**
+     * 英雄峡谷防僵局强制判胜时间（秒）
+     */
+     public int getMobaMaxDurationSec() { return _data.mobaMaxDurationSec; }
+    /**
+     * 英雄峡谷人机认输计入任务最短时长（秒）
+     */
+     public int getMobaTaskMinDurationSec() { return _data.mobaTaskMinDurationSec; }
+    /**
+     * 英雄峡谷帧同步回放保留小时数
+     */
+     public int getMobaReplayRetentionHours() { return _data.mobaReplayRetentionHours; }
 
 }

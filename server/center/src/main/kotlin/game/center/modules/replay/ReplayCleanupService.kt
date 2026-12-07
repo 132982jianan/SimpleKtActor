@@ -4,6 +4,7 @@ import game.common.coroutine.Dispatcher
 import game.common.modules.ddz.DdzReplayArchiveService
 import game.common.modules.gomoku.GomokuReplayArchiveService
 import game.common.modules.mj.MjReplayArchiveService
+import game.common.modules.moba.MobaReplayArchiveService
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
@@ -27,6 +28,8 @@ object ReplayCleanupService : IService {
         get() = SingletonFactory.getInst(DdzReplayArchiveService::class.java)
     private val mjReplayArchiveService: MjReplayArchiveService
         get() = SingletonFactory.getInst(MjReplayArchiveService::class.java)
+    private val mobaReplayArchiveService: MobaReplayArchiveService
+        get() = SingletonFactory.getInst(MobaReplayArchiveService::class.java)
     private var cleanupJob: Job? = null
 
     /*
@@ -40,6 +43,7 @@ object ReplayCleanupService : IService {
                     gomokuReplayArchiveService.deleteExpiredAt(nowMillis)
                     ddzReplayArchiveService.deleteExpiredAt(nowMillis)
                     mjReplayArchiveService.deleteExpiredAt(nowMillis)
+                    mobaReplayArchiveService.deleteExpiredAt(nowMillis)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {

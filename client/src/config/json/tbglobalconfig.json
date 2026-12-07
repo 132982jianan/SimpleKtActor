@@ -39,6 +39,15 @@
     "fishFreezeDurationMs": 5000,
     "fishBulletMaxBounces": 5,
     "fishMaxActiveBulletsPerSeat": 15,
-    "fishRewardSyncIntervalMs": 2000
+    "fishRewardSyncIntervalMs": 2000,
+    "mobaHeroSelectSec": 25,
+    "mobaLoadTimeoutSec": 15,
+    "mobaDisconnectAiSec": 5,
+    "mobaAllOfflineDestroySec": 60,
+    "mobaSurrenderMinSec": 300,
+    "mobaSuddenDeathSec": 900,
+    "mobaMaxDurationSec": 1500,
+    "mobaTaskMinDurationSec": 120,
+    "mobaReplayRetentionHours": 72
   }
 ]

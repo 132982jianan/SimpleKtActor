@@ -15,6 +15,7 @@ import game.game.modules.ddz.DdzService
 import game.game.modules.fish.FishService
 import game.game.modules.gomoku.GomokuService
 import game.game.modules.mj.MjService
+import game.game.modules.moba.MobaService
 import game.game.modules.player.manager.PlayerActorManager
 import game.game.modules.player.manager.PlayerDailyResetManager
 import game.game.modules.player.manager.PlayerOfflineManager
@@ -48,6 +49,14 @@ import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
 import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GameMobaCustomLobbyLeftAnswer
+import game.rpc.proto.GameMobaCustomLobbyLeftAsk
+import game.rpc.proto.GameMobaInvitePushAnswer
+import game.rpc.proto.GameMobaInvitePushAsk
+import game.rpc.proto.GameMobaMatchSuccessAnswer
+import game.rpc.proto.GameMobaMatchSuccessAsk
+import game.rpc.proto.GameMobaSettleAnswer
+import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
 import game.rpc.proto.PlayerClientMsgAsk
@@ -97,6 +106,9 @@ object PlayerService : IService {
 
     private val fishService: FishService
         get() = SingletonFactory.getInst(FishService::class.java)
+
+    private val mobaService: MobaService
+        get() = SingletonFactory.getInst(MobaService::class.java)
 
     /*
      功能：受理玩家上线登录请求。
@@ -241,6 +253,38 @@ object PlayerService : IService {
             return onlineResp
         }
         return fishService.applyOfflineFishSeatLeaveSettle(request)
+    }
+
+    /*
+     功能：通知玩家英雄峡谷匹配/人机/约战开局成功并绑定房间。
+     */
+    suspend fun callPlayerActorMobaMatchSuccess(request: GameMobaMatchSuccessAsk): GameMobaMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorMobaMatchSuccess(request)
+    }
+
+    /*
+     功能：处理英雄峡谷终局结算（在线走 PlayerActor 串行处理，离线走 MobaService 兜底落库）。
+     */
+    suspend fun callPlayerActorOrOfflineMobaGameSettle(request: GameMobaSettleAsk): GameMobaSettleAnswer {
+        val onlineResp = playerActorManager.callPlayerActorMobaGameSettle(request)
+        if (onlineResp != null) {
+            return onlineResp
+        }
+        return mobaService.applyOfflineMobaSettlement(request)
+    }
+
+    /*
+     功能：向在线好友投递 5v5 约战邀请弹窗推送。
+     */
+    fun postPlayerActorMobaCustomInvite(request: GameMobaInvitePushAsk): GameMobaInvitePushAnswer {
+        return playerActorManager.postPlayerActorMobaCustomInvite(request)
+    }
+
+    /*
+     功能：通知在线玩家已离开或被请出好友约战备战厅。
+     */
+    fun postPlayerActorMobaCustomLobbyLeft(request: GameMobaCustomLobbyLeftAsk): GameMobaCustomLobbyLeftAnswer {
+        return playerActorManager.postPlayerActorMobaCustomLobbyLeft(request)
     }
 
     /*

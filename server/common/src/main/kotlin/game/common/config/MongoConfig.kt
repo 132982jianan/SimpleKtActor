@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class MongoConfig(
     val uri: String = "mongodb://mongodb:37017",
-    val database: String = "wzq_game",
+    val database: String = "game_hub",
 ) {
     fun withEnvOverrides(): MongoConfig {
         val envUri = System.getenv("MONGO_URI")?.takeIf { it.isNotBlank() } ?: uri

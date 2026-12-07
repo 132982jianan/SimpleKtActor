@@ -104,6 +104,26 @@ public final class Tables
      */
     private final game.common.xls.TbFishShopConfig _tbfishshopconfig;
     public game.common.xls.TbFishShopConfig getTbFishShopConfig() { return _tbfishshopconfig; }
+    /**
+     * 英雄峡谷模式与经济配置表
+     */
+    private final game.common.xls.TbMobaModeConfig _tbmobamodeconfig;
+    public game.common.xls.TbMobaModeConfig getTbMobaModeConfig() { return _tbmobamodeconfig; }
+    /**
+     * 英雄峡谷10位经典英雄基础属性表
+     */
+    private final game.common.xls.TbMobaHeroConfig _tbmobaheroconfig;
+    public game.common.xls.TbMobaHeroConfig getTbMobaHeroConfig() { return _tbmobaheroconfig; }
+    /**
+     * 英雄峡谷40个英雄技能配置表
+     */
+    private final game.common.xls.TbMobaSkillConfig _tbmobaskillconfig;
+    public game.common.xls.TbMobaSkillConfig getTbMobaSkillConfig() { return _tbmobaskillconfig; }
+    /**
+     * 英雄峡谷12件核心装备配置表
+     */
+    private final game.common.xls.TbMobaItemConfig _tbmobaitemconfig;
+    public game.common.xls.TbMobaItemConfig getTbMobaItemConfig() { return _tbmobaitemconfig; }
 
     public Tables(IJsonLoader loader) throws java.io.IOException {
         _tbglobalconfig = new game.common.xls.TbGlobalConfig(loader.load("tbglobalconfig")); 
@@ -123,6 +143,10 @@ public final class Tables
         _tbfishcannonconfig = new game.common.xls.TbFishCannonConfig(loader.load("tbfishcannonconfig")); 
         _tbfishspeciesconfig = new game.common.xls.TbFishSpeciesConfig(loader.load("tbfishspeciesconfig")); 
         _tbfishshopconfig = new game.common.xls.TbFishShopConfig(loader.load("tbfishshopconfig")); 
+        _tbmobamodeconfig = new game.common.xls.TbMobaModeConfig(loader.load("tbmobamodeconfig")); 
+        _tbmobaheroconfig = new game.common.xls.TbMobaHeroConfig(loader.load("tbmobaheroconfig")); 
+        _tbmobaskillconfig = new game.common.xls.TbMobaSkillConfig(loader.load("tbmobaskillconfig")); 
+        _tbmobaitemconfig = new game.common.xls.TbMobaItemConfig(loader.load("tbmobaitemconfig")); 
     }
 }
 

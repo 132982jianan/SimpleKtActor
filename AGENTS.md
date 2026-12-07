@@ -1,4 +1,4 @@
-# wzq_test 网络五子棋项目架构与开发规范（AGENTS.md）
+# SimpleKtActor 多玩法游戏大厅项目架构与开发规范（AGENTS.md）
 
 本文档记录项目已达成共识的完整架构、协议、业务规则、配置表、部署方案与代码规范。**编码与重构必须严格遵循本规范。**
 
@@ -31,7 +31,7 @@
 ## 2. 仓库根目录与子模块规划
 
 ```text
-wzq_test/
+SimpleKtActor/
 ├── AGENTS.md                 # 本架构与编码规范（含全部研发共识）
 ├── excel/                    # Luban 策划配置表目录（参考 E:\work_wbs\design_table\excel）
 │   ├── luban.conf            # Luban 导出配置（server / client / all）
@@ -50,7 +50,8 @@ wzq_test/
 │   │   ├── ddz.proto         # 欢乐斗地主场次、匹配、叫分、出牌、托管与 72 小时回放
 │   │   ├── mj.proto          # 经典大众麻将场次、匹配、吃碰杠胡、托管与 72 小时回放
 │   │   ├── fish.proto        # 多人在线捕鱼场次、房池、入座开火、弹药商店与场景同步
-│   │   ├── chat.proto        # 世界/房间/公会/好友私聊
+│   │   ├── moba.proto        # 5v5 英雄峡谷（人机/好友约战/5v5 匹配、盲选、加载、20Hz 帧同步、投降、共识结算与 72 小时回放）
+│   │   ├── chat.proto        # 世界/房间/公会/好友私聊/队内聊天（ChatTeam）
 │   │   ├── friend.proto      # 好友列表/申请/审批/删除/搜索/推荐好友/送礼收礼/一键领送
 │   │   ├── guild.proto       # 公会创建/列表搜索/申请/审批/成员管理/公告/职级/转让/解散
 │   │   └── rank.proto        # 积分排行榜与豆子排行榜
@@ -61,6 +62,7 @@ wzq_test/
 │   │   ├── ddz_room_rpc.proto
 │   │   ├── mj_room_rpc.proto
 │   │   ├── fish_room_rpc.proto
+│   │   ├── moba_room_rpc.proto
 │   │   ├── daemon_rpc.proto  # 全集群节点通用运维服务（分布式时间同步/节点状态/配置热重载）
 │   │   └── actor_internal.proto # Actor 间内部通信 Protobuf 消息
 │   └── 导出协议.bat           # 导出 protobuf/client/*.proto 为静态 TS/JS 代码至 client/src/proto/
@@ -96,8 +98,8 @@ wzq_test/
 |---|---|---|---|---|---|
 | `portal` | 唯一（1） | HTTP `20000` | `21000` | Game、Center、Room 就绪后，按节点编号轮询返回 Game 的 IP 和 WebSocket 端口 | 无业务 Actor |
 | `game` | N（默认 2） | WS `20100+` | `21200+` | 账号原子占位与跨服互踢、1服选服、玩家档案/豆子/积分/每日领豆、积分榜与豆子榜（Redis ZSet）、全链路会话枢纽 | `SessionActor`、`AccountActor`、`PlayerActor` |
-| `center` | 唯一（1） | — | `21300` | 五子棋/斗地主/麻将匹配与纯内存房间路由、多人捕鱼三场次动态房间池、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、拍卖行 | `GomokuMatchActor`、`GomokuRoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`FishRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`AuctionActor` |
-| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局与场景服：同时挂载五子棋（`GomokuRoomRpcService`）、斗地主（`DdzRoomRpcService`）、经典大众麻将（`MjRoomRpcService`）与多人在线捕鱼（`FishSceneRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `GomokuRoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将）、`FishSceneActor`（多人捕鱼） |
+| `center` | 唯一（1） | — | `21300` | 五子棋/斗地主/麻将/5v5 英雄峡谷匹配与纯内存房间路由、好友约战备战厅、多人捕鱼三场次动态房间池、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、拍卖行 | `GomokuMatchActor`、`GomokuRoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`FishRoomMgrActor`、`MobaMatchActor`、`MobaRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`AuctionActor` |
+| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局与场景服：同时挂载五子棋（`GomokuRoomRpcService`）、斗地主（`DdzRoomRpcService`）、经典大众麻将（`MjRoomRpcService`）、多人在线捕鱼（`FishSceneRpcService`）与 5v5 英雄峡谷（`MobaRoomRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `GomokuRoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将）、`FishSceneActor`（多人捕鱼）、`MobaRoomActor`（5v5 英雄峡谷） |
 | `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整、全集群节点状态采集、Luban 配置全服热重载 HTTP API | 无业务 Actor |
 
 ### 3.2 跨进程 `Cluster`（`call` / `post`）与全 Protobuf Actor 通信
@@ -110,7 +112,7 @@ wzq_test/
   - 每个进程的 `RpcServer` 自动挂载 `DaemonRpcImpl`（用于接收 `insight` 广播的分布式时间同步、节点巡检与配置重载）、`HealthStatusManager` 与 `ProtoReflectionService`。
 - **Actor 与模块间通信全 Protobuf 化**：
   - `ActorManagerService` 与 `ActorRegistryBuilder` 一等公民支持 Protobuf：`protoSpawn` / `protoRequest` / `protoRequestSpawn` 与 `callProto` / `postProto` / `broadcastProto` / `finalizeProto`。
-  - Game 握手完成后用 Protobuf `SessionConnectedAsk` 创建会话，Netty `Channel` 只保存在本地初始状态中。全服所有跨进程 RPC、跨领域调用与 Actor 间通信均直接透传 Protobuf（`game_rpc.proto`、`center_rpc.proto`、`gomoku_room_rpc.proto`、`ddz_room_rpc.proto`、`mj_room_rpc.proto`、`fish_room_rpc.proto`、`daemon_rpc.proto`、`actor_internal.proto`），**杜绝重复编写 Kotlin Request/Reply Bean 包装类**；仅棋盘状态机（`GomokuBoard`）等纯进程内业务模型使用 Kotlin 类。
+  - Game 握手完成后用 Protobuf `SessionConnectedAsk` 创建会话，Netty `Channel` 只保存在本地初始状态中。全服所有跨进程 RPC、跨领域调用与 Actor 间通信均直接透传 Protobuf（`game_rpc.proto`、`center_rpc.proto`、`gomoku_room_rpc.proto`、`ddz_room_rpc.proto`、`mj_room_rpc.proto`、`fish_room_rpc.proto`、`moba_room_rpc.proto`、`daemon_rpc.proto`、`actor_internal.proto`），**杜绝重复编写 Kotlin Request/Reply Bean 包装类**；仅棋盘状态机（`GomokuBoard`）等纯进程内业务模型使用 Kotlin 类。
 - **OC 风格领域模型与 `SingletonFactory` 依赖注入**：
   - 每个 Gradle 模块根包下**仅保留唯一启动类**（`CommonStart`、`PortalStart`、`GameStart`、`CenterStart`、`RoomStart`、`InsightStart`、`Application`）。
   - 业务功能统一按领域组织在 `modules/<领域>/` 下：领域根包**仅保留唯一的 `XxxService`** 作为对外唯一入口；各子功能实现为 `XxxManager` 放入 `manager/`；数据模型（`data class` / State / ActorId / HTTP Model）放入 `model/`；每个 HTTP 请求对应 `controller/` 下的一个 `XxxController`。
@@ -286,3 +288,13 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 Game 在 PlayerActor 邮箱内依次发布 `PlayerLoginEventData`（初始化）、`PlayerSyncModuleDataEventData`（模块数据下发）、`PlayerLoginAfterSyncEventData`（同步后处理）。模块在 `onInit()` 中通过 `EventService.register` 注册强类型挂起监听，同一事件按注册顺序执行。登录的模块同步先于 `PlayerLoginFinishPush`。登录监听抛错时本次登录失败，在线跨天记录出错模块并继续，取消始终向上传播。
 
 每个 Game 按上海逻辑零点调度一次广播，GM 调时唤醒调度器重新计算零点。在线玩家收到 `PlayerCheckDayAsk` 后核对主档的 `lastModuleSyncDay`，离线玩家在登录时核对。首次同步和向前跨日的 `newDay` 为真，GM 跨日期回拨只刷新当前日期的数据。领取记录不因校时而清空。各模块在同步事件监听中查询并直接发送自己的 Push，登录协议不引用各业务模块。登录同步世界聊天、好友、公会和商城（排行榜改为打开界面时按需拉取）。在线跨日只更新玩家摘要、时钟、好友今日额度及商城限购，保留当前聊天频道和排行榜页签。
+
+## 5v5 英雄峡谷（20Hz 确定性帧同步子游戏）
+
+- **复用现有 5 类节点**：不新增节点与端口。Room 新增 `MobaRoomActor` 与 `MobaRoomRpcImpl`（20Hz 逻辑帧收集、校验、定序广播、稀疏帧历史、断线 5s AI 托管注入、2s 状态哈希抽检、多端多数共识裁决与 GZIP 归档）；Center 新增 `MobaMatchActor`（5v5 匹配队列与超时补 AI）与 `MobaRoomMgrActor`（纯内存房间路由、好友约战备战厅管理与五玩法有向无环互斥检查）；Game 新增 `MobaService`、`Moba*Manager` 与 20 个 `MsgMoba*Handler`（`MsgId 1600~1699`、`ErrorCode 1600~1699`）。
+- **三大入口模式与无锁经济**：
+  - 快速人机（1 真人 + 9 AI，每日 3 次胜局 +30 豆，免费入场）。
+  - 好友约战房（2~10 人邀友开黑/内战，支持在线好友弹窗邀请与房号加入，空位开战自动补 AI）。
+  - 5v5 真人公共匹配（`Game.PlayerActor` 预扣 50 豆、取消全额退款，胜方 +90 豆 & +25 积分，负方 -15 积分，MVP 额外 +10 积分）。
+- **策划表、任务与 72h 回放**：`MobaModeConfig.xlsx`、`MobaHeroConfig.xlsx`（10 英雄）、`MobaSkillConfig.xlsx`（40 技能）、`MobaItemConfig.xlsx`（12 装备）由 `game.common.modules.moba.config.MobaConfigModule` 统一加载校验；任务目标枚举扩展 `ETaskTarget.Moba = 5`（日常/周常任务 `109`/`210`/`211`）；聊天扩展 `ChatTeam = 5` 队内频道；终局稀疏帧流经 GZIP 压缩存入 MongoDB `moba_replays`（`DbMobaReplay`），保留 72 小时并在 `Center` 定时清理及 `GameTimeOffsetManager` GM 重置时钟前清理。
+- **前端确定性核与 3D 渲染分离**：`client/src/moba/sim/` 严格使用 1000 倍定点数整数运算与 `DetRng`（Mulberry32），零 `Math.sin/cos/sqrt/atan2/random/Date.now` 与零 Three.js/DOM 依赖，确保多端逐比特一致与 `<20ms` 快照跳帧回放；`client/src/moba/render/` 基于 Three.js 程序化 PBR 构建 200×200 写实 3D 英雄峡谷（Shader 战争迷雾、动态水面、InstancedMesh 森林草丛、10 位关节英雄与实时小地图），支持 60fps 逻辑插值渲染与 72h 3D 复盘。

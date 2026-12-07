@@ -2,7 +2,7 @@
   <div class="page">
     <header class="topbar">
       <div>
-        <h1>WZQ Insight 分布式运维控制台</h1>
+        <h1>Game Insight 分布式运维控制台</h1>
         <p class="subtitle">分布式逻辑时间同步 · 全集群节点健康巡检 · Luban 全局配置热重载</p>
       </div>
       <div class="actions">

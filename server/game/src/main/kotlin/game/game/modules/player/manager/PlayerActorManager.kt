@@ -52,12 +52,22 @@ import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
 import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GameMobaCustomLobbyLeftAnswer
+import game.rpc.proto.GameMobaCustomLobbyLeftAsk
+import game.rpc.proto.GameMobaInvitePushAnswer
+import game.rpc.proto.GameMobaInvitePushAsk
+import game.rpc.proto.GameMobaMatchSuccessAnswer
+import game.rpc.proto.GameMobaMatchSuccessAsk
+import game.rpc.proto.GameMobaSettleAnswer
+import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
 import game.rpc.proto.GomokuRoomPlayerOfflineAsk
 import game.rpc.proto.GomokuRoomPlayerReconnectAsk
 import game.rpc.proto.MjRoomPlayerOfflineAsk
 import game.rpc.proto.MjRoomPlayerReconnectAsk
+import game.rpc.proto.MobaRoomPlayerOfflineAsk
+import game.rpc.proto.MobaRoomPlayerReconnectAsk
 import game.rpc.proto.PlayerClientMsgAsk
 import game.rpc.proto.PlayerHeartbeatAsk
 import game.rpc.proto.PlayerLoginAsk
@@ -232,6 +242,37 @@ object PlayerActorManager : IService {
     }
 
     /*
+     功能：透传 GameMobaMatchSuccessAsk 绑定英雄峡谷房间。
+     */
+    suspend fun callPlayerActorMobaMatchSuccess(request: GameMobaMatchSuccessAsk): GameMobaMatchSuccessAnswer {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+            ?: GameMobaMatchSuccessAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递英雄峡谷终局结算（不在线时返回 null 交由离线兜底）。
+     */
+    suspend fun callPlayerActorMobaGameSettle(request: GameMobaSettleAsk): GameMobaSettleAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：向在线目标好友投递 5v5 约战邀请弹窗推送。
+     */
+    fun postPlayerActorMobaCustomInvite(request: GameMobaInvitePushAsk): GameMobaInvitePushAnswer {
+        val ok = actorManagerService.postProto(PlayerActorId(request.targetPlayerId), request) != null
+        return GameMobaInvitePushAnswer.newBuilder().setOk(ok).build()
+    }
+
+    /*
+     功能：向在线玩家投递约战备战厅离开/被踢通知。
+     */
+    fun postPlayerActorMobaCustomLobbyLeft(request: GameMobaCustomLobbyLeftAsk): GameMobaCustomLobbyLeftAnswer {
+        val ok = actorManagerService.postProto(PlayerActorId(request.playerId), request) != null
+        return GameMobaCustomLobbyLeftAnswer.newBuilder().setOk(ok).build()
+    }
+
+    /*
      功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
      */
     suspend fun handleLogin(
@@ -374,6 +415,19 @@ object PlayerActorManager : IService {
                         false
                     }
                 }
+                GameType.GameMoba -> {
+                    val reconnectResp = Cluster.callMobaRoom(roomNodeId) { stub ->
+                        stub.playerReconnect(
+                            MobaRoomPlayerReconnectAsk.newBuilder()
+                                .setRoomId(roomId)
+                                .setPlayerId(state.dbPlayer._id)
+                                .setNewGameNodeId(selfGameId)
+                                .setLatestBrief(brief)
+                                .build(),
+                        )
+                    }
+                    reconnectResp != null && reconnectResp.ok
+                }
                 else -> {
                     val reconnectResp = Cluster.callGomokuRoom(roomNodeId) { stub ->
                         stub.playerReconnect(
@@ -425,6 +479,11 @@ object PlayerActorManager : IService {
             rankService.syncPlayerRank(state.dbPlayer)
             logger.info { "玩家下线时自动退出五子棋匹配队列并退还 ${GomokuConfigModule.matchEntryFee} 豆: playerId=$playerId" }
         }
+        if (offlineResp != null && offlineResp.removedFromMobaMatch && offlineResp.mobaMatchRefundBeans > 0L) {
+            state.dbPlayer = state.dbPlayer.copy(beans = state.dbPlayer.beans + offlineResp.mobaMatchRefundBeans)
+            rankService.syncPlayerRank(state.dbPlayer)
+            logger.info { "玩家下线时自动退出英雄峡谷 5v5 匹配并退还 ${offlineResp.mobaMatchRefundBeans} 豆: playerId=$playerId" }
+        }
         state.matchingGameType = GameType.GameUnknown
         state.matchingTierId = 0
 
@@ -457,6 +516,16 @@ object PlayerActorManager : IService {
                     Cluster.postFishScene(activeRoomNode) { stub ->
                         stub.playerOffline(
                             FishRoomPlayerOfflineAsk.newBuilder()
+                                .setRoomId(activeRoomId)
+                                .setPlayerId(playerId)
+                                .build(),
+                        )
+                    }
+                }
+                GameType.GameMoba -> {
+                    Cluster.postMobaRoom(activeRoomNode) { stub ->
+                        stub.playerOffline(
+                            MobaRoomPlayerOfflineAsk.newBuilder()
                                 .setRoomId(activeRoomId)
                                 .setPlayerId(playerId)
                                 .build(),

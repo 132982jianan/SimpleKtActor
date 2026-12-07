@@ -1,0 +1,531 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+import "chat.proto";
+
+// 查询英雄峡谷三模式配置、今日人机奖豆余次与 5v5 排队人数
+message MobaModeInfoReq {
+}
+message MobaModeInfoResp {
+  ErrorCode code = 1;               // 错误码（ErrOk 表示成功）
+  repeated MobaModeItem modes = 2;  // 模式配置列表（快速人机 / 好友约战 / 5v5 真人匹配）
+  int32 botRewardRemaining = 3;     // 今日快速人机胜局鼓励豆剩余领取次数
+  int32 pvpQueueSize = 4;           // 当前 5v5 真人公共匹配队列等待人数
+}
+
+// 开启快速人机对局（1 真人 + 4 友方 AI vs 5 敌方 AI）
+message MobaStartBotReq {
+  MobaAiDifficulty aiDifficulty = 1; // 选定 AI 难度（Easy / Normal / Hard）
+}
+message MobaStartBotResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已秒建房进入选人）
+  int64 roomId = 2;   // 创建的对局房间 ID
+}
+
+// 加入 5v5 真人公共匹配队列（预扣入场豆）
+message MobaMatchStartReq {
+}
+message MobaMatchStartResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示入队或即刻成局）
+  int32 queueSize = 2; // 当前 5v5 队列等待人数
+}
+
+// 取消 5v5 真人匹配（全额退还入场豆）
+message MobaMatchCancelReq {
+}
+message MobaMatchCancelResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已取消并退豆）
+}
+
+// 创建好友约战备战厅
+message MobaCustomCreateReq {
+  MobaAiDifficulty aiDifficulty = 1; // 默认补位 AI 难度
+}
+message MobaCustomCreateResp {
+  ErrorCode code = 1;             // 错误码（ErrOk 表示建房成功）
+  MobaCustomLobbyInfo lobby = 2;  // 备战厅最新快照
+}
+
+// 邀请指定在线好友加入约战房
+message MobaCustomInviteReq {
+  int64 targetPlayerId = 1; // 被邀请好友玩家 ID
+}
+message MobaCustomInviteResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已发送邀请弹窗）
+}
+
+// 接受邀请或凭房号加入好友约战房
+message MobaCustomJoinReq {
+  int64 lobbyId = 1; // 目标约战备战厅 ID
+}
+message MobaCustomJoinResp {
+  ErrorCode code = 1;            // 错误码（ErrOk 表示加入成功）
+  MobaCustomLobbyInfo lobby = 2; // 备战厅最新快照
+}
+
+// 退出好友约战房
+message MobaCustomLeaveReq {
+}
+message MobaCustomLeaveResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示退出成功）
+}
+
+// 约战房内自由切换蓝/红阵营指定席位
+message MobaCustomSwitchSeatReq {
+  int32 targetSeat = 1; // 目标席位编号（0~4 蓝方，5~9 红方）
+}
+message MobaCustomSwitchSeatResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示换座成功）
+}
+
+// 房主调整约战房设置（改 AI 难度 / 踢人 / 移交房主）
+message MobaCustomSettingReq {
+  MobaCustomSettingAction action = 1; // 操作类型
+  MobaAiDifficulty aiDifficulty = 2;  // 目标 AI 难度（仅改难度时有效）
+  int64 targetPlayerId = 3;           // 目标玩家 ID（踢人或移交房主时有效）
+}
+message MobaCustomSettingResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示设置生效）
+}
+
+// 房主启动好友约战（空位自动补 AI 并进入 25s 盲选）
+message MobaCustomStartReq {
+}
+message MobaCustomStartResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已启动对局）
+  int64 roomId = 2;   // 创建的 MOBA 房间 ID
+}
+
+// 25s 盲选阶段选择/锁定英雄与召唤师技能
+message MobaPickHeroReq {
+  int32 heroId = 1;    // 目标英雄 ID（101~110）
+  int32 summonerD = 2; // D 键召唤师技能（1=闪现 2=治疗，0 表示保持不变）
+  int32 summonerF = 3; // F 键召唤师技能（1=闪现 2=治疗，0 表示保持不变）
+  bool lockIn = 4;     // 是否确认锁定英雄
+}
+message MobaPickHeroResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示选人/锁定成功）
+}
+
+// 上报 3D 场景加载进度与加载就绪
+message MobaLoadProgressReq {
+  int32 progress = 1; // 加载进度百分比（0~100）
+  bool ready = 2;     // 是否已完成加载就绪
+}
+message MobaLoadProgressResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示上报成功）
+}
+
+// 提交局内确定性帧同步操作指令
+message MobaFrameInputReq {
+  repeated MobaFrameCmd cmds = 1; // 本次提交的操作指令列表（单帧服务端限流最多 6 条）
+}
+message MobaFrameInputResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已入帧缓冲）
+}
+
+// 每 2 秒上报本地确定性逻辑核状态哈希
+message MobaStateHashReq {
+  int32 frameIndex = 1; // 对应逻辑帧号
+  uint32 stateHash = 2; // FNV-1a 32 位状态哈希值
+}
+message MobaStateHashResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已记录）
+}
+
+// 重连或丢包时分页拉取历史稀疏非空帧流
+message MobaSyncFramesReq {
+  int32 fromFrame = 1; // 起始帧号（含，从 0 开始）
+  int32 batchSize = 2; // 单次最多返回逻辑帧跨度（上限 2000）
+}
+message MobaSyncFramesResp {
+  ErrorCode code = 1;                // 错误码（ErrOk 表示成功）
+  int32 currentServerFrame = 2;      // 服务端当前最新逻辑帧号
+  int32 coveredToFrame = 3;          // 本页已覆盖到的逻辑帧号（客户端下一页从 coveredToFrame + 1 拉取）
+  bool hasMore = 4;                  // 是否还有后续历史帧待拉取
+  repeated MobaFrameData frames = 5; // 区间内非空指令帧列表（按 frameIndex 升序）
+}
+
+// 发起投降、投降表决或人机主动认输
+message MobaSurrenderReq {
+  bool agree = 1; // true=发起或同意投降，false=反对投降
+}
+message MobaSurrenderResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已受理）
+}
+
+// 客户端判定水晶爆破或满 25min 强判时上报终局结果
+message MobaReportResultReq {
+  int32 winnerTeam = 1;                        // 获胜阵营（1=蓝方 2=红方）
+  int32 endFrame = 2;                          // 终局逻辑帧号
+  MobaEndReason endReason = 3;                 // 终局结束原因
+  uint32 finalStateHash = 4;                   // 终局状态哈希
+  repeated MobaPlayerBattleStats stats = 5;    // 全场 10 名英雄最终战绩统计
+}
+message MobaReportResultResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示已受理）
+}
+
+// 查询本人最近 72 小时英雄峡谷对局历史摘要
+message MobaReplayListReq {
+}
+message MobaReplayListResp {
+  ErrorCode code = 1;                     // 错误码（ErrOk 表示成功）
+  repeated MobaReplaySummary replays = 2; // 最近 72 小时回放摘要列表（按结束时间降序）
+}
+
+// 拉取指定英雄峡谷对局完整帧同步回放
+message MobaReplayPlayReq {
+  int64 replayId = 1; // 回放唯一 ID
+}
+message MobaReplayPlayResp {
+  ErrorCode code = 1;                        // 错误码（ErrOk 表示成功）
+  MobaMatchInitInfo matchInit = 2;           // 开局确定性初始种子快照
+  int32 totalFrames = 3;                     // 终局总逻辑帧数
+  int32 durationSec = 4;                     // 对局总时长（秒）
+  int32 winnerTeam = 5;                      // 获胜阵营（1=蓝方 2=红方）
+  MobaEndReason endReason = 6;               // 终局原因
+  int64 finishedAtMs = 7;                    // 终局逻辑时间戳（毫秒）
+  int64 mvpPlayerId = 8;                     // MVP 玩家 ID（若为 AI 则为 0）
+  int32 mvpSeat = 9;                         // MVP 席位编号（0~9）
+  repeated MobaPlayerSettleInfo settleList = 10; // 10 名参与者结算战绩与出装列表
+  repeated MobaFrameData sparseFrames = 11;  // 全量稀疏非空指令帧流（按 frameIndex 升序）
+}
+
+// 收到好友约战邀请实时弹窗推送
+message MobaCustomInvitePush {
+  int64 lobbyId = 1;                 // 约战备战厅 ID
+  int64 inviterPlayerId = 2;         // 邀请者玩家 ID
+  string inviterNickname = 3;        // 邀请者昵称
+  HeadProfile inviterHead = 4;       // 邀请者头像
+  MobaAiDifficulty aiDifficulty = 5; // 备战厅当前 AI 难度
+  int32 humanCount = 6;              // 当前厅内真人数
+  int64 expireAtMs = 7;              // 邀请弹窗截止时间戳（毫秒，30 秒有效）
+}
+
+// 好友约战备战厅全量状态同步推送
+message MobaCustomLobbyPush {
+  MobaCustomLobbyInfo lobby = 1; // 备战厅最新快照（解散时 lobbyId=0）
+  bool disbanded = 2;            // 是否已解散或被踢出
+  string notice = 3;             // 状态提示文案
+}
+
+// 快速人机、约战开战或 5v5 匹配成功通知推送
+message MobaMatchSuccessPush {
+  int64 roomId = 1;          // 分配的对局房间 ID
+  MobaModeType modeType = 2; // 模式类型
+  int32 mySeat = 3;          // 己方席位编号（0~9）
+  int32 myTeam = 4;          // 己方阵营（1=蓝方 2=红方）
+}
+
+// 25s 盲选阶段状态快照推送
+message MobaHeroSelectPush {
+  int64 roomId = 1;                     // 对局房间 ID
+  MobaModeType modeType = 2;            // 模式类型
+  int32 mySeat = 3;                     // 己方席位编号
+  int32 myTeam = 4;                     // 己方阵营（1=蓝方 2=红方）
+  int64 deadlineMs = 5;                 // 选人截止逻辑时间戳（毫秒）
+  int32 remainSec = 6;                  // 剩余倒计时秒数
+  repeated MobaSelectSeatInfo allies = 7; // 本队 5 席实时选人状态（盲选隐藏敌方阵容）
+}
+
+// 15s 场景加载同步推送（公开双方 10 英雄阵容与实时加载百分比）
+message MobaLoadingPush {
+  int64 roomId = 1;                       // 对局房间 ID
+  MobaModeType modeType = 2;              // 模式类型
+  int32 mySeat = 3;                       // 己方席位编号
+  int32 myTeam = 4;                       // 己方阵营（1=蓝方 2=红方）
+  int64 deadlineMs = 5;                   // 加载屏障截止时间戳（毫秒）
+  int32 remainSec = 6;                    // 剩余等待秒数
+  repeated MobaLoadSeatInfo seats = 7;    // 全场 10 席阵容与加载百分比
+}
+
+// 帧同步第 0 帧正式开战推送
+message MobaBattleStartPush {
+  MobaMatchInitInfo matchInit = 1; // 唯一确定性开局快照（客户端从此第 0 帧启动内核）
+}
+
+// 20Hz 逻辑帧指令广播推送
+message MobaFramePush {
+  int64 roomId = 1;              // 对局房间 ID
+  MobaFrameData frame = 2;       // 当前逻辑帧（frameIndex + 本帧全部有效指令）
+}
+
+// 断线重连初始化推送（客户端重建逻辑核后分页拉帧高速追帧）
+message MobaReconnectInitPush {
+  MobaMatchInitInfo matchInit = 1;      // 开局确定性初始快照
+  int32 mySeat = 2;                     // 己方席位编号（0~9）
+  int32 myTeam = 3;                     // 己方阵营（1=蓝方 2=红方）
+  int32 currentServerFrame = 4;         // 服务端当前最新逻辑帧号
+  repeated ChatMessage roomChats = 5;   // 全员房间聊天缓存
+  repeated ChatMessage teamChats = 6;   // 本队队内聊天缓存
+}
+
+// 席位在线、离线或 AI 托管状态变更广播推送
+message MobaPlayerStatusPush {
+  int64 roomId = 1;     // 对局房间 ID
+  int32 seat = 2;       // 席位编号（0~9）
+  int64 playerId = 3;   // 玩家 ID
+  bool online = 4;      // 是否在线
+  bool aiTakeover = 5;  // 是否处于确定性 AI 托管中
+}
+
+// 本队投降投票进度与结果推送
+message MobaSurrenderPush {
+  int64 roomId = 1;            // 对局房间 ID
+  int32 team = 2;              // 发起方阵营（1=蓝方 2=红方）
+  int64 initiatorPlayerId = 3; // 发起者玩家 ID
+  int32 agreeCount = 4;        // 当前赞成票数
+  int32 rejectCount = 5;       // 当前反对票数
+  int32 requiredAgree = 6;     // 通过所需票数
+  int32 totalVoters = 7;       // 当前在线可投票人数
+  int64 expireAtMs = 8;        // 投票截止时间戳（毫秒）
+  bool finished = 9;           // 本次投票是否已结束
+  bool passed = 10;            // 结束时是否通过投降
+}
+
+// 状态哈希抽检不一致诊断警告推送
+message MobaDesyncWarnPush {
+  int64 roomId = 1;          // 对局房间 ID
+  int32 frameIndex = 2;      // 发现分歧的逻辑帧号
+  uint32 expectedHash = 3;   // 多数派哈希值
+  uint32 reportedHash = 4;   // 当前客户端上报的哈希值
+}
+
+// 终局多端共识结算推送
+message MobaGameOverPush {
+  int64 roomId = 1;                              // 对局房间 ID
+  int64 replayId = 2;                            // 归档的 72 小时回放 ID
+  MobaModeType modeType = 3;                     // 对局模式
+  int32 winnerTeam = 4;                          // 获胜阵营（1=蓝方 2=红方）
+  MobaEndReason endReason = 5;                   // 终局原因
+  int32 durationSec = 6;                         // 对局总时长（秒）
+  int32 totalFrames = 7;                         // 总逻辑帧数
+  int32 mvpSeat = 8;                             // 本场 MVP 席位编号（0~9）
+  int64 mvpPlayerId = 9;                         // 本场 MVP 玩家 ID（AI 为 0）
+  repeated MobaPlayerSettleInfo settleList = 10; // 全场 10 人战绩、出装、豆子与积分明细
+}
+
+//////////下面是一些结构//////////
+
+// 英雄峡谷对战模式枚举
+enum MobaModeType {
+  MobaModeUnknown = 0;  // 未知模式
+  MobaModeBot = 1;      // 快速人机（1 真人 + 4 AI vs 5 AI）
+  MobaModeCustom = 2;   // 好友约战房（2~10 人邀友开黑/内战，空位补 AI）
+  MobaModePvpMatch = 3; // 5v5 真人公共匹配（默认 10 真人竞技排位）
+}
+
+// AI 难度枚举
+enum MobaAiDifficulty {
+  MobaAiUnknown = 0; // 未知难度
+  MobaAiEasy = 1;    // 简单人机（反应较慢、技能略偏移）
+  MobaAiNormal = 2;  // 普通人机（标准对线补刀与团战）
+  MobaAiHard = 3;    // 困难人机（精准预判、集火残血与抢大小龙）
+}
+
+// 约战房设置操作枚举
+enum MobaCustomSettingAction {
+  MobaCustomActionUnknown = 0;       // 未知操作
+  MobaCustomActionSetDifficulty = 1; // 调整补位 AI 难度
+  MobaCustomActionKickPlayer = 2;    // 踢出指定成员
+  MobaCustomActionTransferOwner = 3; // 移交房主权限
+}
+
+// 英雄峡谷帧同步操作指令类型枚举
+enum MobaCmdType {
+  CmdUnknown = 0;       // 未知指令
+  CmdMove = 1;          // 右键点击地面寻路/移动（param1=targetX, param2=targetZ）
+  CmdAttackTarget = 2;  // 右键点击敌方单位锁定普攻（param1=targetEntityId）
+  CmdAttackMove = 3;    // A 键攻击移动（param1=targetX, param2=targetZ）
+  CmdStop = 4;          // S 键原地停步停止普攻
+  CmdCastSkill = 5;     // Q/W/E/R 施法（param1=slot 0..3, param2=targetX/entityId, param3=targetZ）
+  CmdCastSummoner = 6;  // D/F 召唤师技能（param1=slot 0..1, param2=targetX, param3=targetZ）
+  CmdRecall = 7;        // B 键引导 4 秒回城至己方泉水
+  CmdLevelUpSkill = 8;  // 升级加点技能（param1=slot 0..3）
+  CmdBuyItem = 9;       // 泉水区域购买装备（param1=itemId）
+  CmdSellItem = 10;     // 泉水区域出售装备（param1=bagSlot 0..5）
+  CmdAiTakeover = 11;   // 服务端权威注入：断线 5s 切 AI 托管或重连恢复（param1=1开启/0关闭）
+  CmdTeamSurrender = 12; // 服务端权威注入：投降通过或人机认输（param1=投降阵营 1/2）
+}
+
+// 英雄峡谷终局原因枚举
+enum MobaEndReason {
+  MobaEndUnknown = 0;        // 未知原因
+  MobaEndNexusDestroyed = 1; // 摧毁敌方水晶枢纽
+  MobaEndSurrender = 2;      // 队内投降投票通过或人机主动认输
+  MobaEndTimeoutForce = 3;   // 满 25 分钟按推塔 > 击杀 > 总经济强制判胜
+  MobaEndAllOffline = 4;     // 全员真人断线超 60 秒异常中止
+}
+
+// 模式展示项
+message MobaModeItem {
+  MobaModeType modeType = 1;     // 模式类型
+  string name = 2;               // 模式名称
+  string desc = 3;               // 模式简介
+  int64 entryFeeBeans = 4;       // 入场预扣豆
+  int64 winRewardBeans = 5;      // 胜方奖励豆
+  int32 dailyRewardLimit = 6;    // 每日奖豆上限（0 表示不限）
+  int32 scoreWinDelta = 7;       // 胜局积分变动
+  int32 scoreLoseDelta = 8;      // 负局积分变动
+  int32 mvpBonusScore = 9;       // MVP 额外加分
+  int32 pvpMinHumans = 10;       // 最低真人开局人数
+  bool enabled = 11;             // 是否启用
+}
+
+// 好友约战备战厅单个席位信息
+message MobaCustomSeatInfo {
+  int32 seat = 1;       // 席位编号（0~4 蓝方，5~9 红方）
+  int32 team = 2;       // 阵营（1=蓝方 2=红方）
+  int32 roleSlot = 3;   // 分路槽位（1=上 2=野 3=中 4=射 5=辅）
+  bool occupied = 4;    // 是否有真人入座（false 表示开战时自动补 AI）
+  int64 playerId = 5;   // 玩家 ID（空位为 0）
+  string nickname = 6;  // 玩家昵称
+  HeadProfile head = 7; // 玩家头像
+  bool isOwner = 8;     // 是否为房主
+}
+
+// 好友约战备战厅全量信息
+message MobaCustomLobbyInfo {
+  int64 lobbyId = 1;                    // 备战厅唯一房号
+  int64 ownerPlayerId = 2;              // 房主玩家 ID
+  MobaAiDifficulty aiDifficulty = 3;    // 空位补位 AI 难度
+  repeated MobaCustomSeatInfo seats = 4; // 固定 10 个席位（0~4 蓝方，5~9 红方）
+  repeated ChatMessage chats = 5;       // 备战厅近期聊天记录
+}
+
+// 盲选阶段单个本队席位信息
+message MobaSelectSeatInfo {
+  int32 seat = 1;       // 席位编号（0~9）
+  int32 team = 2;       // 阵营（1=蓝方 2=红方）
+  int32 roleSlot = 3;   // 分路槽位（1~5）
+  bool isBot = 4;       // 是否为 AI 机器人
+  int64 playerId = 5;   // 玩家 ID（AI 为 0）
+  string nickname = 6;  // 玩家或 AI 昵称
+  HeadProfile head = 7; // 头像
+  int32 heroId = 8;     // 当前所选英雄 ID（未选为 0）
+  int32 summonerD = 9;  // D 键召唤师技能（1=闪现 2=治疗）
+  int32 summonerF = 10; // F 键召唤师技能（1=闪现 2=治疗）
+  bool locked = 11;     // 是否已锁定确认
+}
+
+// 加载阶段单个席位信息
+message MobaLoadSeatInfo {
+  int32 seat = 1;         // 席位编号（0~9）
+  int32 team = 2;         // 阵营（1=蓝方 2=红方）
+  int32 roleSlot = 3;     // 分路槽位（1~5）
+  bool isBot = 4;         // 是否为 AI
+  int64 playerId = 5;     // 玩家 ID
+  string nickname = 6;    // 昵称
+  HeadProfile head = 7;   // 头像
+  int32 heroId = 8;       // 锁定英雄 ID
+  int32 summonerD = 9;    // D 键召唤师技能
+  int32 summonerF = 10;   // F 键召唤师技能
+  int32 loadProgress = 11; // 加载百分比（0~100）
+  bool ready = 12;        // 是否加载完成就绪
+}
+
+// 确定性开局单席位初始化信息（实战与回放共用）
+message MobaSeatInit {
+  int32 seat = 1;       // 席位编号（0~9）
+  int32 team = 2;       // 阵营（1=蓝方 2=红方）
+  int32 roleSlot = 3;   // 分路槽位（1=上 2=野 3=中 4=射 5=辅）
+  bool isBot = 4;       // 是否为 AI 机器人
+  int64 playerId = 5;   // 玩家 ID（AI 为 0）
+  string nickname = 6;  // 显示名称
+  HeadProfile head = 7; // 头像
+  int32 heroId = 8;     // 英雄 ID（101~110）
+  int32 summonerD = 9;  // D 键召唤师技能（1=闪现 2=治疗）
+  int32 summonerF = 10; // F 键召唤师技能（1=闪现 2=治疗）
+}
+
+// 确定性开局唯一初始快照（相同初始快照 + 相同随机种子 + 相同帧流 = 逐比特一致）
+message MobaMatchInitInfo {
+  int64 roomId = 1;                  // 房间 ID
+  int64 replayId = 2;                // 回放 ID
+  MobaModeType modeType = 3;         // 对战模式
+  MobaAiDifficulty aiDifficulty = 4; // AI 难度
+  int32 matchSeed = 5;               // 32 位确定性 PRNG 种子
+  int32 tickMs = 6;                  // 逻辑帧步长（固定 50ms）
+  int32 configVersion = 7;           // 配置版本号（用于回放兼容）
+  repeated MobaSeatInit seats = 8;   // 固定 10 名参与者初始化数据
+}
+
+// 单条确定性操作指令
+message MobaFrameCmd {
+  int32 seat = 1;          // 席位编号（0~9，由服务端按发包玩家身份强制覆写）
+  MobaCmdType cmdType = 2; // 指令类型
+  int32 param1 = 3;        // 参数 1（定点 X / entityId / slot / itemId）
+  int32 param2 = 4;        // 参数 2（定点 Z / targetX）
+  int32 param3 = 5;        // 参数 3（targetZ）
+}
+
+// 单逻辑帧数据包
+message MobaFrameData {
+  int32 frameIndex = 1;           // 逻辑帧序号（从 0 开始单调递增）
+  repeated MobaFrameCmd cmds = 2; // 本帧全部有效指令（按 seat 升序排列）
+}
+
+// 客户端上报的单个席位战绩明细
+message MobaPlayerBattleStats {
+  int32 seat = 1;            // 席位编号（0~9）
+  int32 heroLevel = 2;       // 终局英雄等级（1~10）
+  int32 kills = 3;           // 击杀数
+  int32 deaths = 4;          // 死亡数
+  int32 assists = 5;         // 助攻数
+  int32 creepScore = 6;      // 补刀数（小兵+野怪）
+  int32 totalGold = 7;       // 本局累计获取金币
+  int32 heroDamage = 8;      // 对敌方英雄造成总伤害
+  int32 towersDestroyed = 9; // 参与/摧毁防御塔数
+  repeated int32 items = 10; // 终局 6 格装备 ID 列表
+}
+
+// 终局单个席位完整结算信息（推送与回放共用）
+message MobaPlayerSettleInfo {
+  int32 seat = 1;            // 席位编号（0~9）
+  int32 team = 2;            // 阵营（1=蓝方 2=红方）
+  bool isBot = 3;            // 是否为 AI
+  int64 playerId = 4;        // 玩家 ID（AI 为 0）
+  string nickname = 5;       // 昵称
+  HeadProfile head = 6;      // 头像
+  int32 heroId = 7;          // 英雄 ID
+  int32 heroLevel = 8;       // 终局等级
+  int32 kills = 9;           // 击杀数
+  int32 deaths = 10;         // 死亡数
+  int32 assists = 11;        // 助攻数
+  int32 creepScore = 12;     // 补刀数
+  int32 totalGold = 13;      // 累计金币
+  int32 heroDamage = 14;     // 英雄伤害
+  int32 towersDestroyed = 15; // 推塔数
+  repeated int32 items = 16; // 终局装备列表
+  bool isMvp = 17;           // 是否本场 MVP
+  int64 beansDelta = 18;     // 本局净豆子变动
+  int32 scoreDelta = 19;     // 本局竞技积分变动
+  int64 newBeans = 20;       // 结算后最新豆子余额
+  int32 newScore = 21;       // 结算后最新积分
+}
+
+// 72 小时回放列表单条摘要
+message MobaReplaySummary {
+  int64 replayId = 1;          // 回放唯一 ID
+  MobaModeType modeType = 2;   // 对局模式
+  int32 winnerTeam = 3;        // 获胜阵营（1=蓝方 2=红方）
+  MobaEndReason endReason = 4; // 终局原因
+  int32 durationSec = 5;       // 对局时长（秒）
+  int64 finishedAtMs = 6;      // 终局逻辑时间戳（毫秒）
+  int32 myTeam = 7;            // 本人所在阵营
+  int32 myHeroId = 8;          // 本人使用英雄 ID
+  bool myWon = 9;              // 本人是否获胜
+  int32 myKills = 10;          // 本人击杀数
+  int32 myDeaths = 11;         // 本人死亡数
+  int32 myAssists = 12;        // 本人助攻数
+  bool myMvp = 13;             // 本人是否 MVP
+  int32 blueKills = 14;        // 蓝方总击杀
+  int32 redKills = 15;         // 红方总击杀
+}

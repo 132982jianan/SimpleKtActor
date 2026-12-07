@@ -14,10 +14,12 @@ import game.room.modules.ddz.DdzRoomService
 import game.room.modules.fish.FishSceneService
 import game.room.modules.gomoku.GomokuRoomService
 import game.room.modules.mj.MjRoomService
+import game.room.modules.moba.MobaRoomService
 import game.room.rpc.DdzRoomRpcImpl
 import game.room.rpc.FishSceneRpcImpl
 import game.room.rpc.GomokuRoomRpcImpl
 import game.room.rpc.MjRoomRpcImpl
+import game.room.rpc.MobaRoomRpcImpl
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.withContext
 
@@ -37,6 +39,9 @@ object RoomStart : IServerStart {
     private val fishSceneService: FishSceneService
         get() = SingletonFactory.getInst(FishSceneService::class.java)
 
+    private val mobaRoomService: MobaRoomService
+        get() = SingletonFactory.getInst(MobaRoomService::class.java)
+
     private val gomokuRoomRpcImpl: GomokuRoomRpcImpl
         get() = SingletonFactory.getInst(GomokuRoomRpcImpl::class.java)
 
@@ -48,6 +53,9 @@ object RoomStart : IServerStart {
 
     private val fishSceneRpcImpl: FishSceneRpcImpl
         get() = SingletonFactory.getInst(FishSceneRpcImpl::class.java)
+
+    private val mobaRoomRpcImpl: MobaRoomRpcImpl
+        get() = SingletonFactory.getInst(MobaRoomRpcImpl::class.java)
 
     // 模块日志
     private val logger = KotlinLogging.logger {}
@@ -66,8 +74,8 @@ object RoomStart : IServerStart {
             PackageConstant.ROOM_SERVICES,
         )
 
-        // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主、经典大众麻将与多人在线捕鱼独立服务）
-        val rpc = RpcServer(nodeInfo.privateRpcPort, gomokuRoomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl, fishSceneRpcImpl)
+        // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主、经典大众麻将、多人在线捕鱼与 5v5 英雄峡谷独立服务）
+        val rpc = RpcServer(nodeInfo.privateRpcPort, gomokuRoomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl, fishSceneRpcImpl, mobaRoomRpcImpl)
         rpc.start()
         rpcServer = rpc
 
@@ -101,6 +109,11 @@ object RoomStart : IServerStart {
             }
             try {
                 fishSceneService.callAllFishSceneShutdown()
+            } catch (_: IllegalStateException) {
+                // 未完成装配时忽略关闭
+            }
+            try {
+                mobaRoomService.callAllMobaRoomActorShutdown()
             } catch (_: IllegalStateException) {
                 // 未完成装配时忽略关闭
             }

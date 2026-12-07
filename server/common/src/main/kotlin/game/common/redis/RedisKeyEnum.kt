@@ -10,22 +10,22 @@ enum class RedisKeyEnum(
     /**
      * 排行榜玩家展示元数据 Hash
      */
-    RANK_PLAYER_META_HASH("wzq:rank:meta"),
+    RANK_PLAYER_META_HASH("game:rank:meta"),
 
     /**
      * 在线玩家快照 Hash（playerId -> gameNodeId）
      */
-    ONLINE_PLAYER_HASH("wzq:online:players"),
+    ONLINE_PLAYER_HASH("game:online:players"),
 
     /**
      * 分布式逻辑时间偏移量（毫秒）
      */
-    GAME_TIME_OFFSET("wzq:game:time_offset"),
+    GAME_TIME_OFFSET("game:time_offset"),
 
     /**
      * 通用分布式锁前缀（默认 10 秒过期）
      */
-    LOCK("wzq:lock:", 10L),
+    LOCK("game:lock:", 10L),
     ;
 
     fun buildKey(vararg parts: String): String {

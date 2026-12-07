@@ -6,6 +6,7 @@ import game.proto.GomokuGameOverReason
 import game.rpc.proto.GameDdzSettleAsk
 import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GameMobaSettleAsk
 
 /**
  * 统一跨玩法对局结算业务事件（兼容五子棋、斗地主及后续扩展玩法）；在线结算携带 Player，离线结算时 player 为空。
@@ -88,6 +89,22 @@ data class PlayerGameSettledEventData(
                 replayId = settlement.replayId,
                 endedAtMillis = settlement.endedAtMillis,
                 outcome = settlement.outcome,
+                eligible = settlement.replayId > 0L && settlement.endedAtMillis > 0L,
+                nowMillis = nowMillis,
+            )
+        }
+
+        fun fromMoba(
+            player: Player?,
+            settlement: GameMobaSettleAsk,
+            nowMillis: Long,
+        ): PlayerGameSettledEventData {
+            return PlayerGameSettledEventData(
+                player = player,
+                gameType = EGameType.moba,
+                replayId = settlement.replayId,
+                endedAtMillis = settlement.endedAtMillis,
+                outcome = if (settlement.won) 1 else 2,
                 eligible = settlement.replayId > 0L && settlement.endedAtMillis > 0L,
                 nowMillis = nowMillis,
             )

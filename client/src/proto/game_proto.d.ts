@@ -1531,7 +1531,23 @@ export namespace proto {
         FishFireTooFast = 1509,
         FishTooManyBullets = 1510,
         FishShopPackNotFound = 1511,
-        FishNoEmptySeat = 1512
+        FishNoEmptySeat = 1512,
+        MobaRoomNotFound = 1600,
+        MobaCustomLobbyNotFound = 1601,
+        MobaCustomLobbyFull = 1602,
+        MobaNotLobbyOwner = 1603,
+        MobaSeatOccupied = 1604,
+        MobaTargetBusy = 1605,
+        MobaTargetOffline = 1606,
+        MobaInvalidPhase = 1607,
+        MobaHeroNotFound = 1608,
+        MobaHeroAlreadyPicked = 1609,
+        MobaHeroAlreadyLocked = 1610,
+        MobaSurrenderTooEarly = 1611,
+        MobaSurrenderInCooldown = 1612,
+        MobaSurrenderAlreadyPending = 1613,
+        MobaFrameInputTooFrequent = 1614,
+        MobaReplayUnavailable = 1615
     }
 
     /** Properties of an AuctionListReq. */
@@ -3388,7 +3404,8 @@ export namespace proto {
         ChatWorld = 1,
         ChatRoom = 2,
         ChatGuild = 3,
-        ChatPrivate = 4
+        ChatPrivate = 4,
+        ChatTeam = 5
     }
 
     /** Properties of a ChatMessage. */
@@ -3777,6 +3794,9 @@ export namespace proto {
 
         /** PlayerBrief fishStats */
         fishStats?: (proto.IFishStatsBrief|null);
+
+        /** PlayerBrief mobaStats */
+        mobaStats?: (proto.IMobaStatsBrief|null);
     }
 
     /** Represents a PlayerBrief. */
@@ -3826,6 +3846,9 @@ export namespace proto {
 
         /** PlayerBrief fishStats. */
         public fishStats?: (proto.IFishStatsBrief|null);
+
+        /** PlayerBrief mobaStats. */
+        public mobaStats?: (proto.IMobaStatsBrief|null);
 
         /**
          * Creates a new PlayerBrief instance using the specified properties.
@@ -3911,7 +3934,8 @@ export namespace proto {
         GameGomoku = 1,
         GameDdz = 2,
         GameMahjong = 3,
-        GameFishing = 4
+        GameFishing = 4,
+        GameMoba = 5
     }
 
     /** Properties of a GomokuStatsBrief. */
@@ -4422,6 +4446,163 @@ export namespace proto {
         public static getTypeUrl(typeUrlPrefix?: string): string;
     }
 
+    /** Properties of a MobaStatsBrief. */
+    interface IMobaStatsBrief {
+
+        /** MobaStatsBrief pvpWins */
+        pvpWins?: (number|null);
+
+        /** MobaStatsBrief pvpLosses */
+        pvpLosses?: (number|null);
+
+        /** MobaStatsBrief botWins */
+        botWins?: (number|null);
+
+        /** MobaStatsBrief botLosses */
+        botLosses?: (number|null);
+
+        /** MobaStatsBrief customGames */
+        customGames?: (number|null);
+
+        /** MobaStatsBrief totalKills */
+        totalKills?: (number|null);
+
+        /** MobaStatsBrief totalDeaths */
+        totalDeaths?: (number|null);
+
+        /** MobaStatsBrief totalAssists */
+        totalAssists?: (number|null);
+
+        /** MobaStatsBrief mvpCount */
+        mvpCount?: (number|null);
+
+        /** MobaStatsBrief towersDestroyed */
+        towersDestroyed?: (number|null);
+
+        /** MobaStatsBrief maxKillsInGame */
+        maxKillsInGame?: (number|null);
+    }
+
+    /** Represents a MobaStatsBrief. */
+    class MobaStatsBrief implements IMobaStatsBrief {
+
+        /**
+         * Constructs a new MobaStatsBrief.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaStatsBrief);
+
+        /** MobaStatsBrief pvpWins. */
+        public pvpWins: number;
+
+        /** MobaStatsBrief pvpLosses. */
+        public pvpLosses: number;
+
+        /** MobaStatsBrief botWins. */
+        public botWins: number;
+
+        /** MobaStatsBrief botLosses. */
+        public botLosses: number;
+
+        /** MobaStatsBrief customGames. */
+        public customGames: number;
+
+        /** MobaStatsBrief totalKills. */
+        public totalKills: number;
+
+        /** MobaStatsBrief totalDeaths. */
+        public totalDeaths: number;
+
+        /** MobaStatsBrief totalAssists. */
+        public totalAssists: number;
+
+        /** MobaStatsBrief mvpCount. */
+        public mvpCount: number;
+
+        /** MobaStatsBrief towersDestroyed. */
+        public towersDestroyed: number;
+
+        /** MobaStatsBrief maxKillsInGame. */
+        public maxKillsInGame: number;
+
+        /**
+         * Creates a new MobaStatsBrief instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaStatsBrief instance
+         */
+        public static create(properties?: proto.IMobaStatsBrief): proto.MobaStatsBrief;
+
+        /**
+         * Encodes the specified MobaStatsBrief message. Does not implicitly {@link proto.MobaStatsBrief.verify|verify} messages.
+         * @param message MobaStatsBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaStatsBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaStatsBrief message, length delimited. Does not implicitly {@link proto.MobaStatsBrief.verify|verify} messages.
+         * @param message MobaStatsBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaStatsBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaStatsBrief message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaStatsBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaStatsBrief;
+
+        /**
+         * Decodes a MobaStatsBrief message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaStatsBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaStatsBrief;
+
+        /**
+         * Verifies a MobaStatsBrief message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaStatsBrief message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaStatsBrief
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaStatsBrief;
+
+        /**
+         * Creates a plain object from a MobaStatsBrief message. Also converts values to other types if specified.
+         * @param message MobaStatsBrief
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaStatsBrief, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaStatsBrief to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaStatsBrief
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
     /** Properties of a SectorInfo. */
     interface ISectorInfo {
 
@@ -4742,7 +4923,59 @@ export namespace proto {
         MsgFishSpecialEffectPush = 1564,
         MsgFishTidePush = 1566,
         MsgFishTimeSyncPush = 1568,
-        MsgFishSessionSummaryPush = 1570
+        MsgFishSessionSummaryPush = 1570,
+        MsgMobaModeInfoReq = 1601,
+        MsgMobaModeInfoResp = 1602,
+        MsgMobaStartBotReq = 1603,
+        MsgMobaStartBotResp = 1604,
+        MsgMobaMatchStartReq = 1605,
+        MsgMobaMatchStartResp = 1606,
+        MsgMobaMatchCancelReq = 1607,
+        MsgMobaMatchCancelResp = 1608,
+        MsgMobaCustomCreateReq = 1609,
+        MsgMobaCustomCreateResp = 1610,
+        MsgMobaCustomInviteReq = 1611,
+        MsgMobaCustomInviteResp = 1612,
+        MsgMobaCustomJoinReq = 1613,
+        MsgMobaCustomJoinResp = 1614,
+        MsgMobaCustomLeaveReq = 1615,
+        MsgMobaCustomLeaveResp = 1616,
+        MsgMobaCustomSwitchSeatReq = 1617,
+        MsgMobaCustomSwitchSeatResp = 1618,
+        MsgMobaCustomSettingReq = 1619,
+        MsgMobaCustomSettingResp = 1620,
+        MsgMobaCustomStartReq = 1621,
+        MsgMobaCustomStartResp = 1622,
+        MsgMobaPickHeroReq = 1623,
+        MsgMobaPickHeroResp = 1624,
+        MsgMobaLoadProgressReq = 1625,
+        MsgMobaLoadProgressResp = 1626,
+        MsgMobaFrameInputReq = 1627,
+        MsgMobaFrameInputResp = 1628,
+        MsgMobaStateHashReq = 1629,
+        MsgMobaStateHashResp = 1630,
+        MsgMobaSyncFramesReq = 1631,
+        MsgMobaSyncFramesResp = 1632,
+        MsgMobaSurrenderReq = 1633,
+        MsgMobaSurrenderResp = 1634,
+        MsgMobaReportResultReq = 1635,
+        MsgMobaReportResultResp = 1636,
+        MsgMobaReplayListReq = 1637,
+        MsgMobaReplayListResp = 1638,
+        MsgMobaReplayPlayReq = 1639,
+        MsgMobaReplayPlayResp = 1640,
+        MsgMobaCustomInvitePush = 1650,
+        MsgMobaCustomLobbyPush = 1652,
+        MsgMobaMatchSuccessPush = 1654,
+        MsgMobaHeroSelectPush = 1656,
+        MsgMobaLoadingPush = 1658,
+        MsgMobaBattleStartPush = 1660,
+        MsgMobaFramePush = 1662,
+        MsgMobaReconnectInitPush = 1664,
+        MsgMobaPlayerStatusPush = 1666,
+        MsgMobaSurrenderPush = 1668,
+        MsgMobaDesyncWarnPush = 1670,
+        MsgMobaGameOverPush = 1672
     }
 
     /** Properties of a DdzTierListReq. */
@@ -29117,6 +29350,7398 @@ export namespace proto {
 
         /**
          * Gets the default type url for MjReplayAction
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaModeInfoReq. */
+    interface IMobaModeInfoReq {
+    }
+
+    /** Represents a MobaModeInfoReq. */
+    class MobaModeInfoReq implements IMobaModeInfoReq {
+
+        /**
+         * Constructs a new MobaModeInfoReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaModeInfoReq);
+
+        /**
+         * Creates a new MobaModeInfoReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaModeInfoReq instance
+         */
+        public static create(properties?: proto.IMobaModeInfoReq): proto.MobaModeInfoReq;
+
+        /**
+         * Encodes the specified MobaModeInfoReq message. Does not implicitly {@link proto.MobaModeInfoReq.verify|verify} messages.
+         * @param message MobaModeInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaModeInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaModeInfoReq message, length delimited. Does not implicitly {@link proto.MobaModeInfoReq.verify|verify} messages.
+         * @param message MobaModeInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaModeInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaModeInfoReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaModeInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaModeInfoReq;
+
+        /**
+         * Decodes a MobaModeInfoReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaModeInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaModeInfoReq;
+
+        /**
+         * Verifies a MobaModeInfoReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaModeInfoReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaModeInfoReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaModeInfoReq;
+
+        /**
+         * Creates a plain object from a MobaModeInfoReq message. Also converts values to other types if specified.
+         * @param message MobaModeInfoReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaModeInfoReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaModeInfoReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaModeInfoReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaModeInfoResp. */
+    interface IMobaModeInfoResp {
+
+        /** MobaModeInfoResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaModeInfoResp modes */
+        modes?: (proto.IMobaModeItem[]|null);
+
+        /** MobaModeInfoResp botRewardRemaining */
+        botRewardRemaining?: (number|null);
+
+        /** MobaModeInfoResp pvpQueueSize */
+        pvpQueueSize?: (number|null);
+    }
+
+    /** Represents a MobaModeInfoResp. */
+    class MobaModeInfoResp implements IMobaModeInfoResp {
+
+        /**
+         * Constructs a new MobaModeInfoResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaModeInfoResp);
+
+        /** MobaModeInfoResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaModeInfoResp modes. */
+        public modes: proto.IMobaModeItem[];
+
+        /** MobaModeInfoResp botRewardRemaining. */
+        public botRewardRemaining: number;
+
+        /** MobaModeInfoResp pvpQueueSize. */
+        public pvpQueueSize: number;
+
+        /**
+         * Creates a new MobaModeInfoResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaModeInfoResp instance
+         */
+        public static create(properties?: proto.IMobaModeInfoResp): proto.MobaModeInfoResp;
+
+        /**
+         * Encodes the specified MobaModeInfoResp message. Does not implicitly {@link proto.MobaModeInfoResp.verify|verify} messages.
+         * @param message MobaModeInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaModeInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaModeInfoResp message, length delimited. Does not implicitly {@link proto.MobaModeInfoResp.verify|verify} messages.
+         * @param message MobaModeInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaModeInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaModeInfoResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaModeInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaModeInfoResp;
+
+        /**
+         * Decodes a MobaModeInfoResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaModeInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaModeInfoResp;
+
+        /**
+         * Verifies a MobaModeInfoResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaModeInfoResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaModeInfoResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaModeInfoResp;
+
+        /**
+         * Creates a plain object from a MobaModeInfoResp message. Also converts values to other types if specified.
+         * @param message MobaModeInfoResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaModeInfoResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaModeInfoResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaModeInfoResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaStartBotReq. */
+    interface IMobaStartBotReq {
+
+        /** MobaStartBotReq aiDifficulty */
+        aiDifficulty?: (proto.MobaAiDifficulty|null);
+    }
+
+    /** Represents a MobaStartBotReq. */
+    class MobaStartBotReq implements IMobaStartBotReq {
+
+        /**
+         * Constructs a new MobaStartBotReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaStartBotReq);
+
+        /** MobaStartBotReq aiDifficulty. */
+        public aiDifficulty: proto.MobaAiDifficulty;
+
+        /**
+         * Creates a new MobaStartBotReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaStartBotReq instance
+         */
+        public static create(properties?: proto.IMobaStartBotReq): proto.MobaStartBotReq;
+
+        /**
+         * Encodes the specified MobaStartBotReq message. Does not implicitly {@link proto.MobaStartBotReq.verify|verify} messages.
+         * @param message MobaStartBotReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaStartBotReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaStartBotReq message, length delimited. Does not implicitly {@link proto.MobaStartBotReq.verify|verify} messages.
+         * @param message MobaStartBotReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaStartBotReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaStartBotReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaStartBotReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaStartBotReq;
+
+        /**
+         * Decodes a MobaStartBotReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaStartBotReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaStartBotReq;
+
+        /**
+         * Verifies a MobaStartBotReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaStartBotReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaStartBotReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaStartBotReq;
+
+        /**
+         * Creates a plain object from a MobaStartBotReq message. Also converts values to other types if specified.
+         * @param message MobaStartBotReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaStartBotReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaStartBotReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaStartBotReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaStartBotResp. */
+    interface IMobaStartBotResp {
+
+        /** MobaStartBotResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaStartBotResp roomId */
+        roomId?: (number|Long|null);
+    }
+
+    /** Represents a MobaStartBotResp. */
+    class MobaStartBotResp implements IMobaStartBotResp {
+
+        /**
+         * Constructs a new MobaStartBotResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaStartBotResp);
+
+        /** MobaStartBotResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaStartBotResp roomId. */
+        public roomId: (number|Long);
+
+        /**
+         * Creates a new MobaStartBotResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaStartBotResp instance
+         */
+        public static create(properties?: proto.IMobaStartBotResp): proto.MobaStartBotResp;
+
+        /**
+         * Encodes the specified MobaStartBotResp message. Does not implicitly {@link proto.MobaStartBotResp.verify|verify} messages.
+         * @param message MobaStartBotResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaStartBotResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaStartBotResp message, length delimited. Does not implicitly {@link proto.MobaStartBotResp.verify|verify} messages.
+         * @param message MobaStartBotResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaStartBotResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaStartBotResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaStartBotResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaStartBotResp;
+
+        /**
+         * Decodes a MobaStartBotResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaStartBotResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaStartBotResp;
+
+        /**
+         * Verifies a MobaStartBotResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaStartBotResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaStartBotResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaStartBotResp;
+
+        /**
+         * Creates a plain object from a MobaStartBotResp message. Also converts values to other types if specified.
+         * @param message MobaStartBotResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaStartBotResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaStartBotResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaStartBotResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaMatchStartReq. */
+    interface IMobaMatchStartReq {
+    }
+
+    /** Represents a MobaMatchStartReq. */
+    class MobaMatchStartReq implements IMobaMatchStartReq {
+
+        /**
+         * Constructs a new MobaMatchStartReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaMatchStartReq);
+
+        /**
+         * Creates a new MobaMatchStartReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaMatchStartReq instance
+         */
+        public static create(properties?: proto.IMobaMatchStartReq): proto.MobaMatchStartReq;
+
+        /**
+         * Encodes the specified MobaMatchStartReq message. Does not implicitly {@link proto.MobaMatchStartReq.verify|verify} messages.
+         * @param message MobaMatchStartReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaMatchStartReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaMatchStartReq message, length delimited. Does not implicitly {@link proto.MobaMatchStartReq.verify|verify} messages.
+         * @param message MobaMatchStartReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaMatchStartReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaMatchStartReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaMatchStartReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaMatchStartReq;
+
+        /**
+         * Decodes a MobaMatchStartReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaMatchStartReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaMatchStartReq;
+
+        /**
+         * Verifies a MobaMatchStartReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaMatchStartReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaMatchStartReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaMatchStartReq;
+
+        /**
+         * Creates a plain object from a MobaMatchStartReq message. Also converts values to other types if specified.
+         * @param message MobaMatchStartReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaMatchStartReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaMatchStartReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaMatchStartReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaMatchStartResp. */
+    interface IMobaMatchStartResp {
+
+        /** MobaMatchStartResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaMatchStartResp queueSize */
+        queueSize?: (number|null);
+    }
+
+    /** Represents a MobaMatchStartResp. */
+    class MobaMatchStartResp implements IMobaMatchStartResp {
+
+        /**
+         * Constructs a new MobaMatchStartResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaMatchStartResp);
+
+        /** MobaMatchStartResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaMatchStartResp queueSize. */
+        public queueSize: number;
+
+        /**
+         * Creates a new MobaMatchStartResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaMatchStartResp instance
+         */
+        public static create(properties?: proto.IMobaMatchStartResp): proto.MobaMatchStartResp;
+
+        /**
+         * Encodes the specified MobaMatchStartResp message. Does not implicitly {@link proto.MobaMatchStartResp.verify|verify} messages.
+         * @param message MobaMatchStartResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaMatchStartResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaMatchStartResp message, length delimited. Does not implicitly {@link proto.MobaMatchStartResp.verify|verify} messages.
+         * @param message MobaMatchStartResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaMatchStartResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaMatchStartResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaMatchStartResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaMatchStartResp;
+
+        /**
+         * Decodes a MobaMatchStartResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaMatchStartResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaMatchStartResp;
+
+        /**
+         * Verifies a MobaMatchStartResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaMatchStartResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaMatchStartResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaMatchStartResp;
+
+        /**
+         * Creates a plain object from a MobaMatchStartResp message. Also converts values to other types if specified.
+         * @param message MobaMatchStartResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaMatchStartResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaMatchStartResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaMatchStartResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaMatchCancelReq. */
+    interface IMobaMatchCancelReq {
+    }
+
+    /** Represents a MobaMatchCancelReq. */
+    class MobaMatchCancelReq implements IMobaMatchCancelReq {
+
+        /**
+         * Constructs a new MobaMatchCancelReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaMatchCancelReq);
+
+        /**
+         * Creates a new MobaMatchCancelReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaMatchCancelReq instance
+         */
+        public static create(properties?: proto.IMobaMatchCancelReq): proto.MobaMatchCancelReq;
+
+        /**
+         * Encodes the specified MobaMatchCancelReq message. Does not implicitly {@link proto.MobaMatchCancelReq.verify|verify} messages.
+         * @param message MobaMatchCancelReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaMatchCancelReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaMatchCancelReq message, length delimited. Does not implicitly {@link proto.MobaMatchCancelReq.verify|verify} messages.
+         * @param message MobaMatchCancelReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaMatchCancelReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaMatchCancelReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaMatchCancelReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaMatchCancelReq;
+
+        /**
+         * Decodes a MobaMatchCancelReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaMatchCancelReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaMatchCancelReq;
+
+        /**
+         * Verifies a MobaMatchCancelReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaMatchCancelReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaMatchCancelReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaMatchCancelReq;
+
+        /**
+         * Creates a plain object from a MobaMatchCancelReq message. Also converts values to other types if specified.
+         * @param message MobaMatchCancelReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaMatchCancelReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaMatchCancelReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaMatchCancelReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaMatchCancelResp. */
+    interface IMobaMatchCancelResp {
+
+        /** MobaMatchCancelResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaMatchCancelResp. */
+    class MobaMatchCancelResp implements IMobaMatchCancelResp {
+
+        /**
+         * Constructs a new MobaMatchCancelResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaMatchCancelResp);
+
+        /** MobaMatchCancelResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaMatchCancelResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaMatchCancelResp instance
+         */
+        public static create(properties?: proto.IMobaMatchCancelResp): proto.MobaMatchCancelResp;
+
+        /**
+         * Encodes the specified MobaMatchCancelResp message. Does not implicitly {@link proto.MobaMatchCancelResp.verify|verify} messages.
+         * @param message MobaMatchCancelResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaMatchCancelResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaMatchCancelResp message, length delimited. Does not implicitly {@link proto.MobaMatchCancelResp.verify|verify} messages.
+         * @param message MobaMatchCancelResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaMatchCancelResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaMatchCancelResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaMatchCancelResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaMatchCancelResp;
+
+        /**
+         * Decodes a MobaMatchCancelResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaMatchCancelResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaMatchCancelResp;
+
+        /**
+         * Verifies a MobaMatchCancelResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaMatchCancelResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaMatchCancelResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaMatchCancelResp;
+
+        /**
+         * Creates a plain object from a MobaMatchCancelResp message. Also converts values to other types if specified.
+         * @param message MobaMatchCancelResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaMatchCancelResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaMatchCancelResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaMatchCancelResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomCreateReq. */
+    interface IMobaCustomCreateReq {
+
+        /** MobaCustomCreateReq aiDifficulty */
+        aiDifficulty?: (proto.MobaAiDifficulty|null);
+    }
+
+    /** Represents a MobaCustomCreateReq. */
+    class MobaCustomCreateReq implements IMobaCustomCreateReq {
+
+        /**
+         * Constructs a new MobaCustomCreateReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomCreateReq);
+
+        /** MobaCustomCreateReq aiDifficulty. */
+        public aiDifficulty: proto.MobaAiDifficulty;
+
+        /**
+         * Creates a new MobaCustomCreateReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomCreateReq instance
+         */
+        public static create(properties?: proto.IMobaCustomCreateReq): proto.MobaCustomCreateReq;
+
+        /**
+         * Encodes the specified MobaCustomCreateReq message. Does not implicitly {@link proto.MobaCustomCreateReq.verify|verify} messages.
+         * @param message MobaCustomCreateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomCreateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomCreateReq message, length delimited. Does not implicitly {@link proto.MobaCustomCreateReq.verify|verify} messages.
+         * @param message MobaCustomCreateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomCreateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomCreateReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomCreateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomCreateReq;
+
+        /**
+         * Decodes a MobaCustomCreateReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomCreateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomCreateReq;
+
+        /**
+         * Verifies a MobaCustomCreateReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomCreateReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomCreateReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomCreateReq;
+
+        /**
+         * Creates a plain object from a MobaCustomCreateReq message. Also converts values to other types if specified.
+         * @param message MobaCustomCreateReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomCreateReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomCreateReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomCreateReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomCreateResp. */
+    interface IMobaCustomCreateResp {
+
+        /** MobaCustomCreateResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaCustomCreateResp lobby */
+        lobby?: (proto.IMobaCustomLobbyInfo|null);
+    }
+
+    /** Represents a MobaCustomCreateResp. */
+    class MobaCustomCreateResp implements IMobaCustomCreateResp {
+
+        /**
+         * Constructs a new MobaCustomCreateResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomCreateResp);
+
+        /** MobaCustomCreateResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaCustomCreateResp lobby. */
+        public lobby?: (proto.IMobaCustomLobbyInfo|null);
+
+        /**
+         * Creates a new MobaCustomCreateResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomCreateResp instance
+         */
+        public static create(properties?: proto.IMobaCustomCreateResp): proto.MobaCustomCreateResp;
+
+        /**
+         * Encodes the specified MobaCustomCreateResp message. Does not implicitly {@link proto.MobaCustomCreateResp.verify|verify} messages.
+         * @param message MobaCustomCreateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomCreateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomCreateResp message, length delimited. Does not implicitly {@link proto.MobaCustomCreateResp.verify|verify} messages.
+         * @param message MobaCustomCreateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomCreateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomCreateResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomCreateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomCreateResp;
+
+        /**
+         * Decodes a MobaCustomCreateResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomCreateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomCreateResp;
+
+        /**
+         * Verifies a MobaCustomCreateResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomCreateResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomCreateResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomCreateResp;
+
+        /**
+         * Creates a plain object from a MobaCustomCreateResp message. Also converts values to other types if specified.
+         * @param message MobaCustomCreateResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomCreateResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomCreateResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomCreateResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomInviteReq. */
+    interface IMobaCustomInviteReq {
+
+        /** MobaCustomInviteReq targetPlayerId */
+        targetPlayerId?: (number|Long|null);
+    }
+
+    /** Represents a MobaCustomInviteReq. */
+    class MobaCustomInviteReq implements IMobaCustomInviteReq {
+
+        /**
+         * Constructs a new MobaCustomInviteReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomInviteReq);
+
+        /** MobaCustomInviteReq targetPlayerId. */
+        public targetPlayerId: (number|Long);
+
+        /**
+         * Creates a new MobaCustomInviteReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomInviteReq instance
+         */
+        public static create(properties?: proto.IMobaCustomInviteReq): proto.MobaCustomInviteReq;
+
+        /**
+         * Encodes the specified MobaCustomInviteReq message. Does not implicitly {@link proto.MobaCustomInviteReq.verify|verify} messages.
+         * @param message MobaCustomInviteReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomInviteReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomInviteReq message, length delimited. Does not implicitly {@link proto.MobaCustomInviteReq.verify|verify} messages.
+         * @param message MobaCustomInviteReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomInviteReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomInviteReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomInviteReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomInviteReq;
+
+        /**
+         * Decodes a MobaCustomInviteReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomInviteReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomInviteReq;
+
+        /**
+         * Verifies a MobaCustomInviteReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomInviteReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomInviteReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomInviteReq;
+
+        /**
+         * Creates a plain object from a MobaCustomInviteReq message. Also converts values to other types if specified.
+         * @param message MobaCustomInviteReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomInviteReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomInviteReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomInviteReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomInviteResp. */
+    interface IMobaCustomInviteResp {
+
+        /** MobaCustomInviteResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaCustomInviteResp. */
+    class MobaCustomInviteResp implements IMobaCustomInviteResp {
+
+        /**
+         * Constructs a new MobaCustomInviteResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomInviteResp);
+
+        /** MobaCustomInviteResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaCustomInviteResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomInviteResp instance
+         */
+        public static create(properties?: proto.IMobaCustomInviteResp): proto.MobaCustomInviteResp;
+
+        /**
+         * Encodes the specified MobaCustomInviteResp message. Does not implicitly {@link proto.MobaCustomInviteResp.verify|verify} messages.
+         * @param message MobaCustomInviteResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomInviteResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomInviteResp message, length delimited. Does not implicitly {@link proto.MobaCustomInviteResp.verify|verify} messages.
+         * @param message MobaCustomInviteResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomInviteResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomInviteResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomInviteResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomInviteResp;
+
+        /**
+         * Decodes a MobaCustomInviteResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomInviteResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomInviteResp;
+
+        /**
+         * Verifies a MobaCustomInviteResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomInviteResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomInviteResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomInviteResp;
+
+        /**
+         * Creates a plain object from a MobaCustomInviteResp message. Also converts values to other types if specified.
+         * @param message MobaCustomInviteResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomInviteResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomInviteResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomInviteResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomJoinReq. */
+    interface IMobaCustomJoinReq {
+
+        /** MobaCustomJoinReq lobbyId */
+        lobbyId?: (number|Long|null);
+    }
+
+    /** Represents a MobaCustomJoinReq. */
+    class MobaCustomJoinReq implements IMobaCustomJoinReq {
+
+        /**
+         * Constructs a new MobaCustomJoinReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomJoinReq);
+
+        /** MobaCustomJoinReq lobbyId. */
+        public lobbyId: (number|Long);
+
+        /**
+         * Creates a new MobaCustomJoinReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomJoinReq instance
+         */
+        public static create(properties?: proto.IMobaCustomJoinReq): proto.MobaCustomJoinReq;
+
+        /**
+         * Encodes the specified MobaCustomJoinReq message. Does not implicitly {@link proto.MobaCustomJoinReq.verify|verify} messages.
+         * @param message MobaCustomJoinReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomJoinReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomJoinReq message, length delimited. Does not implicitly {@link proto.MobaCustomJoinReq.verify|verify} messages.
+         * @param message MobaCustomJoinReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomJoinReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomJoinReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomJoinReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomJoinReq;
+
+        /**
+         * Decodes a MobaCustomJoinReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomJoinReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomJoinReq;
+
+        /**
+         * Verifies a MobaCustomJoinReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomJoinReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomJoinReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomJoinReq;
+
+        /**
+         * Creates a plain object from a MobaCustomJoinReq message. Also converts values to other types if specified.
+         * @param message MobaCustomJoinReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomJoinReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomJoinReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomJoinReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomJoinResp. */
+    interface IMobaCustomJoinResp {
+
+        /** MobaCustomJoinResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaCustomJoinResp lobby */
+        lobby?: (proto.IMobaCustomLobbyInfo|null);
+    }
+
+    /** Represents a MobaCustomJoinResp. */
+    class MobaCustomJoinResp implements IMobaCustomJoinResp {
+
+        /**
+         * Constructs a new MobaCustomJoinResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomJoinResp);
+
+        /** MobaCustomJoinResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaCustomJoinResp lobby. */
+        public lobby?: (proto.IMobaCustomLobbyInfo|null);
+
+        /**
+         * Creates a new MobaCustomJoinResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomJoinResp instance
+         */
+        public static create(properties?: proto.IMobaCustomJoinResp): proto.MobaCustomJoinResp;
+
+        /**
+         * Encodes the specified MobaCustomJoinResp message. Does not implicitly {@link proto.MobaCustomJoinResp.verify|verify} messages.
+         * @param message MobaCustomJoinResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomJoinResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomJoinResp message, length delimited. Does not implicitly {@link proto.MobaCustomJoinResp.verify|verify} messages.
+         * @param message MobaCustomJoinResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomJoinResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomJoinResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomJoinResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomJoinResp;
+
+        /**
+         * Decodes a MobaCustomJoinResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomJoinResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomJoinResp;
+
+        /**
+         * Verifies a MobaCustomJoinResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomJoinResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomJoinResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomJoinResp;
+
+        /**
+         * Creates a plain object from a MobaCustomJoinResp message. Also converts values to other types if specified.
+         * @param message MobaCustomJoinResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomJoinResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomJoinResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomJoinResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomLeaveReq. */
+    interface IMobaCustomLeaveReq {
+    }
+
+    /** Represents a MobaCustomLeaveReq. */
+    class MobaCustomLeaveReq implements IMobaCustomLeaveReq {
+
+        /**
+         * Constructs a new MobaCustomLeaveReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomLeaveReq);
+
+        /**
+         * Creates a new MobaCustomLeaveReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomLeaveReq instance
+         */
+        public static create(properties?: proto.IMobaCustomLeaveReq): proto.MobaCustomLeaveReq;
+
+        /**
+         * Encodes the specified MobaCustomLeaveReq message. Does not implicitly {@link proto.MobaCustomLeaveReq.verify|verify} messages.
+         * @param message MobaCustomLeaveReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomLeaveReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomLeaveReq message, length delimited. Does not implicitly {@link proto.MobaCustomLeaveReq.verify|verify} messages.
+         * @param message MobaCustomLeaveReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomLeaveReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomLeaveReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomLeaveReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomLeaveReq;
+
+        /**
+         * Decodes a MobaCustomLeaveReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomLeaveReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomLeaveReq;
+
+        /**
+         * Verifies a MobaCustomLeaveReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomLeaveReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomLeaveReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomLeaveReq;
+
+        /**
+         * Creates a plain object from a MobaCustomLeaveReq message. Also converts values to other types if specified.
+         * @param message MobaCustomLeaveReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomLeaveReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomLeaveReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomLeaveReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomLeaveResp. */
+    interface IMobaCustomLeaveResp {
+
+        /** MobaCustomLeaveResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaCustomLeaveResp. */
+    class MobaCustomLeaveResp implements IMobaCustomLeaveResp {
+
+        /**
+         * Constructs a new MobaCustomLeaveResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomLeaveResp);
+
+        /** MobaCustomLeaveResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaCustomLeaveResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomLeaveResp instance
+         */
+        public static create(properties?: proto.IMobaCustomLeaveResp): proto.MobaCustomLeaveResp;
+
+        /**
+         * Encodes the specified MobaCustomLeaveResp message. Does not implicitly {@link proto.MobaCustomLeaveResp.verify|verify} messages.
+         * @param message MobaCustomLeaveResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomLeaveResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomLeaveResp message, length delimited. Does not implicitly {@link proto.MobaCustomLeaveResp.verify|verify} messages.
+         * @param message MobaCustomLeaveResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomLeaveResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomLeaveResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomLeaveResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomLeaveResp;
+
+        /**
+         * Decodes a MobaCustomLeaveResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomLeaveResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomLeaveResp;
+
+        /**
+         * Verifies a MobaCustomLeaveResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomLeaveResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomLeaveResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomLeaveResp;
+
+        /**
+         * Creates a plain object from a MobaCustomLeaveResp message. Also converts values to other types if specified.
+         * @param message MobaCustomLeaveResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomLeaveResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomLeaveResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomLeaveResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomSwitchSeatReq. */
+    interface IMobaCustomSwitchSeatReq {
+
+        /** MobaCustomSwitchSeatReq targetSeat */
+        targetSeat?: (number|null);
+    }
+
+    /** Represents a MobaCustomSwitchSeatReq. */
+    class MobaCustomSwitchSeatReq implements IMobaCustomSwitchSeatReq {
+
+        /**
+         * Constructs a new MobaCustomSwitchSeatReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomSwitchSeatReq);
+
+        /** MobaCustomSwitchSeatReq targetSeat. */
+        public targetSeat: number;
+
+        /**
+         * Creates a new MobaCustomSwitchSeatReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomSwitchSeatReq instance
+         */
+        public static create(properties?: proto.IMobaCustomSwitchSeatReq): proto.MobaCustomSwitchSeatReq;
+
+        /**
+         * Encodes the specified MobaCustomSwitchSeatReq message. Does not implicitly {@link proto.MobaCustomSwitchSeatReq.verify|verify} messages.
+         * @param message MobaCustomSwitchSeatReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomSwitchSeatReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomSwitchSeatReq message, length delimited. Does not implicitly {@link proto.MobaCustomSwitchSeatReq.verify|verify} messages.
+         * @param message MobaCustomSwitchSeatReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomSwitchSeatReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomSwitchSeatReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomSwitchSeatReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomSwitchSeatReq;
+
+        /**
+         * Decodes a MobaCustomSwitchSeatReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomSwitchSeatReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomSwitchSeatReq;
+
+        /**
+         * Verifies a MobaCustomSwitchSeatReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomSwitchSeatReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomSwitchSeatReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomSwitchSeatReq;
+
+        /**
+         * Creates a plain object from a MobaCustomSwitchSeatReq message. Also converts values to other types if specified.
+         * @param message MobaCustomSwitchSeatReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomSwitchSeatReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomSwitchSeatReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomSwitchSeatReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomSwitchSeatResp. */
+    interface IMobaCustomSwitchSeatResp {
+
+        /** MobaCustomSwitchSeatResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaCustomSwitchSeatResp. */
+    class MobaCustomSwitchSeatResp implements IMobaCustomSwitchSeatResp {
+
+        /**
+         * Constructs a new MobaCustomSwitchSeatResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomSwitchSeatResp);
+
+        /** MobaCustomSwitchSeatResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaCustomSwitchSeatResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomSwitchSeatResp instance
+         */
+        public static create(properties?: proto.IMobaCustomSwitchSeatResp): proto.MobaCustomSwitchSeatResp;
+
+        /**
+         * Encodes the specified MobaCustomSwitchSeatResp message. Does not implicitly {@link proto.MobaCustomSwitchSeatResp.verify|verify} messages.
+         * @param message MobaCustomSwitchSeatResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomSwitchSeatResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomSwitchSeatResp message, length delimited. Does not implicitly {@link proto.MobaCustomSwitchSeatResp.verify|verify} messages.
+         * @param message MobaCustomSwitchSeatResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomSwitchSeatResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomSwitchSeatResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomSwitchSeatResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomSwitchSeatResp;
+
+        /**
+         * Decodes a MobaCustomSwitchSeatResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomSwitchSeatResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomSwitchSeatResp;
+
+        /**
+         * Verifies a MobaCustomSwitchSeatResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomSwitchSeatResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomSwitchSeatResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomSwitchSeatResp;
+
+        /**
+         * Creates a plain object from a MobaCustomSwitchSeatResp message. Also converts values to other types if specified.
+         * @param message MobaCustomSwitchSeatResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomSwitchSeatResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomSwitchSeatResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomSwitchSeatResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomSettingReq. */
+    interface IMobaCustomSettingReq {
+
+        /** MobaCustomSettingReq action */
+        action?: (proto.MobaCustomSettingAction|null);
+
+        /** MobaCustomSettingReq aiDifficulty */
+        aiDifficulty?: (proto.MobaAiDifficulty|null);
+
+        /** MobaCustomSettingReq targetPlayerId */
+        targetPlayerId?: (number|Long|null);
+    }
+
+    /** Represents a MobaCustomSettingReq. */
+    class MobaCustomSettingReq implements IMobaCustomSettingReq {
+
+        /**
+         * Constructs a new MobaCustomSettingReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomSettingReq);
+
+        /** MobaCustomSettingReq action. */
+        public action: proto.MobaCustomSettingAction;
+
+        /** MobaCustomSettingReq aiDifficulty. */
+        public aiDifficulty: proto.MobaAiDifficulty;
+
+        /** MobaCustomSettingReq targetPlayerId. */
+        public targetPlayerId: (number|Long);
+
+        /**
+         * Creates a new MobaCustomSettingReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomSettingReq instance
+         */
+        public static create(properties?: proto.IMobaCustomSettingReq): proto.MobaCustomSettingReq;
+
+        /**
+         * Encodes the specified MobaCustomSettingReq message. Does not implicitly {@link proto.MobaCustomSettingReq.verify|verify} messages.
+         * @param message MobaCustomSettingReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomSettingReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomSettingReq message, length delimited. Does not implicitly {@link proto.MobaCustomSettingReq.verify|verify} messages.
+         * @param message MobaCustomSettingReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomSettingReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomSettingReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomSettingReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomSettingReq;
+
+        /**
+         * Decodes a MobaCustomSettingReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomSettingReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomSettingReq;
+
+        /**
+         * Verifies a MobaCustomSettingReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomSettingReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomSettingReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomSettingReq;
+
+        /**
+         * Creates a plain object from a MobaCustomSettingReq message. Also converts values to other types if specified.
+         * @param message MobaCustomSettingReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomSettingReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomSettingReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomSettingReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomSettingResp. */
+    interface IMobaCustomSettingResp {
+
+        /** MobaCustomSettingResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaCustomSettingResp. */
+    class MobaCustomSettingResp implements IMobaCustomSettingResp {
+
+        /**
+         * Constructs a new MobaCustomSettingResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomSettingResp);
+
+        /** MobaCustomSettingResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaCustomSettingResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomSettingResp instance
+         */
+        public static create(properties?: proto.IMobaCustomSettingResp): proto.MobaCustomSettingResp;
+
+        /**
+         * Encodes the specified MobaCustomSettingResp message. Does not implicitly {@link proto.MobaCustomSettingResp.verify|verify} messages.
+         * @param message MobaCustomSettingResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomSettingResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomSettingResp message, length delimited. Does not implicitly {@link proto.MobaCustomSettingResp.verify|verify} messages.
+         * @param message MobaCustomSettingResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomSettingResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomSettingResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomSettingResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomSettingResp;
+
+        /**
+         * Decodes a MobaCustomSettingResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomSettingResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomSettingResp;
+
+        /**
+         * Verifies a MobaCustomSettingResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomSettingResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomSettingResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomSettingResp;
+
+        /**
+         * Creates a plain object from a MobaCustomSettingResp message. Also converts values to other types if specified.
+         * @param message MobaCustomSettingResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomSettingResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomSettingResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomSettingResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomStartReq. */
+    interface IMobaCustomStartReq {
+    }
+
+    /** Represents a MobaCustomStartReq. */
+    class MobaCustomStartReq implements IMobaCustomStartReq {
+
+        /**
+         * Constructs a new MobaCustomStartReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomStartReq);
+
+        /**
+         * Creates a new MobaCustomStartReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomStartReq instance
+         */
+        public static create(properties?: proto.IMobaCustomStartReq): proto.MobaCustomStartReq;
+
+        /**
+         * Encodes the specified MobaCustomStartReq message. Does not implicitly {@link proto.MobaCustomStartReq.verify|verify} messages.
+         * @param message MobaCustomStartReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomStartReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomStartReq message, length delimited. Does not implicitly {@link proto.MobaCustomStartReq.verify|verify} messages.
+         * @param message MobaCustomStartReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomStartReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomStartReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomStartReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomStartReq;
+
+        /**
+         * Decodes a MobaCustomStartReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomStartReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomStartReq;
+
+        /**
+         * Verifies a MobaCustomStartReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomStartReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomStartReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomStartReq;
+
+        /**
+         * Creates a plain object from a MobaCustomStartReq message. Also converts values to other types if specified.
+         * @param message MobaCustomStartReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomStartReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomStartReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomStartReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomStartResp. */
+    interface IMobaCustomStartResp {
+
+        /** MobaCustomStartResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaCustomStartResp roomId */
+        roomId?: (number|Long|null);
+    }
+
+    /** Represents a MobaCustomStartResp. */
+    class MobaCustomStartResp implements IMobaCustomStartResp {
+
+        /**
+         * Constructs a new MobaCustomStartResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomStartResp);
+
+        /** MobaCustomStartResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaCustomStartResp roomId. */
+        public roomId: (number|Long);
+
+        /**
+         * Creates a new MobaCustomStartResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomStartResp instance
+         */
+        public static create(properties?: proto.IMobaCustomStartResp): proto.MobaCustomStartResp;
+
+        /**
+         * Encodes the specified MobaCustomStartResp message. Does not implicitly {@link proto.MobaCustomStartResp.verify|verify} messages.
+         * @param message MobaCustomStartResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomStartResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomStartResp message, length delimited. Does not implicitly {@link proto.MobaCustomStartResp.verify|verify} messages.
+         * @param message MobaCustomStartResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomStartResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomStartResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomStartResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomStartResp;
+
+        /**
+         * Decodes a MobaCustomStartResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomStartResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomStartResp;
+
+        /**
+         * Verifies a MobaCustomStartResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomStartResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomStartResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomStartResp;
+
+        /**
+         * Creates a plain object from a MobaCustomStartResp message. Also converts values to other types if specified.
+         * @param message MobaCustomStartResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomStartResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomStartResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomStartResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaPickHeroReq. */
+    interface IMobaPickHeroReq {
+
+        /** MobaPickHeroReq heroId */
+        heroId?: (number|null);
+
+        /** MobaPickHeroReq summonerD */
+        summonerD?: (number|null);
+
+        /** MobaPickHeroReq summonerF */
+        summonerF?: (number|null);
+
+        /** MobaPickHeroReq lockIn */
+        lockIn?: (boolean|null);
+    }
+
+    /** Represents a MobaPickHeroReq. */
+    class MobaPickHeroReq implements IMobaPickHeroReq {
+
+        /**
+         * Constructs a new MobaPickHeroReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaPickHeroReq);
+
+        /** MobaPickHeroReq heroId. */
+        public heroId: number;
+
+        /** MobaPickHeroReq summonerD. */
+        public summonerD: number;
+
+        /** MobaPickHeroReq summonerF. */
+        public summonerF: number;
+
+        /** MobaPickHeroReq lockIn. */
+        public lockIn: boolean;
+
+        /**
+         * Creates a new MobaPickHeroReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaPickHeroReq instance
+         */
+        public static create(properties?: proto.IMobaPickHeroReq): proto.MobaPickHeroReq;
+
+        /**
+         * Encodes the specified MobaPickHeroReq message. Does not implicitly {@link proto.MobaPickHeroReq.verify|verify} messages.
+         * @param message MobaPickHeroReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaPickHeroReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaPickHeroReq message, length delimited. Does not implicitly {@link proto.MobaPickHeroReq.verify|verify} messages.
+         * @param message MobaPickHeroReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaPickHeroReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaPickHeroReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaPickHeroReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaPickHeroReq;
+
+        /**
+         * Decodes a MobaPickHeroReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaPickHeroReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaPickHeroReq;
+
+        /**
+         * Verifies a MobaPickHeroReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaPickHeroReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaPickHeroReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaPickHeroReq;
+
+        /**
+         * Creates a plain object from a MobaPickHeroReq message. Also converts values to other types if specified.
+         * @param message MobaPickHeroReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaPickHeroReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaPickHeroReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaPickHeroReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaPickHeroResp. */
+    interface IMobaPickHeroResp {
+
+        /** MobaPickHeroResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaPickHeroResp. */
+    class MobaPickHeroResp implements IMobaPickHeroResp {
+
+        /**
+         * Constructs a new MobaPickHeroResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaPickHeroResp);
+
+        /** MobaPickHeroResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaPickHeroResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaPickHeroResp instance
+         */
+        public static create(properties?: proto.IMobaPickHeroResp): proto.MobaPickHeroResp;
+
+        /**
+         * Encodes the specified MobaPickHeroResp message. Does not implicitly {@link proto.MobaPickHeroResp.verify|verify} messages.
+         * @param message MobaPickHeroResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaPickHeroResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaPickHeroResp message, length delimited. Does not implicitly {@link proto.MobaPickHeroResp.verify|verify} messages.
+         * @param message MobaPickHeroResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaPickHeroResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaPickHeroResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaPickHeroResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaPickHeroResp;
+
+        /**
+         * Decodes a MobaPickHeroResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaPickHeroResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaPickHeroResp;
+
+        /**
+         * Verifies a MobaPickHeroResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaPickHeroResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaPickHeroResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaPickHeroResp;
+
+        /**
+         * Creates a plain object from a MobaPickHeroResp message. Also converts values to other types if specified.
+         * @param message MobaPickHeroResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaPickHeroResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaPickHeroResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaPickHeroResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaLoadProgressReq. */
+    interface IMobaLoadProgressReq {
+
+        /** MobaLoadProgressReq progress */
+        progress?: (number|null);
+
+        /** MobaLoadProgressReq ready */
+        ready?: (boolean|null);
+    }
+
+    /** Represents a MobaLoadProgressReq. */
+    class MobaLoadProgressReq implements IMobaLoadProgressReq {
+
+        /**
+         * Constructs a new MobaLoadProgressReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaLoadProgressReq);
+
+        /** MobaLoadProgressReq progress. */
+        public progress: number;
+
+        /** MobaLoadProgressReq ready. */
+        public ready: boolean;
+
+        /**
+         * Creates a new MobaLoadProgressReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaLoadProgressReq instance
+         */
+        public static create(properties?: proto.IMobaLoadProgressReq): proto.MobaLoadProgressReq;
+
+        /**
+         * Encodes the specified MobaLoadProgressReq message. Does not implicitly {@link proto.MobaLoadProgressReq.verify|verify} messages.
+         * @param message MobaLoadProgressReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaLoadProgressReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaLoadProgressReq message, length delimited. Does not implicitly {@link proto.MobaLoadProgressReq.verify|verify} messages.
+         * @param message MobaLoadProgressReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaLoadProgressReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaLoadProgressReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaLoadProgressReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaLoadProgressReq;
+
+        /**
+         * Decodes a MobaLoadProgressReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaLoadProgressReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaLoadProgressReq;
+
+        /**
+         * Verifies a MobaLoadProgressReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaLoadProgressReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaLoadProgressReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaLoadProgressReq;
+
+        /**
+         * Creates a plain object from a MobaLoadProgressReq message. Also converts values to other types if specified.
+         * @param message MobaLoadProgressReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaLoadProgressReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaLoadProgressReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaLoadProgressReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaLoadProgressResp. */
+    interface IMobaLoadProgressResp {
+
+        /** MobaLoadProgressResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaLoadProgressResp. */
+    class MobaLoadProgressResp implements IMobaLoadProgressResp {
+
+        /**
+         * Constructs a new MobaLoadProgressResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaLoadProgressResp);
+
+        /** MobaLoadProgressResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaLoadProgressResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaLoadProgressResp instance
+         */
+        public static create(properties?: proto.IMobaLoadProgressResp): proto.MobaLoadProgressResp;
+
+        /**
+         * Encodes the specified MobaLoadProgressResp message. Does not implicitly {@link proto.MobaLoadProgressResp.verify|verify} messages.
+         * @param message MobaLoadProgressResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaLoadProgressResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaLoadProgressResp message, length delimited. Does not implicitly {@link proto.MobaLoadProgressResp.verify|verify} messages.
+         * @param message MobaLoadProgressResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaLoadProgressResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaLoadProgressResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaLoadProgressResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaLoadProgressResp;
+
+        /**
+         * Decodes a MobaLoadProgressResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaLoadProgressResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaLoadProgressResp;
+
+        /**
+         * Verifies a MobaLoadProgressResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaLoadProgressResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaLoadProgressResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaLoadProgressResp;
+
+        /**
+         * Creates a plain object from a MobaLoadProgressResp message. Also converts values to other types if specified.
+         * @param message MobaLoadProgressResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaLoadProgressResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaLoadProgressResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaLoadProgressResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaFrameInputReq. */
+    interface IMobaFrameInputReq {
+
+        /** MobaFrameInputReq cmds */
+        cmds?: (proto.IMobaFrameCmd[]|null);
+    }
+
+    /** Represents a MobaFrameInputReq. */
+    class MobaFrameInputReq implements IMobaFrameInputReq {
+
+        /**
+         * Constructs a new MobaFrameInputReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaFrameInputReq);
+
+        /** MobaFrameInputReq cmds. */
+        public cmds: proto.IMobaFrameCmd[];
+
+        /**
+         * Creates a new MobaFrameInputReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaFrameInputReq instance
+         */
+        public static create(properties?: proto.IMobaFrameInputReq): proto.MobaFrameInputReq;
+
+        /**
+         * Encodes the specified MobaFrameInputReq message. Does not implicitly {@link proto.MobaFrameInputReq.verify|verify} messages.
+         * @param message MobaFrameInputReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaFrameInputReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaFrameInputReq message, length delimited. Does not implicitly {@link proto.MobaFrameInputReq.verify|verify} messages.
+         * @param message MobaFrameInputReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaFrameInputReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaFrameInputReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaFrameInputReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaFrameInputReq;
+
+        /**
+         * Decodes a MobaFrameInputReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaFrameInputReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaFrameInputReq;
+
+        /**
+         * Verifies a MobaFrameInputReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaFrameInputReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaFrameInputReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaFrameInputReq;
+
+        /**
+         * Creates a plain object from a MobaFrameInputReq message. Also converts values to other types if specified.
+         * @param message MobaFrameInputReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaFrameInputReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaFrameInputReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaFrameInputReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaFrameInputResp. */
+    interface IMobaFrameInputResp {
+
+        /** MobaFrameInputResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaFrameInputResp. */
+    class MobaFrameInputResp implements IMobaFrameInputResp {
+
+        /**
+         * Constructs a new MobaFrameInputResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaFrameInputResp);
+
+        /** MobaFrameInputResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaFrameInputResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaFrameInputResp instance
+         */
+        public static create(properties?: proto.IMobaFrameInputResp): proto.MobaFrameInputResp;
+
+        /**
+         * Encodes the specified MobaFrameInputResp message. Does not implicitly {@link proto.MobaFrameInputResp.verify|verify} messages.
+         * @param message MobaFrameInputResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaFrameInputResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaFrameInputResp message, length delimited. Does not implicitly {@link proto.MobaFrameInputResp.verify|verify} messages.
+         * @param message MobaFrameInputResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaFrameInputResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaFrameInputResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaFrameInputResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaFrameInputResp;
+
+        /**
+         * Decodes a MobaFrameInputResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaFrameInputResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaFrameInputResp;
+
+        /**
+         * Verifies a MobaFrameInputResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaFrameInputResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaFrameInputResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaFrameInputResp;
+
+        /**
+         * Creates a plain object from a MobaFrameInputResp message. Also converts values to other types if specified.
+         * @param message MobaFrameInputResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaFrameInputResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaFrameInputResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaFrameInputResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaStateHashReq. */
+    interface IMobaStateHashReq {
+
+        /** MobaStateHashReq frameIndex */
+        frameIndex?: (number|null);
+
+        /** MobaStateHashReq stateHash */
+        stateHash?: (number|null);
+    }
+
+    /** Represents a MobaStateHashReq. */
+    class MobaStateHashReq implements IMobaStateHashReq {
+
+        /**
+         * Constructs a new MobaStateHashReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaStateHashReq);
+
+        /** MobaStateHashReq frameIndex. */
+        public frameIndex: number;
+
+        /** MobaStateHashReq stateHash. */
+        public stateHash: number;
+
+        /**
+         * Creates a new MobaStateHashReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaStateHashReq instance
+         */
+        public static create(properties?: proto.IMobaStateHashReq): proto.MobaStateHashReq;
+
+        /**
+         * Encodes the specified MobaStateHashReq message. Does not implicitly {@link proto.MobaStateHashReq.verify|verify} messages.
+         * @param message MobaStateHashReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaStateHashReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaStateHashReq message, length delimited. Does not implicitly {@link proto.MobaStateHashReq.verify|verify} messages.
+         * @param message MobaStateHashReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaStateHashReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaStateHashReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaStateHashReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaStateHashReq;
+
+        /**
+         * Decodes a MobaStateHashReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaStateHashReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaStateHashReq;
+
+        /**
+         * Verifies a MobaStateHashReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaStateHashReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaStateHashReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaStateHashReq;
+
+        /**
+         * Creates a plain object from a MobaStateHashReq message. Also converts values to other types if specified.
+         * @param message MobaStateHashReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaStateHashReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaStateHashReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaStateHashReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaStateHashResp. */
+    interface IMobaStateHashResp {
+
+        /** MobaStateHashResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaStateHashResp. */
+    class MobaStateHashResp implements IMobaStateHashResp {
+
+        /**
+         * Constructs a new MobaStateHashResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaStateHashResp);
+
+        /** MobaStateHashResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaStateHashResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaStateHashResp instance
+         */
+        public static create(properties?: proto.IMobaStateHashResp): proto.MobaStateHashResp;
+
+        /**
+         * Encodes the specified MobaStateHashResp message. Does not implicitly {@link proto.MobaStateHashResp.verify|verify} messages.
+         * @param message MobaStateHashResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaStateHashResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaStateHashResp message, length delimited. Does not implicitly {@link proto.MobaStateHashResp.verify|verify} messages.
+         * @param message MobaStateHashResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaStateHashResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaStateHashResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaStateHashResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaStateHashResp;
+
+        /**
+         * Decodes a MobaStateHashResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaStateHashResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaStateHashResp;
+
+        /**
+         * Verifies a MobaStateHashResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaStateHashResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaStateHashResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaStateHashResp;
+
+        /**
+         * Creates a plain object from a MobaStateHashResp message. Also converts values to other types if specified.
+         * @param message MobaStateHashResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaStateHashResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaStateHashResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaStateHashResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaSyncFramesReq. */
+    interface IMobaSyncFramesReq {
+
+        /** MobaSyncFramesReq fromFrame */
+        fromFrame?: (number|null);
+
+        /** MobaSyncFramesReq batchSize */
+        batchSize?: (number|null);
+    }
+
+    /** Represents a MobaSyncFramesReq. */
+    class MobaSyncFramesReq implements IMobaSyncFramesReq {
+
+        /**
+         * Constructs a new MobaSyncFramesReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaSyncFramesReq);
+
+        /** MobaSyncFramesReq fromFrame. */
+        public fromFrame: number;
+
+        /** MobaSyncFramesReq batchSize. */
+        public batchSize: number;
+
+        /**
+         * Creates a new MobaSyncFramesReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaSyncFramesReq instance
+         */
+        public static create(properties?: proto.IMobaSyncFramesReq): proto.MobaSyncFramesReq;
+
+        /**
+         * Encodes the specified MobaSyncFramesReq message. Does not implicitly {@link proto.MobaSyncFramesReq.verify|verify} messages.
+         * @param message MobaSyncFramesReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaSyncFramesReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaSyncFramesReq message, length delimited. Does not implicitly {@link proto.MobaSyncFramesReq.verify|verify} messages.
+         * @param message MobaSyncFramesReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaSyncFramesReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaSyncFramesReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaSyncFramesReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaSyncFramesReq;
+
+        /**
+         * Decodes a MobaSyncFramesReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaSyncFramesReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaSyncFramesReq;
+
+        /**
+         * Verifies a MobaSyncFramesReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaSyncFramesReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaSyncFramesReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaSyncFramesReq;
+
+        /**
+         * Creates a plain object from a MobaSyncFramesReq message. Also converts values to other types if specified.
+         * @param message MobaSyncFramesReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaSyncFramesReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaSyncFramesReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaSyncFramesReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaSyncFramesResp. */
+    interface IMobaSyncFramesResp {
+
+        /** MobaSyncFramesResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaSyncFramesResp currentServerFrame */
+        currentServerFrame?: (number|null);
+
+        /** MobaSyncFramesResp coveredToFrame */
+        coveredToFrame?: (number|null);
+
+        /** MobaSyncFramesResp hasMore */
+        hasMore?: (boolean|null);
+
+        /** MobaSyncFramesResp frames */
+        frames?: (proto.IMobaFrameData[]|null);
+    }
+
+    /** Represents a MobaSyncFramesResp. */
+    class MobaSyncFramesResp implements IMobaSyncFramesResp {
+
+        /**
+         * Constructs a new MobaSyncFramesResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaSyncFramesResp);
+
+        /** MobaSyncFramesResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaSyncFramesResp currentServerFrame. */
+        public currentServerFrame: number;
+
+        /** MobaSyncFramesResp coveredToFrame. */
+        public coveredToFrame: number;
+
+        /** MobaSyncFramesResp hasMore. */
+        public hasMore: boolean;
+
+        /** MobaSyncFramesResp frames. */
+        public frames: proto.IMobaFrameData[];
+
+        /**
+         * Creates a new MobaSyncFramesResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaSyncFramesResp instance
+         */
+        public static create(properties?: proto.IMobaSyncFramesResp): proto.MobaSyncFramesResp;
+
+        /**
+         * Encodes the specified MobaSyncFramesResp message. Does not implicitly {@link proto.MobaSyncFramesResp.verify|verify} messages.
+         * @param message MobaSyncFramesResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaSyncFramesResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaSyncFramesResp message, length delimited. Does not implicitly {@link proto.MobaSyncFramesResp.verify|verify} messages.
+         * @param message MobaSyncFramesResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaSyncFramesResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaSyncFramesResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaSyncFramesResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaSyncFramesResp;
+
+        /**
+         * Decodes a MobaSyncFramesResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaSyncFramesResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaSyncFramesResp;
+
+        /**
+         * Verifies a MobaSyncFramesResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaSyncFramesResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaSyncFramesResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaSyncFramesResp;
+
+        /**
+         * Creates a plain object from a MobaSyncFramesResp message. Also converts values to other types if specified.
+         * @param message MobaSyncFramesResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaSyncFramesResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaSyncFramesResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaSyncFramesResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaSurrenderReq. */
+    interface IMobaSurrenderReq {
+
+        /** MobaSurrenderReq agree */
+        agree?: (boolean|null);
+    }
+
+    /** Represents a MobaSurrenderReq. */
+    class MobaSurrenderReq implements IMobaSurrenderReq {
+
+        /**
+         * Constructs a new MobaSurrenderReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaSurrenderReq);
+
+        /** MobaSurrenderReq agree. */
+        public agree: boolean;
+
+        /**
+         * Creates a new MobaSurrenderReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaSurrenderReq instance
+         */
+        public static create(properties?: proto.IMobaSurrenderReq): proto.MobaSurrenderReq;
+
+        /**
+         * Encodes the specified MobaSurrenderReq message. Does not implicitly {@link proto.MobaSurrenderReq.verify|verify} messages.
+         * @param message MobaSurrenderReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaSurrenderReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaSurrenderReq message, length delimited. Does not implicitly {@link proto.MobaSurrenderReq.verify|verify} messages.
+         * @param message MobaSurrenderReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaSurrenderReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaSurrenderReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaSurrenderReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaSurrenderReq;
+
+        /**
+         * Decodes a MobaSurrenderReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaSurrenderReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaSurrenderReq;
+
+        /**
+         * Verifies a MobaSurrenderReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaSurrenderReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaSurrenderReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaSurrenderReq;
+
+        /**
+         * Creates a plain object from a MobaSurrenderReq message. Also converts values to other types if specified.
+         * @param message MobaSurrenderReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaSurrenderReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaSurrenderReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaSurrenderReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaSurrenderResp. */
+    interface IMobaSurrenderResp {
+
+        /** MobaSurrenderResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaSurrenderResp. */
+    class MobaSurrenderResp implements IMobaSurrenderResp {
+
+        /**
+         * Constructs a new MobaSurrenderResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaSurrenderResp);
+
+        /** MobaSurrenderResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaSurrenderResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaSurrenderResp instance
+         */
+        public static create(properties?: proto.IMobaSurrenderResp): proto.MobaSurrenderResp;
+
+        /**
+         * Encodes the specified MobaSurrenderResp message. Does not implicitly {@link proto.MobaSurrenderResp.verify|verify} messages.
+         * @param message MobaSurrenderResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaSurrenderResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaSurrenderResp message, length delimited. Does not implicitly {@link proto.MobaSurrenderResp.verify|verify} messages.
+         * @param message MobaSurrenderResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaSurrenderResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaSurrenderResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaSurrenderResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaSurrenderResp;
+
+        /**
+         * Decodes a MobaSurrenderResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaSurrenderResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaSurrenderResp;
+
+        /**
+         * Verifies a MobaSurrenderResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaSurrenderResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaSurrenderResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaSurrenderResp;
+
+        /**
+         * Creates a plain object from a MobaSurrenderResp message. Also converts values to other types if specified.
+         * @param message MobaSurrenderResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaSurrenderResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaSurrenderResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaSurrenderResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReportResultReq. */
+    interface IMobaReportResultReq {
+
+        /** MobaReportResultReq winnerTeam */
+        winnerTeam?: (number|null);
+
+        /** MobaReportResultReq endFrame */
+        endFrame?: (number|null);
+
+        /** MobaReportResultReq endReason */
+        endReason?: (proto.MobaEndReason|null);
+
+        /** MobaReportResultReq finalStateHash */
+        finalStateHash?: (number|null);
+
+        /** MobaReportResultReq stats */
+        stats?: (proto.IMobaPlayerBattleStats[]|null);
+    }
+
+    /** Represents a MobaReportResultReq. */
+    class MobaReportResultReq implements IMobaReportResultReq {
+
+        /**
+         * Constructs a new MobaReportResultReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReportResultReq);
+
+        /** MobaReportResultReq winnerTeam. */
+        public winnerTeam: number;
+
+        /** MobaReportResultReq endFrame. */
+        public endFrame: number;
+
+        /** MobaReportResultReq endReason. */
+        public endReason: proto.MobaEndReason;
+
+        /** MobaReportResultReq finalStateHash. */
+        public finalStateHash: number;
+
+        /** MobaReportResultReq stats. */
+        public stats: proto.IMobaPlayerBattleStats[];
+
+        /**
+         * Creates a new MobaReportResultReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReportResultReq instance
+         */
+        public static create(properties?: proto.IMobaReportResultReq): proto.MobaReportResultReq;
+
+        /**
+         * Encodes the specified MobaReportResultReq message. Does not implicitly {@link proto.MobaReportResultReq.verify|verify} messages.
+         * @param message MobaReportResultReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReportResultReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReportResultReq message, length delimited. Does not implicitly {@link proto.MobaReportResultReq.verify|verify} messages.
+         * @param message MobaReportResultReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReportResultReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReportResultReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReportResultReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReportResultReq;
+
+        /**
+         * Decodes a MobaReportResultReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReportResultReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReportResultReq;
+
+        /**
+         * Verifies a MobaReportResultReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReportResultReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReportResultReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReportResultReq;
+
+        /**
+         * Creates a plain object from a MobaReportResultReq message. Also converts values to other types if specified.
+         * @param message MobaReportResultReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReportResultReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReportResultReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReportResultReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReportResultResp. */
+    interface IMobaReportResultResp {
+
+        /** MobaReportResultResp code */
+        code?: (proto.ErrorCode|null);
+    }
+
+    /** Represents a MobaReportResultResp. */
+    class MobaReportResultResp implements IMobaReportResultResp {
+
+        /**
+         * Constructs a new MobaReportResultResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReportResultResp);
+
+        /** MobaReportResultResp code. */
+        public code: proto.ErrorCode;
+
+        /**
+         * Creates a new MobaReportResultResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReportResultResp instance
+         */
+        public static create(properties?: proto.IMobaReportResultResp): proto.MobaReportResultResp;
+
+        /**
+         * Encodes the specified MobaReportResultResp message. Does not implicitly {@link proto.MobaReportResultResp.verify|verify} messages.
+         * @param message MobaReportResultResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReportResultResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReportResultResp message, length delimited. Does not implicitly {@link proto.MobaReportResultResp.verify|verify} messages.
+         * @param message MobaReportResultResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReportResultResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReportResultResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReportResultResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReportResultResp;
+
+        /**
+         * Decodes a MobaReportResultResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReportResultResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReportResultResp;
+
+        /**
+         * Verifies a MobaReportResultResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReportResultResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReportResultResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReportResultResp;
+
+        /**
+         * Creates a plain object from a MobaReportResultResp message. Also converts values to other types if specified.
+         * @param message MobaReportResultResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReportResultResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReportResultResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReportResultResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReplayListReq. */
+    interface IMobaReplayListReq {
+    }
+
+    /** Represents a MobaReplayListReq. */
+    class MobaReplayListReq implements IMobaReplayListReq {
+
+        /**
+         * Constructs a new MobaReplayListReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReplayListReq);
+
+        /**
+         * Creates a new MobaReplayListReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReplayListReq instance
+         */
+        public static create(properties?: proto.IMobaReplayListReq): proto.MobaReplayListReq;
+
+        /**
+         * Encodes the specified MobaReplayListReq message. Does not implicitly {@link proto.MobaReplayListReq.verify|verify} messages.
+         * @param message MobaReplayListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReplayListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReplayListReq message, length delimited. Does not implicitly {@link proto.MobaReplayListReq.verify|verify} messages.
+         * @param message MobaReplayListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReplayListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReplayListReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReplayListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReplayListReq;
+
+        /**
+         * Decodes a MobaReplayListReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReplayListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReplayListReq;
+
+        /**
+         * Verifies a MobaReplayListReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReplayListReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReplayListReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReplayListReq;
+
+        /**
+         * Creates a plain object from a MobaReplayListReq message. Also converts values to other types if specified.
+         * @param message MobaReplayListReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReplayListReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReplayListReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReplayListReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReplayListResp. */
+    interface IMobaReplayListResp {
+
+        /** MobaReplayListResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaReplayListResp replays */
+        replays?: (proto.IMobaReplaySummary[]|null);
+    }
+
+    /** Represents a MobaReplayListResp. */
+    class MobaReplayListResp implements IMobaReplayListResp {
+
+        /**
+         * Constructs a new MobaReplayListResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReplayListResp);
+
+        /** MobaReplayListResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaReplayListResp replays. */
+        public replays: proto.IMobaReplaySummary[];
+
+        /**
+         * Creates a new MobaReplayListResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReplayListResp instance
+         */
+        public static create(properties?: proto.IMobaReplayListResp): proto.MobaReplayListResp;
+
+        /**
+         * Encodes the specified MobaReplayListResp message. Does not implicitly {@link proto.MobaReplayListResp.verify|verify} messages.
+         * @param message MobaReplayListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReplayListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReplayListResp message, length delimited. Does not implicitly {@link proto.MobaReplayListResp.verify|verify} messages.
+         * @param message MobaReplayListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReplayListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReplayListResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReplayListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReplayListResp;
+
+        /**
+         * Decodes a MobaReplayListResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReplayListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReplayListResp;
+
+        /**
+         * Verifies a MobaReplayListResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReplayListResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReplayListResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReplayListResp;
+
+        /**
+         * Creates a plain object from a MobaReplayListResp message. Also converts values to other types if specified.
+         * @param message MobaReplayListResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReplayListResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReplayListResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReplayListResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReplayPlayReq. */
+    interface IMobaReplayPlayReq {
+
+        /** MobaReplayPlayReq replayId */
+        replayId?: (number|Long|null);
+    }
+
+    /** Represents a MobaReplayPlayReq. */
+    class MobaReplayPlayReq implements IMobaReplayPlayReq {
+
+        /**
+         * Constructs a new MobaReplayPlayReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReplayPlayReq);
+
+        /** MobaReplayPlayReq replayId. */
+        public replayId: (number|Long);
+
+        /**
+         * Creates a new MobaReplayPlayReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReplayPlayReq instance
+         */
+        public static create(properties?: proto.IMobaReplayPlayReq): proto.MobaReplayPlayReq;
+
+        /**
+         * Encodes the specified MobaReplayPlayReq message. Does not implicitly {@link proto.MobaReplayPlayReq.verify|verify} messages.
+         * @param message MobaReplayPlayReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReplayPlayReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReplayPlayReq message, length delimited. Does not implicitly {@link proto.MobaReplayPlayReq.verify|verify} messages.
+         * @param message MobaReplayPlayReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReplayPlayReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReplayPlayReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReplayPlayReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReplayPlayReq;
+
+        /**
+         * Decodes a MobaReplayPlayReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReplayPlayReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReplayPlayReq;
+
+        /**
+         * Verifies a MobaReplayPlayReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReplayPlayReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReplayPlayReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReplayPlayReq;
+
+        /**
+         * Creates a plain object from a MobaReplayPlayReq message. Also converts values to other types if specified.
+         * @param message MobaReplayPlayReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReplayPlayReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReplayPlayReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReplayPlayReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReplayPlayResp. */
+    interface IMobaReplayPlayResp {
+
+        /** MobaReplayPlayResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MobaReplayPlayResp matchInit */
+        matchInit?: (proto.IMobaMatchInitInfo|null);
+
+        /** MobaReplayPlayResp totalFrames */
+        totalFrames?: (number|null);
+
+        /** MobaReplayPlayResp durationSec */
+        durationSec?: (number|null);
+
+        /** MobaReplayPlayResp winnerTeam */
+        winnerTeam?: (number|null);
+
+        /** MobaReplayPlayResp endReason */
+        endReason?: (proto.MobaEndReason|null);
+
+        /** MobaReplayPlayResp finishedAtMs */
+        finishedAtMs?: (number|Long|null);
+
+        /** MobaReplayPlayResp mvpPlayerId */
+        mvpPlayerId?: (number|Long|null);
+
+        /** MobaReplayPlayResp mvpSeat */
+        mvpSeat?: (number|null);
+
+        /** MobaReplayPlayResp settleList */
+        settleList?: (proto.IMobaPlayerSettleInfo[]|null);
+
+        /** MobaReplayPlayResp sparseFrames */
+        sparseFrames?: (proto.IMobaFrameData[]|null);
+    }
+
+    /** Represents a MobaReplayPlayResp. */
+    class MobaReplayPlayResp implements IMobaReplayPlayResp {
+
+        /**
+         * Constructs a new MobaReplayPlayResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReplayPlayResp);
+
+        /** MobaReplayPlayResp code. */
+        public code: proto.ErrorCode;
+
+        /** MobaReplayPlayResp matchInit. */
+        public matchInit?: (proto.IMobaMatchInitInfo|null);
+
+        /** MobaReplayPlayResp totalFrames. */
+        public totalFrames: number;
+
+        /** MobaReplayPlayResp durationSec. */
+        public durationSec: number;
+
+        /** MobaReplayPlayResp winnerTeam. */
+        public winnerTeam: number;
+
+        /** MobaReplayPlayResp endReason. */
+        public endReason: proto.MobaEndReason;
+
+        /** MobaReplayPlayResp finishedAtMs. */
+        public finishedAtMs: (number|Long);
+
+        /** MobaReplayPlayResp mvpPlayerId. */
+        public mvpPlayerId: (number|Long);
+
+        /** MobaReplayPlayResp mvpSeat. */
+        public mvpSeat: number;
+
+        /** MobaReplayPlayResp settleList. */
+        public settleList: proto.IMobaPlayerSettleInfo[];
+
+        /** MobaReplayPlayResp sparseFrames. */
+        public sparseFrames: proto.IMobaFrameData[];
+
+        /**
+         * Creates a new MobaReplayPlayResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReplayPlayResp instance
+         */
+        public static create(properties?: proto.IMobaReplayPlayResp): proto.MobaReplayPlayResp;
+
+        /**
+         * Encodes the specified MobaReplayPlayResp message. Does not implicitly {@link proto.MobaReplayPlayResp.verify|verify} messages.
+         * @param message MobaReplayPlayResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReplayPlayResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReplayPlayResp message, length delimited. Does not implicitly {@link proto.MobaReplayPlayResp.verify|verify} messages.
+         * @param message MobaReplayPlayResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReplayPlayResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReplayPlayResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReplayPlayResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReplayPlayResp;
+
+        /**
+         * Decodes a MobaReplayPlayResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReplayPlayResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReplayPlayResp;
+
+        /**
+         * Verifies a MobaReplayPlayResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReplayPlayResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReplayPlayResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReplayPlayResp;
+
+        /**
+         * Creates a plain object from a MobaReplayPlayResp message. Also converts values to other types if specified.
+         * @param message MobaReplayPlayResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReplayPlayResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReplayPlayResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReplayPlayResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomInvitePush. */
+    interface IMobaCustomInvitePush {
+
+        /** MobaCustomInvitePush lobbyId */
+        lobbyId?: (number|Long|null);
+
+        /** MobaCustomInvitePush inviterPlayerId */
+        inviterPlayerId?: (number|Long|null);
+
+        /** MobaCustomInvitePush inviterNickname */
+        inviterNickname?: (string|null);
+
+        /** MobaCustomInvitePush inviterHead */
+        inviterHead?: (proto.IHeadProfile|null);
+
+        /** MobaCustomInvitePush aiDifficulty */
+        aiDifficulty?: (proto.MobaAiDifficulty|null);
+
+        /** MobaCustomInvitePush humanCount */
+        humanCount?: (number|null);
+
+        /** MobaCustomInvitePush expireAtMs */
+        expireAtMs?: (number|Long|null);
+    }
+
+    /** Represents a MobaCustomInvitePush. */
+    class MobaCustomInvitePush implements IMobaCustomInvitePush {
+
+        /**
+         * Constructs a new MobaCustomInvitePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomInvitePush);
+
+        /** MobaCustomInvitePush lobbyId. */
+        public lobbyId: (number|Long);
+
+        /** MobaCustomInvitePush inviterPlayerId. */
+        public inviterPlayerId: (number|Long);
+
+        /** MobaCustomInvitePush inviterNickname. */
+        public inviterNickname: string;
+
+        /** MobaCustomInvitePush inviterHead. */
+        public inviterHead?: (proto.IHeadProfile|null);
+
+        /** MobaCustomInvitePush aiDifficulty. */
+        public aiDifficulty: proto.MobaAiDifficulty;
+
+        /** MobaCustomInvitePush humanCount. */
+        public humanCount: number;
+
+        /** MobaCustomInvitePush expireAtMs. */
+        public expireAtMs: (number|Long);
+
+        /**
+         * Creates a new MobaCustomInvitePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomInvitePush instance
+         */
+        public static create(properties?: proto.IMobaCustomInvitePush): proto.MobaCustomInvitePush;
+
+        /**
+         * Encodes the specified MobaCustomInvitePush message. Does not implicitly {@link proto.MobaCustomInvitePush.verify|verify} messages.
+         * @param message MobaCustomInvitePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomInvitePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomInvitePush message, length delimited. Does not implicitly {@link proto.MobaCustomInvitePush.verify|verify} messages.
+         * @param message MobaCustomInvitePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomInvitePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomInvitePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomInvitePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomInvitePush;
+
+        /**
+         * Decodes a MobaCustomInvitePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomInvitePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomInvitePush;
+
+        /**
+         * Verifies a MobaCustomInvitePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomInvitePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomInvitePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomInvitePush;
+
+        /**
+         * Creates a plain object from a MobaCustomInvitePush message. Also converts values to other types if specified.
+         * @param message MobaCustomInvitePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomInvitePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomInvitePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomInvitePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomLobbyPush. */
+    interface IMobaCustomLobbyPush {
+
+        /** MobaCustomLobbyPush lobby */
+        lobby?: (proto.IMobaCustomLobbyInfo|null);
+
+        /** MobaCustomLobbyPush disbanded */
+        disbanded?: (boolean|null);
+
+        /** MobaCustomLobbyPush notice */
+        notice?: (string|null);
+    }
+
+    /** Represents a MobaCustomLobbyPush. */
+    class MobaCustomLobbyPush implements IMobaCustomLobbyPush {
+
+        /**
+         * Constructs a new MobaCustomLobbyPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomLobbyPush);
+
+        /** MobaCustomLobbyPush lobby. */
+        public lobby?: (proto.IMobaCustomLobbyInfo|null);
+
+        /** MobaCustomLobbyPush disbanded. */
+        public disbanded: boolean;
+
+        /** MobaCustomLobbyPush notice. */
+        public notice: string;
+
+        /**
+         * Creates a new MobaCustomLobbyPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomLobbyPush instance
+         */
+        public static create(properties?: proto.IMobaCustomLobbyPush): proto.MobaCustomLobbyPush;
+
+        /**
+         * Encodes the specified MobaCustomLobbyPush message. Does not implicitly {@link proto.MobaCustomLobbyPush.verify|verify} messages.
+         * @param message MobaCustomLobbyPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomLobbyPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomLobbyPush message, length delimited. Does not implicitly {@link proto.MobaCustomLobbyPush.verify|verify} messages.
+         * @param message MobaCustomLobbyPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomLobbyPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomLobbyPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomLobbyPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomLobbyPush;
+
+        /**
+         * Decodes a MobaCustomLobbyPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomLobbyPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomLobbyPush;
+
+        /**
+         * Verifies a MobaCustomLobbyPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomLobbyPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomLobbyPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomLobbyPush;
+
+        /**
+         * Creates a plain object from a MobaCustomLobbyPush message. Also converts values to other types if specified.
+         * @param message MobaCustomLobbyPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomLobbyPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomLobbyPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomLobbyPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaMatchSuccessPush. */
+    interface IMobaMatchSuccessPush {
+
+        /** MobaMatchSuccessPush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaMatchSuccessPush modeType */
+        modeType?: (proto.MobaModeType|null);
+
+        /** MobaMatchSuccessPush mySeat */
+        mySeat?: (number|null);
+
+        /** MobaMatchSuccessPush myTeam */
+        myTeam?: (number|null);
+    }
+
+    /** Represents a MobaMatchSuccessPush. */
+    class MobaMatchSuccessPush implements IMobaMatchSuccessPush {
+
+        /**
+         * Constructs a new MobaMatchSuccessPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaMatchSuccessPush);
+
+        /** MobaMatchSuccessPush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaMatchSuccessPush modeType. */
+        public modeType: proto.MobaModeType;
+
+        /** MobaMatchSuccessPush mySeat. */
+        public mySeat: number;
+
+        /** MobaMatchSuccessPush myTeam. */
+        public myTeam: number;
+
+        /**
+         * Creates a new MobaMatchSuccessPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaMatchSuccessPush instance
+         */
+        public static create(properties?: proto.IMobaMatchSuccessPush): proto.MobaMatchSuccessPush;
+
+        /**
+         * Encodes the specified MobaMatchSuccessPush message. Does not implicitly {@link proto.MobaMatchSuccessPush.verify|verify} messages.
+         * @param message MobaMatchSuccessPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaMatchSuccessPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaMatchSuccessPush message, length delimited. Does not implicitly {@link proto.MobaMatchSuccessPush.verify|verify} messages.
+         * @param message MobaMatchSuccessPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaMatchSuccessPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaMatchSuccessPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaMatchSuccessPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaMatchSuccessPush;
+
+        /**
+         * Decodes a MobaMatchSuccessPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaMatchSuccessPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaMatchSuccessPush;
+
+        /**
+         * Verifies a MobaMatchSuccessPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaMatchSuccessPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaMatchSuccessPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaMatchSuccessPush;
+
+        /**
+         * Creates a plain object from a MobaMatchSuccessPush message. Also converts values to other types if specified.
+         * @param message MobaMatchSuccessPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaMatchSuccessPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaMatchSuccessPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaMatchSuccessPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaHeroSelectPush. */
+    interface IMobaHeroSelectPush {
+
+        /** MobaHeroSelectPush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaHeroSelectPush modeType */
+        modeType?: (proto.MobaModeType|null);
+
+        /** MobaHeroSelectPush mySeat */
+        mySeat?: (number|null);
+
+        /** MobaHeroSelectPush myTeam */
+        myTeam?: (number|null);
+
+        /** MobaHeroSelectPush deadlineMs */
+        deadlineMs?: (number|Long|null);
+
+        /** MobaHeroSelectPush remainSec */
+        remainSec?: (number|null);
+
+        /** MobaHeroSelectPush allies */
+        allies?: (proto.IMobaSelectSeatInfo[]|null);
+    }
+
+    /** Represents a MobaHeroSelectPush. */
+    class MobaHeroSelectPush implements IMobaHeroSelectPush {
+
+        /**
+         * Constructs a new MobaHeroSelectPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaHeroSelectPush);
+
+        /** MobaHeroSelectPush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaHeroSelectPush modeType. */
+        public modeType: proto.MobaModeType;
+
+        /** MobaHeroSelectPush mySeat. */
+        public mySeat: number;
+
+        /** MobaHeroSelectPush myTeam. */
+        public myTeam: number;
+
+        /** MobaHeroSelectPush deadlineMs. */
+        public deadlineMs: (number|Long);
+
+        /** MobaHeroSelectPush remainSec. */
+        public remainSec: number;
+
+        /** MobaHeroSelectPush allies. */
+        public allies: proto.IMobaSelectSeatInfo[];
+
+        /**
+         * Creates a new MobaHeroSelectPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaHeroSelectPush instance
+         */
+        public static create(properties?: proto.IMobaHeroSelectPush): proto.MobaHeroSelectPush;
+
+        /**
+         * Encodes the specified MobaHeroSelectPush message. Does not implicitly {@link proto.MobaHeroSelectPush.verify|verify} messages.
+         * @param message MobaHeroSelectPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaHeroSelectPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaHeroSelectPush message, length delimited. Does not implicitly {@link proto.MobaHeroSelectPush.verify|verify} messages.
+         * @param message MobaHeroSelectPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaHeroSelectPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaHeroSelectPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaHeroSelectPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaHeroSelectPush;
+
+        /**
+         * Decodes a MobaHeroSelectPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaHeroSelectPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaHeroSelectPush;
+
+        /**
+         * Verifies a MobaHeroSelectPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaHeroSelectPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaHeroSelectPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaHeroSelectPush;
+
+        /**
+         * Creates a plain object from a MobaHeroSelectPush message. Also converts values to other types if specified.
+         * @param message MobaHeroSelectPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaHeroSelectPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaHeroSelectPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaHeroSelectPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaLoadingPush. */
+    interface IMobaLoadingPush {
+
+        /** MobaLoadingPush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaLoadingPush modeType */
+        modeType?: (proto.MobaModeType|null);
+
+        /** MobaLoadingPush mySeat */
+        mySeat?: (number|null);
+
+        /** MobaLoadingPush myTeam */
+        myTeam?: (number|null);
+
+        /** MobaLoadingPush deadlineMs */
+        deadlineMs?: (number|Long|null);
+
+        /** MobaLoadingPush remainSec */
+        remainSec?: (number|null);
+
+        /** MobaLoadingPush seats */
+        seats?: (proto.IMobaLoadSeatInfo[]|null);
+    }
+
+    /** Represents a MobaLoadingPush. */
+    class MobaLoadingPush implements IMobaLoadingPush {
+
+        /**
+         * Constructs a new MobaLoadingPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaLoadingPush);
+
+        /** MobaLoadingPush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaLoadingPush modeType. */
+        public modeType: proto.MobaModeType;
+
+        /** MobaLoadingPush mySeat. */
+        public mySeat: number;
+
+        /** MobaLoadingPush myTeam. */
+        public myTeam: number;
+
+        /** MobaLoadingPush deadlineMs. */
+        public deadlineMs: (number|Long);
+
+        /** MobaLoadingPush remainSec. */
+        public remainSec: number;
+
+        /** MobaLoadingPush seats. */
+        public seats: proto.IMobaLoadSeatInfo[];
+
+        /**
+         * Creates a new MobaLoadingPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaLoadingPush instance
+         */
+        public static create(properties?: proto.IMobaLoadingPush): proto.MobaLoadingPush;
+
+        /**
+         * Encodes the specified MobaLoadingPush message. Does not implicitly {@link proto.MobaLoadingPush.verify|verify} messages.
+         * @param message MobaLoadingPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaLoadingPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaLoadingPush message, length delimited. Does not implicitly {@link proto.MobaLoadingPush.verify|verify} messages.
+         * @param message MobaLoadingPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaLoadingPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaLoadingPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaLoadingPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaLoadingPush;
+
+        /**
+         * Decodes a MobaLoadingPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaLoadingPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaLoadingPush;
+
+        /**
+         * Verifies a MobaLoadingPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaLoadingPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaLoadingPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaLoadingPush;
+
+        /**
+         * Creates a plain object from a MobaLoadingPush message. Also converts values to other types if specified.
+         * @param message MobaLoadingPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaLoadingPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaLoadingPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaLoadingPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaBattleStartPush. */
+    interface IMobaBattleStartPush {
+
+        /** MobaBattleStartPush matchInit */
+        matchInit?: (proto.IMobaMatchInitInfo|null);
+    }
+
+    /** Represents a MobaBattleStartPush. */
+    class MobaBattleStartPush implements IMobaBattleStartPush {
+
+        /**
+         * Constructs a new MobaBattleStartPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaBattleStartPush);
+
+        /** MobaBattleStartPush matchInit. */
+        public matchInit?: (proto.IMobaMatchInitInfo|null);
+
+        /**
+         * Creates a new MobaBattleStartPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaBattleStartPush instance
+         */
+        public static create(properties?: proto.IMobaBattleStartPush): proto.MobaBattleStartPush;
+
+        /**
+         * Encodes the specified MobaBattleStartPush message. Does not implicitly {@link proto.MobaBattleStartPush.verify|verify} messages.
+         * @param message MobaBattleStartPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaBattleStartPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaBattleStartPush message, length delimited. Does not implicitly {@link proto.MobaBattleStartPush.verify|verify} messages.
+         * @param message MobaBattleStartPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaBattleStartPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaBattleStartPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaBattleStartPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaBattleStartPush;
+
+        /**
+         * Decodes a MobaBattleStartPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaBattleStartPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaBattleStartPush;
+
+        /**
+         * Verifies a MobaBattleStartPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaBattleStartPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaBattleStartPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaBattleStartPush;
+
+        /**
+         * Creates a plain object from a MobaBattleStartPush message. Also converts values to other types if specified.
+         * @param message MobaBattleStartPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaBattleStartPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaBattleStartPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaBattleStartPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaFramePush. */
+    interface IMobaFramePush {
+
+        /** MobaFramePush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaFramePush frame */
+        frame?: (proto.IMobaFrameData|null);
+    }
+
+    /** Represents a MobaFramePush. */
+    class MobaFramePush implements IMobaFramePush {
+
+        /**
+         * Constructs a new MobaFramePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaFramePush);
+
+        /** MobaFramePush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaFramePush frame. */
+        public frame?: (proto.IMobaFrameData|null);
+
+        /**
+         * Creates a new MobaFramePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaFramePush instance
+         */
+        public static create(properties?: proto.IMobaFramePush): proto.MobaFramePush;
+
+        /**
+         * Encodes the specified MobaFramePush message. Does not implicitly {@link proto.MobaFramePush.verify|verify} messages.
+         * @param message MobaFramePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaFramePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaFramePush message, length delimited. Does not implicitly {@link proto.MobaFramePush.verify|verify} messages.
+         * @param message MobaFramePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaFramePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaFramePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaFramePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaFramePush;
+
+        /**
+         * Decodes a MobaFramePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaFramePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaFramePush;
+
+        /**
+         * Verifies a MobaFramePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaFramePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaFramePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaFramePush;
+
+        /**
+         * Creates a plain object from a MobaFramePush message. Also converts values to other types if specified.
+         * @param message MobaFramePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaFramePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaFramePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaFramePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReconnectInitPush. */
+    interface IMobaReconnectInitPush {
+
+        /** MobaReconnectInitPush matchInit */
+        matchInit?: (proto.IMobaMatchInitInfo|null);
+
+        /** MobaReconnectInitPush mySeat */
+        mySeat?: (number|null);
+
+        /** MobaReconnectInitPush myTeam */
+        myTeam?: (number|null);
+
+        /** MobaReconnectInitPush currentServerFrame */
+        currentServerFrame?: (number|null);
+
+        /** MobaReconnectInitPush roomChats */
+        roomChats?: (proto.IChatMessage[]|null);
+
+        /** MobaReconnectInitPush teamChats */
+        teamChats?: (proto.IChatMessage[]|null);
+    }
+
+    /** Represents a MobaReconnectInitPush. */
+    class MobaReconnectInitPush implements IMobaReconnectInitPush {
+
+        /**
+         * Constructs a new MobaReconnectInitPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReconnectInitPush);
+
+        /** MobaReconnectInitPush matchInit. */
+        public matchInit?: (proto.IMobaMatchInitInfo|null);
+
+        /** MobaReconnectInitPush mySeat. */
+        public mySeat: number;
+
+        /** MobaReconnectInitPush myTeam. */
+        public myTeam: number;
+
+        /** MobaReconnectInitPush currentServerFrame. */
+        public currentServerFrame: number;
+
+        /** MobaReconnectInitPush roomChats. */
+        public roomChats: proto.IChatMessage[];
+
+        /** MobaReconnectInitPush teamChats. */
+        public teamChats: proto.IChatMessage[];
+
+        /**
+         * Creates a new MobaReconnectInitPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReconnectInitPush instance
+         */
+        public static create(properties?: proto.IMobaReconnectInitPush): proto.MobaReconnectInitPush;
+
+        /**
+         * Encodes the specified MobaReconnectInitPush message. Does not implicitly {@link proto.MobaReconnectInitPush.verify|verify} messages.
+         * @param message MobaReconnectInitPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReconnectInitPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReconnectInitPush message, length delimited. Does not implicitly {@link proto.MobaReconnectInitPush.verify|verify} messages.
+         * @param message MobaReconnectInitPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReconnectInitPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReconnectInitPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReconnectInitPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReconnectInitPush;
+
+        /**
+         * Decodes a MobaReconnectInitPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReconnectInitPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReconnectInitPush;
+
+        /**
+         * Verifies a MobaReconnectInitPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReconnectInitPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReconnectInitPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReconnectInitPush;
+
+        /**
+         * Creates a plain object from a MobaReconnectInitPush message. Also converts values to other types if specified.
+         * @param message MobaReconnectInitPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReconnectInitPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReconnectInitPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReconnectInitPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaPlayerStatusPush. */
+    interface IMobaPlayerStatusPush {
+
+        /** MobaPlayerStatusPush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaPlayerStatusPush seat */
+        seat?: (number|null);
+
+        /** MobaPlayerStatusPush playerId */
+        playerId?: (number|Long|null);
+
+        /** MobaPlayerStatusPush online */
+        online?: (boolean|null);
+
+        /** MobaPlayerStatusPush aiTakeover */
+        aiTakeover?: (boolean|null);
+    }
+
+    /** Represents a MobaPlayerStatusPush. */
+    class MobaPlayerStatusPush implements IMobaPlayerStatusPush {
+
+        /**
+         * Constructs a new MobaPlayerStatusPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaPlayerStatusPush);
+
+        /** MobaPlayerStatusPush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaPlayerStatusPush seat. */
+        public seat: number;
+
+        /** MobaPlayerStatusPush playerId. */
+        public playerId: (number|Long);
+
+        /** MobaPlayerStatusPush online. */
+        public online: boolean;
+
+        /** MobaPlayerStatusPush aiTakeover. */
+        public aiTakeover: boolean;
+
+        /**
+         * Creates a new MobaPlayerStatusPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaPlayerStatusPush instance
+         */
+        public static create(properties?: proto.IMobaPlayerStatusPush): proto.MobaPlayerStatusPush;
+
+        /**
+         * Encodes the specified MobaPlayerStatusPush message. Does not implicitly {@link proto.MobaPlayerStatusPush.verify|verify} messages.
+         * @param message MobaPlayerStatusPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaPlayerStatusPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaPlayerStatusPush message, length delimited. Does not implicitly {@link proto.MobaPlayerStatusPush.verify|verify} messages.
+         * @param message MobaPlayerStatusPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaPlayerStatusPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaPlayerStatusPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaPlayerStatusPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaPlayerStatusPush;
+
+        /**
+         * Decodes a MobaPlayerStatusPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaPlayerStatusPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaPlayerStatusPush;
+
+        /**
+         * Verifies a MobaPlayerStatusPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaPlayerStatusPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaPlayerStatusPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaPlayerStatusPush;
+
+        /**
+         * Creates a plain object from a MobaPlayerStatusPush message. Also converts values to other types if specified.
+         * @param message MobaPlayerStatusPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaPlayerStatusPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaPlayerStatusPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaPlayerStatusPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaSurrenderPush. */
+    interface IMobaSurrenderPush {
+
+        /** MobaSurrenderPush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaSurrenderPush team */
+        team?: (number|null);
+
+        /** MobaSurrenderPush initiatorPlayerId */
+        initiatorPlayerId?: (number|Long|null);
+
+        /** MobaSurrenderPush agreeCount */
+        agreeCount?: (number|null);
+
+        /** MobaSurrenderPush rejectCount */
+        rejectCount?: (number|null);
+
+        /** MobaSurrenderPush requiredAgree */
+        requiredAgree?: (number|null);
+
+        /** MobaSurrenderPush totalVoters */
+        totalVoters?: (number|null);
+
+        /** MobaSurrenderPush expireAtMs */
+        expireAtMs?: (number|Long|null);
+
+        /** MobaSurrenderPush finished */
+        finished?: (boolean|null);
+
+        /** MobaSurrenderPush passed */
+        passed?: (boolean|null);
+    }
+
+    /** Represents a MobaSurrenderPush. */
+    class MobaSurrenderPush implements IMobaSurrenderPush {
+
+        /**
+         * Constructs a new MobaSurrenderPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaSurrenderPush);
+
+        /** MobaSurrenderPush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaSurrenderPush team. */
+        public team: number;
+
+        /** MobaSurrenderPush initiatorPlayerId. */
+        public initiatorPlayerId: (number|Long);
+
+        /** MobaSurrenderPush agreeCount. */
+        public agreeCount: number;
+
+        /** MobaSurrenderPush rejectCount. */
+        public rejectCount: number;
+
+        /** MobaSurrenderPush requiredAgree. */
+        public requiredAgree: number;
+
+        /** MobaSurrenderPush totalVoters. */
+        public totalVoters: number;
+
+        /** MobaSurrenderPush expireAtMs. */
+        public expireAtMs: (number|Long);
+
+        /** MobaSurrenderPush finished. */
+        public finished: boolean;
+
+        /** MobaSurrenderPush passed. */
+        public passed: boolean;
+
+        /**
+         * Creates a new MobaSurrenderPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaSurrenderPush instance
+         */
+        public static create(properties?: proto.IMobaSurrenderPush): proto.MobaSurrenderPush;
+
+        /**
+         * Encodes the specified MobaSurrenderPush message. Does not implicitly {@link proto.MobaSurrenderPush.verify|verify} messages.
+         * @param message MobaSurrenderPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaSurrenderPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaSurrenderPush message, length delimited. Does not implicitly {@link proto.MobaSurrenderPush.verify|verify} messages.
+         * @param message MobaSurrenderPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaSurrenderPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaSurrenderPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaSurrenderPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaSurrenderPush;
+
+        /**
+         * Decodes a MobaSurrenderPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaSurrenderPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaSurrenderPush;
+
+        /**
+         * Verifies a MobaSurrenderPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaSurrenderPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaSurrenderPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaSurrenderPush;
+
+        /**
+         * Creates a plain object from a MobaSurrenderPush message. Also converts values to other types if specified.
+         * @param message MobaSurrenderPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaSurrenderPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaSurrenderPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaSurrenderPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaDesyncWarnPush. */
+    interface IMobaDesyncWarnPush {
+
+        /** MobaDesyncWarnPush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaDesyncWarnPush frameIndex */
+        frameIndex?: (number|null);
+
+        /** MobaDesyncWarnPush expectedHash */
+        expectedHash?: (number|null);
+
+        /** MobaDesyncWarnPush reportedHash */
+        reportedHash?: (number|null);
+    }
+
+    /** Represents a MobaDesyncWarnPush. */
+    class MobaDesyncWarnPush implements IMobaDesyncWarnPush {
+
+        /**
+         * Constructs a new MobaDesyncWarnPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaDesyncWarnPush);
+
+        /** MobaDesyncWarnPush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaDesyncWarnPush frameIndex. */
+        public frameIndex: number;
+
+        /** MobaDesyncWarnPush expectedHash. */
+        public expectedHash: number;
+
+        /** MobaDesyncWarnPush reportedHash. */
+        public reportedHash: number;
+
+        /**
+         * Creates a new MobaDesyncWarnPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaDesyncWarnPush instance
+         */
+        public static create(properties?: proto.IMobaDesyncWarnPush): proto.MobaDesyncWarnPush;
+
+        /**
+         * Encodes the specified MobaDesyncWarnPush message. Does not implicitly {@link proto.MobaDesyncWarnPush.verify|verify} messages.
+         * @param message MobaDesyncWarnPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaDesyncWarnPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaDesyncWarnPush message, length delimited. Does not implicitly {@link proto.MobaDesyncWarnPush.verify|verify} messages.
+         * @param message MobaDesyncWarnPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaDesyncWarnPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaDesyncWarnPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaDesyncWarnPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaDesyncWarnPush;
+
+        /**
+         * Decodes a MobaDesyncWarnPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaDesyncWarnPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaDesyncWarnPush;
+
+        /**
+         * Verifies a MobaDesyncWarnPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaDesyncWarnPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaDesyncWarnPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaDesyncWarnPush;
+
+        /**
+         * Creates a plain object from a MobaDesyncWarnPush message. Also converts values to other types if specified.
+         * @param message MobaDesyncWarnPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaDesyncWarnPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaDesyncWarnPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaDesyncWarnPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaGameOverPush. */
+    interface IMobaGameOverPush {
+
+        /** MobaGameOverPush roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaGameOverPush replayId */
+        replayId?: (number|Long|null);
+
+        /** MobaGameOverPush modeType */
+        modeType?: (proto.MobaModeType|null);
+
+        /** MobaGameOverPush winnerTeam */
+        winnerTeam?: (number|null);
+
+        /** MobaGameOverPush endReason */
+        endReason?: (proto.MobaEndReason|null);
+
+        /** MobaGameOverPush durationSec */
+        durationSec?: (number|null);
+
+        /** MobaGameOverPush totalFrames */
+        totalFrames?: (number|null);
+
+        /** MobaGameOverPush mvpSeat */
+        mvpSeat?: (number|null);
+
+        /** MobaGameOverPush mvpPlayerId */
+        mvpPlayerId?: (number|Long|null);
+
+        /** MobaGameOverPush settleList */
+        settleList?: (proto.IMobaPlayerSettleInfo[]|null);
+    }
+
+    /** Represents a MobaGameOverPush. */
+    class MobaGameOverPush implements IMobaGameOverPush {
+
+        /**
+         * Constructs a new MobaGameOverPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaGameOverPush);
+
+        /** MobaGameOverPush roomId. */
+        public roomId: (number|Long);
+
+        /** MobaGameOverPush replayId. */
+        public replayId: (number|Long);
+
+        /** MobaGameOverPush modeType. */
+        public modeType: proto.MobaModeType;
+
+        /** MobaGameOverPush winnerTeam. */
+        public winnerTeam: number;
+
+        /** MobaGameOverPush endReason. */
+        public endReason: proto.MobaEndReason;
+
+        /** MobaGameOverPush durationSec. */
+        public durationSec: number;
+
+        /** MobaGameOverPush totalFrames. */
+        public totalFrames: number;
+
+        /** MobaGameOverPush mvpSeat. */
+        public mvpSeat: number;
+
+        /** MobaGameOverPush mvpPlayerId. */
+        public mvpPlayerId: (number|Long);
+
+        /** MobaGameOverPush settleList. */
+        public settleList: proto.IMobaPlayerSettleInfo[];
+
+        /**
+         * Creates a new MobaGameOverPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaGameOverPush instance
+         */
+        public static create(properties?: proto.IMobaGameOverPush): proto.MobaGameOverPush;
+
+        /**
+         * Encodes the specified MobaGameOverPush message. Does not implicitly {@link proto.MobaGameOverPush.verify|verify} messages.
+         * @param message MobaGameOverPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaGameOverPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaGameOverPush message, length delimited. Does not implicitly {@link proto.MobaGameOverPush.verify|verify} messages.
+         * @param message MobaGameOverPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaGameOverPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaGameOverPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaGameOverPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaGameOverPush;
+
+        /**
+         * Decodes a MobaGameOverPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaGameOverPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaGameOverPush;
+
+        /**
+         * Verifies a MobaGameOverPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaGameOverPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaGameOverPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaGameOverPush;
+
+        /**
+         * Creates a plain object from a MobaGameOverPush message. Also converts values to other types if specified.
+         * @param message MobaGameOverPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaGameOverPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaGameOverPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaGameOverPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** MobaModeType enum. */
+    enum MobaModeType {
+        MobaModeUnknown = 0,
+        MobaModeBot = 1,
+        MobaModeCustom = 2,
+        MobaModePvpMatch = 3
+    }
+
+    /** MobaAiDifficulty enum. */
+    enum MobaAiDifficulty {
+        MobaAiUnknown = 0,
+        MobaAiEasy = 1,
+        MobaAiNormal = 2,
+        MobaAiHard = 3
+    }
+
+    /** MobaCustomSettingAction enum. */
+    enum MobaCustomSettingAction {
+        MobaCustomActionUnknown = 0,
+        MobaCustomActionSetDifficulty = 1,
+        MobaCustomActionKickPlayer = 2,
+        MobaCustomActionTransferOwner = 3
+    }
+
+    /** MobaCmdType enum. */
+    enum MobaCmdType {
+        CmdUnknown = 0,
+        CmdMove = 1,
+        CmdAttackTarget = 2,
+        CmdAttackMove = 3,
+        CmdStop = 4,
+        CmdCastSkill = 5,
+        CmdCastSummoner = 6,
+        CmdRecall = 7,
+        CmdLevelUpSkill = 8,
+        CmdBuyItem = 9,
+        CmdSellItem = 10,
+        CmdAiTakeover = 11,
+        CmdTeamSurrender = 12
+    }
+
+    /** MobaEndReason enum. */
+    enum MobaEndReason {
+        MobaEndUnknown = 0,
+        MobaEndNexusDestroyed = 1,
+        MobaEndSurrender = 2,
+        MobaEndTimeoutForce = 3,
+        MobaEndAllOffline = 4
+    }
+
+    /** Properties of a MobaModeItem. */
+    interface IMobaModeItem {
+
+        /** MobaModeItem modeType */
+        modeType?: (proto.MobaModeType|null);
+
+        /** MobaModeItem name */
+        name?: (string|null);
+
+        /** MobaModeItem desc */
+        desc?: (string|null);
+
+        /** MobaModeItem entryFeeBeans */
+        entryFeeBeans?: (number|Long|null);
+
+        /** MobaModeItem winRewardBeans */
+        winRewardBeans?: (number|Long|null);
+
+        /** MobaModeItem dailyRewardLimit */
+        dailyRewardLimit?: (number|null);
+
+        /** MobaModeItem scoreWinDelta */
+        scoreWinDelta?: (number|null);
+
+        /** MobaModeItem scoreLoseDelta */
+        scoreLoseDelta?: (number|null);
+
+        /** MobaModeItem mvpBonusScore */
+        mvpBonusScore?: (number|null);
+
+        /** MobaModeItem pvpMinHumans */
+        pvpMinHumans?: (number|null);
+
+        /** MobaModeItem enabled */
+        enabled?: (boolean|null);
+    }
+
+    /** Represents a MobaModeItem. */
+    class MobaModeItem implements IMobaModeItem {
+
+        /**
+         * Constructs a new MobaModeItem.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaModeItem);
+
+        /** MobaModeItem modeType. */
+        public modeType: proto.MobaModeType;
+
+        /** MobaModeItem name. */
+        public name: string;
+
+        /** MobaModeItem desc. */
+        public desc: string;
+
+        /** MobaModeItem entryFeeBeans. */
+        public entryFeeBeans: (number|Long);
+
+        /** MobaModeItem winRewardBeans. */
+        public winRewardBeans: (number|Long);
+
+        /** MobaModeItem dailyRewardLimit. */
+        public dailyRewardLimit: number;
+
+        /** MobaModeItem scoreWinDelta. */
+        public scoreWinDelta: number;
+
+        /** MobaModeItem scoreLoseDelta. */
+        public scoreLoseDelta: number;
+
+        /** MobaModeItem mvpBonusScore. */
+        public mvpBonusScore: number;
+
+        /** MobaModeItem pvpMinHumans. */
+        public pvpMinHumans: number;
+
+        /** MobaModeItem enabled. */
+        public enabled: boolean;
+
+        /**
+         * Creates a new MobaModeItem instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaModeItem instance
+         */
+        public static create(properties?: proto.IMobaModeItem): proto.MobaModeItem;
+
+        /**
+         * Encodes the specified MobaModeItem message. Does not implicitly {@link proto.MobaModeItem.verify|verify} messages.
+         * @param message MobaModeItem message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaModeItem, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaModeItem message, length delimited. Does not implicitly {@link proto.MobaModeItem.verify|verify} messages.
+         * @param message MobaModeItem message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaModeItem, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaModeItem message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaModeItem
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaModeItem;
+
+        /**
+         * Decodes a MobaModeItem message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaModeItem
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaModeItem;
+
+        /**
+         * Verifies a MobaModeItem message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaModeItem message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaModeItem
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaModeItem;
+
+        /**
+         * Creates a plain object from a MobaModeItem message. Also converts values to other types if specified.
+         * @param message MobaModeItem
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaModeItem, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaModeItem to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaModeItem
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomSeatInfo. */
+    interface IMobaCustomSeatInfo {
+
+        /** MobaCustomSeatInfo seat */
+        seat?: (number|null);
+
+        /** MobaCustomSeatInfo team */
+        team?: (number|null);
+
+        /** MobaCustomSeatInfo roleSlot */
+        roleSlot?: (number|null);
+
+        /** MobaCustomSeatInfo occupied */
+        occupied?: (boolean|null);
+
+        /** MobaCustomSeatInfo playerId */
+        playerId?: (number|Long|null);
+
+        /** MobaCustomSeatInfo nickname */
+        nickname?: (string|null);
+
+        /** MobaCustomSeatInfo head */
+        head?: (proto.IHeadProfile|null);
+
+        /** MobaCustomSeatInfo isOwner */
+        isOwner?: (boolean|null);
+    }
+
+    /** Represents a MobaCustomSeatInfo. */
+    class MobaCustomSeatInfo implements IMobaCustomSeatInfo {
+
+        /**
+         * Constructs a new MobaCustomSeatInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomSeatInfo);
+
+        /** MobaCustomSeatInfo seat. */
+        public seat: number;
+
+        /** MobaCustomSeatInfo team. */
+        public team: number;
+
+        /** MobaCustomSeatInfo roleSlot. */
+        public roleSlot: number;
+
+        /** MobaCustomSeatInfo occupied. */
+        public occupied: boolean;
+
+        /** MobaCustomSeatInfo playerId. */
+        public playerId: (number|Long);
+
+        /** MobaCustomSeatInfo nickname. */
+        public nickname: string;
+
+        /** MobaCustomSeatInfo head. */
+        public head?: (proto.IHeadProfile|null);
+
+        /** MobaCustomSeatInfo isOwner. */
+        public isOwner: boolean;
+
+        /**
+         * Creates a new MobaCustomSeatInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomSeatInfo instance
+         */
+        public static create(properties?: proto.IMobaCustomSeatInfo): proto.MobaCustomSeatInfo;
+
+        /**
+         * Encodes the specified MobaCustomSeatInfo message. Does not implicitly {@link proto.MobaCustomSeatInfo.verify|verify} messages.
+         * @param message MobaCustomSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomSeatInfo message, length delimited. Does not implicitly {@link proto.MobaCustomSeatInfo.verify|verify} messages.
+         * @param message MobaCustomSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomSeatInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomSeatInfo;
+
+        /**
+         * Decodes a MobaCustomSeatInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomSeatInfo;
+
+        /**
+         * Verifies a MobaCustomSeatInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomSeatInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomSeatInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomSeatInfo;
+
+        /**
+         * Creates a plain object from a MobaCustomSeatInfo message. Also converts values to other types if specified.
+         * @param message MobaCustomSeatInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomSeatInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomSeatInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomSeatInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaCustomLobbyInfo. */
+    interface IMobaCustomLobbyInfo {
+
+        /** MobaCustomLobbyInfo lobbyId */
+        lobbyId?: (number|Long|null);
+
+        /** MobaCustomLobbyInfo ownerPlayerId */
+        ownerPlayerId?: (number|Long|null);
+
+        /** MobaCustomLobbyInfo aiDifficulty */
+        aiDifficulty?: (proto.MobaAiDifficulty|null);
+
+        /** MobaCustomLobbyInfo seats */
+        seats?: (proto.IMobaCustomSeatInfo[]|null);
+
+        /** MobaCustomLobbyInfo chats */
+        chats?: (proto.IChatMessage[]|null);
+    }
+
+    /** Represents a MobaCustomLobbyInfo. */
+    class MobaCustomLobbyInfo implements IMobaCustomLobbyInfo {
+
+        /**
+         * Constructs a new MobaCustomLobbyInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaCustomLobbyInfo);
+
+        /** MobaCustomLobbyInfo lobbyId. */
+        public lobbyId: (number|Long);
+
+        /** MobaCustomLobbyInfo ownerPlayerId. */
+        public ownerPlayerId: (number|Long);
+
+        /** MobaCustomLobbyInfo aiDifficulty. */
+        public aiDifficulty: proto.MobaAiDifficulty;
+
+        /** MobaCustomLobbyInfo seats. */
+        public seats: proto.IMobaCustomSeatInfo[];
+
+        /** MobaCustomLobbyInfo chats. */
+        public chats: proto.IChatMessage[];
+
+        /**
+         * Creates a new MobaCustomLobbyInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaCustomLobbyInfo instance
+         */
+        public static create(properties?: proto.IMobaCustomLobbyInfo): proto.MobaCustomLobbyInfo;
+
+        /**
+         * Encodes the specified MobaCustomLobbyInfo message. Does not implicitly {@link proto.MobaCustomLobbyInfo.verify|verify} messages.
+         * @param message MobaCustomLobbyInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaCustomLobbyInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaCustomLobbyInfo message, length delimited. Does not implicitly {@link proto.MobaCustomLobbyInfo.verify|verify} messages.
+         * @param message MobaCustomLobbyInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaCustomLobbyInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaCustomLobbyInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaCustomLobbyInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaCustomLobbyInfo;
+
+        /**
+         * Decodes a MobaCustomLobbyInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaCustomLobbyInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaCustomLobbyInfo;
+
+        /**
+         * Verifies a MobaCustomLobbyInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaCustomLobbyInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaCustomLobbyInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaCustomLobbyInfo;
+
+        /**
+         * Creates a plain object from a MobaCustomLobbyInfo message. Also converts values to other types if specified.
+         * @param message MobaCustomLobbyInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaCustomLobbyInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaCustomLobbyInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaCustomLobbyInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaSelectSeatInfo. */
+    interface IMobaSelectSeatInfo {
+
+        /** MobaSelectSeatInfo seat */
+        seat?: (number|null);
+
+        /** MobaSelectSeatInfo team */
+        team?: (number|null);
+
+        /** MobaSelectSeatInfo roleSlot */
+        roleSlot?: (number|null);
+
+        /** MobaSelectSeatInfo isBot */
+        isBot?: (boolean|null);
+
+        /** MobaSelectSeatInfo playerId */
+        playerId?: (number|Long|null);
+
+        /** MobaSelectSeatInfo nickname */
+        nickname?: (string|null);
+
+        /** MobaSelectSeatInfo head */
+        head?: (proto.IHeadProfile|null);
+
+        /** MobaSelectSeatInfo heroId */
+        heroId?: (number|null);
+
+        /** MobaSelectSeatInfo summonerD */
+        summonerD?: (number|null);
+
+        /** MobaSelectSeatInfo summonerF */
+        summonerF?: (number|null);
+
+        /** MobaSelectSeatInfo locked */
+        locked?: (boolean|null);
+    }
+
+    /** Represents a MobaSelectSeatInfo. */
+    class MobaSelectSeatInfo implements IMobaSelectSeatInfo {
+
+        /**
+         * Constructs a new MobaSelectSeatInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaSelectSeatInfo);
+
+        /** MobaSelectSeatInfo seat. */
+        public seat: number;
+
+        /** MobaSelectSeatInfo team. */
+        public team: number;
+
+        /** MobaSelectSeatInfo roleSlot. */
+        public roleSlot: number;
+
+        /** MobaSelectSeatInfo isBot. */
+        public isBot: boolean;
+
+        /** MobaSelectSeatInfo playerId. */
+        public playerId: (number|Long);
+
+        /** MobaSelectSeatInfo nickname. */
+        public nickname: string;
+
+        /** MobaSelectSeatInfo head. */
+        public head?: (proto.IHeadProfile|null);
+
+        /** MobaSelectSeatInfo heroId. */
+        public heroId: number;
+
+        /** MobaSelectSeatInfo summonerD. */
+        public summonerD: number;
+
+        /** MobaSelectSeatInfo summonerF. */
+        public summonerF: number;
+
+        /** MobaSelectSeatInfo locked. */
+        public locked: boolean;
+
+        /**
+         * Creates a new MobaSelectSeatInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaSelectSeatInfo instance
+         */
+        public static create(properties?: proto.IMobaSelectSeatInfo): proto.MobaSelectSeatInfo;
+
+        /**
+         * Encodes the specified MobaSelectSeatInfo message. Does not implicitly {@link proto.MobaSelectSeatInfo.verify|verify} messages.
+         * @param message MobaSelectSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaSelectSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaSelectSeatInfo message, length delimited. Does not implicitly {@link proto.MobaSelectSeatInfo.verify|verify} messages.
+         * @param message MobaSelectSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaSelectSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaSelectSeatInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaSelectSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaSelectSeatInfo;
+
+        /**
+         * Decodes a MobaSelectSeatInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaSelectSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaSelectSeatInfo;
+
+        /**
+         * Verifies a MobaSelectSeatInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaSelectSeatInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaSelectSeatInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaSelectSeatInfo;
+
+        /**
+         * Creates a plain object from a MobaSelectSeatInfo message. Also converts values to other types if specified.
+         * @param message MobaSelectSeatInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaSelectSeatInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaSelectSeatInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaSelectSeatInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaLoadSeatInfo. */
+    interface IMobaLoadSeatInfo {
+
+        /** MobaLoadSeatInfo seat */
+        seat?: (number|null);
+
+        /** MobaLoadSeatInfo team */
+        team?: (number|null);
+
+        /** MobaLoadSeatInfo roleSlot */
+        roleSlot?: (number|null);
+
+        /** MobaLoadSeatInfo isBot */
+        isBot?: (boolean|null);
+
+        /** MobaLoadSeatInfo playerId */
+        playerId?: (number|Long|null);
+
+        /** MobaLoadSeatInfo nickname */
+        nickname?: (string|null);
+
+        /** MobaLoadSeatInfo head */
+        head?: (proto.IHeadProfile|null);
+
+        /** MobaLoadSeatInfo heroId */
+        heroId?: (number|null);
+
+        /** MobaLoadSeatInfo summonerD */
+        summonerD?: (number|null);
+
+        /** MobaLoadSeatInfo summonerF */
+        summonerF?: (number|null);
+
+        /** MobaLoadSeatInfo loadProgress */
+        loadProgress?: (number|null);
+
+        /** MobaLoadSeatInfo ready */
+        ready?: (boolean|null);
+    }
+
+    /** Represents a MobaLoadSeatInfo. */
+    class MobaLoadSeatInfo implements IMobaLoadSeatInfo {
+
+        /**
+         * Constructs a new MobaLoadSeatInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaLoadSeatInfo);
+
+        /** MobaLoadSeatInfo seat. */
+        public seat: number;
+
+        /** MobaLoadSeatInfo team. */
+        public team: number;
+
+        /** MobaLoadSeatInfo roleSlot. */
+        public roleSlot: number;
+
+        /** MobaLoadSeatInfo isBot. */
+        public isBot: boolean;
+
+        /** MobaLoadSeatInfo playerId. */
+        public playerId: (number|Long);
+
+        /** MobaLoadSeatInfo nickname. */
+        public nickname: string;
+
+        /** MobaLoadSeatInfo head. */
+        public head?: (proto.IHeadProfile|null);
+
+        /** MobaLoadSeatInfo heroId. */
+        public heroId: number;
+
+        /** MobaLoadSeatInfo summonerD. */
+        public summonerD: number;
+
+        /** MobaLoadSeatInfo summonerF. */
+        public summonerF: number;
+
+        /** MobaLoadSeatInfo loadProgress. */
+        public loadProgress: number;
+
+        /** MobaLoadSeatInfo ready. */
+        public ready: boolean;
+
+        /**
+         * Creates a new MobaLoadSeatInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaLoadSeatInfo instance
+         */
+        public static create(properties?: proto.IMobaLoadSeatInfo): proto.MobaLoadSeatInfo;
+
+        /**
+         * Encodes the specified MobaLoadSeatInfo message. Does not implicitly {@link proto.MobaLoadSeatInfo.verify|verify} messages.
+         * @param message MobaLoadSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaLoadSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaLoadSeatInfo message, length delimited. Does not implicitly {@link proto.MobaLoadSeatInfo.verify|verify} messages.
+         * @param message MobaLoadSeatInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaLoadSeatInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaLoadSeatInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaLoadSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaLoadSeatInfo;
+
+        /**
+         * Decodes a MobaLoadSeatInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaLoadSeatInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaLoadSeatInfo;
+
+        /**
+         * Verifies a MobaLoadSeatInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaLoadSeatInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaLoadSeatInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaLoadSeatInfo;
+
+        /**
+         * Creates a plain object from a MobaLoadSeatInfo message. Also converts values to other types if specified.
+         * @param message MobaLoadSeatInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaLoadSeatInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaLoadSeatInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaLoadSeatInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaSeatInit. */
+    interface IMobaSeatInit {
+
+        /** MobaSeatInit seat */
+        seat?: (number|null);
+
+        /** MobaSeatInit team */
+        team?: (number|null);
+
+        /** MobaSeatInit roleSlot */
+        roleSlot?: (number|null);
+
+        /** MobaSeatInit isBot */
+        isBot?: (boolean|null);
+
+        /** MobaSeatInit playerId */
+        playerId?: (number|Long|null);
+
+        /** MobaSeatInit nickname */
+        nickname?: (string|null);
+
+        /** MobaSeatInit head */
+        head?: (proto.IHeadProfile|null);
+
+        /** MobaSeatInit heroId */
+        heroId?: (number|null);
+
+        /** MobaSeatInit summonerD */
+        summonerD?: (number|null);
+
+        /** MobaSeatInit summonerF */
+        summonerF?: (number|null);
+    }
+
+    /** Represents a MobaSeatInit. */
+    class MobaSeatInit implements IMobaSeatInit {
+
+        /**
+         * Constructs a new MobaSeatInit.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaSeatInit);
+
+        /** MobaSeatInit seat. */
+        public seat: number;
+
+        /** MobaSeatInit team. */
+        public team: number;
+
+        /** MobaSeatInit roleSlot. */
+        public roleSlot: number;
+
+        /** MobaSeatInit isBot. */
+        public isBot: boolean;
+
+        /** MobaSeatInit playerId. */
+        public playerId: (number|Long);
+
+        /** MobaSeatInit nickname. */
+        public nickname: string;
+
+        /** MobaSeatInit head. */
+        public head?: (proto.IHeadProfile|null);
+
+        /** MobaSeatInit heroId. */
+        public heroId: number;
+
+        /** MobaSeatInit summonerD. */
+        public summonerD: number;
+
+        /** MobaSeatInit summonerF. */
+        public summonerF: number;
+
+        /**
+         * Creates a new MobaSeatInit instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaSeatInit instance
+         */
+        public static create(properties?: proto.IMobaSeatInit): proto.MobaSeatInit;
+
+        /**
+         * Encodes the specified MobaSeatInit message. Does not implicitly {@link proto.MobaSeatInit.verify|verify} messages.
+         * @param message MobaSeatInit message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaSeatInit, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaSeatInit message, length delimited. Does not implicitly {@link proto.MobaSeatInit.verify|verify} messages.
+         * @param message MobaSeatInit message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaSeatInit, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaSeatInit message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaSeatInit
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaSeatInit;
+
+        /**
+         * Decodes a MobaSeatInit message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaSeatInit
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaSeatInit;
+
+        /**
+         * Verifies a MobaSeatInit message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaSeatInit message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaSeatInit
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaSeatInit;
+
+        /**
+         * Creates a plain object from a MobaSeatInit message. Also converts values to other types if specified.
+         * @param message MobaSeatInit
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaSeatInit, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaSeatInit to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaSeatInit
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaMatchInitInfo. */
+    interface IMobaMatchInitInfo {
+
+        /** MobaMatchInitInfo roomId */
+        roomId?: (number|Long|null);
+
+        /** MobaMatchInitInfo replayId */
+        replayId?: (number|Long|null);
+
+        /** MobaMatchInitInfo modeType */
+        modeType?: (proto.MobaModeType|null);
+
+        /** MobaMatchInitInfo aiDifficulty */
+        aiDifficulty?: (proto.MobaAiDifficulty|null);
+
+        /** MobaMatchInitInfo matchSeed */
+        matchSeed?: (number|null);
+
+        /** MobaMatchInitInfo tickMs */
+        tickMs?: (number|null);
+
+        /** MobaMatchInitInfo configVersion */
+        configVersion?: (number|null);
+
+        /** MobaMatchInitInfo seats */
+        seats?: (proto.IMobaSeatInit[]|null);
+    }
+
+    /** Represents a MobaMatchInitInfo. */
+    class MobaMatchInitInfo implements IMobaMatchInitInfo {
+
+        /**
+         * Constructs a new MobaMatchInitInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaMatchInitInfo);
+
+        /** MobaMatchInitInfo roomId. */
+        public roomId: (number|Long);
+
+        /** MobaMatchInitInfo replayId. */
+        public replayId: (number|Long);
+
+        /** MobaMatchInitInfo modeType. */
+        public modeType: proto.MobaModeType;
+
+        /** MobaMatchInitInfo aiDifficulty. */
+        public aiDifficulty: proto.MobaAiDifficulty;
+
+        /** MobaMatchInitInfo matchSeed. */
+        public matchSeed: number;
+
+        /** MobaMatchInitInfo tickMs. */
+        public tickMs: number;
+
+        /** MobaMatchInitInfo configVersion. */
+        public configVersion: number;
+
+        /** MobaMatchInitInfo seats. */
+        public seats: proto.IMobaSeatInit[];
+
+        /**
+         * Creates a new MobaMatchInitInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaMatchInitInfo instance
+         */
+        public static create(properties?: proto.IMobaMatchInitInfo): proto.MobaMatchInitInfo;
+
+        /**
+         * Encodes the specified MobaMatchInitInfo message. Does not implicitly {@link proto.MobaMatchInitInfo.verify|verify} messages.
+         * @param message MobaMatchInitInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaMatchInitInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaMatchInitInfo message, length delimited. Does not implicitly {@link proto.MobaMatchInitInfo.verify|verify} messages.
+         * @param message MobaMatchInitInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaMatchInitInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaMatchInitInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaMatchInitInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaMatchInitInfo;
+
+        /**
+         * Decodes a MobaMatchInitInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaMatchInitInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaMatchInitInfo;
+
+        /**
+         * Verifies a MobaMatchInitInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaMatchInitInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaMatchInitInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaMatchInitInfo;
+
+        /**
+         * Creates a plain object from a MobaMatchInitInfo message. Also converts values to other types if specified.
+         * @param message MobaMatchInitInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaMatchInitInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaMatchInitInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaMatchInitInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaFrameCmd. */
+    interface IMobaFrameCmd {
+
+        /** MobaFrameCmd seat */
+        seat?: (number|null);
+
+        /** MobaFrameCmd cmdType */
+        cmdType?: (proto.MobaCmdType|null);
+
+        /** MobaFrameCmd param1 */
+        param1?: (number|null);
+
+        /** MobaFrameCmd param2 */
+        param2?: (number|null);
+
+        /** MobaFrameCmd param3 */
+        param3?: (number|null);
+    }
+
+    /** Represents a MobaFrameCmd. */
+    class MobaFrameCmd implements IMobaFrameCmd {
+
+        /**
+         * Constructs a new MobaFrameCmd.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaFrameCmd);
+
+        /** MobaFrameCmd seat. */
+        public seat: number;
+
+        /** MobaFrameCmd cmdType. */
+        public cmdType: proto.MobaCmdType;
+
+        /** MobaFrameCmd param1. */
+        public param1: number;
+
+        /** MobaFrameCmd param2. */
+        public param2: number;
+
+        /** MobaFrameCmd param3. */
+        public param3: number;
+
+        /**
+         * Creates a new MobaFrameCmd instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaFrameCmd instance
+         */
+        public static create(properties?: proto.IMobaFrameCmd): proto.MobaFrameCmd;
+
+        /**
+         * Encodes the specified MobaFrameCmd message. Does not implicitly {@link proto.MobaFrameCmd.verify|verify} messages.
+         * @param message MobaFrameCmd message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaFrameCmd, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaFrameCmd message, length delimited. Does not implicitly {@link proto.MobaFrameCmd.verify|verify} messages.
+         * @param message MobaFrameCmd message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaFrameCmd, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaFrameCmd message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaFrameCmd
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaFrameCmd;
+
+        /**
+         * Decodes a MobaFrameCmd message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaFrameCmd
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaFrameCmd;
+
+        /**
+         * Verifies a MobaFrameCmd message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaFrameCmd message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaFrameCmd
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaFrameCmd;
+
+        /**
+         * Creates a plain object from a MobaFrameCmd message. Also converts values to other types if specified.
+         * @param message MobaFrameCmd
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaFrameCmd, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaFrameCmd to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaFrameCmd
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaFrameData. */
+    interface IMobaFrameData {
+
+        /** MobaFrameData frameIndex */
+        frameIndex?: (number|null);
+
+        /** MobaFrameData cmds */
+        cmds?: (proto.IMobaFrameCmd[]|null);
+    }
+
+    /** Represents a MobaFrameData. */
+    class MobaFrameData implements IMobaFrameData {
+
+        /**
+         * Constructs a new MobaFrameData.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaFrameData);
+
+        /** MobaFrameData frameIndex. */
+        public frameIndex: number;
+
+        /** MobaFrameData cmds. */
+        public cmds: proto.IMobaFrameCmd[];
+
+        /**
+         * Creates a new MobaFrameData instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaFrameData instance
+         */
+        public static create(properties?: proto.IMobaFrameData): proto.MobaFrameData;
+
+        /**
+         * Encodes the specified MobaFrameData message. Does not implicitly {@link proto.MobaFrameData.verify|verify} messages.
+         * @param message MobaFrameData message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaFrameData, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaFrameData message, length delimited. Does not implicitly {@link proto.MobaFrameData.verify|verify} messages.
+         * @param message MobaFrameData message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaFrameData, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaFrameData message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaFrameData
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaFrameData;
+
+        /**
+         * Decodes a MobaFrameData message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaFrameData
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaFrameData;
+
+        /**
+         * Verifies a MobaFrameData message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaFrameData message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaFrameData
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaFrameData;
+
+        /**
+         * Creates a plain object from a MobaFrameData message. Also converts values to other types if specified.
+         * @param message MobaFrameData
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaFrameData, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaFrameData to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaFrameData
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaPlayerBattleStats. */
+    interface IMobaPlayerBattleStats {
+
+        /** MobaPlayerBattleStats seat */
+        seat?: (number|null);
+
+        /** MobaPlayerBattleStats heroLevel */
+        heroLevel?: (number|null);
+
+        /** MobaPlayerBattleStats kills */
+        kills?: (number|null);
+
+        /** MobaPlayerBattleStats deaths */
+        deaths?: (number|null);
+
+        /** MobaPlayerBattleStats assists */
+        assists?: (number|null);
+
+        /** MobaPlayerBattleStats creepScore */
+        creepScore?: (number|null);
+
+        /** MobaPlayerBattleStats totalGold */
+        totalGold?: (number|null);
+
+        /** MobaPlayerBattleStats heroDamage */
+        heroDamage?: (number|null);
+
+        /** MobaPlayerBattleStats towersDestroyed */
+        towersDestroyed?: (number|null);
+
+        /** MobaPlayerBattleStats items */
+        items?: (number[]|null);
+    }
+
+    /** Represents a MobaPlayerBattleStats. */
+    class MobaPlayerBattleStats implements IMobaPlayerBattleStats {
+
+        /**
+         * Constructs a new MobaPlayerBattleStats.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaPlayerBattleStats);
+
+        /** MobaPlayerBattleStats seat. */
+        public seat: number;
+
+        /** MobaPlayerBattleStats heroLevel. */
+        public heroLevel: number;
+
+        /** MobaPlayerBattleStats kills. */
+        public kills: number;
+
+        /** MobaPlayerBattleStats deaths. */
+        public deaths: number;
+
+        /** MobaPlayerBattleStats assists. */
+        public assists: number;
+
+        /** MobaPlayerBattleStats creepScore. */
+        public creepScore: number;
+
+        /** MobaPlayerBattleStats totalGold. */
+        public totalGold: number;
+
+        /** MobaPlayerBattleStats heroDamage. */
+        public heroDamage: number;
+
+        /** MobaPlayerBattleStats towersDestroyed. */
+        public towersDestroyed: number;
+
+        /** MobaPlayerBattleStats items. */
+        public items: number[];
+
+        /**
+         * Creates a new MobaPlayerBattleStats instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaPlayerBattleStats instance
+         */
+        public static create(properties?: proto.IMobaPlayerBattleStats): proto.MobaPlayerBattleStats;
+
+        /**
+         * Encodes the specified MobaPlayerBattleStats message. Does not implicitly {@link proto.MobaPlayerBattleStats.verify|verify} messages.
+         * @param message MobaPlayerBattleStats message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaPlayerBattleStats, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaPlayerBattleStats message, length delimited. Does not implicitly {@link proto.MobaPlayerBattleStats.verify|verify} messages.
+         * @param message MobaPlayerBattleStats message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaPlayerBattleStats, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaPlayerBattleStats message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaPlayerBattleStats
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaPlayerBattleStats;
+
+        /**
+         * Decodes a MobaPlayerBattleStats message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaPlayerBattleStats
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaPlayerBattleStats;
+
+        /**
+         * Verifies a MobaPlayerBattleStats message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaPlayerBattleStats message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaPlayerBattleStats
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaPlayerBattleStats;
+
+        /**
+         * Creates a plain object from a MobaPlayerBattleStats message. Also converts values to other types if specified.
+         * @param message MobaPlayerBattleStats
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaPlayerBattleStats, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaPlayerBattleStats to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaPlayerBattleStats
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaPlayerSettleInfo. */
+    interface IMobaPlayerSettleInfo {
+
+        /** MobaPlayerSettleInfo seat */
+        seat?: (number|null);
+
+        /** MobaPlayerSettleInfo team */
+        team?: (number|null);
+
+        /** MobaPlayerSettleInfo isBot */
+        isBot?: (boolean|null);
+
+        /** MobaPlayerSettleInfo playerId */
+        playerId?: (number|Long|null);
+
+        /** MobaPlayerSettleInfo nickname */
+        nickname?: (string|null);
+
+        /** MobaPlayerSettleInfo head */
+        head?: (proto.IHeadProfile|null);
+
+        /** MobaPlayerSettleInfo heroId */
+        heroId?: (number|null);
+
+        /** MobaPlayerSettleInfo heroLevel */
+        heroLevel?: (number|null);
+
+        /** MobaPlayerSettleInfo kills */
+        kills?: (number|null);
+
+        /** MobaPlayerSettleInfo deaths */
+        deaths?: (number|null);
+
+        /** MobaPlayerSettleInfo assists */
+        assists?: (number|null);
+
+        /** MobaPlayerSettleInfo creepScore */
+        creepScore?: (number|null);
+
+        /** MobaPlayerSettleInfo totalGold */
+        totalGold?: (number|null);
+
+        /** MobaPlayerSettleInfo heroDamage */
+        heroDamage?: (number|null);
+
+        /** MobaPlayerSettleInfo towersDestroyed */
+        towersDestroyed?: (number|null);
+
+        /** MobaPlayerSettleInfo items */
+        items?: (number[]|null);
+
+        /** MobaPlayerSettleInfo isMvp */
+        isMvp?: (boolean|null);
+
+        /** MobaPlayerSettleInfo beansDelta */
+        beansDelta?: (number|Long|null);
+
+        /** MobaPlayerSettleInfo scoreDelta */
+        scoreDelta?: (number|null);
+
+        /** MobaPlayerSettleInfo newBeans */
+        newBeans?: (number|Long|null);
+
+        /** MobaPlayerSettleInfo newScore */
+        newScore?: (number|null);
+    }
+
+    /** Represents a MobaPlayerSettleInfo. */
+    class MobaPlayerSettleInfo implements IMobaPlayerSettleInfo {
+
+        /**
+         * Constructs a new MobaPlayerSettleInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaPlayerSettleInfo);
+
+        /** MobaPlayerSettleInfo seat. */
+        public seat: number;
+
+        /** MobaPlayerSettleInfo team. */
+        public team: number;
+
+        /** MobaPlayerSettleInfo isBot. */
+        public isBot: boolean;
+
+        /** MobaPlayerSettleInfo playerId. */
+        public playerId: (number|Long);
+
+        /** MobaPlayerSettleInfo nickname. */
+        public nickname: string;
+
+        /** MobaPlayerSettleInfo head. */
+        public head?: (proto.IHeadProfile|null);
+
+        /** MobaPlayerSettleInfo heroId. */
+        public heroId: number;
+
+        /** MobaPlayerSettleInfo heroLevel. */
+        public heroLevel: number;
+
+        /** MobaPlayerSettleInfo kills. */
+        public kills: number;
+
+        /** MobaPlayerSettleInfo deaths. */
+        public deaths: number;
+
+        /** MobaPlayerSettleInfo assists. */
+        public assists: number;
+
+        /** MobaPlayerSettleInfo creepScore. */
+        public creepScore: number;
+
+        /** MobaPlayerSettleInfo totalGold. */
+        public totalGold: number;
+
+        /** MobaPlayerSettleInfo heroDamage. */
+        public heroDamage: number;
+
+        /** MobaPlayerSettleInfo towersDestroyed. */
+        public towersDestroyed: number;
+
+        /** MobaPlayerSettleInfo items. */
+        public items: number[];
+
+        /** MobaPlayerSettleInfo isMvp. */
+        public isMvp: boolean;
+
+        /** MobaPlayerSettleInfo beansDelta. */
+        public beansDelta: (number|Long);
+
+        /** MobaPlayerSettleInfo scoreDelta. */
+        public scoreDelta: number;
+
+        /** MobaPlayerSettleInfo newBeans. */
+        public newBeans: (number|Long);
+
+        /** MobaPlayerSettleInfo newScore. */
+        public newScore: number;
+
+        /**
+         * Creates a new MobaPlayerSettleInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaPlayerSettleInfo instance
+         */
+        public static create(properties?: proto.IMobaPlayerSettleInfo): proto.MobaPlayerSettleInfo;
+
+        /**
+         * Encodes the specified MobaPlayerSettleInfo message. Does not implicitly {@link proto.MobaPlayerSettleInfo.verify|verify} messages.
+         * @param message MobaPlayerSettleInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaPlayerSettleInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaPlayerSettleInfo message, length delimited. Does not implicitly {@link proto.MobaPlayerSettleInfo.verify|verify} messages.
+         * @param message MobaPlayerSettleInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaPlayerSettleInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaPlayerSettleInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaPlayerSettleInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaPlayerSettleInfo;
+
+        /**
+         * Decodes a MobaPlayerSettleInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaPlayerSettleInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaPlayerSettleInfo;
+
+        /**
+         * Verifies a MobaPlayerSettleInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaPlayerSettleInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaPlayerSettleInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaPlayerSettleInfo;
+
+        /**
+         * Creates a plain object from a MobaPlayerSettleInfo message. Also converts values to other types if specified.
+         * @param message MobaPlayerSettleInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaPlayerSettleInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaPlayerSettleInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaPlayerSettleInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MobaReplaySummary. */
+    interface IMobaReplaySummary {
+
+        /** MobaReplaySummary replayId */
+        replayId?: (number|Long|null);
+
+        /** MobaReplaySummary modeType */
+        modeType?: (proto.MobaModeType|null);
+
+        /** MobaReplaySummary winnerTeam */
+        winnerTeam?: (number|null);
+
+        /** MobaReplaySummary endReason */
+        endReason?: (proto.MobaEndReason|null);
+
+        /** MobaReplaySummary durationSec */
+        durationSec?: (number|null);
+
+        /** MobaReplaySummary finishedAtMs */
+        finishedAtMs?: (number|Long|null);
+
+        /** MobaReplaySummary myTeam */
+        myTeam?: (number|null);
+
+        /** MobaReplaySummary myHeroId */
+        myHeroId?: (number|null);
+
+        /** MobaReplaySummary myWon */
+        myWon?: (boolean|null);
+
+        /** MobaReplaySummary myKills */
+        myKills?: (number|null);
+
+        /** MobaReplaySummary myDeaths */
+        myDeaths?: (number|null);
+
+        /** MobaReplaySummary myAssists */
+        myAssists?: (number|null);
+
+        /** MobaReplaySummary myMvp */
+        myMvp?: (boolean|null);
+
+        /** MobaReplaySummary blueKills */
+        blueKills?: (number|null);
+
+        /** MobaReplaySummary redKills */
+        redKills?: (number|null);
+    }
+
+    /** Represents a MobaReplaySummary. */
+    class MobaReplaySummary implements IMobaReplaySummary {
+
+        /**
+         * Constructs a new MobaReplaySummary.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMobaReplaySummary);
+
+        /** MobaReplaySummary replayId. */
+        public replayId: (number|Long);
+
+        /** MobaReplaySummary modeType. */
+        public modeType: proto.MobaModeType;
+
+        /** MobaReplaySummary winnerTeam. */
+        public winnerTeam: number;
+
+        /** MobaReplaySummary endReason. */
+        public endReason: proto.MobaEndReason;
+
+        /** MobaReplaySummary durationSec. */
+        public durationSec: number;
+
+        /** MobaReplaySummary finishedAtMs. */
+        public finishedAtMs: (number|Long);
+
+        /** MobaReplaySummary myTeam. */
+        public myTeam: number;
+
+        /** MobaReplaySummary myHeroId. */
+        public myHeroId: number;
+
+        /** MobaReplaySummary myWon. */
+        public myWon: boolean;
+
+        /** MobaReplaySummary myKills. */
+        public myKills: number;
+
+        /** MobaReplaySummary myDeaths. */
+        public myDeaths: number;
+
+        /** MobaReplaySummary myAssists. */
+        public myAssists: number;
+
+        /** MobaReplaySummary myMvp. */
+        public myMvp: boolean;
+
+        /** MobaReplaySummary blueKills. */
+        public blueKills: number;
+
+        /** MobaReplaySummary redKills. */
+        public redKills: number;
+
+        /**
+         * Creates a new MobaReplaySummary instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MobaReplaySummary instance
+         */
+        public static create(properties?: proto.IMobaReplaySummary): proto.MobaReplaySummary;
+
+        /**
+         * Encodes the specified MobaReplaySummary message. Does not implicitly {@link proto.MobaReplaySummary.verify|verify} messages.
+         * @param message MobaReplaySummary message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMobaReplaySummary, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MobaReplaySummary message, length delimited. Does not implicitly {@link proto.MobaReplaySummary.verify|verify} messages.
+         * @param message MobaReplaySummary message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMobaReplaySummary, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MobaReplaySummary message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MobaReplaySummary
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MobaReplaySummary;
+
+        /**
+         * Decodes a MobaReplaySummary message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MobaReplaySummary
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MobaReplaySummary;
+
+        /**
+         * Verifies a MobaReplaySummary message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MobaReplaySummary message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MobaReplaySummary
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MobaReplaySummary;
+
+        /**
+         * Creates a plain object from a MobaReplaySummary message. Also converts values to other types if specified.
+         * @param message MobaReplaySummary
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MobaReplaySummary, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MobaReplaySummary to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MobaReplaySummary
          * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
          * @returns The default type url
          */

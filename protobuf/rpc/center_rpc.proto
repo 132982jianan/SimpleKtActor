@@ -12,6 +12,7 @@ import "auction.proto";
 import "common.proto";
 import "error.proto";
 import "fish.proto";
+import "moba.proto";
 
 // Center 节点内部 gRPC 服务（唯一节点，承载匹配/房间路由/好友/公会/聊天 Actor）
 service CenterRpcService {
@@ -62,6 +63,36 @@ service CenterRpcService {
   rpc SyncFishRoomStats(CenterSyncFishRoomStatsAsk) returns (CenterSyncFishRoomStatsAnswer);
   // Room 空房回收或停服时注销捕鱼房间路由
   rpc FishRoomClosed(CenterFishRoomClosedAsk) returns (CenterFishRoomClosedAnswer);
+
+  // ==================== 5v5 英雄峡谷匹配、约战房与路由 ====================
+  // 查询英雄峡谷 5v5 真人公共匹配当前排队人数
+  rpc MobaModeStats(CenterMobaModeStatsAsk) returns (CenterMobaModeStatsAnswer);
+  // 开启快速人机对局（1 真人 + 4 AI vs 5 AI，秒建 Room）
+  rpc MobaStartBotGame(CenterMobaStartBotAsk) returns (CenterMobaStartBotAnswer);
+  // 加入 5v5 真人公共匹配队列
+  rpc MobaMatchStart(CenterMobaMatchStartAsk) returns (CenterMobaMatchStartAnswer);
+  // 取消 5v5 真人公共匹配
+  rpc MobaMatchCancel(CenterMobaMatchCancelAsk) returns (CenterMobaMatchCancelAnswer);
+  // 创建好友约战备战厅
+  rpc MobaCustomCreate(CenterMobaCustomCreateAsk) returns (CenterMobaCustomCreateAnswer);
+  // 邀请指定在线好友加入约战房
+  rpc MobaCustomInvite(CenterMobaCustomInviteAsk) returns (CenterMobaCustomInviteAnswer);
+  // 接受邀请或凭房号加入约战房
+  rpc MobaCustomJoin(CenterMobaCustomJoinAsk) returns (CenterMobaCustomJoinAnswer);
+  // 退出约战房
+  rpc MobaCustomLeave(CenterMobaCustomLeaveAsk) returns (CenterMobaCustomLeaveAnswer);
+  // 约战房内自由切换蓝红阵营指定席位
+  rpc MobaCustomSwitchSeat(CenterMobaCustomSwitchSeatAsk) returns (CenterMobaCustomSwitchSeatAnswer);
+  // 房主调整 AI 难度、踢人或移交房主
+  rpc MobaCustomSetting(CenterMobaCustomSettingAsk) returns (CenterMobaCustomSettingAnswer);
+  // 房主启动好友约战（空位补 AI 并创建 Room）
+  rpc MobaCustomStart(CenterMobaCustomStartAsk) returns (CenterMobaCustomStartAnswer);
+  // 好友约战备战厅聊天历史查询
+  rpc MobaCustomChatHistory(CenterMobaCustomChatHistoryAsk) returns (CenterMobaCustomChatHistoryAnswer);
+  // 好友约战备战厅发送全员聊天
+  rpc MobaCustomChatSend(CenterMobaCustomChatSendAsk) returns (CenterMobaCustomChatSendAnswer);
+  // Room 通知英雄峡谷对局结束，注销玩家路由
+  rpc MobaRoomFinished(CenterMobaRoomFinishedAsk) returns (CenterMobaRoomFinishedAnswer);
 
   // ==================== 聊天（世界 / 私聊） ====================
   // Game 请求读取世界或私聊聊天历史
@@ -162,6 +193,8 @@ message CenterPlayerOfflineAsk {
 message CenterPlayerOfflineAnswer {
   bool ok = 1;                     // 是否已受理下线处理
   bool removedFromGomokuMatch = 2; // 下线时是否从五子棋匹配队列中移除了该玩家（true 时 Game 退还 50 豆入场费）
+  bool removedFromMobaMatch = 3;   // 下线时是否从 5v5 英雄峡谷匹配队列中移除了该玩家
+  int64 mobaMatchRefundBeans = 4;  // 从 5v5 匹配队列移除时应退还的入场豆数量
 }
 
 // 同步玩家档案摘要
@@ -642,6 +675,138 @@ message CenterAuctionConfirmPendingAsk {
 }
 message CenterAuctionConfirmPendingAnswer {
   bool ok = 1; // 是否处理成功
+}
+
+// ==================== 5v5 英雄峡谷匹配、约战房与路由 ====================
+
+// 查询 5v5 真人公共匹配队列人数
+message CenterMobaModeStatsAsk {
+}
+message CenterMobaModeStatsAnswer {
+  int32 pvpQueueSize = 1; // 当前 5v5 真人公共匹配排队人数
+}
+
+// 开启快速人机对局
+message CenterMobaStartBotAsk {
+  proto.PlayerBrief brief = 1;             // 发起玩家档案
+  int32 gameNodeId = 2;                    // 所在 Game 节点 ID
+  proto.MobaAiDifficulty aiDifficulty = 3; // 选定 AI 难度
+}
+message CenterMobaStartBotAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示已秒建房）
+  int64 roomId = 2;         // 创建的 MOBA 房间 ID
+  int32 roomNodeId = 3;     // 承载该房间的 Room 节点 ID
+}
+
+// 加入 5v5 真人公共匹配队列
+message CenterMobaMatchStartAsk {
+  proto.PlayerBrief brief = 1; // 发起匹配的玩家档案
+  int32 gameNodeId = 2;        // 所在 Game 节点 ID
+  int64 entryFeeBeans = 3;     // 已在 Game 预扣的入场豆数
+}
+message CenterMobaMatchStartAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示入队或即刻成局）
+  int32 queueSize = 2;      // 当前队列等待人数
+}
+
+// 取消 5v5 真人公共匹配
+message CenterMobaMatchCancelAsk {
+  int64 playerId = 1; // 取消匹配的玩家 ID
+}
+message CenterMobaMatchCancelAnswer {
+  proto.ErrorCode code = 1;   // 错误码（ErrOk 表示成功移出）
+  bool removed = 2;           // 是否确认移出（true 时 Game 全额退还入场豆）
+  int64 refundBeans = 3;      // 退还的入场豆数量
+}
+
+// 创建好友约战备战厅
+message CenterMobaCustomCreateAsk {
+  proto.PlayerBrief brief = 1;             // 房主玩家档案
+  int32 gameNodeId = 2;                    // 房主所在 Game 节点 ID
+  proto.MobaAiDifficulty aiDifficulty = 3; // 初始补位 AI 难度
+}
+message CenterMobaCustomCreateAnswer {
+  proto.MobaCustomCreateResp response = 1; // 返回给客户端的响应
+}
+
+// 邀请指定在线好友加入约战房
+message CenterMobaCustomInviteAsk {
+  int64 inviterPlayerId = 1; // 邀请者玩家 ID
+  int64 targetPlayerId = 2;  // 目标好友玩家 ID
+}
+message CenterMobaCustomInviteAnswer {
+  proto.MobaCustomInviteResp response = 1; // 返回给客户端的响应
+}
+
+// 加入好友约战房
+message CenterMobaCustomJoinAsk {
+  proto.PlayerBrief brief = 1; // 加入者玩家档案
+  int32 gameNodeId = 2;        // 加入者所在 Game 节点 ID
+  int64 lobbyId = 3;           // 目标备战厅房号
+}
+message CenterMobaCustomJoinAnswer {
+  proto.MobaCustomJoinResp response = 1; // 返回给客户端的响应
+}
+
+// 退出好友约战房
+message CenterMobaCustomLeaveAsk {
+  int64 playerId = 1; // 退出玩家 ID
+}
+message CenterMobaCustomLeaveAnswer {
+  proto.MobaCustomLeaveResp response = 1; // 返回给客户端的响应
+}
+
+// 约战房内切换阵营席位
+message CenterMobaCustomSwitchSeatAsk {
+  int64 playerId = 1;   // 玩家 ID
+  int32 targetSeat = 2; // 目标席位编号（0~9）
+}
+message CenterMobaCustomSwitchSeatAnswer {
+  proto.MobaCustomSwitchSeatResp response = 1; // 返回给客户端的响应
+}
+
+// 房主调整约战房设置
+message CenterMobaCustomSettingAsk {
+  int64 playerId = 1;                        // 房主玩家 ID
+  proto.MobaCustomSettingReq request = 2;    // 设置参数
+}
+message CenterMobaCustomSettingAnswer {
+  proto.MobaCustomSettingResp response = 1; // 返回给客户端的响应
+}
+
+// 房主启动好友约战
+message CenterMobaCustomStartAsk {
+  int64 playerId = 1; // 房主玩家 ID
+}
+message CenterMobaCustomStartAnswer {
+  proto.MobaCustomStartResp response = 1; // 返回给客户端的响应
+  int32 roomNodeId = 2;                   // 创建的 Room 节点 ID
+}
+
+// 读取约战备战厅聊天历史
+message CenterMobaCustomChatHistoryAsk {
+  int64 playerId = 1; // 玩家 ID
+}
+message CenterMobaCustomChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // 返回给客户端的响应
+}
+
+// 发送约战备战厅全员聊天
+message CenterMobaCustomChatSendAsk {
+  int64 playerId = 1;            // 玩家 ID
+  proto.ChatSendReq request = 2; // 客户端请求参数
+}
+message CenterMobaCustomChatSendAnswer {
+  proto.ChatSendResp response = 1; // 返回给客户端的响应
+}
+
+// 英雄峡谷终局房间路由清理通知
+message CenterMobaRoomFinishedAsk {
+  int64 roomId = 1;             // 已结束的 MOBA 房间 ID
+  repeated int64 playerIds = 2; // 参与该对局的真人玩家 ID 列表
+}
+message CenterMobaRoomFinishedAnswer {
+  bool ok = 1; // 是否注销成功
 }
 
 //////////下面是一些结构//////////

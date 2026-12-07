@@ -41,5 +41,13 @@ public final class ETaskType {
      * 计数型：捕鱼玩法累计击杀巨型/Boss鱼次数
      */
     public static final int fish_boss_kill_num = 7;
+    /**
+     * 计数型：在5v5英雄峡谷累计获得击杀或助攻次数
+     */
+    public static final int moba_kill_assist_num = 8;
+    /**
+     * 计数型：在5v5英雄峡谷累计推倒敌方防御塔次数
+     */
+    public static final int moba_tower_destroy_num = 9;
 }
 

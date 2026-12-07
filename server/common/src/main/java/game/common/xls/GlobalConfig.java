@@ -59,6 +59,15 @@ public final class GlobalConfig extends AbstractBean {
         fishBulletMaxBounces = _buf.get("fishBulletMaxBounces").getAsInt();
         fishMaxActiveBulletsPerSeat = _buf.get("fishMaxActiveBulletsPerSeat").getAsInt();
         fishRewardSyncIntervalMs = _buf.get("fishRewardSyncIntervalMs").getAsInt();
+        mobaHeroSelectSec = _buf.get("mobaHeroSelectSec").getAsInt();
+        mobaLoadTimeoutSec = _buf.get("mobaLoadTimeoutSec").getAsInt();
+        mobaDisconnectAiSec = _buf.get("mobaDisconnectAiSec").getAsInt();
+        mobaAllOfflineDestroySec = _buf.get("mobaAllOfflineDestroySec").getAsInt();
+        mobaSurrenderMinSec = _buf.get("mobaSurrenderMinSec").getAsInt();
+        mobaSuddenDeathSec = _buf.get("mobaSuddenDeathSec").getAsInt();
+        mobaMaxDurationSec = _buf.get("mobaMaxDurationSec").getAsInt();
+        mobaTaskMinDurationSec = _buf.get("mobaTaskMinDurationSec").getAsInt();
+        mobaReplayRetentionHours = _buf.get("mobaReplayRetentionHours").getAsInt();
     }
 
     public static GlobalConfig deserialize(JsonObject _buf) {
@@ -225,6 +234,42 @@ public final class GlobalConfig extends AbstractBean {
      * 捕鱼豆子收益批量回写间隔（毫秒）
      */
     public final int fishRewardSyncIntervalMs;
+    /**
+     * 英雄峡谷盲选英雄倒计时（秒）
+     */
+    public final int mobaHeroSelectSec;
+    /**
+     * 英雄峡谷3D加载屏障最长等待（秒）
+     */
+    public final int mobaLoadTimeoutSec;
+    /**
+     * 英雄峡谷玩家断线切AI托管延迟（秒）
+     */
+    public final int mobaDisconnectAiSec;
+    /**
+     * 英雄峡谷全员真人断线自动销毁（秒）
+     */
+    public final int mobaAllOfflineDestroySec;
+    /**
+     * 英雄峡谷最早允许发起投降时间（秒）
+     */
+    public final int mobaSurrenderMinSec;
+    /**
+     * 英雄峡谷进入决胜时刻时间（秒）
+     */
+    public final int mobaSuddenDeathSec;
+    /**
+     * 英雄峡谷防僵局强制判胜时间（秒）
+     */
+    public final int mobaMaxDurationSec;
+    /**
+     * 英雄峡谷人机认输计入任务最短时长（秒）
+     */
+    public final int mobaTaskMinDurationSec;
+    /**
+     * 英雄峡谷帧同步回放保留小时数
+     */
+    public final int mobaReplayRetentionHours;
 
     public static final int __ID__ = -958250779;
     
@@ -274,6 +319,15 @@ public final class GlobalConfig extends AbstractBean {
         + "fishBulletMaxBounces:" + fishBulletMaxBounces + ","
         + "fishMaxActiveBulletsPerSeat:" + fishMaxActiveBulletsPerSeat + ","
         + "fishRewardSyncIntervalMs:" + fishRewardSyncIntervalMs + ","
+        + "mobaHeroSelectSec:" + mobaHeroSelectSec + ","
+        + "mobaLoadTimeoutSec:" + mobaLoadTimeoutSec + ","
+        + "mobaDisconnectAiSec:" + mobaDisconnectAiSec + ","
+        + "mobaAllOfflineDestroySec:" + mobaAllOfflineDestroySec + ","
+        + "mobaSurrenderMinSec:" + mobaSurrenderMinSec + ","
+        + "mobaSuddenDeathSec:" + mobaSuddenDeathSec + ","
+        + "mobaMaxDurationSec:" + mobaMaxDurationSec + ","
+        + "mobaTaskMinDurationSec:" + mobaTaskMinDurationSec + ","
+        + "mobaReplayRetentionHours:" + mobaReplayRetentionHours + ","
         + "}";
     }
 }

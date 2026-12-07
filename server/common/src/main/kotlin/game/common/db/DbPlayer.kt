@@ -4,6 +4,7 @@ import game.common.db.model.DdzPlayerStats
 import game.common.db.model.FishPlayerStats
 import game.common.db.model.GomokuPlayerStats
 import game.common.db.model.MjPlayerStats
+import game.common.db.model.MobaPlayerStats
 import game.common.db.model.TaskProgress
 import game.common.db.model.activity.PlayerActivityData
 import kotlinx.datetime.LocalDate
@@ -33,6 +34,7 @@ data class DbPlayer(
     val mjStats: MjPlayerStats = MjPlayerStats(),
     val fishBullets: Long = 0L,
     val fishStats: FishPlayerStats = FishPlayerStats(),
+    val mobaStats: MobaPlayerStats = MobaPlayerStats(),
     val avatarId: Int = 1,
     val frameId: Int = 1,
     val guildId: Long = 0L,
@@ -65,6 +67,7 @@ data class DbPlayer(
             .setMjStats(mjStats.toProto())
             .setFishBullets(fishBullets)
             .setFishStats(fishStats.toProto())
+            .setMobaStats(mobaStats.toProto())
             .build()
     }
 }

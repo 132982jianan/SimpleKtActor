@@ -6,6 +6,7 @@ import game.common.xls.EGameType
 import game.game.modules.event.model.IPlayerEventData
 import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
+import game.game.modules.event.model.PlayerMobaStatsEventData
 import game.game.modules.event.model.TaskTypeCountEventData
 import game.game.modules.task.enums.EnumTaskProgressUpdate
 
@@ -26,6 +27,7 @@ object TaskCountManager : IService {
         val resolvedTaskTarget = when (eventData) {
             is PlayerGameSettledEventData -> eventData.gameType
             is PlayerFishCaughtEventData -> EGameType.fishing
+            is PlayerMobaStatsEventData -> EGameType.moba
             else -> 0
         }
 

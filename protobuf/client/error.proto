@@ -129,4 +129,22 @@ enum ErrorCode {
   FishTooManyBullets = 1510;   // 场上在飞子弹已达上限，请等待命中
   FishShopPackNotFound = 1511; // 弹药商品不存在或已下架
   FishNoEmptySeat = 1512;      // 当前房间 4 个座位已满，请稍候观战或切换房间
+
+  // ==================== 5v5 英雄峡谷帧同步 (1600~1699) ====================
+  MobaRoomNotFound = 1600;         // 英雄峡谷对局房间不存在或已结束
+  MobaCustomLobbyNotFound = 1601;  // 好友约战备战厅不存在或已解散
+  MobaCustomLobbyFull = 1602;      // 好友约战备战厅已满 10 人
+  MobaNotLobbyOwner = 1603;        // 仅房主可执行此操作
+  MobaSeatOccupied = 1604;         // 目标席位已被其他玩家占用
+  MobaTargetBusy = 1605;           // 目标好友当前正在对局或排队中
+  MobaTargetOffline = 1606;        // 目标好友当前不在线
+  MobaInvalidPhase = 1607;         // 当前对局阶段不允许此操作
+  MobaHeroNotFound = 1608;         // 所选英雄不存在
+  MobaHeroAlreadyPicked = 1609;    // 该英雄已被本队队友选择
+  MobaHeroAlreadyLocked = 1610;    // 英雄已锁定，不可再更改
+  MobaSurrenderTooEarly = 1611;    // 未满 5 分钟暂不可发起投降
+  MobaSurrenderInCooldown = 1612;  // 投降投票处于冷却期，请稍后再试
+  MobaSurrenderAlreadyPending = 1613; // 本队已有进行中的投降投票
+  MobaFrameInputTooFrequent = 1614; // 单帧指令提交过于频繁
+  MobaReplayUnavailable = 1615;    // 英雄峡谷回放已过期、不存在或无权查看
 }

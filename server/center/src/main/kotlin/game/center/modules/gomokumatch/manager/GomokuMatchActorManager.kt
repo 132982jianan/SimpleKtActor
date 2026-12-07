@@ -7,6 +7,7 @@ import game.center.modules.gomokumatch.model.GomokuMatchActorState
 import game.center.modules.gomokumatch.model.GomokuMatchEntry
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
+import game.center.modules.mobaroommgr.MobaRoomRouteService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.modules.id.IdService
@@ -31,6 +32,7 @@ import game.rpc.proto.GomokuRoomMgrQueryPlayerAsk
 import game.rpc.proto.GomokuRoomMgrRegisterAsk
 import game.rpc.proto.GomokuRoomPlayerInit
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
+import game.rpc.proto.MobaRoomMgrQueryPlayerAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.random.Random
 
@@ -58,6 +60,9 @@ object GomokuMatchActorManager : IService {
 
     private val fishRoomRouteService: FishRoomRouteService
         get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
+
+    private val mobaRoomRouteService: MobaRoomRouteService
+        get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
     /*
      功能：取得 Actor 的当前状态，首次投递时初始化状态。
@@ -150,6 +155,15 @@ object GomokuMatchActorManager : IService {
             FishRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (fishRoomQuery.inRoom) {
+            return CenterJoinGomokuMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .build()
+        }
+        val mobaRoomQuery = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
+            MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (mobaRoomQuery.inRoom || mobaRoomQuery.inCustomLobby) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
                 .setQueueSize(state.playerId2MatchEntryMap.size)

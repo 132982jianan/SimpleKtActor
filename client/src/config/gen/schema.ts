@@ -77,6 +77,10 @@ export enum EGameType {
      * 多人在线网络捕鱼（4座+10观战）
      */
     fishing = 4,
+    /**
+     * 5v5英雄峡谷（高仿LOL帧同步）
+     */
+    moba = 5,
 }
 
  
@@ -149,6 +153,14 @@ export enum ETaskType {
      * 计数型：捕鱼玩法累计击杀巨型/Boss鱼次数
      */
     fish_boss_kill_num = 7,
+    /**
+     * 计数型：在5v5英雄峡谷累计获得击杀或助攻次数
+     */
+    moba_kill_assist_num = 8,
+    /**
+     * 计数型：在5v5英雄峡谷累计推倒敌方防御塔次数
+     */
+    moba_tower_destroy_num = 9,
 }
 
  
@@ -1046,6 +1058,24 @@ export class GlobalConfig {
         this.fishMaxActiveBulletsPerSeat = _json_.fishMaxActiveBulletsPerSeat
         if (_json_.fishRewardSyncIntervalMs === undefined) { throw new Error() }
         this.fishRewardSyncIntervalMs = _json_.fishRewardSyncIntervalMs
+        if (_json_.mobaHeroSelectSec === undefined) { throw new Error() }
+        this.mobaHeroSelectSec = _json_.mobaHeroSelectSec
+        if (_json_.mobaLoadTimeoutSec === undefined) { throw new Error() }
+        this.mobaLoadTimeoutSec = _json_.mobaLoadTimeoutSec
+        if (_json_.mobaDisconnectAiSec === undefined) { throw new Error() }
+        this.mobaDisconnectAiSec = _json_.mobaDisconnectAiSec
+        if (_json_.mobaAllOfflineDestroySec === undefined) { throw new Error() }
+        this.mobaAllOfflineDestroySec = _json_.mobaAllOfflineDestroySec
+        if (_json_.mobaSurrenderMinSec === undefined) { throw new Error() }
+        this.mobaSurrenderMinSec = _json_.mobaSurrenderMinSec
+        if (_json_.mobaSuddenDeathSec === undefined) { throw new Error() }
+        this.mobaSuddenDeathSec = _json_.mobaSuddenDeathSec
+        if (_json_.mobaMaxDurationSec === undefined) { throw new Error() }
+        this.mobaMaxDurationSec = _json_.mobaMaxDurationSec
+        if (_json_.mobaTaskMinDurationSec === undefined) { throw new Error() }
+        this.mobaTaskMinDurationSec = _json_.mobaTaskMinDurationSec
+        if (_json_.mobaReplayRetentionHours === undefined) { throw new Error() }
+        this.mobaReplayRetentionHours = _json_.mobaReplayRetentionHours
     }
 
     /**
@@ -1208,8 +1238,53 @@ export class GlobalConfig {
      * 捕鱼豆子收益批量回写间隔（毫秒）
      */
     readonly fishRewardSyncIntervalMs: number
+    /**
+     * 英雄峡谷盲选英雄倒计时（秒）
+     */
+    readonly mobaHeroSelectSec: number
+    /**
+     * 英雄峡谷3D加载屏障最长等待（秒）
+     */
+    readonly mobaLoadTimeoutSec: number
+    /**
+     * 英雄峡谷玩家断线切AI托管延迟（秒）
+     */
+    readonly mobaDisconnectAiSec: number
+    /**
+     * 英雄峡谷全员真人断线自动销毁（秒）
+     */
+    readonly mobaAllOfflineDestroySec: number
+    /**
+     * 英雄峡谷最早允许发起投降时间（秒）
+     */
+    readonly mobaSurrenderMinSec: number
+    /**
+     * 英雄峡谷进入决胜时刻时间（秒）
+     */
+    readonly mobaSuddenDeathSec: number
+    /**
+     * 英雄峡谷防僵局强制判胜时间（秒）
+     */
+    readonly mobaMaxDurationSec: number
+    /**
+     * 英雄峡谷人机认输计入任务最短时长（秒）
+     */
+    readonly mobaTaskMinDurationSec: number
+    /**
+     * 英雄峡谷帧同步回放保留小时数
+     */
+    readonly mobaReplayRetentionHours: number
 
     resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
         
         
         
@@ -1327,6 +1402,627 @@ export class MjTierConfig {
     readonly sortOrder: number
 
     resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 英雄峡谷10位经典英雄基础属性表
+ */
+export class MobaHeroConfig {
+
+    constructor(_json_: any) {
+        if (_json_.heroId === undefined) { throw new Error() }
+        this.heroId = _json_.heroId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.title === undefined) { throw new Error() }
+        this.title = _json_.title
+        if (_json_.roleSlot === undefined) { throw new Error() }
+        this.roleSlot = _json_.roleSlot
+        if (_json_.roleLabel === undefined) { throw new Error() }
+        this.roleLabel = _json_.roleLabel
+        if (_json_.archetype === undefined) { throw new Error() }
+        this.archetype = _json_.archetype
+        if (_json_.baseHp === undefined) { throw new Error() }
+        this.baseHp = _json_.baseHp
+        if (_json_.hpPerLevel === undefined) { throw new Error() }
+        this.hpPerLevel = _json_.hpPerLevel
+        if (_json_.baseMp === undefined) { throw new Error() }
+        this.baseMp = _json_.baseMp
+        if (_json_.mpPerLevel === undefined) { throw new Error() }
+        this.mpPerLevel = _json_.mpPerLevel
+        if (_json_.baseAd === undefined) { throw new Error() }
+        this.baseAd = _json_.baseAd
+        if (_json_.adPerLevel === undefined) { throw new Error() }
+        this.adPerLevel = _json_.adPerLevel
+        if (_json_.baseAp === undefined) { throw new Error() }
+        this.baseAp = _json_.baseAp
+        if (_json_.apPerLevel === undefined) { throw new Error() }
+        this.apPerLevel = _json_.apPerLevel
+        if (_json_.baseArmor === undefined) { throw new Error() }
+        this.baseArmor = _json_.baseArmor
+        if (_json_.armorPerLevel === undefined) { throw new Error() }
+        this.armorPerLevel = _json_.armorPerLevel
+        if (_json_.baseMr === undefined) { throw new Error() }
+        this.baseMr = _json_.baseMr
+        if (_json_.mrPerLevel === undefined) { throw new Error() }
+        this.mrPerLevel = _json_.mrPerLevel
+        if (_json_.moveSpeed === undefined) { throw new Error() }
+        this.moveSpeed = _json_.moveSpeed
+        if (_json_.attackRange === undefined) { throw new Error() }
+        this.attackRange = _json_.attackRange
+        if (_json_.attackIntervalMs === undefined) { throw new Error() }
+        this.attackIntervalMs = _json_.attackIntervalMs
+        if (_json_.primaryColor === undefined) { throw new Error() }
+        this.primaryColor = _json_.primaryColor
+        if (_json_.accentColor === undefined) { throw new Error() }
+        this.accentColor = _json_.accentColor
+        if (_json_.weaponStyle === undefined) { throw new Error() }
+        this.weaponStyle = _json_.weaponStyle
+        if (_json_.recItems === undefined) { throw new Error() }
+        this.recItems = _json_.recItems
+    }
+
+    /**
+     * 英雄ID
+     */
+    readonly heroId: number
+    /**
+     * 英雄名称
+     */
+    readonly name: string
+    /**
+     * 英雄称号
+     */
+    readonly title: string
+    /**
+     * 分路槽位(1上2野3中4射5辅)
+     */
+    readonly roleSlot: number
+    /**
+     * 分路名
+     */
+    readonly roleLabel: string
+    /**
+     * 职业定位
+     */
+    readonly archetype: string
+    /**
+     * 基础血量
+     */
+    readonly baseHp: number
+    /**
+     * 每级血量
+     */
+    readonly hpPerLevel: number
+    /**
+     * 基础法力
+     */
+    readonly baseMp: number
+    /**
+     * 每级法力
+     */
+    readonly mpPerLevel: number
+    /**
+     * 基础攻击
+     */
+    readonly baseAd: number
+    /**
+     * 每级攻击
+     */
+    readonly adPerLevel: number
+    /**
+     * 基础法强
+     */
+    readonly baseAp: number
+    /**
+     * 每级法强
+     */
+    readonly apPerLevel: number
+    /**
+     * 基础护甲
+     */
+    readonly baseArmor: number
+    /**
+     * 每级护甲
+     */
+    readonly armorPerLevel: number
+    /**
+     * 基础魔抗
+     */
+    readonly baseMr: number
+    /**
+     * 每级魔抗
+     */
+    readonly mrPerLevel: number
+    /**
+     * 移速(定点mm/s)
+     */
+    readonly moveSpeed: number
+    /**
+     * 射程(定点mm)
+     */
+    readonly attackRange: number
+    /**
+     * 普攻间隔(ms)
+     */
+    readonly attackIntervalMs: number
+    /**
+     * 主色
+     */
+    readonly primaryColor: string
+    /**
+     * 辅色
+     */
+    readonly accentColor: string
+    /**
+     * 武器造型
+     */
+    readonly weaponStyle: string
+    /**
+     * 推荐出装
+     */
+    readonly recItems: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 英雄峡谷12件核心装备配置表
+ */
+export class MobaItemConfig {
+
+    constructor(_json_: any) {
+        if (_json_.itemId === undefined) { throw new Error() }
+        this.itemId = _json_.itemId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.price === undefined) { throw new Error() }
+        this.price = _json_.price
+        if (_json_.ad === undefined) { throw new Error() }
+        this.ad = _json_.ad
+        if (_json_.ap === undefined) { throw new Error() }
+        this.ap = _json_.ap
+        if (_json_.hp === undefined) { throw new Error() }
+        this.hp = _json_.hp
+        if (_json_.armor === undefined) { throw new Error() }
+        this.armor = _json_.armor
+        if (_json_.mr === undefined) { throw new Error() }
+        this.mr = _json_.mr
+        if (_json_.moveSpeed === undefined) { throw new Error() }
+        this.moveSpeed = _json_.moveSpeed
+        if (_json_.attackSpeedPct === undefined) { throw new Error() }
+        this.attackSpeedPct = _json_.attackSpeedPct
+        if (_json_.critPct === undefined) { throw new Error() }
+        this.critPct = _json_.critPct
+        if (_json_.cdrPct === undefined) { throw new Error() }
+        this.cdrPct = _json_.cdrPct
+        if (_json_.lifestealPct === undefined) { throw new Error() }
+        this.lifestealPct = _json_.lifestealPct
+        if (_json_.armorPen === undefined) { throw new Error() }
+        this.armorPen = _json_.armorPen
+        if (_json_.passiveTag === undefined) { throw new Error() }
+        this.passiveTag = _json_.passiveTag
+        if (_json_.roleHint === undefined) { throw new Error() }
+        this.roleHint = _json_.roleHint
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.iconKey === undefined) { throw new Error() }
+        this.iconKey = _json_.iconKey
+        if (_json_.sortOrder === undefined) { throw new Error() }
+        this.sortOrder = _json_.sortOrder
+    }
+
+    /**
+     * 装备ID
+     */
+    readonly itemId: number
+    /**
+     * 装备名称
+     */
+    readonly name: string
+    /**
+     * 价格
+     */
+    readonly price: number
+    /**
+     * 攻击力
+     */
+    readonly ad: number
+    /**
+     * 法强
+     */
+    readonly ap: number
+    /**
+     * 生命
+     */
+    readonly hp: number
+    /**
+     * 护甲
+     */
+    readonly armor: number
+    /**
+     * 魔抗
+     */
+    readonly mr: number
+    /**
+     * 移速(定点)
+     */
+    readonly moveSpeed: number
+    /**
+     * 攻速%
+     */
+    readonly attackSpeedPct: number
+    /**
+     * 暴击%
+     */
+    readonly critPct: number
+    /**
+     * CD缩减%
+     */
+    readonly cdrPct: number
+    /**
+     * 吸血%
+     */
+    readonly lifestealPct: number
+    /**
+     * 穿甲
+     */
+    readonly armorPen: number
+    /**
+     * 被动标识
+     */
+    readonly passiveTag: string
+    /**
+     * 推荐职业
+     */
+    readonly roleHint: string
+    /**
+     * 属性说明
+     */
+    readonly desc: string
+    /**
+     * 图标标识
+     */
+    readonly iconKey: string
+    /**
+     * 排序
+     */
+    readonly sortOrder: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 英雄峡谷模式与经济配置表
+ */
+export class MobaModeConfig {
+
+    constructor(_json_: any) {
+        if (_json_.modeId === undefined) { throw new Error() }
+        this.modeId = _json_.modeId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.entryFeeBeans === undefined) { throw new Error() }
+        this.entryFeeBeans = _json_.entryFeeBeans
+        if (_json_.winRewardBeans === undefined) { throw new Error() }
+        this.winRewardBeans = _json_.winRewardBeans
+        if (_json_.dailyRewardLimit === undefined) { throw new Error() }
+        this.dailyRewardLimit = _json_.dailyRewardLimit
+        if (_json_.scoreWinDelta === undefined) { throw new Error() }
+        this.scoreWinDelta = _json_.scoreWinDelta
+        if (_json_.scoreLoseDelta === undefined) { throw new Error() }
+        this.scoreLoseDelta = _json_.scoreLoseDelta
+        if (_json_.mvpBonusScore === undefined) { throw new Error() }
+        this.mvpBonusScore = _json_.mvpBonusScore
+        if (_json_.pvpMinHumans === undefined) { throw new Error() }
+        this.pvpMinHumans = _json_.pvpMinHumans
+        if (_json_.pvpBotFillTimeoutSec === undefined) { throw new Error() }
+        this.pvpBotFillTimeoutSec = _json_.pvpBotFillTimeoutSec
+        if (_json_.enabled === undefined) { throw new Error() }
+        this.enabled = _json_.enabled
+        if (_json_.sortOrder === undefined) { throw new Error() }
+        this.sortOrder = _json_.sortOrder
+    }
+
+    /**
+     * 模式ID
+     */
+    readonly modeId: number
+    /**
+     * 模式名称
+     */
+    readonly name: string
+    /**
+     * 模式描述
+     */
+    readonly desc: string
+    /**
+     * 入场预扣豆
+     */
+    readonly entryFeeBeans: number
+    /**
+     * 胜方奖励豆
+     */
+    readonly winRewardBeans: number
+    /**
+     * 每日奖豆上限
+     */
+    readonly dailyRewardLimit: number
+    /**
+     * 胜局积分
+     */
+    readonly scoreWinDelta: number
+    /**
+     * 负局积分
+     */
+    readonly scoreLoseDelta: number
+    /**
+     * MVP加分
+     */
+    readonly mvpBonusScore: number
+    /**
+     * 最少真人人数
+     */
+    readonly pvpMinHumans: number
+    /**
+     * 超时补AI秒数(0关闭)
+     */
+    readonly pvpBotFillTimeoutSec: number
+    /**
+     * 启用
+     */
+    readonly enabled: boolean
+    /**
+     * 排序
+     */
+    readonly sortOrder: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 英雄峡谷40个英雄技能配置表
+ */
+export class MobaSkillConfig {
+
+    constructor(_json_: any) {
+        if (_json_.skillId === undefined) { throw new Error() }
+        this.skillId = _json_.skillId
+        if (_json_.heroId === undefined) { throw new Error() }
+        this.heroId = _json_.heroId
+        if (_json_.slot === undefined) { throw new Error() }
+        this.slot = _json_.slot
+        if (_json_.keyName === undefined) { throw new Error() }
+        this.keyName = _json_.keyName
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.primitiveType === undefined) { throw new Error() }
+        this.primitiveType = _json_.primitiveType
+        if (_json_.damageType === undefined) { throw new Error() }
+        this.damageType = _json_.damageType
+        if (_json_.manaCost === undefined) { throw new Error() }
+        this.manaCost = _json_.manaCost
+        if (_json_.cooldownMs === undefined) { throw new Error() }
+        this.cooldownMs = _json_.cooldownMs
+        if (_json_.cooldownPerLevelMs === undefined) { throw new Error() }
+        this.cooldownPerLevelMs = _json_.cooldownPerLevelMs
+        if (_json_.baseDamage === undefined) { throw new Error() }
+        this.baseDamage = _json_.baseDamage
+        if (_json_.damagePerLevel === undefined) { throw new Error() }
+        this.damagePerLevel = _json_.damagePerLevel
+        if (_json_.adRatioPct === undefined) { throw new Error() }
+        this.adRatioPct = _json_.adRatioPct
+        if (_json_.apRatioPct === undefined) { throw new Error() }
+        this.apRatioPct = _json_.apRatioPct
+        if (_json_.rangeFp === undefined) { throw new Error() }
+        this.rangeFp = _json_.rangeFp
+        if (_json_.radiusFp === undefined) { throw new Error() }
+        this.radiusFp = _json_.radiusFp
+        if (_json_.speedFp === undefined) { throw new Error() }
+        this.speedFp = _json_.speedFp
+        if (_json_.ccType === undefined) { throw new Error() }
+        this.ccType = _json_.ccType
+        if (_json_.ccDurationMs === undefined) { throw new Error() }
+        this.ccDurationMs = _json_.ccDurationMs
+        if (_json_.effectParam1 === undefined) { throw new Error() }
+        this.effectParam1 = _json_.effectParam1
+        if (_json_.effectParam2 === undefined) { throw new Error() }
+        this.effectParam2 = _json_.effectParam2
+    }
+
+    /**
+     * 技能ID
+     */
+    readonly skillId: number
+    /**
+     * 英雄ID
+     */
+    readonly heroId: number
+    /**
+     * 槽位(0Q1W2E3R)
+     */
+    readonly slot: number
+    /**
+     * 按键
+     */
+    readonly keyName: string
+    /**
+     * 技能名称
+     */
+    readonly name: string
+    /**
+     * 技能描述
+     */
+    readonly desc: string
+    /**
+     * 原语类型
+     */
+    readonly primitiveType: number
+    /**
+     * 伤害类型
+     */
+    readonly damageType: number
+    /**
+     * 蓝耗
+     */
+    readonly manaCost: number
+    /**
+     * 基础冷却ms
+     */
+    readonly cooldownMs: number
+    /**
+     * 每级减CD
+     */
+    readonly cooldownPerLevelMs: number
+    /**
+     * 基础数值
+     */
+    readonly baseDamage: number
+    /**
+     * 每级成长
+     */
+    readonly damagePerLevel: number
+    /**
+     * AD加成%
+     */
+    readonly adRatioPct: number
+    /**
+     * AP加成%
+     */
+    readonly apRatioPct: number
+    /**
+     * 射程mm
+     */
+    readonly rangeFp: number
+    /**
+     * 半径mm
+     */
+    readonly radiusFp: number
+    /**
+     * 弹速mm/s
+     */
+    readonly speedFp: number
+    /**
+     * 控制类型
+     */
+    readonly ccType: number
+    /**
+     * 控制时长ms
+     */
+    readonly ccDurationMs: number
+    /**
+     * 扩展参数1
+     */
+    readonly effectParam1: number
+    /**
+     * 扩展参数2
+     */
+    readonly effectParam2: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         
         
         
@@ -1782,6 +2478,42 @@ export class TbGlobalConfig {
      * 捕鱼豆子收益批量回写间隔（毫秒）
      */
     get  fishRewardSyncIntervalMs(): number { return this._data.fishRewardSyncIntervalMs; }
+    /**
+     * 英雄峡谷盲选英雄倒计时（秒）
+     */
+    get  mobaHeroSelectSec(): number { return this._data.mobaHeroSelectSec; }
+    /**
+     * 英雄峡谷3D加载屏障最长等待（秒）
+     */
+    get  mobaLoadTimeoutSec(): number { return this._data.mobaLoadTimeoutSec; }
+    /**
+     * 英雄峡谷玩家断线切AI托管延迟（秒）
+     */
+    get  mobaDisconnectAiSec(): number { return this._data.mobaDisconnectAiSec; }
+    /**
+     * 英雄峡谷全员真人断线自动销毁（秒）
+     */
+    get  mobaAllOfflineDestroySec(): number { return this._data.mobaAllOfflineDestroySec; }
+    /**
+     * 英雄峡谷最早允许发起投降时间（秒）
+     */
+    get  mobaSurrenderMinSec(): number { return this._data.mobaSurrenderMinSec; }
+    /**
+     * 英雄峡谷进入决胜时刻时间（秒）
+     */
+    get  mobaSuddenDeathSec(): number { return this._data.mobaSuddenDeathSec; }
+    /**
+     * 英雄峡谷防僵局强制判胜时间（秒）
+     */
+    get  mobaMaxDurationSec(): number { return this._data.mobaMaxDurationSec; }
+    /**
+     * 英雄峡谷人机认输计入任务最短时长（秒）
+     */
+    get  mobaTaskMinDurationSec(): number { return this._data.mobaTaskMinDurationSec; }
+    /**
+     * 英雄峡谷帧同步回放保留小时数
+     */
+    get  mobaReplayRetentionHours(): number { return this._data.mobaReplayRetentionHours; }
 
     resolve(tables:Tables)
     {
@@ -2337,6 +3069,142 @@ export class TbFishShopConfig {
 
 
 
+/**
+ * 英雄峡谷模式与经济配置表
+ */
+export class TbMobaModeConfig {
+    private _dataMap: Map<number, MobaModeConfig>
+    private _dataList: MobaModeConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MobaModeConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MobaModeConfig
+            _v = new MobaModeConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.modeId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MobaModeConfig> { return this._dataMap; }
+    getDataList(): MobaModeConfig[] { return this._dataList; }
+
+    get(key: number): MobaModeConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 英雄峡谷10位经典英雄基础属性表
+ */
+export class TbMobaHeroConfig {
+    private _dataMap: Map<number, MobaHeroConfig>
+    private _dataList: MobaHeroConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MobaHeroConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MobaHeroConfig
+            _v = new MobaHeroConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.heroId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MobaHeroConfig> { return this._dataMap; }
+    getDataList(): MobaHeroConfig[] { return this._dataList; }
+
+    get(key: number): MobaHeroConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 英雄峡谷40个英雄技能配置表
+ */
+export class TbMobaSkillConfig {
+    private _dataMap: Map<number, MobaSkillConfig>
+    private _dataList: MobaSkillConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MobaSkillConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MobaSkillConfig
+            _v = new MobaSkillConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.skillId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MobaSkillConfig> { return this._dataMap; }
+    getDataList(): MobaSkillConfig[] { return this._dataList; }
+
+    get(key: number): MobaSkillConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 英雄峡谷12件核心装备配置表
+ */
+export class TbMobaItemConfig {
+    private _dataMap: Map<number, MobaItemConfig>
+    private _dataList: MobaItemConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MobaItemConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MobaItemConfig
+            _v = new MobaItemConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.itemId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MobaItemConfig> { return this._dataMap; }
+    getDataList(): MobaItemConfig[] { return this._dataList; }
+
+    get(key: number): MobaItemConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
 type JsonLoader = (file: string) => any
 
 export class Tables {
@@ -2425,6 +3293,26 @@ export class Tables {
      * 捕鱼弹药商店配置表
      */
     get TbFishShopConfig(): TbFishShopConfig  { return this._TbFishShopConfig;}
+    private _TbMobaModeConfig: TbMobaModeConfig
+    /**
+     * 英雄峡谷模式与经济配置表
+     */
+    get TbMobaModeConfig(): TbMobaModeConfig  { return this._TbMobaModeConfig;}
+    private _TbMobaHeroConfig: TbMobaHeroConfig
+    /**
+     * 英雄峡谷10位经典英雄基础属性表
+     */
+    get TbMobaHeroConfig(): TbMobaHeroConfig  { return this._TbMobaHeroConfig;}
+    private _TbMobaSkillConfig: TbMobaSkillConfig
+    /**
+     * 英雄峡谷40个英雄技能配置表
+     */
+    get TbMobaSkillConfig(): TbMobaSkillConfig  { return this._TbMobaSkillConfig;}
+    private _TbMobaItemConfig: TbMobaItemConfig
+    /**
+     * 英雄峡谷12件核心装备配置表
+     */
+    get TbMobaItemConfig(): TbMobaItemConfig  { return this._TbMobaItemConfig;}
 
     constructor(loader: JsonLoader) {
         this._TbGlobalConfig = new TbGlobalConfig(loader('tbglobalconfig'))
@@ -2444,6 +3332,10 @@ export class Tables {
         this._TbFishCannonConfig = new TbFishCannonConfig(loader('tbfishcannonconfig'))
         this._TbFishSpeciesConfig = new TbFishSpeciesConfig(loader('tbfishspeciesconfig'))
         this._TbFishShopConfig = new TbFishShopConfig(loader('tbfishshopconfig'))
+        this._TbMobaModeConfig = new TbMobaModeConfig(loader('tbmobamodeconfig'))
+        this._TbMobaHeroConfig = new TbMobaHeroConfig(loader('tbmobaheroconfig'))
+        this._TbMobaSkillConfig = new TbMobaSkillConfig(loader('tbmobaskillconfig'))
+        this._TbMobaItemConfig = new TbMobaItemConfig(loader('tbmobaitemconfig'))
 
         this._TbGlobalConfig.resolve(this)
         this._TbRankConfig.resolve(this)
@@ -2462,6 +3354,10 @@ export class Tables {
         this._TbFishCannonConfig.resolve(this)
         this._TbFishSpeciesConfig.resolve(this)
         this._TbFishShopConfig.resolve(this)
+        this._TbMobaModeConfig.resolve(this)
+        this._TbMobaHeroConfig.resolve(this)
+        this._TbMobaSkillConfig.resolve(this)
+        this._TbMobaItemConfig.resolve(this)
     }
 }
 

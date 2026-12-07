@@ -11,6 +11,7 @@ import game.game.modules.fish.FishService
 import game.game.modules.gomoku.GomokuService
 import game.game.modules.guild.GuildService
 import game.game.modules.mj.MjService
+import game.game.modules.moba.MobaService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
 import game.proto.ChatChannel
@@ -56,6 +57,9 @@ object ChatService : IService {
     private val fishService: FishService
         get() = SingletonFactory.getInst(FishService::class.java)
 
+    private val mobaService: MobaService
+        get() = SingletonFactory.getInst(MobaService::class.java)
+
     /*
      功能：通过 Center 的 ChatHistory RPC 处理读取世界或私聊聊天历史，将结果返回当前玩家。
      */
@@ -72,10 +76,17 @@ object ChatService : IService {
                     GameType.GameFishing -> {
                         fishService.handleFishRoomChatHistory(player)
                     }
+                    GameType.GameMoba -> {
+                        mobaService.handleMobaRoomChatHistory(player, ChatChannel.ChatRoom)
+                    }
                     else -> {
                         gomokuService.handleGomokuRoomChatHistory(player)
                     }
                 }
+                return
+            }
+            ChatChannel.ChatTeam -> {
+                mobaService.handleMobaRoomChatHistory(player, ChatChannel.ChatTeam)
                 return
             }
             ChatChannel.ChatGuild -> {
@@ -117,10 +128,17 @@ object ChatService : IService {
                     GameType.GameFishing -> {
                         fishService.handleFishRoomChatSend(player, request)
                     }
+                    GameType.GameMoba -> {
+                        mobaService.handleMobaRoomChatSend(player, request)
+                    }
                     else -> {
                         gomokuService.handleGomokuRoomChatSend(player, request)
                     }
                 }
+                return
+            }
+            ChatChannel.ChatTeam -> {
+                mobaService.handleMobaRoomChatSend(player, request)
                 return
             }
             ChatChannel.ChatGuild -> {

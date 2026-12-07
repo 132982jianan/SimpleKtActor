@@ -1,0 +1,223 @@
+package game.game.modules.moba.manager
+
+import game.common.actor.Actor
+import game.common.context.NodeContext
+import game.common.modules.moba.config.MobaConfigModule
+import game.common.nacos.NodeId
+import game.common.rpc.Cluster
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.game.modules.player.PlayerService
+import game.game.modules.player.model.Player
+import game.game.modules.player.model.PlayerActorId
+import game.game.modules.rank.RankService
+import game.proto.ErrorCode
+import game.proto.GameType
+import game.proto.MobaMatchCancelResp
+import game.proto.MobaMatchStartResp
+import game.proto.MobaMatchSuccessPush
+import game.proto.MobaModeInfoResp
+import game.proto.MobaStartBotReq
+import game.proto.MobaStartBotResp
+import game.rpc.proto.CenterMobaMatchCancelAsk
+import game.rpc.proto.CenterMobaMatchStartAsk
+import game.rpc.proto.CenterMobaModeStatsAsk
+import game.rpc.proto.CenterMobaStartBotAsk
+import game.rpc.proto.GameMobaMatchSuccessAsk
+
+/*
+ 功能：英雄峡谷模式信息查询、快速人机秒开、5v5 真人公共匹配（无锁预扣与取消全额退豆）及开局房间绑定管理器。
+ */
+object MobaMatchProxyManager : IService {
+    private val playerService: PlayerService
+        get() = SingletonFactory.getInst(PlayerService::class.java)
+
+    private val rankService: RankService
+        get() = SingletonFactory.getInst(RankService::class.java)
+
+    private val mobaProtoManager: MobaProtoManager
+        get() = SingletonFactory.getInst(MobaProtoManager::class.java)
+
+    /*
+     功能：查询 3 种英雄峡谷模式配置、今日人机奖豆余次与 5v5 真人当前排队人数。
+     */
+    suspend fun handleModeInfo(player: Player) {
+        val statsAnswer = Cluster.callCenter { stub ->
+            stub.mobaModeStats(CenterMobaModeStatsAsk.getDefaultInstance())
+        }
+        val resp = MobaModeInfoResp.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .addAllModes(mobaProtoManager.buildModeItems())
+            .setBotRewardRemaining(mobaProtoManager.computeBotRewardRemaining(player.dbPlayer.mobaStats))
+            .setPvpQueueSize(statsAnswer?.pvpQueueSize ?: 0)
+            .build()
+        playerService.postToClient(player, resp)
+    }
+
+    /*
+     功能：校验五玩法互斥后，通过 Center 开启快速人机 1v9 对局并绑定 Room。
+     */
+    suspend fun handleStartBot(player: Player, request: MobaStartBotReq) {
+        if (player.isInAnyMatchQueue) {
+            playerService.postToClient(player, MobaStartBotResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
+            return
+        }
+        if (player.roomId != null) {
+            playerService.postToClient(player, MobaStartBotResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
+            return
+        }
+
+        val answer = Cluster.callCenter { stub ->
+            stub.mobaStartBotGame(
+                CenterMobaStartBotAsk.newBuilder()
+                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setGameNodeId(NodeContext.selfNodeIdValue)
+                    .setAiDifficulty(request.aiDifficulty)
+                    .build(),
+            )
+        }
+        if (answer == null) {
+            playerService.postToClient(player, MobaStartBotResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
+            return
+        }
+        if (answer.code == ErrorCode.ErrOk && answer.roomId > 0L && answer.roomNodeId > 0) {
+            player.activeGameType = GameType.GameMoba
+            player.roomId = answer.roomId
+            player.roomNodeId = NodeId(answer.roomNodeId)
+        }
+        playerService.postToClient(
+            player,
+            MobaStartBotResp.newBuilder()
+                .setCode(answer.code)
+                .setRoomId(answer.roomId)
+                .build(),
+        )
+    }
+
+    /*
+     功能：校验五玩法互斥并在 PlayerActor 串行预扣 50 豆后加入 5v5 真人匹配队列，远端失败立即回滚。
+     */
+    suspend fun handleMatchStart(player: Player) {
+        if (player.isInAnyMatchQueue) {
+            playerService.postToClient(player, MobaMatchStartResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
+            return
+        }
+        if (player.roomId != null) {
+            playerService.postToClient(player, MobaMatchStartResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
+            return
+        }
+
+        val pvpConfig = MobaConfigModule.getModeConfig(MobaConfigModule.MODE_PVP_MATCH)
+        if (pvpConfig == null || !pvpConfig.enabled) {
+            playerService.postToClient(player, MobaMatchStartResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
+            return
+        }
+
+        val entryFee = pvpConfig.entryFeeBeans.coerceAtLeast(0L)
+        if (player.dbPlayer.beans < entryFee) {
+            playerService.postToClient(player, MobaMatchStartResp.newBuilder().setCode(ErrorCode.BeanNotEnough).build())
+            return
+        }
+
+        // 无锁串行预扣入场豆
+        if (entryFee > 0L) {
+            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans - entryFee)
+        }
+        player.matchingGameType = GameType.GameMoba
+
+        val answer = Cluster.callCenter { stub ->
+            stub.mobaMatchStart(
+                CenterMobaMatchStartAsk.newBuilder()
+                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setGameNodeId(NodeContext.selfNodeIdValue)
+                    .setEntryFeeBeans(entryFee)
+                    .build(),
+            )
+        }
+        if (answer == null || answer.code != ErrorCode.ErrOk) {
+            // 远端校验失败或网络异常，立即全额回滚入场豆
+            if (entryFee > 0L) {
+                player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + entryFee)
+            }
+            player.matchingGameType = GameType.GameUnknown
+            playerService.postToClient(
+                player,
+                MobaMatchStartResp.newBuilder()
+                    .setCode(answer?.code ?: ErrorCode.ErrServerBusy)
+                    .setQueueSize(answer?.queueSize ?: 0)
+                    .build(),
+            )
+            return
+        }
+
+        if (entryFee > 0L) {
+            rankService.syncPlayerRank(player.dbPlayer)
+            playerService.postPlayerInfoSync(player)
+        }
+        playerService.postToClient(
+            player,
+            MobaMatchStartResp.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setQueueSize(answer.queueSize)
+                .build(),
+        )
+    }
+
+    /*
+     功能：取消 5v5 真人公共匹配，Center 确认移出后在 PlayerActor 串行全额退还入场豆。
+     */
+    suspend fun handleMatchCancel(player: Player) {
+        if (player.matchingGameType != GameType.GameMoba) {
+            playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(ErrorCode.MatchNotInQueue).build())
+            return
+        }
+        val answer = Cluster.callCenter { stub ->
+            stub.mobaMatchCancel(
+                CenterMobaMatchCancelAsk.newBuilder()
+                    .setPlayerId(player.playerId)
+                    .build(),
+            )
+        }
+        if (answer == null) {
+            playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
+            return
+        }
+        if (answer.removed) {
+            player.matchingGameType = GameType.GameUnknown
+            if (answer.refundBeans > 0L) {
+                player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + answer.refundBeans)
+                rankService.syncPlayerRank(player.dbPlayer)
+                playerService.postPlayerInfoSync(player)
+            }
+        }
+        playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(answer.code).build())
+    }
+
+    /*
+     功能：在 PlayerActor 邮箱内受理 Center 的英雄峡谷匹配/人机/约战开局通知，绑定房间并推送给客户端。
+     */
+    fun applyMobaMatchAssignment(
+        actor: Actor<PlayerActorId, Player>,
+        ask: GameMobaMatchSuccessAsk,
+    ) {
+        if (!actor.hasState()) {
+            return
+        }
+        val state = actor.state
+        state.matchingGameType = GameType.GameUnknown
+        state.matchingTierId = 0
+        state.activeGameType = GameType.GameMoba
+        state.roomId = ask.roomId
+        state.roomNodeId = NodeId(ask.roomNodeId)
+
+        playerService.postToClient(
+            state,
+            MobaMatchSuccessPush.newBuilder()
+                .setRoomId(ask.roomId)
+                .setModeType(ask.modeType)
+                .setMySeat(ask.mySeat)
+                .setMyTeam(ask.myTeam)
+                .build(),
+        )
+    }
+}

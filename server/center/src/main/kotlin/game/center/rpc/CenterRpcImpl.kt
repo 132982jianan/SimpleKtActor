@@ -11,6 +11,8 @@ import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.guild.GuildService
 import game.center.modules.mjmatch.MjMatchService
 import game.center.modules.mjroommgr.MjRoomRouteService
+import game.center.modules.mobamatch.MobaMatchService
+import game.center.modules.mobaroommgr.MobaRoomRouteService
 import game.center.modules.player.CenterPlayerService
 import game.common.nacos.NodeId
 import game.common.service.IService
@@ -110,6 +112,34 @@ import game.rpc.proto.CenterMjQueueStatsAnswer
 import game.rpc.proto.CenterMjQueueStatsAsk
 import game.rpc.proto.CenterMjRoomFinishedAnswer
 import game.rpc.proto.CenterMjRoomFinishedAsk
+import game.rpc.proto.CenterMobaCustomChatHistoryAnswer
+import game.rpc.proto.CenterMobaCustomChatHistoryAsk
+import game.rpc.proto.CenterMobaCustomChatSendAnswer
+import game.rpc.proto.CenterMobaCustomChatSendAsk
+import game.rpc.proto.CenterMobaCustomCreateAnswer
+import game.rpc.proto.CenterMobaCustomCreateAsk
+import game.rpc.proto.CenterMobaCustomInviteAnswer
+import game.rpc.proto.CenterMobaCustomInviteAsk
+import game.rpc.proto.CenterMobaCustomJoinAnswer
+import game.rpc.proto.CenterMobaCustomJoinAsk
+import game.rpc.proto.CenterMobaCustomLeaveAnswer
+import game.rpc.proto.CenterMobaCustomLeaveAsk
+import game.rpc.proto.CenterMobaCustomSettingAnswer
+import game.rpc.proto.CenterMobaCustomSettingAsk
+import game.rpc.proto.CenterMobaCustomStartAnswer
+import game.rpc.proto.CenterMobaCustomStartAsk
+import game.rpc.proto.CenterMobaCustomSwitchSeatAnswer
+import game.rpc.proto.CenterMobaCustomSwitchSeatAsk
+import game.rpc.proto.CenterMobaMatchCancelAnswer
+import game.rpc.proto.CenterMobaMatchCancelAsk
+import game.rpc.proto.CenterMobaMatchStartAnswer
+import game.rpc.proto.CenterMobaMatchStartAsk
+import game.rpc.proto.CenterMobaModeStatsAnswer
+import game.rpc.proto.CenterMobaModeStatsAsk
+import game.rpc.proto.CenterMobaRoomFinishedAnswer
+import game.rpc.proto.CenterMobaRoomFinishedAsk
+import game.rpc.proto.CenterMobaStartBotAnswer
+import game.rpc.proto.CenterMobaStartBotAsk
 import game.rpc.proto.CenterPlayerOfflineAnswer
 import game.rpc.proto.CenterPlayerOfflineAsk
 import game.rpc.proto.CenterPlayerOnlineAnswer
@@ -125,6 +155,7 @@ import game.rpc.proto.DdzRoomMgrQueryPlayerAsk
 import game.rpc.proto.FishRoomMgrQueryPlayerAsk
 import game.rpc.proto.GomokuRoomMgrQueryPlayerAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
+import game.rpc.proto.MobaRoomMgrQueryPlayerAsk
 
 /*
  功能：Center 节点 gRPC 服务端实现，经 SingletonFactory 零 Bean 转换直接委托给各领域唯一 XxxService。
@@ -165,6 +196,12 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
 
     private val fishRoomRouteService: FishRoomRouteService
         get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
+
+    private val mobaMatchService: MobaMatchService
+        get() = SingletonFactory.getInst(MobaMatchService::class.java)
+
+    private val mobaRoomRouteService: MobaRoomRouteService
+        get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
     /*
      功能：受理玩家上线登记，查询五子棋/斗地主/麻将未结束房间路由与所属公会信息并返回。
@@ -215,6 +252,16 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
                         roomId = fishRoomQuery.roomId
                         roomNodeId = fishRoomQuery.roomNodeId
                         activeGameType = GameType.GameFishing
+                    } else {
+                        val mobaRoomQuery = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
+                            MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(request.brief.playerId).build(),
+                        )
+                        if (mobaRoomQuery.inRoom) {
+                            inRoom = true
+                            roomId = mobaRoomQuery.roomId
+                            roomNodeId = mobaRoomQuery.roomNodeId
+                            activeGameType = GameType.GameMoba
+                        }
                     }
                 }
             }
@@ -244,9 +291,17 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
         mjMatchService.callMjMatchActorCancelMatch(
             CenterCancelMjMatchAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
+        val mobaCancelResp = mobaMatchService.callMobaMatchActorCancelMatch(
+            CenterMobaMatchCancelAsk.newBuilder().setPlayerId(request.playerId).build(),
+        )
+        mobaRoomRouteService.callCustomLeave(
+            CenterMobaCustomLeaveAsk.newBuilder().setPlayerId(request.playerId).build(),
+        )
         return CenterPlayerOfflineAnswer.newBuilder()
             .setOk(true)
             .setRemovedFromGomokuMatch(cancelResp.removed)
+            .setRemovedFromMobaMatch(mobaCancelResp.removed)
+            .setMobaMatchRefundBeans(mobaCancelResp.refundBeans)
             .build()
     }
 
@@ -599,5 +654,105 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
      */
     override suspend fun auctionConfirmPendingPayout(request: CenterAuctionConfirmPendingAsk): CenterAuctionConfirmPendingAnswer {
         return auctionService.callAuctionActorConfirmPending(request)
+    }
+
+    // ==================== 5v5 英雄峡谷匹配、约战房与路由 ====================
+
+    /*
+     功能：受理查询 5v5 真人公共匹配当前排队人数请求。
+     */
+    override suspend fun mobaModeStats(request: CenterMobaModeStatsAsk): CenterMobaModeStatsAnswer {
+        return mobaMatchService.callMobaMatchActorModeStats()
+    }
+
+    /*
+     功能：受理开启快速人机 1v9 对局请求。
+     */
+    override suspend fun mobaStartBotGame(request: CenterMobaStartBotAsk): CenterMobaStartBotAnswer {
+        return mobaRoomRouteService.callMobaRoomMgrActorStartBotGame(request)
+    }
+
+    /*
+     功能：受理加入 5v5 真人公共匹配队列请求。
+     */
+    override suspend fun mobaMatchStart(request: CenterMobaMatchStartAsk): CenterMobaMatchStartAnswer {
+        return mobaMatchService.callMobaMatchActorJoinMatch(request)
+    }
+
+    /*
+     功能：受理取消 5v5 真人公共匹配请求。
+     */
+    override suspend fun mobaMatchCancel(request: CenterMobaMatchCancelAsk): CenterMobaMatchCancelAnswer {
+        return mobaMatchService.callMobaMatchActorCancelMatch(request)
+    }
+
+    /*
+     功能：受理创建好友约战备战厅请求。
+     */
+    override suspend fun mobaCustomCreate(request: CenterMobaCustomCreateAsk): CenterMobaCustomCreateAnswer {
+        return mobaRoomRouteService.callCustomCreate(request)
+    }
+
+    /*
+     功能：受理邀请指定在线好友加入约战房请求。
+     */
+    override suspend fun mobaCustomInvite(request: CenterMobaCustomInviteAsk): CenterMobaCustomInviteAnswer {
+        return mobaRoomRouteService.callCustomInvite(request)
+    }
+
+    /*
+     功能：受理接受邀请或凭房号加入约战房请求。
+     */
+    override suspend fun mobaCustomJoin(request: CenterMobaCustomJoinAsk): CenterMobaCustomJoinAnswer {
+        return mobaRoomRouteService.callCustomJoin(request)
+    }
+
+    /*
+     功能：受理退出约战房请求。
+     */
+    override suspend fun mobaCustomLeave(request: CenterMobaCustomLeaveAsk): CenterMobaCustomLeaveAnswer {
+        return mobaRoomRouteService.callCustomLeave(request)
+    }
+
+    /*
+     功能：受理约战房内换边换座请求。
+     */
+    override suspend fun mobaCustomSwitchSeat(request: CenterMobaCustomSwitchSeatAsk): CenterMobaCustomSwitchSeatAnswer {
+        return mobaRoomRouteService.callCustomSwitchSeat(request)
+    }
+
+    /*
+     功能：受理房主调整约战房 AI 难度、踢人或移交房主请求。
+     */
+    override suspend fun mobaCustomSetting(request: CenterMobaCustomSettingAsk): CenterMobaCustomSettingAnswer {
+        return mobaRoomRouteService.callCustomSetting(request)
+    }
+
+    /*
+     功能：受理房主启动好友约战对局请求。
+     */
+    override suspend fun mobaCustomStart(request: CenterMobaCustomStartAsk): CenterMobaCustomStartAnswer {
+        return mobaRoomRouteService.callCustomStart(request)
+    }
+
+    /*
+     功能：受理读取好友约战备战厅聊天历史请求。
+     */
+    override suspend fun mobaCustomChatHistory(request: CenterMobaCustomChatHistoryAsk): CenterMobaCustomChatHistoryAnswer {
+        return mobaRoomRouteService.callCustomChatHistory(request)
+    }
+
+    /*
+     功能：受理发送好友约战备战厅全员聊天请求。
+     */
+    override suspend fun mobaCustomChatSend(request: CenterMobaCustomChatSendAsk): CenterMobaCustomChatSendAnswer {
+        return mobaRoomRouteService.callCustomChatSend(request)
+    }
+
+    /*
+     功能：受理 Room 通知英雄峡谷对局结束并注销路由索引请求。
+     */
+    override suspend fun mobaRoomFinished(request: CenterMobaRoomFinishedAsk): CenterMobaRoomFinishedAnswer {
+        return mobaRoomRouteService.callMobaRoomMgrActorRoomFinished(request)
     }
 }

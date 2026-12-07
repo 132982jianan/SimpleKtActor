@@ -7,6 +7,7 @@ import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
+import game.center.modules.mobaroommgr.MobaRoomRouteService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.modules.ddz.config.DdzConfigModule
@@ -33,6 +34,7 @@ import game.rpc.proto.FishRoomMgrQueryPlayerAsk
 import game.rpc.proto.GameDdzMatchSuccessAsk
 import game.rpc.proto.GomokuRoomMgrQueryPlayerAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
+import game.rpc.proto.MobaRoomMgrQueryPlayerAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.random.Random
 
@@ -57,6 +59,9 @@ object DdzMatchActorManager : IService {
 
     private val fishRoomRouteService: FishRoomRouteService
         get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
+
+    private val mobaRoomRouteService: MobaRoomRouteService
+        get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
     private val logger = KotlinLogging.logger {}
 
@@ -136,6 +141,15 @@ object DdzMatchActorManager : IService {
             FishRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (fishRoom.inRoom) {
+            return CenterJoinDdzMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setTierId(tierId)
+                .build()
+        }
+        val mobaRoom = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
+            MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (mobaRoom.inRoom || mobaRoom.inCustomLobby) {
             return CenterJoinDdzMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
                 .setTierId(tierId)

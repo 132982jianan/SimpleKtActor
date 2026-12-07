@@ -1,0 +1,432 @@
+package game.room.modules.moba.manager
+
+import game.common.actor.Actor
+import game.common.actor.ActorManagerService
+import game.common.coroutine.Dispatcher
+import game.common.modules.moba.config.MobaConfigModule
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.proto.ErrorCode
+import game.proto.MobaCmdType
+import game.proto.MobaDesyncWarnPush
+import game.proto.MobaEndReason
+import game.proto.MobaFrameCmd
+import game.proto.MobaModeType
+import game.proto.MobaReportResultReq
+import game.proto.MobaReportResultResp
+import game.proto.MobaStateHashReq
+import game.proto.MobaStateHashResp
+import game.proto.MobaSurrenderPush
+import game.proto.MobaSurrenderReq
+import game.proto.MobaSurrenderResp
+import game.room.modules.moba.model.MobaClientResultReport
+import game.room.modules.moba.model.MobaRoomActorId
+import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.model.MobaRoomPhase
+import game.room.modules.moba.model.MobaSurrenderVoteState
+import game.rpc.proto.MobaResultWindowTimeoutAsk
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlin.math.ceil
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/*
+ 功能：英雄峡谷每 2s 状态哈希一致性抽检、多端多数票终局共识裁决、投降投票状态机与 25min 防僵局兜底管理器。
+ */
+object MobaConsensusManager : IService {
+    private const val MAX_HASH_HISTORY_FRAMES = 100
+    private const val SURRENDER_VOTE_DURATION_MS = 20_000L
+    private const val SURRENDER_COOLDOWN_MS = 60_000L
+    private const val RESULT_WINDOW_MS = 3_000L
+    private const val MIN_BOT_VALID_FRAMES = 20
+
+    private val consensusScope = CoroutineScope(SupervisorJob() + Dispatcher.Actor)
+    private val logger = KotlinLogging.logger {}
+
+    private val actorManagerService: ActorManagerService
+        get() = SingletonFactory.getInst(ActorManagerService::class.java)
+
+    private val mobaRoomBroadcastManager: MobaRoomBroadcastManager
+        get() = SingletonFactory.getInst(MobaRoomBroadcastManager::class.java)
+
+    private val mobaLockstepTickManager: MobaLockstepTickManager
+        get() = SingletonFactory.getInst(MobaLockstepTickManager::class.java)
+
+    private val mobaReplayArchiveManager: MobaReplayArchiveManager
+        get() = SingletonFactory.getInst(MobaReplayArchiveManager::class.java)
+
+    /*
+     功能：记录客户端每 2s 上报的逻辑核 FNV-1a 哈希值；同一帧发现多端分歧时记录详细 WARN 日志并向少数端告警。
+     */
+    fun handleStateHash(
+        state: MobaRoomActorState,
+        playerId: Long,
+        request: MobaStateHashReq,
+    ): MobaStateHashResp {
+        val seatState = state.findSeatByPlayerId(playerId)
+            ?: return MobaStateHashResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
+        if (state.phase != MobaRoomPhase.RUNNING && state.phase != MobaRoomPhase.SETTLING) {
+            return MobaStateHashResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+        }
+
+        val frameIndex = request.frameIndex
+        val reportedHash = request.stateHash
+        val player2HashMap = state.frameIndex2PlayerHashMap.computeIfAbsent(frameIndex) { LinkedHashMap() }
+        player2HashMap[playerId] = reportedHash
+
+        while (state.frameIndex2PlayerHashMap.size > MAX_HASH_HISTORY_FRAMES) {
+            val oldestKey = state.frameIndex2PlayerHashMap.keys.firstOrNull() ?: break
+            state.frameIndex2PlayerHashMap.remove(oldestKey)
+            state.warnedDesyncFrameSet.remove(oldestKey)
+        }
+
+        val distinctHashes = player2HashMap.values.distinct()
+        if (distinctHashes.size >= 2 && state.warnedDesyncFrameSet.add(frameIndex)) {
+            val hash2CountMap = player2HashMap.values.groupingBy { it }.eachCount()
+            val majorityHash = hash2CountMap.maxByOrNull { it.value }?.key ?: reportedHash
+            logger.warn {
+                "检测到英雄峡谷状态哈希分歧(Desync): roomId=${state.roomId}, frame=$frameIndex, majority=$majorityHash, reports=$player2HashMap"
+            }
+            for ((reportedPlayerId, hashValue) in player2HashMap) {
+                if (hashValue != majorityHash) {
+                    val targetSeat = state.findSeatByPlayerId(reportedPlayerId) ?: continue
+                    if (targetSeat.online) {
+                        mobaRoomBroadcastManager.pushToPlayer(
+                            targetSeat.gameNodeId,
+                            targetSeat.playerId,
+                            MobaDesyncWarnPush.newBuilder()
+                                .setRoomId(state.roomId)
+                                .setFrameIndex(frameIndex)
+                                .setExpectedHash(majorityHash)
+                                .setReportedHash(hashValue)
+                                .build(),
+                        )
+                    }
+                }
+            }
+        }
+        return MobaStateHashResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+    }
+
+    /*
+     功能：处理投降发起、投降表决或快速人机主动认输。
+     */
+    suspend fun handleSurrender(
+        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        state: MobaRoomActorState,
+        playerId: Long,
+        request: MobaSurrenderReq,
+    ): MobaSurrenderResp {
+        if (state.phase != MobaRoomPhase.RUNNING) {
+            return MobaSurrenderResp.newBuilder().setCode(ErrorCode.MobaInvalidPhase).build()
+        }
+        val seatState = state.findSeatByPlayerId(playerId)
+            ?: return MobaSurrenderResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
+
+        // 快速人机（1 真人）支持随时认输结算并保留回放
+        if (state.modeType == MobaModeType.MobaModeBot) {
+            if (!request.agree) {
+                return MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+            }
+            val oppositeTeam = if (seatState.team == 1) 2 else 1
+            mobaLockstepTickManager.injectAuthorityCmd(
+                state,
+                MobaFrameCmd.newBuilder()
+                    .setSeat(seatState.seat)
+                    .setCmdType(MobaCmdType.CmdTeamSurrender)
+                    .setParam1(seatState.team)
+                    .build(),
+            )
+            scheduleAsyncFinalize(
+                state = state,
+                winnerTeam = oppositeTeam,
+                endReason = MobaEndReason.MobaEndSurrender,
+                statsList = emptyList(),
+            )
+            return MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+        }
+
+        // 好友约战与 5v5 真人匹配：需满 surrenderMinSec（默认 5 分钟）
+        val elapsedSec = state.currentFrame.coerceAtLeast(0) / 20
+        if (elapsedSec < MobaConfigModule.surrenderMinSec) {
+            return MobaSurrenderResp.newBuilder().setCode(ErrorCode.MobaSurrenderTooEarly).build()
+        }
+
+        val nowPhysicalMs = System.currentTimeMillis()
+        val voteState = state.teamId2SurrenderStateMap.getValue(seatState.team)
+        val onlineTeamHumans = state.seats.filter { !it.isBot && it.team == seatState.team && it.online }
+        val totalVoters = onlineTeamHumans.size.coerceAtLeast(1)
+        val requiredAgree = if (totalVoters >= 5) {
+            4
+        } else {
+            ceil(totalVoters * 0.75).toInt().coerceAtLeast(1)
+        }
+
+        if (!voteState.active) {
+            if (!request.agree) {
+                return MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
+            }
+            if (nowPhysicalMs < voteState.cooldownUntilMs) {
+                return MobaSurrenderResp.newBuilder().setCode(ErrorCode.MobaSurrenderInCooldown).build()
+            }
+            voteState.active = true
+            voteState.initiatorPlayerId = playerId
+            voteState.playerId2AgreeMap.clear()
+            voteState.playerId2AgreeMap[playerId] = true
+            voteState.expireAtMs = nowPhysicalMs + SURRENDER_VOTE_DURATION_MS
+        } else {
+            voteState.playerId2AgreeMap[playerId] = request.agree
+        }
+
+        val agreeCount = voteState.playerId2AgreeMap.values.count { it }
+        val rejectCount = voteState.playerId2AgreeMap.values.count { !it }
+        val passed = agreeCount >= requiredAgree
+        val impossibleToPass = (totalVoters - rejectCount) < requiredAgree
+        val finished = passed || impossibleToPass
+
+        pushSurrenderState(state, voteState, agreeCount, rejectCount, requiredAgree, totalVoters, finished, passed)
+
+        if (passed) {
+            voteState.active = false
+            val oppositeTeam = if (seatState.team == 1) 2 else 1
+            mobaLockstepTickManager.injectAuthorityCmd(
+                state,
+                MobaFrameCmd.newBuilder()
+                    .setSeat(seatState.seat)
+                    .setCmdType(MobaCmdType.CmdTeamSurrender)
+                    .setParam1(seatState.team)
+                    .build(),
+            )
+            scheduleAsyncFinalize(
+                state = state,
+                winnerTeam = oppositeTeam,
+                endReason = MobaEndReason.MobaEndSurrender,
+                statsList = emptyList(),
+            )
+        } else if (impossibleToPass) {
+            voteState.active = false
+            voteState.cooldownUntilMs = nowPhysicalMs + SURRENDER_COOLDOWN_MS
+        }
+
+        return MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+    }
+
+    /*
+     功能：每拍检测进行中的投降投票是否超时，超时未凑够票数自动判失败并进入 60s 冷却。
+     */
+    fun checkSurrenderTimeout(state: MobaRoomActorState, nowPhysicalMs: Long) {
+        for (voteState in state.teamId2SurrenderStateMap.values) {
+            if (voteState.active && nowPhysicalMs >= voteState.expireAtMs) {
+                voteState.active = false
+                voteState.cooldownUntilMs = nowPhysicalMs + SURRENDER_COOLDOWN_MS
+                val agreeCount = voteState.playerId2AgreeMap.values.count { it }
+                val rejectCount = voteState.playerId2AgreeMap.values.count { !it }
+                val totalVoters = state.seats.count { !it.isBot && it.team == voteState.team && it.online }.coerceAtLeast(1)
+                val requiredAgree = if (totalVoters >= 5) 4 else ceil(totalVoters * 0.75).toInt().coerceAtLeast(1)
+                pushSurrenderState(state, voteState, agreeCount, rejectCount, requiredAgree, totalVoters, finished = true, passed = false)
+            }
+        }
+    }
+
+    /*
+     功能：处理客户端终局上报（推毁水晶或满 25min 强判）；单真人模式直验结算，多真人模式采用 3s 多数票共识裁决。
+     */
+    suspend fun handleReportResult(
+        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        state: MobaRoomActorState,
+        playerId: Long,
+        request: MobaReportResultReq,
+    ): MobaReportResultResp {
+        if (state.phase != MobaRoomPhase.RUNNING && state.phase != MobaRoomPhase.SETTLING) {
+            return MobaReportResultResp.newBuilder().setCode(ErrorCode.MobaInvalidPhase).build()
+        }
+        state.findSeatByPlayerId(playerId)
+            ?: return MobaReportResultResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
+        if (request.winnerTeam !in 1..2) {
+            return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
+        }
+
+        // 防开局秒报胜利作弊校验
+        val minValidFrames = if (request.endReason == MobaEndReason.MobaEndSurrender) 0 else MIN_BOT_VALID_FRAMES
+        if (state.currentFrame < minValidFrames && request.endFrame < minValidFrames) {
+            return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
+        }
+
+        val report = MobaClientResultReport(
+            playerId = playerId,
+            winnerTeam = request.winnerTeam,
+            endFrame = request.endFrame.coerceAtLeast(state.currentFrame.coerceAtLeast(0)),
+            endReason = if (request.endReason == MobaEndReason.MobaEndUnknown) {
+                MobaEndReason.MobaEndNexusDestroyed
+            } else {
+                request.endReason
+            },
+            finalStateHash = request.finalStateHash,
+            statsList = request.statsList,
+            reportedAtMs = System.currentTimeMillis(),
+        )
+        state.playerId2ResultReportMap[playerId] = report
+
+        val onlineHumanCount = state.onlineHumanSeats().size.coerceAtLeast(1)
+        if (state.modeType == MobaModeType.MobaModeBot || onlineHumanCount <= 1) {
+            scheduleAsyncFinalize(
+                state = state,
+                winnerTeam = report.winnerTeam,
+                endReason = report.endReason,
+                statsList = report.statsList,
+            )
+            return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+        }
+
+        // 多端共识：进入 SETTLING 并开启 3s 结果汇总窗
+        if (state.phase == MobaRoomPhase.RUNNING) {
+            state.phase = MobaRoomPhase.SETTLING
+            state.resultWindowStartedAtMs = System.currentTimeMillis()
+            scheduleResultWindowTimeout(state.roomId, state)
+        }
+
+        val consensusWinner = findMajorityConsensusReport(state, onlineHumanCount)
+        if (consensusWinner != null) {
+            scheduleAsyncFinalize(
+                state = state,
+                winnerTeam = consensusWinner.winnerTeam,
+                endReason = consensusWinner.endReason,
+                statsList = consensusWinner.statsList,
+            )
+        }
+        return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+    }
+
+    /*
+     功能：处理异步触发的终局结算或 3s 结果汇总窗超时裁决（在独立邮箱消息中执行，彻底规避与 PlayerActor 的重入死锁）。
+     */
+    suspend fun handleResultWindowTimeout(
+        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        state: MobaRoomActorState,
+    ) {
+        if (state.closed || state.phase != MobaRoomPhase.SETTLING) {
+            return
+        }
+        if (state.pendingFinalizeWinnerTeam in 1..2) {
+            mobaReplayArchiveManager.finalizeAndArchive(
+                actor = actor,
+                state = state,
+                winnerTeam = state.pendingFinalizeWinnerTeam,
+                endReason = state.pendingFinalizeEndReason,
+                statsList = state.pendingFinalizeStatsList,
+            )
+            return
+        }
+        val bestReport = pickHighestVoteReport(state)
+        if (bestReport != null) {
+            mobaReplayArchiveManager.finalizeAndArchive(
+                actor = actor,
+                state = state,
+                winnerTeam = bestReport.winnerTeam,
+                endReason = bestReport.endReason,
+                statsList = bestReport.statsList,
+            )
+        } else {
+            forceFallbackSettlement(actor, state)
+        }
+    }
+
+    /*
+     功能：满 25min+15s 仍无客户端终局上报时的兜底强判收口。
+     */
+    suspend fun forceFallbackSettlement(
+        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        state: MobaRoomActorState,
+    ) {
+        if (state.closed) {
+            return
+        }
+        val bestReport = pickHighestVoteReport(state)
+        val winnerTeam = bestReport?.winnerTeam ?: 1
+        val statsList = bestReport?.statsList ?: emptyList()
+        mobaReplayArchiveManager.finalizeAndArchive(
+            actor = actor,
+            state = state,
+            winnerTeam = winnerTeam,
+            endReason = MobaEndReason.MobaEndTimeoutForce,
+            statsList = statsList,
+        )
+    }
+
+    private fun findMajorityConsensusReport(
+        state: MobaRoomActorState,
+        onlineHumanCount: Int,
+    ): MobaClientResultReport? {
+        val requiredMajority = onlineHumanCount / 2 + 1
+        val grouped = state.playerId2ResultReportMap.values.groupBy { it.winnerTeam to it.finalStateHash }
+        val winningGroup = grouped.values.firstOrNull { it.size >= requiredMajority } ?: return null
+        return winningGroup.firstOrNull()
+    }
+
+    private fun pickHighestVoteReport(state: MobaRoomActorState): MobaClientResultReport? {
+        if (state.playerId2ResultReportMap.isEmpty()) {
+            return null
+        }
+        val grouped = state.playerId2ResultReportMap.values.groupBy { it.winnerTeam to it.finalStateHash }
+        val bestGroup = grouped.values.maxByOrNull { it.size } ?: return null
+        return bestGroup.firstOrNull()
+    }
+
+    private fun pushSurrenderState(
+        state: MobaRoomActorState,
+        voteState: MobaSurrenderVoteState,
+        agreeCount: Int,
+        rejectCount: Int,
+        requiredAgree: Int,
+        totalVoters: Int,
+        finished: Boolean,
+        passed: Boolean,
+    ) {
+        val push = MobaSurrenderPush.newBuilder()
+            .setRoomId(state.roomId)
+            .setTeam(voteState.team)
+            .setInitiatorPlayerId(voteState.initiatorPlayerId)
+            .setAgreeCount(agreeCount)
+            .setRejectCount(rejectCount)
+            .setRequiredAgree(requiredAgree)
+            .setTotalVoters(totalVoters)
+            .setExpireAtMs(voteState.expireAtMs)
+            .setFinished(finished)
+            .setPassed(passed)
+            .build()
+        mobaRoomBroadcastManager.broadcastToTeam(state, voteState.team, push)
+    }
+
+    private fun scheduleAsyncFinalize(
+        state: MobaRoomActorState,
+        winnerTeam: Int,
+        endReason: MobaEndReason,
+        statsList: List<game.proto.MobaPlayerBattleStats>,
+    ) {
+        state.phase = MobaRoomPhase.SETTLING
+        state.pendingFinalizeWinnerTeam = winnerTeam
+        state.pendingFinalizeEndReason = endReason
+        state.pendingFinalizeStatsList = statsList
+        state.resultWindowJob?.cancel()
+        val roomId = state.roomId
+        state.resultWindowJob = consensusScope.launch {
+            actorManagerService.postProto(
+                MobaRoomActorId(roomId),
+                MobaResultWindowTimeoutAsk.newBuilder().setRoomId(roomId).build(),
+            )
+        }
+    }
+
+    private fun scheduleResultWindowTimeout(roomId: Long, state: MobaRoomActorState) {
+        state.resultWindowJob?.cancel()
+        state.resultWindowJob = consensusScope.launch {
+            delay(RESULT_WINDOW_MS)
+            actorManagerService.postProto(
+                MobaRoomActorId(roomId),
+                MobaResultWindowTimeoutAsk.newBuilder().setRoomId(roomId).build(),
+            )
+        }
+    }
+}

@@ -22,13 +22,14 @@
         <h1>松间游艺大厅</h1>
       </div>
 
-      <!-- 统一匹配状态横幅（五子棋 / 斗地主 / 经典麻将互斥） -->
+      <!-- 统一匹配状态横幅（五子棋 / 斗地主 / 经典麻将 / 5v5 英雄峡谷互斥） -->
       <div v-if="anyMatching" class="match-banner" role="status">
         <div class="match-banner-copy">
           <span class="pulse-dot"></span>
           <strong v-if="store.matching">正在匹配 · 经典五子棋（{{ store.matchQueueSize }} / 2 人）</strong>
           <strong v-else-if="ddz.matching">正在匹配 · 欢乐斗地主 · {{ ddz.matchingTierName }}（{{ ddz.matchingQueueSize }} / 3 人）</strong>
-          <strong v-else>正在匹配 · 经典大众麻将 · {{ mj.matchingTierName }}（{{ mj.matchingQueueSize }} / 4 人）</strong>
+          <strong v-else-if="mj.matching">正在匹配 · 经典大众麻将 · {{ mj.matchingTierName }}（{{ mj.matchingQueueSize }} / 4 人）</strong>
+          <strong v-else>正在匹配 · 5v5 英雄峡谷（{{ moba.pvpQueueSize }} / 10 人）</strong>
         </div>
         <button class="btn danger sm" @click="cancelCurrentMatch">取消匹配</button>
       </div>
@@ -60,7 +61,7 @@
             <button
               v-else
               class="gold-action compact"
-              :disabled="ddz.matching || mj.matching"
+              :disabled="ddz.matching || mj.matching || moba.matching"
               @click="store.startMatch()"
             >
               开始匹配 <small>›</small>
@@ -95,7 +96,7 @@
             <button
               v-else
               class="gold-action compact"
-              :disabled="store.matching || mj.matching"
+              :disabled="store.matching || mj.matching || moba.matching"
               @click="open('ddzTiers')"
             >
               选择场次 <small>›</small>
@@ -130,7 +131,7 @@
             <button
               v-else
               class="gold-action compact"
-              :disabled="store.matching || ddz.matching"
+              :disabled="store.matching || ddz.matching || moba.matching"
               @click="open('mjTiers')"
             >
               选择场次 <small>›</small>
@@ -163,6 +164,41 @@
               选择场次 <small>›</small>
             </button>
             <button class="rule-link" @click="open('fishRules')">捕鱼规则</button>
+          </div>
+        </article>
+
+        <!-- 卡片 5：5v5 英雄峡谷 -->
+        <article class="hall-card moba-card">
+          <div class="card-top">
+            <span class="game-seal moba">峡</span>
+            <div>
+              <small>3D 帧同步 · 10 英雄 · 20Hz</small>
+              <h2>5v5 英雄峡谷</h2>
+            </div>
+          </div>
+          <p class="card-desc">高仿经典三路 MOBA 写实 3D 峡谷！支持快速人机、好友约战开黑与 5v5 排位，全量 72h 帧同步复盘。</p>
+          <div class="card-tags">
+            <span>人机 / 约战 / 5v5</span>
+            <span>战争迷雾 / 大小龙</span>
+            <span>72h 3D 回放</span>
+          </div>
+          <div class="card-actions">
+            <button
+              v-if="moba.matching"
+              class="gold-action compact"
+              @click="moba.cancelPvpMatch()"
+            >
+              取消匹配
+            </button>
+            <button
+              v-else
+              class="gold-action compact"
+              :disabled="store.matching || ddz.matching || mj.matching"
+              @click="open('mobaEntry')"
+            >
+              进入峡谷 <small>›</small>
+            </button>
+            <button class="rule-link" @click="open('mobaRules')">峡谷规则</button>
           </div>
         </article>
       </div>
@@ -216,6 +252,10 @@
         v-else-if="panel === 'fishTiers'"
         @close="close"
       />
+      <MobaEntryDialog
+        v-else-if="panel === 'mobaEntry'"
+        @close="close"
+      />
 
       <!-- 三玩法个人资料 -->
       <div v-else-if="panel === 'profile'" class="profile-panel">
@@ -264,6 +304,17 @@
           <dt>捕鱼总赢豆</dt>
           <dd>{{ fishStats.totalBeansEarned }} 豆（单鱼最高 {{ fishStats.maxSingleReward }} 豆）</dd>
         </dl>
+        <h4 class="stat-section-title">5v5 英雄峡谷战绩</h4>
+        <dl class="info">
+          <dt>5v5 排位战绩</dt>
+          <dd>{{ mobaStats.pvpWins }} 胜　{{ mobaStats.pvpLosses }} 负</dd>
+          <dt>人机 / 约战</dt>
+          <dd>人机 {{ mobaStats.botWins }} 胜 {{ mobaStats.botLosses }} 负 · 约战 {{ mobaStats.customGames }} 局</dd>
+          <dt>累计 K / D / A</dt>
+          <dd>{{ mobaStats.totalKills }} / {{ mobaStats.totalDeaths }} / {{ mobaStats.totalAssists }}（单局最高 {{ mobaStats.maxKills }} 杀）</dd>
+          <dt>MVP / 推塔</dt>
+          <dd>MVP {{ mobaStats.mvpCount }} 次 · 累计推塔 {{ mobaStats.totalTowers }} 座</dd>
+        </dl>
       </div>
 
       <div v-else-if="panel === 'settings'" class="settings">
@@ -303,6 +354,16 @@
         </dl>
       </div>
 
+      <div v-else-if="panel === 'mobaRules'" class="rules">
+        <p>5v5 英雄峡谷（20Hz 确定性帧同步）：三路对称 3D 峡谷、10 位经典英雄、12 件装备、草丛战争迷雾、元素小龙与纳什男爵。</p>
+        <dl class="info">
+          <dt>三大入口</dt><dd>快速人机（单人秒开 1v9 AI，每日 3 次胜局 +30 豆）、好友约战房（2~10 人邀友内战）、5v5 真人匹配（预扣 50 豆，胜方 +90 豆 & +25 分）</dd>
+          <dt>键鼠操作</dt><dd>右键移动/锁定普攻、A 键攻移、S 停步、Q/W/E/R 施法（Ctrl+键加点）、D/F 闪现治疗、B 回城、P 泉水商店、Tab 战绩、Space/Y 相机</dd>
+          <dt>断线与投降</dt><dd>断线 5 秒自动切确定性 AI 托管，重连自动高速追帧恢复操作；满 8 分钟支持队内投降，满 25 分钟按推塔 &gt; 击杀 &gt; 总经济裁决</dd>
+          <dt>72h 回放</dt><dd>终局稀疏帧流 GZIP 归档 72 小时，可在「对局历史」切换上帝/蓝/红视野、0.5x~4x 倍速与进度条任意拖拽复盘</dd>
+        </dl>
+      </div>
+
       <div v-else class="rules">
         <p>黑棋先行。横、竖或斜向连成五子即获胜，无禁手。</p>
         <dl class="info">
@@ -326,6 +387,7 @@ import { useGameStore } from '../stores/gameStore'
 import { useDdzStore } from '../stores/ddzStore'
 import { useMjStore } from '../stores/mjStore'
 import { useFishStore } from '../stores/fishStore'
+import { useMobaStore } from '../stores/mobaStore'
 import GameDialog from './GameDialog.vue'
 import NoticeDot from './NoticeDot.vue'
 import ChatPanel from './ChatPanel.vue'
@@ -341,6 +403,7 @@ import AuctionPanel from './AuctionPanel.vue'
 import DdzTierDialog from './ddz/DdzTierDialog.vue'
 import MjTierDialog from './mj/MjTierDialog.vue'
 import FishTierDialog from './fish/FishTierDialog.vue'
+import MobaEntryDialog from './moba/MobaEntryDialog.vue'
 import chat from '../assets/game/chat.webp'
 import friend from '../assets/game/friend.webp'
 import guild from '../assets/game/guild.webp'
@@ -364,14 +427,15 @@ const entries = [
   { id: 'auction', label: '拍卖行' },
 ] as const
 
-type Panel = keyof typeof icons | 'profile' | 'rules' | 'ddzRules' | 'ddzTiers' | 'mjRules' | 'mjTiers' | 'fishRules' | 'fishTiers'
+type Panel = keyof typeof icons | 'profile' | 'rules' | 'ddzRules' | 'ddzTiers' | 'mjRules' | 'mjTiers' | 'fishRules' | 'fishTiers' | 'mobaEntry' | 'mobaRules'
 
 const store = useGameStore()
 const ddz = useDdzStore()
 const mj = useMjStore()
 const fish = useFishStore()
+const moba = useMobaStore()
 
-const anyMatching = computed(() => store.matching || ddz.matching || mj.matching)
+const anyMatching = computed(() => store.matching || ddz.matching || mj.matching || moba.matching)
 const gomokuStats = computed(() => ({
   wins: store.player?.gomokuStats?.wins ?? 0,
   losses: store.player?.gomokuStats?.losses ?? 0,
@@ -404,6 +468,19 @@ const fishStats = computed(() => ({
   totalBeansEarned: String(store.player?.fishStats?.totalBeansEarned ?? 0),
   maxSingleReward: String(store.player?.fishStats?.maxSingleReward ?? 0),
 }))
+const mobaStats = computed(() => ({
+  pvpWins: store.player?.mobaStats?.pvpWins ?? 0,
+  pvpLosses: store.player?.mobaStats?.pvpLosses ?? 0,
+  botWins: store.player?.mobaStats?.botWins ?? 0,
+  botLosses: store.player?.mobaStats?.botLosses ?? 0,
+  customGames: store.player?.mobaStats?.customGames ?? 0,
+  totalKills: store.player?.mobaStats?.totalKills ?? 0,
+  totalDeaths: store.player?.mobaStats?.totalDeaths ?? 0,
+  totalAssists: store.player?.mobaStats?.totalAssists ?? 0,
+  mvpCount: store.player?.mobaStats?.mvpCount ?? 0,
+  totalTowers: store.player?.mobaStats?.towersDestroyed ?? 0,
+  maxKills: store.player?.mobaStats?.maxKillsInGame ?? 0,
+}))
 
 function rateText(wins: number, games: number): string {
   if (!games) return '0%'
@@ -414,6 +491,7 @@ function cancelCurrentMatch() {
   if (store.matching) store.cancelMatch()
   else if (ddz.matching) ddz.cancelMatch()
   else if (mj.matching) mj.cancelMatch()
+  else if (moba.matching) moba.cancelPvpMatch()
 }
 
 const notices = computed(() => ({
@@ -455,10 +533,12 @@ const titles: Record<Panel, string> = {
   mjTiers: '经典大众麻将 · 选择场次',
   fishRules: '深海多人捕鱼规则',
   fishTiers: '深海多人捕鱼 · 选择场次',
+  mobaEntry: '5v5 英雄峡谷 · 选择模式',
+  mobaRules: '5v5 英雄峡谷规则',
 }
 const title = computed(() => (panel.value ? titles[panel.value] : ''))
 const panelIcon = computed(() => (panel.value && panel.value in icons ? icons[panel.value as keyof typeof icons] : undefined))
-const wide = computed(() => ['chat', 'friend', 'guild', 'rank', 'history', 'shop', 'auction', 'tasks', 'activity', 'ddzTiers', 'mjTiers', 'fishTiers'].includes(panel.value || ''))
+const wide = computed(() => ['chat', 'friend', 'guild', 'rank', 'history', 'shop', 'auction', 'tasks', 'activity', 'ddzTiers', 'mjTiers', 'fishTiers', 'mobaEntry'].includes(panel.value || ''))
 const initial = computed(() => Array.from(store.player?.nickname || '棋')[0].toUpperCase())
 const clockFormat = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
@@ -539,7 +619,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .match-banner-copy { display:flex; align-items:center; gap:10px; color:#ffefc4; font-size:15px; }
 .pulse-dot { width:10px; height:10px; border-radius:50%; background:#5eead4; box-shadow:0 0 10px #5eead4; }
 
-.game-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px; }
+.game-grid { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:14px; }
 .hall-card {
   border-radius:14px; padding:22px 20px; display:flex; flex-direction:column; gap:14px;
   background:linear-gradient(160deg, rgba(14,35,39,0.88), rgba(9,23,27,0.94));
@@ -552,6 +632,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .ddz-card { background:linear-gradient(160deg, rgba(32,46,42,0.9), rgba(14,24,27,0.95)); border-color:rgba(229,185,104,0.62); }
 .mj-card { background:linear-gradient(160deg, rgba(16,52,48,0.92), rgba(10,27,30,0.95)); border-color:rgba(116,216,192,0.58); }
 .fish-card { background:linear-gradient(160deg, rgba(11,56,74,0.92), rgba(7,26,38,0.95)); border-color:rgba(56,189,248,0.62); }
+.moba-card { background:linear-gradient(160deg, rgba(35,28,70,0.92), rgba(12,18,36,0.96)); border-color:rgba(167,139,250,0.68); }
 .card-top { display:flex; align-items:center; gap:14px; }
 .game-seal {
   width:50px; height:50px; border-radius:10px; display:grid; place-items:center; flex-shrink:0;
@@ -562,6 +643,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .game-seal.ddz { background:radial-gradient(at 25% 15%, #c24b2d, #682115); border-color:#f4c77b; }
 .game-seal.mj { background:radial-gradient(at 25% 15%, #1d8a72, #0d453b); border-color:#8eead2; }
 .game-seal.fish { background:radial-gradient(at 25% 15%, #0284c7, #0c4a6e); border-color:#7dd3fc; }
+.game-seal.moba { background:radial-gradient(at 25% 15%, #7c3aed, #312e81); border-color:#c4b5fd; }
 .card-top small { color:#ccb582; font-size:12px; letter-spacing:.08em; }
 .card-top h2 { margin:3px 0 0; font:600 24px var(--display); color:#fff1d0; }
 .card-desc { margin:0; font-size:13px; line-height:1.55; color:#cdd9d0; }
@@ -583,6 +665,9 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .stat-section-title{margin:8px 0 0;padding-top:10px;border-top:1px solid #a88f6048;font:600 15px var(--display);color:#ebd199;letter-spacing:.1em;}
 .info{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;font-size:14px;margin:0;}.info dt{color:#b8c6bc;}.info dd{margin:0;text-align:right;color:#f3ebda;}
 
+@media(max-width:1180px){
+  .game-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
 @media(max-width:960px){
   .game-grid { grid-template-columns:1fr 1fr; }
 }

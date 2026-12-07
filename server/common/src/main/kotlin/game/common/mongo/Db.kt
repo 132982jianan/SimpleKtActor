@@ -12,6 +12,7 @@ import com.mongodb.client.model.Indexes
 import game.common.db.DbDdzReplay
 import game.common.db.DbGomokuReplay
 import game.common.db.DbMjReplay
+import game.common.db.DbMobaReplay
 import game.common.db.DbPlayer
 
 /**
@@ -27,6 +28,8 @@ object Db {
     lateinit var dbDdzReplay: DbCollection<Long, DbDdzReplay>
         private set
     lateinit var dbMjReplay: DbCollection<Long, DbMjReplay>
+        private set
+    lateinit var dbMobaReplay: DbCollection<Long, DbMobaReplay>
         private set
     lateinit var dbPlayer: DbCollection<Long, DbPlayer>
         private set
@@ -58,6 +61,9 @@ object Db {
         dbMjReplay = DbCollection.create(database)
         dbMjReplay.createIndex(DbMjReplay::endedAt)
         dbMjReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("players.playerId"), Indexes.descending("endedAt", "_id")))
+        dbMobaReplay = DbCollection.create(database)
+        dbMobaReplay.createIndex(DbMobaReplay::finishedAt)
+        dbMobaReplay.createIndex(Indexes.compoundIndex(Indexes.ascending("humanPlayerIds"), Indexes.descending("finishedAt", "_id")))
         dbPlayer = DbCollection.create(database)
         dbFriend = DbCollection.create(database)
         dbGuild = DbCollection.create(database)

@@ -9,6 +9,7 @@ import game.game.modules.event.model.IPlayerEventData
 import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.PlayerLoginEventData
+import game.game.modules.event.model.PlayerMobaStatsEventData
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.event.model.TaskTypeCountEventData
 import game.game.modules.player.PlayerService
@@ -26,6 +27,7 @@ import game.proto.TaskUpdatePush
 import game.rpc.proto.GameDdzSettleAsk
 import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GameMobaSettleAsk
 
 /**
  * 任务领域唯一对外入口：负责事件注册、客户端协议处理与离线结算任务推进。
@@ -197,6 +199,33 @@ object TaskService : IService {
         val taskEventList = taskCountManager.createTaskTypeCountEventDataList(fishEvent)
         for (taskEvent in taskEventList) {
             currentProfile = taskManager.onTaskTypeCount(currentProfile, taskEvent, nowMillis)
+        }
+        return currentProfile
+    }
+
+    /*
+     功能：离线英雄峡谷终局结算复用同一套计数型与状态型任务推进链路（含对局数/胜场/击杀助攻/推塔），返回更新后的玩家主档。
+     */
+    fun recordOfflineMobaSettlement(profile: DbPlayer, settlement: GameMobaSettleAsk): DbPlayer {
+        val nowMillis = GameClock.nowMillis()
+        val settledEvent = PlayerGameSettledEventData.fromMoba(
+            player = null,
+            settlement = settlement,
+            nowMillis = nowMillis,
+        )
+        var currentProfile = applyOfflineSettledEvent(profile, settledEvent, nowMillis)
+        val killAssist = settlement.kills + settlement.assists
+        if (killAssist > 0 || settlement.towersDestroyed > 0) {
+            val mobaEvent = PlayerMobaStatsEventData(
+                player = null,
+                killAssistCount = killAssist,
+                towersDestroyed = settlement.towersDestroyed,
+                happenedAtMillis = if (settlement.endedAtMillis > 0L) settlement.endedAtMillis else nowMillis,
+            )
+            val taskEventList = taskCountManager.createTaskTypeCountEventDataList(mobaEvent)
+            for (taskEvent in taskEventList) {
+                currentProfile = taskManager.onTaskTypeCount(currentProfile, taskEvent, nowMillis)
+            }
         }
         return currentProfile
     }

@@ -19,6 +19,9 @@ import game.rpc.proto.CenterUpdateBriefAsk
 import game.rpc.proto.SessionPushAsk
 
 object PlayerSyncManager : IService {
+    private val sessionService: SessionService
+        get() = SingletonFactory.getInst(SessionService::class.java)
+
     private val eventService: EventService
         get() = SingletonFactory.getInst(EventService::class.java)
 
@@ -43,8 +46,6 @@ object PlayerSyncManager : IService {
         }
     }
 
-    private val sessionService: SessionService
-        get() = SingletonFactory.getInst(SessionService::class.java)
 
     /*
      功能：将玩家简要资料和在线状态同步给 Center。

@@ -26,7 +26,7 @@ private val logger = KotlinLogging.logger {}
  */
 fun main(args: Array<String>) = runBlocking {
     // step1: 解析启动命令行参数（使用 GNU 风格：--kind=game --id=1）
-    val parser = ArgParser("wzq-server")
+    val parser = ArgParser("game-server")
     parser.prefixStyle = ArgParser.OptionPrefixStyle.GNU
 
     val kind by parser.option(

@@ -4,6 +4,7 @@
       <button :class="{ active: tab === 'gomoku' }" @click="switchTab('gomoku')">经典五子棋</button>
       <button :class="{ active: tab === 'ddz' }" @click="switchTab('ddz')">欢乐斗地主</button>
       <button :class="{ active: tab === 'mj' }" @click="switchTab('mj')">经典麻将</button>
+      <button :class="{ active: tab === 'moba' }" @click="switchTab('moba')">5v5 英雄峡谷</button>
     </nav>
 
     <!-- 五子棋历史页签 -->
@@ -87,7 +88,7 @@
     </template>
 
     <!-- 经典麻将历史页签 -->
-    <template v-else>
+    <template v-else-if="tab === 'mj'">
       <template v-if="!mj.selectedReplay">
         <header class="intro">
           <div><small>松间游艺 · 雀局</small><h3>经典麻将近期对局</h3><p>收录最近 72 小时内结束的四家明牌牌局</p></div>
@@ -125,6 +126,49 @@
         />
       </template>
     </template>
+
+    <!-- 5v5 英雄峡谷历史页签 -->
+    <template v-else>
+      <template v-if="!moba.selectedReplay">
+        <header class="intro">
+          <div><small>松间游艺 · 峡谷</small><h3>5v5 英雄峡谷近期对局</h3><p>收录最近 72 小时内结束的帧同步 3D 对局回放</p></div>
+          <span class="count">{{ moba.replayList.length }} 局</span>
+        </header>
+        <p v-if="moba.replayLoading" role="status">正在读取英雄峡谷战绩…</p>
+        <p v-else-if="moba.replayError" role="alert">{{ moba.replayError }} <button class="link" @click="moba.requestReplayList()">刷新列表</button></p>
+        <div v-if="!moba.replayLoading && !moba.replayList.length" class="empty"><img :src="historyIcon" alt="" /><strong>暂无英雄峡谷对局</strong><p>完成一局人机、约战或 5v5 匹配后，可在此自由切换视角进行 3D 帧同步复盘。</p></div>
+        <ul v-else class="games">
+          <li v-for="game in moba.replayList" :key="game.replayId!">
+            <span class="result" :class="game.myWon ? 'win' : 'loss'">{{ game.myWon ? '胜' : '负' }}</span>
+            <div class="match">
+              <strong>
+                {{ mobaModeLabel(game.modeType) }} · {{ getHeroDef(game.myHeroId || 101).name }}
+                <template v-if="game.myMvp"> · MVP</template>
+              </strong>
+              <small>
+                KDA {{ game.myKills ?? 0 }}/{{ game.myDeaths ?? 0 }}/{{ game.myAssists ?? 0 }} ·
+                比分 蓝 {{ game.blueKills ?? 0 }} : {{ game.redKills ?? 0 }} 红 ·
+                时长 {{ Math.floor(Number(game.durationSec ?? 0) / 60) }}分{{ Number(game.durationSec ?? 0) % 60 }}秒
+              </small>
+            </div>
+            <time>{{ dateText(game.finishedAtMs) }}</time>
+            <button class="open" @click="moba.openReplay(game)">3D 复盘 <span>›</span></button>
+          </li>
+        </ul>
+      </template>
+      <template v-else>
+        <div class="replay-top">
+          <button class="link" @click="moba.requestReplayList()">‹ 返回英雄峡谷历史</button>
+          <time>{{ dateText(moba.selectedReplay.finishedAtMs) }}</time>
+        </div>
+        <p v-if="moba.replayLoading" role="status">正在解压全量稀疏帧流…</p>
+        <MobaReplayPlayer
+          v-else-if="moba.replayPlayResp"
+          :replay="moba.replayPlayResp"
+          @back="moba.requestReplayList()"
+        />
+      </template>
+    </template>
   </section>
 </template>
 
@@ -135,10 +179,13 @@ import type { ProtoView } from '../net/protoView'
 import { useGameStore } from '../stores/gameStore'
 import { useDdzStore } from '../stores/ddzStore'
 import { useMjStore } from '../stores/mjStore'
+import { useMobaStore } from '../stores/mobaStore'
 import { endTypeLabel } from '../utils/mjRules'
+import { getHeroDef } from '../moba/sim/MobaConfigData'
 import GomokuBoard from './gomoku/GomokuBoard.vue'
 import DdzReplayPlayer from './ddz/DdzReplayPlayer.vue'
 import MjReplayPlayer from './mj/MjReplayPlayer.vue'
+import MobaReplayPlayer from './moba/MobaReplayPlayer.vue'
 import historyIcon from '../assets/game/history.svg'
 
 type Summary = ProtoView<proto.IGomokuReplaySummary>
@@ -148,9 +195,10 @@ type MjSummary = ProtoView<proto.IMjReplaySummary>
 const store = useGameStore()
 const ddz = useDdzStore()
 const mj = useMjStore()
+const moba = useMobaStore()
 const history = store.replayHistory
 
-const tab = ref<'gomoku' | 'ddz' | 'mj'>('gomoku')
+const tab = ref<'gomoku' | 'ddz' | 'mj' | 'moba'>('gomoku')
 const white = proto.GomokuPieceColor.GomokuPieceWhite
 const step = ref(0), paused = ref(false)
 let timer: number | undefined
@@ -228,7 +276,14 @@ function mjMyScoreDelta(game: MjSummary): string {
   return (val >= 0 ? '+' : '') + String(val)
 }
 
-function switchTab(next: 'gomoku' | 'ddz' | 'mj') {
+function mobaModeLabel(modeType?: number | null): string {
+  if (modeType === proto.MobaModeType.MobaModeBot) return '快速人机'
+  if (modeType === proto.MobaModeType.MobaModeCustom) return '好友约战'
+  if (modeType === proto.MobaModeType.MobaModePvpMatch) return '5v5 排位'
+  return '英雄峡谷'
+}
+
+function switchTab(next: 'gomoku' | 'ddz' | 'mj' | 'moba') {
   if (tab.value === next) return
   stop()
   tab.value = next
@@ -236,8 +291,10 @@ function switchTab(next: 'gomoku' | 'ddz' | 'mj') {
     history.list()
   } else if (next === 'ddz') {
     ddz.requestReplayList()
-  } else {
+  } else if (next === 'mj') {
     mj.requestReplayList()
+  } else {
+    moba.requestReplayList()
   }
 }
 
@@ -271,7 +328,7 @@ function toggle() {
 }
 watch(() => history.playResponse, restart, { flush: 'sync' })
 onMounted(() => history.list())
-onUnmounted(() => { stop(); history.close(); ddz.closeReplay(); mj.closeReplay() })
+onUnmounted(() => { stop(); history.close(); ddz.closeReplay(); mj.closeReplay(); moba.closeReplay() })
 </script>
 
 <style scoped>

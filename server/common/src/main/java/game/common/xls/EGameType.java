@@ -33,5 +33,9 @@ public final class EGameType {
      * 多人在线网络捕鱼（4座+10观战）
      */
     public static final int fishing = 4;
+    /**
+     * 5v5英雄峡谷（高仿LOL帧同步）
+     */
+    public static final int moba = 5;
 }
 

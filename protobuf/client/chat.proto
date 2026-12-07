@@ -45,9 +45,10 @@ message WorldChatHistoryPush {
 enum ChatChannel {
   ChatUnknown = 0; // 未知频道
   ChatWorld = 1;   // 世界大厅聊天频道
-  ChatRoom = 2;    // 五子棋对局房间频道
+  ChatRoom = 2;    // 对局房间全员频道
   ChatGuild = 3;   // 公会内部频道
   ChatPrivate = 4; // 好友一对一私聊频道
+  ChatTeam = 5;    // 对局队内聊天频道（仅本队可见）
 }
 
 // 聊天消息实体

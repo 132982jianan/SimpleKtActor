@@ -9,6 +9,7 @@ import game.game.modules.fish.FishService
 import game.game.modules.gomoku.GomokuService
 import game.game.modules.guild.GuildService
 import game.game.modules.mj.MjService
+import game.game.modules.moba.MobaService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
 import game.game.modules.player.model.PlayerActorId
@@ -33,6 +34,14 @@ import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
 import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GameMobaCustomLobbyLeftAnswer
+import game.rpc.proto.GameMobaCustomLobbyLeftAsk
+import game.rpc.proto.GameMobaInvitePushAnswer
+import game.rpc.proto.GameMobaInvitePushAsk
+import game.rpc.proto.GameMobaMatchSuccessAnswer
+import game.rpc.proto.GameMobaMatchSuccessAsk
+import game.rpc.proto.GameMobaSettleAnswer
+import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
 import game.rpc.proto.PlayerCheckDayAsk
@@ -66,6 +75,9 @@ class PlayerActorHandler : IActorHandler {
 
     private val fishService: FishService
         get() = SingletonFactory.getInst(FishService::class.java)
+
+    private val mobaService: MobaService
+        get() = SingletonFactory.getInst(MobaService::class.java)
 
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
@@ -177,6 +189,29 @@ class PlayerActorHandler : IActorHandler {
             //功能：（Room.FishSceneActor -> Game.PlayerActor）执行捕鱼挂机、断线超时或停服离座退弹结清并下发战报。
             protoRequest<GameFishSeatLeaveSettleAsk, GameFishSeatLeaveSettleAnswer> { actor ->
                 fishService.applyOnlineFishSeatLeaveSettle(actor, this)
+            }
+
+            //功能：（Center.MobaMatchActor / Center.MobaRoomMgrActor -> Game.PlayerActor）绑定英雄峡谷对局房间并通知客户端。
+            protoRequest<GameMobaMatchSuccessAsk, GameMobaMatchSuccessAnswer> { actor ->
+                mobaService.applyMobaMatchAssignment(actor, this)
+                GameMobaMatchSuccessAnswer.newBuilder().setOk(true).build()
+            }
+
+            //功能：（Room.MobaRoomActor -> Game.PlayerActor）执行英雄峡谷终局结算，更新豆子、积分、战绩与任务。
+            protoRequest<GameMobaSettleAsk, GameMobaSettleAnswer> { actor ->
+                mobaService.applyOnlineMobaSettlement(actor, this)
+            }
+
+            //功能：（Center.MobaRoomMgrActor -> Game.PlayerActor）向在线好友推送 5v5 约战邀请弹窗。
+            protoRequest<GameMobaInvitePushAsk, GameMobaInvitePushAnswer> { actor ->
+                mobaService.applyCustomInvitePush(actor, this)
+                GameMobaInvitePushAnswer.newBuilder().setOk(true).build()
+            }
+
+            //功能：（Center.MobaRoomMgrActor -> Game.PlayerActor）通知玩家被请出或约战房解散，清空本地约战状态。
+            protoRequest<GameMobaCustomLobbyLeftAsk, GameMobaCustomLobbyLeftAnswer> { actor ->
+                mobaService.applyCustomLobbyLeft(actor, this)
+                GameMobaCustomLobbyLeftAnswer.newBuilder().setOk(true).build()
             }
         }
     }

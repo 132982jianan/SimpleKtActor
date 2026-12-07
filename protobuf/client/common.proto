@@ -42,6 +42,7 @@ message PlayerBrief {
   MjStatsBrief mjStats = 11;        // 经典麻将战绩摘要
   int64 fishBullets = 12;           // 当前捕鱼炮塔子弹库存
   FishStatsBrief fishStats = 13;    // 多人捕鱼战绩摘要
+  MobaStatsBrief mobaStats = 14;    // 5v5 英雄峡谷战绩摘要
 }
 
 // 游戏玩法类型
@@ -51,6 +52,7 @@ enum GameType {
   GameDdz = 2;     // 欢乐斗地主（三人）
   GameMahjong = 3; // 经典大众麻将（四人）
   GameFishing = 4; // 多人在线捕鱼（4座+10观战）
+  GameMoba = 5;    // 5v5 英雄峡谷（高仿 LOL 帧同步）
 }
 
 // 经典五子棋个人战绩摘要
@@ -91,6 +93,21 @@ message FishStatsBrief {
   int64 totalBulletsFired = 3; // 累计发射子弹数
   int64 totalBeansEarned = 4;  // 捕鱼累计赢得豆子总数
   int64 maxSingleReward = 5;   // 单条鱼最高赢得豆子数
+}
+
+// 5v5 英雄峡谷个人战绩摘要
+message MobaStatsBrief {
+  int32 pvpWins = 1;         // 5v5 真人匹配累计胜场
+  int32 pvpLosses = 2;       // 5v5 真人匹配累计负场
+  int32 botWins = 3;         // 快速人机累计胜场
+  int32 botLosses = 4;       // 快速人机累计负场
+  int32 customGames = 5;     // 好友约战累计场次
+  int32 totalKills = 6;      // 累计击杀数
+  int32 totalDeaths = 7;     // 累计死亡数
+  int32 totalAssists = 8;    // 累计助攻数
+  int32 mvpCount = 9;        // 累计获得 MVP 次数
+  int32 towersDestroyed = 10; // 累计推倒防御塔数
+  int32 maxKillsInGame = 11; // 单局历史最高击杀数
 }
 
 // 区服信息

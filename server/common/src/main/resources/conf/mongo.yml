@@ -1,2 +1,2 @@
 uri: "mongodb://mongodb:37017"
-database: "wzq_game"
+database: "game_hub"

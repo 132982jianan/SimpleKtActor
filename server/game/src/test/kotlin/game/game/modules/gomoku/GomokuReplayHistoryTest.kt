@@ -30,9 +30,9 @@ class GomokuReplayHistoryTest {
     }
 
     @Test
-    @EnabledIfEnvironmentVariable(named = "WZQ_TEST_MONGO_URI", matches = ".+")
+    @EnabledIfEnvironmentVariable(named = "GAME_TEST_MONGO_URI", matches = ".+")
     fun participantScopeOrderProjectionAndPermanentExpiry() = runBlocking {
-        Mongo.init(MongoConfig(System.getenv("WZQ_TEST_MONGO_URI"), "wzq_replay_test_${UUID.randomUUID()}"))
+        Mongo.init(MongoConfig(System.getenv("GAME_TEST_MONGO_URI"), "game_replay_test_${UUID.randomUUID()}"))
         val replayDatabase = Mongo.getDatabase()
         val now = GameClock.nowMillis()
         val replayActions = listOf(

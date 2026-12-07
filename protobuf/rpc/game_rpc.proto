@@ -11,6 +11,7 @@ import "login.proto";
 import "gomoku.proto";
 import "auction.proto";
 import "fish.proto";
+import "moba.proto";
 
 // Game 节点内部 gRPC 服务
 service GameRpcService {
@@ -47,6 +48,14 @@ service GameRpcService {
   rpc NotifyFishRewardBatch(GameFishRewardBatchAsk) returns (GameFishRewardBatchAnswer);
   // Room 通知玩家因挂机、断线超时或停服离座，最终归还托管剩余子弹与未入账收益
   rpc NotifyFishSeatLeaveSettle(GameFishSeatLeaveSettleAsk) returns (GameFishSeatLeaveSettleAnswer);
+  // Center 通知玩家英雄峡谷匹配/人机/约战开局成功并绑定房间
+  rpc NotifyMobaMatchSuccess(GameMobaMatchSuccessAsk) returns (GameMobaMatchSuccessAnswer);
+  // Room 通知玩家英雄峡谷终局结算（豆子/积分/MVP/战绩/任务）
+  rpc NotifyMobaGameSettle(GameMobaSettleAsk) returns (GameMobaSettleAnswer);
+  // Center 通知在线好友弹出 5v5 好友约战邀请弹窗
+  rpc PushMobaCustomInvite(GameMobaInvitePushAsk) returns (GameMobaInvitePushAnswer);
+  // Center 通知玩家在约战房被踢出或房间解散，清空本地约战态
+  rpc NotifyMobaCustomLobbyLeft(GameMobaCustomLobbyLeftAsk) returns (GameMobaCustomLobbyLeftAnswer);
 }
 
 // ==================== 账号与会话 ====================
@@ -292,6 +301,63 @@ message GameFishSeatLeaveSettleAnswer {
   bool ok = 1;             // 是否结清成功
   int64 currentBullets = 2; // 结清后最新主档子弹库存
   int64 currentBeans = 3;  // 结清后最新大厅豆子余额
+}
+
+// 英雄峡谷匹配/人机/约战开局成功通知
+message GameMobaMatchSuccessAsk {
+  int64 playerId = 1;               // 玩家 ID
+  int64 roomId = 2;                 // 分配的 MOBA 房间 ID
+  int32 roomNodeId = 3;             // 承载该房间的 Room 节点 ID
+  proto.MobaModeType modeType = 4;  // 对战模式
+  int32 mySeat = 5;                 // 己方席位编号（0~9）
+  int32 myTeam = 6;                 // 己方阵营（1=蓝方 2=红方）
+}
+message GameMobaMatchSuccessAnswer {
+  bool ok = 1; // 是否已绑定房间并推送给玩家
+}
+
+// 英雄峡谷终局结算通知（在线走 PlayerActor，离线兜底落库）
+message GameMobaSettleAsk {
+  int64 playerId = 1;              // 玩家 ID
+  int64 roomId = 2;                // 已结束的 MOBA 房间 ID
+  int64 replayId = 3;              // 归档回放 ID（任务计数去重）
+  int64 endedAtMillis = 4;         // 终局逻辑时间戳（毫秒）
+  proto.MobaModeType modeType = 5; // 对战模式
+  proto.MobaEndReason endReason = 6; // 终局原因
+  int32 durationSec = 7;           // 对局时长（秒）
+  bool won = 8;                    // 本人所在阵营是否获胜
+  bool isMvp = 9;                  // 本人是否为本场 MVP
+  int32 kills = 10;                // 本局击杀数
+  int32 deaths = 11;               // 本局死亡数
+  int32 assists = 12;              // 本局助攻数
+  int32 towersDestroyed = 13;      // 本局推倒防御塔数
+  bool refundEntryFee = 14;        // 异常中止（如停服）时是否退还真人匹配入场豆
+}
+message GameMobaSettleAnswer {
+  bool ok = 1;          // 结算是否成功
+  int64 beansDelta = 2; // 本局实际豆子变动
+  int32 scoreDelta = 3; // 本局实际竞技积分变动
+  int64 newBeans = 4;   // 结算后最新豆子余额
+  int32 newScore = 5;   // 结算后最新积分
+}
+
+// 向在线好友推送 5v5 约战邀请弹窗
+message GameMobaInvitePushAsk {
+  int64 targetPlayerId = 1;              // 目标好友玩家 ID
+  proto.MobaCustomInvitePush invite = 2; // 邀请弹窗内容
+}
+message GameMobaInvitePushAnswer {
+  bool ok = 1; // 是否成功投递
+}
+
+// 通知玩家因被踢或房主解散已离开约战备战厅
+message GameMobaCustomLobbyLeftAsk {
+  int64 playerId = 1; // 玩家 ID
+  int64 lobbyId = 2;  // 原备战厅 ID
+  string notice = 3;  // 提示文案
+}
+message GameMobaCustomLobbyLeftAnswer {
+  bool ok = 1; // 是否已清理状态
 }
 
 //////////下面是一些结构//////////

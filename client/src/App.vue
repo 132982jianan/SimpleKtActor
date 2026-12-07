@@ -9,7 +9,11 @@
     <DdzRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameDdz" />
     <MjRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameMahjong" />
     <FishRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameFishing" />
+    <MobaRoomView v-else-if="store.stage === 'room' && store.activeGameType === GameMoba" />
     <GomokuRoomView v-else-if="store.stage === 'room'" />
+
+    <!-- 全局 5v5 好友约战邀请弹窗 -->
+    <MobaInviteToast v-if="store.stage === 'lobby'" />
 
     <!-- 被顶号互踢弹窗 -->
     <div v-if="store.kickedModalMessage" class="modal-mask">
@@ -28,21 +32,26 @@ import { useGameStore } from './stores/gameStore'
 import { useDdzStore } from './stores/ddzStore'
 import { useMjStore } from './stores/mjStore'
 import { useFishStore } from './stores/fishStore'
+import { useMobaStore } from './stores/mobaStore'
 import LoginView from './components/LoginView.vue'
 import LobbyView from './components/LobbyView.vue'
 import GomokuRoomView from './components/gomoku/GomokuRoomView.vue'
 import DdzRoomView from './components/ddz/DdzRoomView.vue'
 import MjRoomView from './components/mj/MjRoomView.vue'
 import FishRoomView from './components/fish/FishRoomView.vue'
+import MobaRoomView from './components/moba/MobaRoomView.vue'
+import MobaInviteToast from './components/moba/MobaInviteToast.vue'
 
 const store = useGameStore()
-// 确保斗地主、麻将与多人捕鱼消息监听随应用启动即注册（含断线重连场景）
+// 确保斗地主、麻将、多人捕鱼与 5v5 英雄峡谷消息监听随应用启动即注册（含断线重连场景）
 useDdzStore()
 useMjStore()
 useFishStore()
+useMobaStore()
 const GameDdz = proto.GameType.GameDdz
 const GameMahjong = proto.GameType.GameMahjong
 const GameFishing = proto.GameType.GameFishing
+const GameMoba = proto.GameType.GameMoba
 </script>
 
 <style>

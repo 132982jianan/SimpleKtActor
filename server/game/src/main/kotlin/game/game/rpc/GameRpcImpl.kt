@@ -30,6 +30,14 @@ import game.rpc.proto.GameMjMatchSuccessAnswer
 import game.rpc.proto.GameMjMatchSuccessAsk
 import game.rpc.proto.GameMjSettleAnswer
 import game.rpc.proto.GameMjSettleAsk
+import game.rpc.proto.GameMobaCustomLobbyLeftAnswer
+import game.rpc.proto.GameMobaCustomLobbyLeftAsk
+import game.rpc.proto.GameMobaInvitePushAnswer
+import game.rpc.proto.GameMobaInvitePushAsk
+import game.rpc.proto.GameMobaMatchSuccessAnswer
+import game.rpc.proto.GameMobaMatchSuccessAsk
+import game.rpc.proto.GameMobaSettleAnswer
+import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
 import game.rpc.proto.GameRpcServiceGrpcKt
@@ -140,5 +148,33 @@ class GameRpcImpl : GameRpcServiceGrpcKt.GameRpcServiceCoroutineImplBase(), ISer
      */
     override suspend fun notifyFishSeatLeaveSettle(request: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer {
         return playerService.callPlayerActorOrOfflineFishSeatLeaveSettle(request)
+    }
+
+    /*
+     功能：受理 Center 英雄峡谷匹配/人机/约战开局通知，为在线玩家绑定 MOBA 房间并推送客户端。
+     */
+    override suspend fun notifyMobaMatchSuccess(request: GameMobaMatchSuccessAsk): GameMobaMatchSuccessAnswer {
+        return playerService.callPlayerActorMobaMatchSuccess(request)
+    }
+
+    /*
+     功能：受理 Room 英雄峡谷终局结算通知（在线走 PlayerActor，离线走 MobaService 兜底落库）。
+     */
+    override suspend fun notifyMobaGameSettle(request: GameMobaSettleAsk): GameMobaSettleAnswer {
+        return playerService.callPlayerActorOrOfflineMobaGameSettle(request)
+    }
+
+    /*
+     功能：受理 Center 向在线好友推送 5v5 好友约战邀请弹窗通知。
+     */
+    override suspend fun pushMobaCustomInvite(request: GameMobaInvitePushAsk): GameMobaInvitePushAnswer {
+        return playerService.postPlayerActorMobaCustomInvite(request)
+    }
+
+    /*
+     功能：受理 Center 通知玩家离开或被请出好友约战备战厅，清理本地约战态。
+     */
+    override suspend fun notifyMobaCustomLobbyLeft(request: GameMobaCustomLobbyLeftAsk): GameMobaCustomLobbyLeftAnswer {
+        return playerService.postPlayerActorMobaCustomLobbyLeft(request)
     }
 }

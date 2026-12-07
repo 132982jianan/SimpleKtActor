@@ -342,3 +342,54 @@ message FishSceneTickAsk {
 message FishSceneShutdownAsk {
   string reason = 1; // 关闭原因说明
 }
+
+// ==================== 5v5 英雄峡谷内部协议 ====================
+
+// 登记新建英雄峡谷房间路由索引
+message MobaRoomMgrRegisterAsk {
+  int64 roomId = 1;             // MOBA 房间唯一 ID
+  int32 roomNodeId = 2;         // 承载该房间的 Room 节点 ID
+  int32 modeType = 3;           // 对战模式枚举值
+  repeated int64 playerIds = 4; // 参与该对局的真人玩家 ID 列表
+}
+message MobaRoomMgrRegisterAnswer {
+  bool ok = 1; // 是否登记成功
+}
+
+// 查询玩家当前活跃英雄峡谷房间或约战备战厅路由（五玩法单向只读互斥查询）
+message MobaRoomMgrQueryPlayerAsk {
+  int64 playerId = 1; // 待查询玩家 ID
+}
+message MobaRoomMgrQueryPlayerAnswer {
+  bool inRoom = 1;        // 玩家是否在活跃 MOBA 房间中
+  bool inCustomLobby = 2; // 玩家是否在好友约战备战厅中
+  int64 roomId = 3;       // 所在房间或备战厅 ID（无则为 0）
+  int32 roomNodeId = 4;   // 所在 Room 节点 ID（备战厅或无房间为 0）
+}
+
+// 5v5 真人公共匹配可选超时补 AI 触发检测通知
+message MobaMatchFillCheckAsk {
+  int64 checkSeq = 1; // 单调递增检测序号（防止过期触发）
+}
+
+// 英雄峡谷盲选阶段或加载阶段超时调度通知
+message MobaPhaseTimeoutAsk {
+  int64 roomId = 1;   // MOBA 房间 ID
+  int32 phaseSeq = 2; // 阶段单调序号（防止过期触发）
+}
+
+// 英雄峡谷 20Hz 防积压逻辑帧节拍调度通知
+message MobaLockstepTickAsk {
+  int64 roomId = 1;  // MOBA 房间 ID
+  int64 tickSeq = 2; // 单调递增节拍序号
+}
+
+// 英雄峡谷多端终局投票汇总窗口超时触发通知
+message MobaResultWindowTimeoutAsk {
+  int64 roomId = 1; // MOBA 房间 ID
+}
+
+// Room 节点停服时广播关闭全部 MobaRoomActor
+message MobaRoomShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}

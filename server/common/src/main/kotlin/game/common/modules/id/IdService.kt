@@ -101,4 +101,18 @@ class IdService : IService {
     suspend fun newFishRoomId(): Long {
         return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.FishRoom, 1)
     }
+
+    /*
+     功能：原子递增 5v5 英雄峡谷房间（含好友约战厅/对局房）序列，返回新房间 ID。
+     */
+    suspend fun newMobaRoomId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.MobaRoom, 1)
+    }
+
+    /*
+     功能：原子递增 5v5 英雄峡谷帧同步回放序列，返回新回放 ID（删除过期回放不回收编号）。
+     */
+    suspend fun newMobaReplayId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.MobaReplay, 1)
+    }
 }

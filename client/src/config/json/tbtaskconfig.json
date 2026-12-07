@@ -219,5 +219,44 @@
     "activity": 20,
     "sortOrder": 90,
     "enabled": true
+  },
+  {
+    "taskId": 109,
+    "taskOwner": 1,
+    "refreshType": 1,
+    "name": "完成 1 场英雄峡谷对局",
+    "taskType": 1,
+    "taskTarget": 5,
+    "targetNum": 1,
+    "beans": 25,
+    "activity": 20,
+    "sortOrder": 90,
+    "enabled": true
+  },
+  {
+    "taskId": 210,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "name": "在英雄峡谷累计获得 10 次击杀或助攻",
+    "taskType": 8,
+    "taskTarget": 5,
+    "targetNum": 10,
+    "beans": 50,
+    "activity": 20,
+    "sortOrder": 100,
+    "enabled": true
+  },
+  {
+    "taskId": 211,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "name": "在英雄峡谷推倒 3 座防御塔",
+    "taskType": 9,
+    "taskTarget": 5,
+    "targetNum": 3,
+    "beans": 60,
+    "activity": 20,
+    "sortOrder": 110,
+    "enabled": true
   }
 ]

@@ -1,0 +1,191 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "chat.proto";
+import "common.proto";
+import "error.proto";
+import "moba.proto";
+
+// Room 节点 5v5 英雄峡谷帧同步独立 gRPC 服务（纯内存 MobaRoomActor 20Hz 中继引擎）
+service MobaRoomRpcService {
+  // ==================== 房间生命周期 ====================
+  // Center 创建纯内存英雄峡谷房间并进入 25 秒盲选阶段
+  rpc CreateMobaRoom(MobaRoomCreateAsk) returns (MobaRoomCreateAnswer);
+  // 玩家断线重连恢复英雄峡谷房间并刷新最新 gameNodeId
+  rpc PlayerReconnect(MobaRoomPlayerReconnectAsk) returns (MobaRoomPlayerReconnectAnswer);
+  // 玩家断线通知（启动 5 秒断线 AI 托管倒计时与 60 秒全员断线销毁检测）
+  rpc PlayerOffline(MobaRoomPlayerOfflineAsk) returns (MobaRoomPlayerOfflineAnswer);
+
+  // ==================== 选人、加载与 20Hz 帧同步 ====================
+  // 盲选阶段选英雄、换召唤师技能或确认锁定
+  rpc PickHero(MobaRoomPickHeroAsk) returns (MobaRoomPickHeroAnswer);
+  // 上报 3D 场景加载进度与就绪
+  rpc ReportLoadProgress(MobaRoomLoadProgressAsk) returns (MobaRoomLoadProgressAnswer);
+  // 提交局内确定性帧同步指令（服务端强校验并覆写 seat）
+  rpc SubmitFrameInput(MobaRoomFrameInputAsk) returns (MobaRoomFrameInputAnswer);
+  // 每 2 秒上报逻辑核状态哈希进行一致性抽检
+  rpc ReportStateHash(MobaRoomStateHashAsk) returns (MobaRoomStateHashAnswer);
+  // 重连或丢包时分页拉取历史稀疏非空帧流
+  rpc SyncFrames(MobaRoomSyncFramesAsk) returns (MobaRoomSyncFramesAnswer);
+  // 发起投降、投降表决或人机主动认输
+  rpc Surrender(MobaRoomSurrenderAsk) returns (MobaRoomSurrenderAnswer);
+  // 客户端上报终局结果与战绩（参与多端多数票共识裁决）
+  rpc ReportResult(MobaRoomReportResultAsk) returns (MobaRoomReportResultAnswer);
+
+  // ==================== 双频道房间聊天（队内 / 全员） ====================
+  // 读取英雄峡谷房间全员或本队聊天历史
+  rpc MobaRoomChatHistory(MobaRoomChatHistoryAsk) returns (MobaRoomChatHistoryAnswer);
+  // 发送英雄峡谷房间全员或本队聊天消息
+  rpc MobaRoomChatSend(MobaRoomChatSendAsk) returns (MobaRoomChatSendAnswer);
+}
+
+// ==================== 房间生命周期 ====================
+
+// 创建纯内存英雄峡谷对局房间
+message MobaRoomCreateAsk {
+  int64 roomId = 1;                        // 分配的房间唯一 ID
+  int64 replayId = 2;                      // 预分配的回放唯一 ID
+  proto.MobaModeType modeType = 3;         // 对战模式（人机 / 约战 / 真人匹配）
+  proto.MobaAiDifficulty aiDifficulty = 4; // AI 难度
+  repeated MobaRoomSeatInitAsk seats = 5;  // 固定 10 个席位（0~4 蓝方，5~9 红方）
+}
+message MobaRoomCreateAnswer {
+  bool ok = 1;        // 房间是否创建成功
+  string message = 2; // 失败原因描述
+}
+
+// 玩家断线重连恢复英雄峡谷房间
+message MobaRoomPlayerReconnectAsk {
+  int64 roomId = 1;                  // 对局房间 ID
+  int64 playerId = 2;                // 重连玩家 ID
+  int32 newGameNodeId = 3;           // 最新所在 Game 节点 ID
+  proto.PlayerBrief latestBrief = 4; // 最新玩家档案
+}
+message MobaRoomPlayerReconnectAnswer {
+  bool ok = 1;              // 重连是否成功
+  proto.ErrorCode code = 2; // 错误码（房间不存在返回 MobaRoomNotFound）
+}
+
+// 玩家断线通知
+message MobaRoomPlayerOfflineAsk {
+  int64 roomId = 1;   // 对局房间 ID
+  int64 playerId = 2; // 断线玩家 ID
+}
+message MobaRoomPlayerOfflineAnswer {
+  bool ok = 1; // 是否已受理离线标记
+}
+
+// ==================== 选人、加载与 20Hz 帧同步 ====================
+
+// 盲选阶段选英雄/锁定转发
+message MobaRoomPickHeroAsk {
+  int64 roomId = 1;               // 对局房间 ID
+  int64 playerId = 2;             // 玩家 ID
+  proto.MobaPickHeroReq request = 3; // 客户端请求参数
+}
+message MobaRoomPickHeroAnswer {
+  proto.MobaPickHeroResp response = 1; // 返回给客户端的响应
+}
+
+// 上报加载进度与就绪转发
+message MobaRoomLoadProgressAsk {
+  int64 roomId = 1;                       // 对局房间 ID
+  int64 playerId = 2;                     // 玩家 ID
+  proto.MobaLoadProgressReq request = 3;  // 客户端请求参数
+}
+message MobaRoomLoadProgressAnswer {
+  proto.MobaLoadProgressResp response = 1; // 返回给客户端的响应
+}
+
+// 提交帧同步指令转发
+message MobaRoomFrameInputAsk {
+  int64 roomId = 1;                     // 对局房间 ID
+  int64 playerId = 2;                   // 玩家 ID
+  proto.MobaFrameInputReq request = 3;  // 客户端请求参数
+}
+message MobaRoomFrameInputAnswer {
+  proto.MobaFrameInputResp response = 1; // 返回给客户端的响应
+}
+
+// 上报逻辑核状态哈希转发
+message MobaRoomStateHashAsk {
+  int64 roomId = 1;                    // 对局房间 ID
+  int64 playerId = 2;                  // 玩家 ID
+  proto.MobaStateHashReq request = 3;  // 客户端请求参数
+}
+message MobaRoomStateHashAnswer {
+  proto.MobaStateHashResp response = 1; // 返回给客户端的响应
+}
+
+// 分页拉取历史稀疏非空帧转发
+message MobaRoomSyncFramesAsk {
+  int64 roomId = 1;                     // 对局房间 ID
+  int64 playerId = 2;                   // 玩家 ID
+  proto.MobaSyncFramesReq request = 3;  // 客户端请求参数
+}
+message MobaRoomSyncFramesAnswer {
+  proto.MobaSyncFramesResp response = 1; // 返回给客户端的响应
+}
+
+// 发起投降或投票转发
+message MobaRoomSurrenderAsk {
+  int64 roomId = 1;                    // 对局房间 ID
+  int64 playerId = 2;                  // 玩家 ID
+  proto.MobaSurrenderReq request = 3;  // 客户端请求参数
+}
+message MobaRoomSurrenderAnswer {
+  proto.MobaSurrenderResp response = 1; // 返回给客户端的响应
+}
+
+// 上报客户端终局结果转发
+message MobaRoomReportResultAsk {
+  int64 roomId = 1;                       // 对局房间 ID
+  int64 playerId = 2;                     // 玩家 ID
+  proto.MobaReportResultReq request = 3;  // 客户端请求参数
+}
+message MobaRoomReportResultAnswer {
+  proto.MobaReportResultResp response = 1; // 返回给客户端的响应
+}
+
+// ==================== 双频道房间聊天 ====================
+
+// 读取英雄峡谷房间全员或队内聊天历史
+message MobaRoomChatHistoryAsk {
+  int64 playerId = 1;            // 玩家 ID
+  int64 roomId = 2;              // 对局房间 ID
+  proto.ChatChannel channel = 3; // 频道（ChatRoom 全员 / ChatTeam 队内）
+}
+message MobaRoomChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // 返回给客户端的响应
+}
+
+// 发送英雄峡谷房间全员或队内聊天消息
+message MobaRoomChatSendAsk {
+  int64 playerId = 1;            // 玩家 ID
+  int64 roomId = 2;              // 对局房间 ID
+  proto.ChatSendReq request = 3; // 客户端请求参数
+}
+message MobaRoomChatSendAnswer {
+  proto.ChatSendResp response = 1; // 返回给客户端的响应
+}
+
+//////////下面是一些结构//////////
+
+// 建房时单个席位初始化参数
+message MobaRoomSeatInitAsk {
+  int32 seat = 1;              // 席位编号（0~9）
+  int32 team = 2;              // 阵营（1=蓝方 2=红方）
+  int32 roleSlot = 3;          // 分路槽位（1=上 2=野 3=中 4=射 5=辅）
+  bool isBot = 4;              // 是否为 AI 机器人
+  int32 gameNodeId = 5;        // 真人所在 Game 节点 ID（AI 为 0）
+  proto.PlayerBrief brief = 6; // 真人玩家档案（AI 仅填充昵称与头像）
+}
+
+// 归档 MongoDB 时的稀疏帧流二进制打包结构（经 GZIP 压缩落库 DbMobaReplay）
+message MobaReplayFramesBundle {
+  repeated proto.MobaFrameData frames = 1; // 全量非空指令帧（按 frameIndex 升序）
+}

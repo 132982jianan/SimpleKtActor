@@ -7,6 +7,7 @@ import game.center.modules.mjmatch.model.MjMatchActorState
 import game.center.modules.mjmatch.model.MjMatchEntry
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
+import game.center.modules.mobaroommgr.MobaRoomRouteService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.modules.id.IdService
@@ -33,6 +34,7 @@ import game.rpc.proto.MjRoomCreateAsk
 import game.rpc.proto.MjRoomMgrQueryPlayerAsk
 import game.rpc.proto.MjRoomMgrRegisterAsk
 import game.rpc.proto.MjRoomPlayerInit
+import game.rpc.proto.MobaRoomMgrQueryPlayerAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.random.Random
 
@@ -57,6 +59,9 @@ object MjMatchActorManager : IService {
 
     private val fishRoomRouteService: FishRoomRouteService
         get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
+
+    private val mobaRoomRouteService: MobaRoomRouteService
+        get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
     private val logger = KotlinLogging.logger {}
 
@@ -136,6 +141,15 @@ object MjMatchActorManager : IService {
             FishRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (fishRoom.inRoom) {
+            return CenterJoinMjMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setTierId(tierId)
+                .build()
+        }
+        val mobaRoom = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
+            MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (mobaRoom.inRoom || mobaRoom.inCustomLobby) {
             return CenterJoinMjMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
                 .setTierId(tierId)

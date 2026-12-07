@@ -1,0 +1,47 @@
+[
+  {
+    "modeId": 1,
+    "name": "快速人机",
+    "desc": "1真人+4友方AI vs 5敌方AI，免费秒开，每日首3胜各奖30豆",
+    "entryFeeBeans": 0,
+    "winRewardBeans": 30,
+    "dailyRewardLimit": 3,
+    "scoreWinDelta": 0,
+    "scoreLoseDelta": 0,
+    "mvpBonusScore": 0,
+    "pvpMinHumans": 1,
+    "pvpBotFillTimeoutSec": 0,
+    "enabled": true,
+    "sortOrder": 10
+  },
+  {
+    "modeId": 2,
+    "name": "好友约战房",
+    "desc": "邀请在线好友自由选蓝红阵营开黑或内战，空位自动补AI，免费畅玩",
+    "entryFeeBeans": 0,
+    "winRewardBeans": 0,
+    "dailyRewardLimit": 0,
+    "scoreWinDelta": 0,
+    "scoreLoseDelta": 0,
+    "mvpBonusScore": 0,
+    "pvpMinHumans": 2,
+    "pvpBotFillTimeoutSec": 0,
+    "enabled": true,
+    "sortOrder": 20
+  },
+  {
+    "modeId": 3,
+    "name": "5v5真人匹配",
+    "desc": "严格10真人竞技排位，预扣50豆，胜方每人奖90豆+15积分（MVP+5）",
+    "entryFeeBeans": 50,
+    "winRewardBeans": 90,
+    "dailyRewardLimit": 0,
+    "scoreWinDelta": 15,
+    "scoreLoseDelta": -10,
+    "mvpBonusScore": 5,
+    "pvpMinHumans": 10,
+    "pvpBotFillTimeoutSec": 0,
+    "enabled": true,
+    "sortOrder": 30
+  }
+]

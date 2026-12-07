@@ -1,0 +1,70 @@
+package game.game.modules.moba.manager
+
+import game.common.modules.moba.MobaReplayArchiveService
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.game.modules.player.PlayerService
+import game.game.modules.player.model.Player
+import game.proto.ErrorCode
+import game.proto.MobaEndReason
+import game.proto.MobaReplayListResp
+import game.proto.MobaReplayPlayReq
+import game.proto.MobaReplayPlayResp
+
+/*
+ 功能：英雄峡谷 72 小时帧同步回放列表查询与鉴权拉取完整稀疏帧流管理器。
+ */
+object MobaReplayManager : IService {
+    private val playerService: PlayerService
+        get() = SingletonFactory.getInst(PlayerService::class.java)
+
+    private val mobaReplayArchiveService: MobaReplayArchiveService
+        get() = SingletonFactory.getInst(MobaReplayArchiveService::class.java)
+
+    private val mobaProtoManager: MobaProtoManager
+        get() = SingletonFactory.getInst(MobaProtoManager::class.java)
+
+    /*
+     功能：查询本人最近 72 逻辑小时内的全部英雄峡谷对局摘要列表。
+     */
+    suspend fun handleReplayList(player: Player) {
+        val replayDocs = mobaReplayArchiveService.listForPlayer(player.playerId)
+        val summaries = replayDocs.map { mobaProtoManager.buildReplaySummary(it, player.playerId) }
+        playerService.postToClient(
+            player,
+            MobaReplayListResp.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .addAllReplays(summaries)
+                .build(),
+        )
+    }
+
+    /*
+     功能：校验参与者身份与 72 小时有效期后，解压并返回指定回放的开局快照与全量稀疏帧流。
+     */
+    suspend fun handleReplayPlay(player: Player, request: MobaReplayPlayReq) {
+        val replayDoc = mobaReplayArchiveService.findForPlayer(player.playerId, request.replayId)
+        if (replayDoc == null) {
+            playerService.postToClient(
+                player,
+                MobaReplayPlayResp.newBuilder().setCode(ErrorCode.MobaReplayUnavailable).build(),
+            )
+            return
+        }
+        val sparseFrames = mobaReplayArchiveService.decompressSparseFrames(replayDoc.sparseFramesPayload)
+        val resp = MobaReplayPlayResp.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setMatchInit(mobaProtoManager.buildReplayMatchInit(replayDoc))
+            .setTotalFrames(replayDoc.totalFrames)
+            .setDurationSec(replayDoc.durationSec)
+            .setWinnerTeam(replayDoc.winnerTeam)
+            .setEndReason(MobaEndReason.forNumber(replayDoc.endReason) ?: MobaEndReason.MobaEndUnknown)
+            .setFinishedAtMs(replayDoc.finishedAt.toEpochMilliseconds())
+            .setMvpPlayerId(replayDoc.mvpPlayerId)
+            .setMvpSeat(replayDoc.mvpSeat)
+            .addAllSettleList(replayDoc.settleList.sortedBy { it.seat }.map { it.toProto() })
+            .addAllSparseFrames(sparseFrames)
+            .build()
+        playerService.postToClient(player, resp)
+    }
+}

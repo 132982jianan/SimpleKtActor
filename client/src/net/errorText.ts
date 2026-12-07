@@ -192,6 +192,38 @@ export function errorCodeText(code: number | null | undefined): string {
       return '该弹药包不存在或已下架'
     case E.FishNoEmptySeat:
       return '当前房间 4 个炮台座位已满，请先观战或切换房间'
+    case E.MobaRoomNotFound:
+      return '英雄峡谷对局房间不存在或已结束'
+    case E.MobaCustomLobbyNotFound:
+      return '好友约战备战厅不存在或已解散'
+    case E.MobaCustomLobbyFull:
+      return '好友约战备战厅已满 10 人'
+    case E.MobaNotLobbyOwner:
+      return '仅房主可执行此操作'
+    case E.MobaSeatOccupied:
+      return '目标席位已被其他玩家占用'
+    case E.MobaTargetBusy:
+      return '该好友当前正在对局或排队中'
+    case E.MobaTargetOffline:
+      return '该好友当前不在线'
+    case E.MobaInvalidPhase:
+      return '当前对局阶段不允许此操作'
+    case E.MobaHeroNotFound:
+      return '所选英雄不存在'
+    case E.MobaHeroAlreadyPicked:
+      return '该英雄已被队友选择'
+    case E.MobaHeroAlreadyLocked:
+      return '英雄已锁定，无法更改'
+    case E.MobaSurrenderTooEarly:
+      return '对局未满 5 分钟，暂不可发起投降'
+    case E.MobaSurrenderInCooldown:
+      return '投降投票处于冷却中，请稍后再试'
+    case E.MobaSurrenderAlreadyPending:
+      return '本队已有进行中的投降投票'
+    case E.MobaFrameInputTooFrequent:
+      return '操作过于频繁，请稍候'
+    case E.MobaReplayUnavailable:
+      return '该英雄峡谷回放已过期或不可查看'
     default:
       return `操作失败 (code=${code ?? -1})`
   }

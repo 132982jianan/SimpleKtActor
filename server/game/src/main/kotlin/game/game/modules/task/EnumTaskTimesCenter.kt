@@ -5,6 +5,7 @@ import game.game.modules.event.model.IPlayerEventData
 import game.game.modules.event.model.PlayerAuctionTradedEventData
 import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
+import game.game.modules.event.model.PlayerMobaStatsEventData
 import game.game.modules.event.model.PlayerSentGiftsEventData
 import game.game.modules.task.enums.EnumOperator
 import game.game.modules.task.enums.EnumTaskProgressUpdate
@@ -94,6 +95,30 @@ enum class EnumTaskTimesCenter(
         processor = { eventData ->
             val fishCaughtEvent = eventData as PlayerFishCaughtEventData
             fishCaughtEvent.bossCaughtCount.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计在英雄峡谷获得 X 次击杀或助攻。
+    MOBA_KILL_ASSIST_NUM(
+        eTaskType = ETaskType.moba_kill_assist_num,
+        eventClass = PlayerMobaStatsEventData::class.java,
+        processor = { eventData ->
+            val mobaEvent = eventData as PlayerMobaStatsEventData
+            mobaEvent.killAssistCount.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计在英雄峡谷推倒 X 座敌方防御塔。
+    MOBA_TOWER_DESTROY_NUM(
+        eTaskType = ETaskType.moba_tower_destroy_num,
+        eventClass = PlayerMobaStatsEventData::class.java,
+        processor = { eventData ->
+            val mobaEvent = eventData as PlayerMobaStatsEventData
+            mobaEvent.towersDestroyed.toLong()
         },
         updateRule = EnumTaskProgressUpdate.ADD,
         enumOperator = EnumOperator.GE,

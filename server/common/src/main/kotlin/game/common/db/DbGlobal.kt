@@ -29,5 +29,7 @@ data class DbGlobal(
         MjRoom,
         MjReplay,
         FishRoom,
+        MobaRoom,
+        MobaReplay,
     }
 }
