@@ -28,9 +28,9 @@
 > - **作者 QQ**：**`1072772483`**（欢迎交流游戏服务端架构、Actor 模型设计与本地部署问题）
 
 <div align="center">
-  <img src="imgs/02_lobby_wide.jpg" alt="松间游艺多玩法大厅全景" width="96%" />
+  <img src="imgs/02_lobby_wide.png" alt="松间游艺五大玩法大厅全景" width="96%" />
   <br/>
-  <sub>松间游艺多玩法全景大厅：一屏直达经典五子棋 / 欢乐斗地主 / 经典大众麻将 / 深海多人捕鱼，底部集成 9 大商业化系统与红点提示</sub>
+  <sub>松间游艺多玩法全景大厅：一屏直达经典五子棋 / 欢乐斗地主 / 经典大众麻将 / 深海多人捕鱼 / 5v5 英雄峡谷五大玩法，底部集成 9 大商业化系统与红点提示</sub>
 </div>
 
 ---
@@ -76,8 +76,8 @@
 | **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含五大玩法 UI 与 **Three.js 3D 英雄峡谷（纯整数确定性逻辑核 + 60fps 插值渲染）** / 3D 麻将 / 深海捕鱼（Canvas 2D 60fps）渲染、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及自动导出的静态 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
 | **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 10 容器集群编排文件 `docker-compose.yml`、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
 | **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼场次、鱼种炮台、商城、任务、活动、排行榜等 17+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
-| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、四大玩法实战、复盘、经济商业化与社交系统全套界面图。 |
-| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 16 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，四大玩法各自对应 `gomoku.proto` / `ddz.proto` / `mj.proto` / `fish.proto`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 8 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
+| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、五大玩法实战、复盘、经济商业化与社交系统全套界面图。 |
+| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 17 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，五大玩法各自对应 `gomoku.proto` / `ddz.proto` / `mj.proto` / `fish.proto` / `moba.proto`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 9 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
 | **`server/`** | 分布式服务端与运维后台 | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动五类微服务节点（`portal` / `game` / `center` / `room` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、Gradle 构建约定（`buildSrc/`）及子游戏架构设计文档（`biz/`）。 |
 
 ### 详细目录树
@@ -86,9 +86,10 @@
 SimpleKtActor/
 ├── client/                 # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
 │   └── src/
-│       ├── components/     # 大厅、五子棋(gomoku/)、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、拍卖行、活动、任务、社交面板
+│       ├── components/     # 大厅、五子棋(gomoku/)、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、5v5英雄峡谷(moba/)、拍卖行、活动、任务、社交面板
+│       ├── moba/           # 5v5 英雄峡谷纯整数确定性逻辑核(sim/)与 Three.js 写实 3D 峡谷渲染引擎(render/)
 │       ├── net/            # WebSocket 客户端、RSA/AES 加解密、Protobuf 编解码与 Portal 寻址
-│       ├── stores/         # Pinia 状态管理（gameStore / ddzStore / mjStore / fishStore / replayHistory）
+│       ├── stores/         # Pinia 状态管理（gameStore / ddzStore / mjStore / fishStore / mobaStore / replayHistory）
 │       ├── utils/          # 斗地主/麻将规则、捕鱼确定性路径与 Canvas 2D 60fps 渲染引擎
 │       ├── proto/          # 由 protobuf/ 静态导出的 Protobuf TypeScript/JS 协议代码
 │       └── config/         # 由 excel/ 导出的前端 Luban 配置表 JSON 与 TypeScript 代码
@@ -189,8 +190,8 @@ SimpleKtActor/
 ### 1. 登录选服、多玩法大厅与个人战绩
 
 - **登录与账号互踢**：客户端向 Portal 轮询获取健康 Game 节点并建立 RSA/AES 加密 WebSocket；同账号重复登录通过 MongoDB 原子占位触发跨服互踢，保障全局单会话一致。
-- **多玩法游艺大厅**：国风松间美学 UI，一屏直达经典五子棋、欢乐斗地主、经典大众麻将、**深海多人捕鱼** 四大玩法，跨玩法匹配/进房由服务端无锁互斥保护；顶部展示通用积分与豆子，底部集成 9 大系统入口与红点提示。
-- **四玩法独立战绩档案**：点击左上角头像可查看玩家 ID、所属公会以及五子棋胜负平、斗地主地主/农民胜率与春天/最高倍数、麻将自摸/接炮/最高番数以及捕鱼子弹库存、捕获数、Boss 击杀与赢豆等独立数据统计。
+- **多玩法游艺大厅**：国风松间美学 UI，一屏直达经典五子棋、欢乐斗地主、经典大众麻将、深海多人捕鱼与 **5v5 英雄峡谷（3D 写实 MOBA）** 五大玩法，跨玩法匹配/进房由服务端无锁互斥保护；顶部展示通用积分与豆子，底部集成 9 大系统入口与红点提示。
+- **五玩法独立战绩档案**：点击左上角头像可查看玩家 ID、所属公会以及五子棋胜负平、斗地主地主/农民胜率与春天/最高倍数、麻将自摸/接炮/最高番数、捕鱼子弹库存/Boss 击杀与赢豆以及 5v5 英雄峡谷人机/排位胜负、总击杀/推塔/MVP 等独立数据统计。
 
 <table>
   <tr>

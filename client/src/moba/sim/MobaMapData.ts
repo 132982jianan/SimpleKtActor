@@ -83,7 +83,7 @@ export interface TurretSpec {
   attack: number;
   armor: number;
   rangeFp: number;
-  prereqIds: string[]; // 必须先摧毁的前置塔 ID（满足任一即可攻击）
+  prereqIds: string[]; // 前置防御塔 ID（高地/门牙满足任一即可；tier=4 水晶枢纽需全部门牙塔摧毁才可攻击）
 }
 
 // 每方 8 座防御塔 + 1 座水晶枢纽（总计 18 座建筑）

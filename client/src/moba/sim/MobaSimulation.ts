@@ -1529,7 +1529,8 @@ export class MobaSimulation {
         kind: 'nexus_explode',
         x: blueNexus.x,
         z: blueNexus.z,
-        team: 1,
+        team: 2,
+        text: '蓝方水晶枢纽已被摧毁！红方获得胜利！',
       });
       return;
     }
@@ -1541,7 +1542,8 @@ export class MobaSimulation {
         kind: 'nexus_explode',
         x: redNexus.x,
         z: redNexus.z,
-        team: 2,
+        team: 1,
+        text: '红方水晶枢纽已被摧毁！蓝方获得胜利！',
       });
       return;
     }
@@ -2312,7 +2314,18 @@ export class MobaSimulation {
     if (t.prereqIds.length === 0) {
       return true;
     }
-    // 只要前置列表中有任一座塔已摧毁即可攻击（如推倒任意一路高地塔即可攻双门牙塔，推倒任意一座门牙塔即可攻水晶）
+    // 经典 LOL 规则：水晶枢纽（tier=4）必须等两座门牙塔全部被推掉后才能受到攻击；
+    // 门牙塔（tier=3）只需任意一路高地塔倒塌即可开放攻击。
+    if (t.tier === 4) {
+      for (let i = 0; i < t.prereqIds.length; i++) {
+        const reqId = t.prereqIds[i];
+        const prereq = this.turrets.find((other) => other.specId === reqId);
+        if (prereq && prereq.alive) {
+          return false;
+        }
+      }
+      return true;
+    }
     for (let i = 0; i < t.prereqIds.length; i++) {
       const reqId = t.prereqIds[i];
       const prereq = this.turrets.find((other) => other.specId === reqId);

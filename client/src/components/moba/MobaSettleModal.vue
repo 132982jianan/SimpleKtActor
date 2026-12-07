@@ -131,7 +131,7 @@ const modeText = computed(() => {
 const reasonText = computed(() => {
   switch (props.data.endReason) {
     case proto.MobaEndReason.MobaEndNexusDestroyed:
-      return '摧毁敌方水晶枢纽'
+      return props.data.winnerTeam === 1 ? '红方水晶枢纽已被摧毁' : '蓝方水晶枢纽已被摧毁'
     case proto.MobaEndReason.MobaEndSurrender:
       return '投降 / 认输结束'
     case proto.MobaEndReason.MobaEndTimeoutForce:

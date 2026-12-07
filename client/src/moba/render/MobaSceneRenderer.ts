@@ -166,6 +166,22 @@ export class MobaSceneRenderer {
     this.cameraFocusZ = Math.max(6, Math.min(154, worldZ));
   }
 
+  private cinematicTarget: { x: number; z: number } | null = null;
+
+  // 终局水晶爆裂镜头：平滑拉近至被摧毁水晶并触发多波次水晶炸裂特效
+  startNexusCinematic(worldX: number, worldZ: number, destroyedTeam: number): void {
+    this.cameraLocked = false;
+    this.cinematicTarget = {
+      x: Math.max(6, Math.min(154, worldX)),
+      z: Math.max(6, Math.min(154, worldZ)),
+    };
+    this.vfx.triggerNexusExplosion(worldX, worldZ, destroyedTeam);
+  }
+
+  clearCinematic(): void {
+    this.cinematicTarget = null;
+  }
+
   // 供全屏 3D 回放使用：点击 3D 场景中的任意英雄直接锁定其席位（返回 seat 0..9 或 -1）
   pickHeroSeatAtClientPos(clientX: number, clientY: number): number {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -301,6 +317,13 @@ export class MobaSceneRenderer {
     this.vfx.syncProjectilesAndZones(sim.projectiles, sim.zones, sim.heroes, alpha);
     this.vfx.update(dtSec);
 
+    // 终局水晶爆裂镜头平滑推进至被推毁水晶并微拉近视距
+    if (this.cinematicTarget) {
+      this.cameraFocusX += (this.cinematicTarget.x - this.cameraFocusX) * 0.15;
+      this.cameraFocusZ += (this.cinematicTarget.z - this.cameraFocusZ) * 0.15;
+      this.cameraZoom += (29 - this.cameraZoom) * 0.1;
+    }
+
     // 3. 同步 10 位英雄 60fps 插值坐标、朝向、骨骼动画与视野可见性
     for (let i = 0; i < sim.heroes.length; i++) {
       const h = sim.heroes[i];
@@ -312,8 +335,8 @@ export class MobaSceneRenderer {
       const wz = (h.prevZ + (h.z - h.prevZ) * alpha) / 1000;
       const wy = sampleTerrainHeightMeters(wx, wz);
 
-      // 锁屏跟随目标席位（无论是否隐身或复活期间始终持续锁定，绝不丢镜头）
-      if (this.cameraLocked && h.seat === this.followSeat) {
+      // 锁屏跟随目标席位（终局水晶镜头接管期间暂停英雄跟踪）
+      if (this.cameraLocked && !this.cinematicTarget && h.seat === this.followSeat) {
         this.cameraFocusX += (wx - this.cameraFocusX) * 0.22;
         this.cameraFocusZ += (wz - this.cameraFocusZ) * 0.22;
       }
@@ -577,6 +600,7 @@ export class MobaSceneRenderer {
           isHero: false,
           isSelf: false,
           isTurret: true,
+          statusTag: t.tier === 4 && !sim.isTurretAttackable(t) ? '🛡 双门牙塔保护中' : '',
         });
       }
     }

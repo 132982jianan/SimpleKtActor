@@ -46,6 +46,10 @@
             {{ (bar.annieStacks ?? 0) >= 3 ? '🔥 眩晕就绪' : `🔥 ${bar.annieStacks}/3` }}
           </span>
         </div>
+        <!-- 水晶枢纽双门牙塔保护提示 -->
+        <div v-if="bar.isTurret && bar.statusTag" class="buff-badges">
+          <span class="buff-pill status">{{ bar.statusTag }}</span>
+        </div>
         <div v-if="bar.isHero" class="unit-name">{{ bar.label }}</div>
         <div class="bar-row">
           <span v-if="bar.isHero" class="lv-chip">{{ bar.level }}</span>
@@ -469,9 +473,15 @@
       </div>
     </div>
 
+    <!-- 水晶被摧毁终局演播横幅（镜头平滑拉至爆裂水晶，2.4s 后弹出结算面板） -->
+    <div v-if="nexusFinaleBanner && !settleModalVisible" class="nexus-finale-banner" :class="nexusFinaleBanner.isWin ? 'win' : 'lose'">
+      <div class="nf-title">{{ nexusFinaleBanner.title }}</div>
+      <div class="nf-sub">{{ nexusFinaleBanner.sub }}</div>
+    </div>
+
     <!-- 终局结算弹窗 -->
     <MobaSettleModal
-      v-if="moba.gameOverData && !inlineReplayOpen"
+      v-if="moba.gameOverData && settleModalVisible && !inlineReplayOpen"
       :data="moba.gameOverData"
       @open-replay="onOpenInlineReplay"
     />
@@ -493,7 +503,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { proto } from '../../proto/game_proto'
 import { getHeroDef, getHeroSkills, getItemDef, MOBA_ITEM_LIST } from '../../moba/sim/MobaConfigData'
-import { isInShopRange } from '../../moba/sim/MobaMapData'
+import { BLUE_NEXUS_POS, isInShopRange, RED_NEXUS_POS } from '../../moba/sim/MobaMapData'
 import type { HeroUnit } from '../../moba/sim/MobaSimTypes'
 import { MobaSceneRenderer, type ProjectedFloatText, type ProjectedHpBar } from '../../moba/render/MobaSceneRenderer'
 import { useGameStore } from '../../stores/gameStore'
@@ -522,6 +532,9 @@ const isPanningMap = ref(false)
 const chatTab = ref<'team' | 'all'>('team')
 const chatInput = ref('')
 const inlineReplayOpen = ref(false)
+const settleModalVisible = ref(false)
+const nexusFinaleBanner = ref<{ title: string; sub: string; isWin: boolean } | null>(null)
+let settleRevealTimer: number | undefined
 
 const hudHeroes = ref<HeroUnit[]>([])
 const hudState = ref({
@@ -1198,6 +1211,43 @@ watch(
   },
 )
 
+watch(
+  () => moba.gameOverData,
+  (over) => {
+    window.clearTimeout(settleRevealTimer)
+    if (!over) {
+      settleModalVisible.value = false
+      nexusFinaleBanner.value = null
+      renderer?.clearCinematic()
+      return
+    }
+    shopOpen.value = false
+    tabPressed.value = false
+    const isNexusDestroyed = over.endReason === proto.MobaEndReason.MobaEndNexusDestroyed
+    if (isNexusDestroyed && renderer) {
+      // 将镜头平滑拉至被摧毁的水晶枢纽并触发爆裂大特效，等待 2.4 秒让玩家清晰看到水晶炸裂后再弹出结算面板
+      const destroyedTeam = over.winnerTeam === 1 ? 2 : 1
+      const targetPos = destroyedTeam === 1 ? BLUE_NEXUS_POS : RED_NEXUS_POS
+      const isWin = over.winnerTeam === moba.myTeam
+      cameraLocked.value = false
+      renderer.startNexusCinematic(targetPos.x / 1000, targetPos.z / 1000, destroyedTeam)
+      nexusFinaleBanner.value = {
+        title: destroyedTeam === 1 ? '💥 蓝方水晶枢纽已被摧毁！' : '💥 红方水晶枢纽已被摧毁！',
+        sub: isWin ? 'VICTORY · 胜利！即将进入结算面板…' : 'DEFEAT · 败北！即将进入结算面板…',
+        isWin,
+      }
+      settleModalVisible.value = false
+      settleRevealTimer = window.setTimeout(() => {
+        settleModalVisible.value = true
+      }, 2400)
+    } else {
+      nexusFinaleBanner.value = null
+      settleModalVisible.value = true
+    }
+  },
+  { immediate: true },
+)
+
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
@@ -1210,6 +1260,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.cancelAnimationFrame(rafId)
   window.clearTimeout(bannerTimer)
+  window.clearTimeout(settleRevealTimer)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
   window.removeEventListener('mouseup', onWindowMouseUp)
@@ -2328,6 +2379,51 @@ onUnmounted(() => {
   .controls-hint {
     max-width: 210px;
     text-align: right;
+  }
+}
+.nexus-finale-banner {
+  position: fixed;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  pointer-events: none;
+  padding: 16px 36px;
+  border-radius: 14px;
+  text-align: center;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+  animation: nexusBannerIn 0.35s ease-out;
+}
+.nexus-finale-banner.win {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(15, 23, 42, 0.94));
+  border: 2px solid rgba(250, 204, 21, 0.85);
+}
+.nexus-finale-banner.lose {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.92), rgba(15, 23, 42, 0.94));
+  border: 2px solid rgba(248, 113, 113, 0.85);
+}
+.nf-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #fef08a;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+.nf-sub {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #e2e8f0;
+  letter-spacing: 0.08em;
+}
+@keyframes nexusBannerIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
   }
 }
 </style>

@@ -202,9 +202,12 @@ export class MobaVfxSystem {
         case 'tower_destroy':
         case 'epic_kill':
         case 'nexus_explode':
-          if (ev.kind === 'tower_destroy' || ev.kind === 'nexus_explode') {
-            this.spawnDomeBurst(wx, wy + 1.0, wz, ev.kind === 'nexus_explode' ? 10 : 5, '#fb923c', 1.1);
-            this.spawnPulseRing(wx, wy + 0.4, wz, ev.kind === 'nexus_explode' ? 14 : 7, '#fde047', 1.25);
+          if (ev.kind === 'nexus_explode') {
+            const destroyedTeam = ev.team === 1 ? 2 : 1;
+            this.triggerNexusExplosion(wx, wz, destroyedTeam);
+          } else if (ev.kind === 'tower_destroy') {
+            this.spawnDomeBurst(wx, wy + 1.0, wz, 5, '#fb923c', 1.1);
+            this.spawnPulseRing(wx, wy + 0.4, wz, 7, '#fde047', 1.25);
           }
           if (onBanner && ev.text) {
             onBanner(ev.text, ev.team);
@@ -215,6 +218,30 @@ export class MobaVfxSystem {
           break;
       }
     }
+  }
+
+  // 水晶枢纽爆裂多波次终局大特效（能量穹顶 + 冲天光柱 + 双重金色/阵营冲击波环）
+  triggerNexusExplosion(wx: number, wz: number, destroyedTeam: number): void {
+    const wy = sampleTerrainHeightMeters(wx, wz);
+    const teamColor = destroyedTeam === 1 ? '#38bdf8' : '#ef4444';
+    this.spawnPillar(wx, wy, wz, '#fef08a', 2.0, 3.4);
+    this.spawnPillar(wx, wy, wz, teamColor, 1.8, 2.2);
+    this.spawnDomeBurst(wx, wy + 1.2, wz, 11.5, teamColor, 1.55);
+    this.spawnDomeBurst(wx, wy + 0.8, wz, 7.5, '#fde047', 1.25);
+    this.spawnPulseRing(wx, wy + 0.45, wz, 16.0, '#fde047', 1.7);
+    this.spawnPulseRing(wx, wy + 0.6, wz, 12.0, teamColor, 1.45);
+    this.floatingTexts.push({
+      id: this.nextTextId++,
+      worldX: wx,
+      worldY: wy + 7.2,
+      worldZ: wz,
+      vx: 0,
+      text: destroyedTeam === 1 ? '💥 蓝方水晶已摧毁！' : '💥 红方水晶已摧毁！',
+      color: '#fde047',
+      emphasis: 'crit',
+      life: 0,
+      maxLife: 2.2,
+    });
   }
 
   spawnClickMarker(x: number, y: number, z: number, color: string): void {
