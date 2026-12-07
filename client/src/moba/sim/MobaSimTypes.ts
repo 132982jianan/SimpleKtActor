@@ -236,12 +236,15 @@ export interface ProjectileUnit {
   ownerEntityId: number;
   ownerSeat: number;
   team: number;
-  kind: 'basic' | 'skill' | 'turret';
+  kind: 'basic' | 'skill' | 'turret' | 'minion' | 'cannon';
   skillId: number;
   x: number;
   z: number;
   prevX: number;
   prevZ: number;
+  startX?: number;
+  startZ?: number;
+  initDistFp?: number;
   dirX: number;
   dirZ: number;
   speedFp: number;

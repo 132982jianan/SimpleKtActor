@@ -1246,9 +1246,27 @@ export class MobaSimulation {
   }
 
   private applyTrackedProjectileHit(p: ProjectileUnit, collectVisualEvents: boolean): void {
+    const envSource =
+      p.kind === 'turret'
+        ? { key: 'turret', name: '敌方防御塔', kind: 'turret' as const }
+        : p.kind === 'cannon'
+          ? { key: 'minion_cannon', name: '敌方炮车', kind: 'minion' as const }
+          : p.kind === 'minion'
+            ? { key: 'minion_ranged', name: '敌方远程兵', kind: 'minion' as const }
+            : undefined;
+    if (p.kind === 'turret' || p.kind === 'cannon') {
+      this.pushEvent(collectVisualEvents, {
+        frameIndex: this.frameIndex,
+        kind: 'skill_hit',
+        x: p.x,
+        z: p.z,
+        radiusFp: p.kind === 'turret' ? 1600 : 1100,
+        color: p.color,
+      });
+    }
     const hero = this.heroes.find((h) => h.entityId === p.targetEntityId && h.alive);
     if (hero) {
-      this.dealDamageToHero(p.ownerSeat, hero, p.damage, p.damageType, p.ccType, p.ccDurationMs, collectVisualEvents);
+      this.dealDamageToHero(p.ownerSeat, hero, p.damage, p.damageType, p.ccType, p.ccDurationMs, collectVisualEvents, envSource);
       return;
     }
     const minion = this.minions.find((m) => m.entityId === p.targetEntityId && m.alive);
@@ -1264,6 +1282,14 @@ export class MobaSimulation {
     const turret = this.turrets.find((t) => t.entityId === p.targetEntityId && t.alive);
     if (turret) {
       this.dealDamageToTurret(p.ownerSeat, turret, p.damage, collectVisualEvents);
+      return;
+    }
+    const summon = this.summons.find((s) => s.entityId === p.targetEntityId && s.alive);
+    if (summon) {
+      summon.hp -= p.damage;
+      if (summon.hp <= 0) {
+        summon.alive = false;
+      }
     }
   }
 
@@ -1488,29 +1514,37 @@ export class MobaSimulation {
         } else {
           t.consecutiveHeroHits = 0;
         }
-        this.pushEvent(collectVisualEvents, {
-          frameIndex: this.frameIndex,
-          kind: 'attack_beam',
+        // 防御塔发射追踪能量炮弹（经典 LOL 塔弹，从塔顶水晶弧线飞向目标，命中时结算伤害）
+        const dir = normalizeDirFp(currentTarget.x - t.x, currentTarget.z - t.z);
+        this.projectiles.push({
+          entityId: this.allocEntityId(),
+          ownerEntityId: t.entityId,
+          ownerSeat: -1,
+          team: t.team,
+          kind: 'turret',
+          skillId: 0,
           x: t.x,
           z: t.z,
-          x2: currentTarget.x,
-          z2: currentTarget.z,
+          prevX: t.x,
+          prevZ: t.z,
+          startX: t.x,
+          startZ: t.z,
+          initDistFp: Math.max(1000, distFp(t.x, t.z, currentTarget.x, currentTarget.z)),
+          dirX: dir.nx,
+          dirZ: dir.nz,
+          speedFp: 16_000,
+          radiusFp: 700,
+          remainingRangeFp: t.rangeFp + 12_000,
+          targetEntityId: currentTarget.entityId,
+          damage: dmg,
+          damageType: 1,
+          ccType: 0,
+          ccDurationMs: 0,
+          pierceLeft: 1,
+          hitEntityIds: [],
           color: t.team === 1 ? '#38bdf8' : '#ef4444',
+          alive: true,
         });
-        if (currentTarget.hero) {
-          this.dealDamageToHero(-1, currentTarget.hero, dmg, 1, 0, 0, collectVisualEvents, {
-            key: 'turret',
-            name: '敌方防御塔',
-            kind: 'turret',
-          });
-        } else if (currentTarget.minion) {
-          this.dealDamageToMinion(-1, currentTarget.minion, dmg, 1, collectVisualEvents);
-        } else if (currentTarget.summon) {
-          currentTarget.summon.hp -= dmg;
-          if (currentTarget.summon.hp <= 0) {
-            currentTarget.summon.alive = false;
-          }
-        }
       }
     }
 
@@ -2432,24 +2466,45 @@ export class MobaSimulation {
 
   private applyMinionAttack(
     m: MinionUnit,
-    target: { x: number; z: number; kind: 'hero' | 'minion' | 'turret'; ref: any },
+    target: { entityId: number; x: number; z: number; kind: 'hero' | 'minion' | 'turret'; ref: any },
     collectVisualEvents: boolean,
   ): void {
-    // 远程小兵与炮车发射清晰可见的能量弹道
+    // 远程法师兵发射发光魔法弹，炮车发射抛物线铁质炮弹（真实追踪子弹，不再画激光直线）
     if (m.kind === 'ranged' || m.kind === 'cannon') {
-      this.pushEvent(collectVisualEvents, {
-        frameIndex: this.frameIndex,
-        kind: 'dash_trail',
+      const dir = normalizeDirFp(target.x - m.x, target.z - m.z);
+      this.projectiles.push({
+        entityId: this.allocEntityId(),
+        ownerEntityId: m.entityId,
+        ownerSeat: -1,
+        team: m.team,
+        kind: m.kind === 'cannon' ? 'cannon' : 'minion',
+        skillId: 0,
         x: m.x,
         z: m.z,
-        x2: target.x,
-        z2: target.z,
-        radiusFp: m.kind === 'cannon' ? 1400 : 800,
+        prevX: m.x,
+        prevZ: m.z,
+        startX: m.x,
+        startZ: m.z,
+        initDistFp: Math.max(1000, distFp(m.x, m.z, target.x, target.z)),
+        dirX: dir.nx,
+        dirZ: dir.nz,
+        speedFp: m.kind === 'cannon' ? 14_500 : 12_500,
+        radiusFp: m.kind === 'cannon' ? 500 : 350,
+        remainingRangeFp: 16_000,
+        targetEntityId: target.entityId,
+        damage: m.attack,
+        damageType: 1,
+        ccType: 0,
+        ccDurationMs: 0,
+        pierceLeft: 1,
+        hitEntityIds: [],
         color: m.team === 1 ? '#60a5fa' : '#f87171',
+        alive: true,
       });
+      return;
     }
     if (target.kind === 'hero') {
-      const mLabel = m.kind === 'super' ? '敌方超级兵' : m.kind === 'cannon' ? '敌方炮车' : '敌方小兵';
+      const mLabel = m.kind === 'super' ? '敌方超级兵' : '敌方近战兵';
       this.dealDamageToHero(-1, target.ref as HeroUnit, m.attack, 1, 0, 0, collectVisualEvents, {
         key: `minion_${m.kind}`,
         name: mLabel,
@@ -2514,6 +2569,11 @@ export class MobaSimulation {
         return this.turrets[i];
       }
     }
+    for (let i = 0; i < this.summons.length; i++) {
+      if (this.summons[i].entityId === entityId && this.summons[i].alive) {
+        return this.summons[i];
+      }
+    }
     return null;
   }
 
@@ -2568,9 +2628,9 @@ export class MobaSimulation {
   private findNearestHostileForMinion(
     m: MinionUnit,
     rangeFp: number,
-  ): { x: number; z: number; radiusFp: number; kind: 'hero' | 'minion' | 'turret'; ref: any } | null {
+  ): { entityId: number; x: number; z: number; radiusFp: number; kind: 'hero' | 'minion' | 'turret'; ref: any } | null {
     let bestDist = rangeFp;
-    let best: { x: number; z: number; radiusFp: number; kind: 'hero' | 'minion' | 'turret'; ref: any } | null = null;
+    let best: { entityId: number; x: number; z: number; radiusFp: number; kind: 'hero' | 'minion' | 'turret'; ref: any } | null = null;
     for (let i = 0; i < this.minions.length; i++) {
       const o = this.minions[i];
       if (!o.alive || o.team === m.team) {
@@ -2579,7 +2639,7 @@ export class MobaSimulation {
       const d = distFp(m.x, m.z, o.x, o.z);
       if (d < bestDist) {
         bestDist = d;
-        best = { x: o.x, z: o.z, radiusFp: o.radiusFp, kind: 'minion', ref: o };
+        best = { entityId: o.entityId, x: o.x, z: o.z, radiusFp: o.radiusFp, kind: 'minion', ref: o };
       }
     }
     if (best) {
@@ -2593,7 +2653,7 @@ export class MobaSimulation {
       const d = distFp(m.x, m.z, t.x, t.z);
       if (d < bestDist + 2500) {
         bestDist = d;
-        best = { x: t.x, z: t.z, radiusFp: t.radiusFp, kind: 'turret', ref: t };
+        best = { entityId: t.entityId, x: t.x, z: t.z, radiusFp: t.radiusFp, kind: 'turret', ref: t };
       }
     }
     if (best) {
@@ -2607,7 +2667,7 @@ export class MobaSimulation {
       const d = distFp(m.x, m.z, h.x, h.z);
       if (d < bestDist) {
         bestDist = d;
-        best = { x: h.x, z: h.z, radiusFp: h.radiusFp, kind: 'hero', ref: h };
+        best = { entityId: h.entityId, x: h.x, z: h.z, radiusFp: h.radiusFp, kind: 'hero', ref: h };
       }
     }
     return best;

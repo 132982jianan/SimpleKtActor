@@ -144,12 +144,7 @@ export class MobaVfxSystem {
           break;
 
         case 'attack_beam':
-          if (ev.x2 !== undefined && ev.z2 !== undefined) {
-            const tx = ev.x2 / 1000;
-            const tz = ev.z2 / 1000;
-            const ty = sampleTerrainHeightMeters(tx, tz);
-            this.spawnDualLaser(wx, wy + 7.2, wz, tx, ty + 1.5, tz, 0.24, ev.color ?? '#38bdf8', 0.3);
-          }
+          // 已全部迁移为真实 3D 追踪炮弹，不再绘制激光直线
           break;
 
         case 'damage_text':
@@ -555,19 +550,75 @@ export class MobaVfxSystem {
           const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.22, 2.8, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.62, depthWrite: false }));
           glow.rotation.x = Math.PI / 2;
           g.add(bolt, glow);
-        } else {
-          const r = p.kind === 'skill' ? Math.max(0.45, p.radiusFp / 2000) : 0.26;
-          const core = new THREE.Mesh(new THREE.SphereGeometry(r * 0.62, 10, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-          const aura = new THREE.Mesh(
-            new THREE.SphereGeometry(r * 1.18, 12, 12),
-            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65, depthWrite: false }),
+        } else if (p.kind === 'turret') {
+          // 防御塔能量炮弹：亮白炽核 + 阵营光球 + 旋转金环 + 短彗尾，从塔顶水晶弧线飞落
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.42, 12, 12),
+            new THREE.MeshBasicMaterial({ color: '#ffffff' }),
           );
+          const aura = new THREE.Mesh(
+            new THREE.SphereGeometry(0.74, 14, 14),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.78, depthWrite: false }),
+          );
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.66, 0.085, 8, 18),
+            new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.9 }),
+          );
+          ring.name = 'turret_orb_ring';
           const tail = new THREE.Mesh(
-            new THREE.ConeGeometry(r * 0.72, r * 3.4, 8),
-            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false }),
+            new THREE.ConeGeometry(0.38, 1.65, 8),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.48, depthWrite: false }),
           );
           tail.rotation.x = -Math.PI / 2;
-          tail.position.z = -r * 1.7;
+          tail.position.z = -0.95;
+          g.add(core, aura, ring, tail);
+        } else if (p.kind === 'cannon') {
+          // 炮车铁质炮弹：深金属实心弹丸 + 炽焰外晕 + 短火星尾，带抛物线弹道
+          const ball = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32, 10, 10),
+            new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4, metalness: 0.85, emissive: col, emissiveIntensity: 0.45 }),
+          );
+          const aura = new THREE.Mesh(
+            new THREE.SphereGeometry(0.48, 10, 10),
+            new THREE.MeshBasicMaterial({ color: '#fb923c', transparent: true, opacity: 0.52, depthWrite: false }),
+          );
+          const tail = new THREE.Mesh(
+            new THREE.ConeGeometry(0.22, 0.95, 6),
+            new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.55, depthWrite: false }),
+          );
+          tail.rotation.x = -Math.PI / 2;
+          tail.position.z = -0.58;
+          g.add(ball, aura, tail);
+        } else if (p.kind === 'minion') {
+          // 远程法师小兵魔法弹：清晰圆润的发光法球子弹（非激光）
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.19, 8, 8),
+            new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+          );
+          const aura = new THREE.Mesh(
+            new THREE.SphereGeometry(0.33, 10, 10),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.78, depthWrite: false }),
+          );
+          const tail = new THREE.Mesh(
+            new THREE.ConeGeometry(0.14, 0.58, 6),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false }),
+          );
+          tail.rotation.x = -Math.PI / 2;
+          tail.position.z = -0.36;
+          g.add(core, aura, tail);
+        } else {
+          const r = p.kind === 'skill' ? Math.max(0.45, p.radiusFp / 2000) : 0.25;
+          const core = new THREE.Mesh(new THREE.SphereGeometry(r * 0.65, 10, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+          const aura = new THREE.Mesh(
+            new THREE.SphereGeometry(r * 1.15, 12, 12),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.68, depthWrite: false }),
+          );
+          const tail = new THREE.Mesh(
+            new THREE.ConeGeometry(r * 0.62, r * 2.2, 8),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.48, depthWrite: false }),
+          );
+          tail.rotation.x = -Math.PI / 2;
+          tail.position.z = -r * 1.15;
           g.add(core, aura, tail);
         }
         this.group.add(g);
@@ -575,7 +626,32 @@ export class MobaVfxSystem {
       }
       const wx = (p.prevX + (p.x - p.prevX) * alpha) / 1000;
       const wz = (p.prevZ + (p.z - p.prevZ) * alpha) / 1000;
-      g.position.set(wx, sampleTerrainHeightMeters(wx, wz) + 1.48, wz);
+      let wy = sampleTerrainHeightMeters(wx, wz) + 1.48;
+      if (p.kind === 'turret') {
+        // 防御塔炮弹从塔顶 7.25m 沿精确弧线飞落至目标 1.55m 高度
+        const sx = (p.startX ?? p.prevX) / 1000;
+        const sz = (p.startZ ?? p.prevZ) / 1000;
+        const totalM = Math.max(1.5, (p.initDistFp ?? 9500) / 1000);
+        const flown = Math.hypot(wx - sx, wz - sz);
+        const tArc = Math.min(1, flown / totalM);
+        wy = sampleTerrainHeightMeters(wx, wz) + 7.25 * (1 - tArc) + 1.55 * tArc;
+        const ring = g.getObjectByName('turret_orb_ring');
+        if (ring) {
+          ring.rotation.x += 0.22;
+          ring.rotation.y += 0.18;
+        }
+      } else if (p.kind === 'cannon') {
+        // 炮车炮弹按精确距离走抛物线弧度飞向目标
+        const sx = (p.startX ?? p.prevX) / 1000;
+        const sz = (p.startZ ?? p.prevZ) / 1000;
+        const totalM = Math.max(1.5, (p.initDistFp ?? 6500) / 1000);
+        const flown = Math.hypot(wx - sx, wz - sz);
+        const tArc = Math.min(1, flown / totalM);
+        wy = sampleTerrainHeightMeters(wx, wz) + 1.35 + Math.sin(tArc * Math.PI) * 1.45;
+      } else if (p.kind === 'minion') {
+        wy = sampleTerrainHeightMeters(wx, wz) + 1.32;
+      }
+      g.position.set(wx, wy, wz);
       if (p.skillId === 1031) {
         g.rotation.y += 0.35;
       } else {
@@ -583,6 +659,8 @@ export class MobaVfxSystem {
         const dz = p.z - p.prevZ;
         if (Math.abs(dx) + Math.abs(dz) > 5) {
           g.rotation.y = Math.atan2(dx, dz);
+        } else if (Math.abs(p.dirX) + Math.abs(p.dirZ) > 0) {
+          g.rotation.y = Math.atan2(p.dirX, p.dirZ);
         }
       }
     }
