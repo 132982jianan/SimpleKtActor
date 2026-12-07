@@ -95,8 +95,8 @@ export const TURRET_SPECS: TurretSpec[] = [
   { id: 'B_MID_2', team: 1, lane: 2, tier: 2, x: 42_000, z: 118_000, maxHp: 3100, attack: 165, armor: 50, rangeFp: 11_500, prereqIds: ['B_MID_1'] },
   { id: 'B_BOT_1', team: 1, lane: 3, tier: 1, x: 98_000, z: 145_500, maxHp: 2600, attack: 145, armor: 40, rangeFp: 11_500, prereqIds: [] },
   { id: 'B_BOT_2', team: 1, lane: 3, tier: 2, x: 52_000, z: 144_500, maxHp: 3100, attack: 165, armor: 50, rangeFp: 11_500, prereqIds: ['B_BOT_1'] },
-  { id: 'B_NEX_1', team: 1, lane: 0, tier: 3, x: 24_000, z: 132_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['B_TOP_2', 'B_MID_2', 'B_BOT_2'] },
-  { id: 'B_NEX_2', team: 1, lane: 0, tier: 3, x: 28_000, z: 136_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['B_TOP_2', 'B_MID_2', 'B_BOT_2'] },
+  { id: 'B_NEX_1', team: 1, lane: 0, tier: 3, x: 22_000, z: 128_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['B_TOP_2', 'B_MID_2', 'B_BOT_2'] },
+  { id: 'B_NEX_2', team: 1, lane: 0, tier: 3, x: 32_000, z: 138_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['B_TOP_2', 'B_MID_2', 'B_BOT_2'] },
   { id: 'B_NEXUS', team: 1, lane: 0, tier: 4, x: BLUE_NEXUS_POS.x, z: BLUE_NEXUS_POS.z, maxHp: 4600, attack: 0, armor: 20, rangeFp: 0, prereqIds: ['B_NEX_1', 'B_NEX_2'] },
 
   // ---- 红方 8 塔 + 1 水晶 ----
@@ -106,8 +106,8 @@ export const TURRET_SPECS: TurretSpec[] = [
   { id: 'R_MID_2', team: 2, lane: 2, tier: 2, x: 118_000, z: 42_000, maxHp: 3100, attack: 165, armor: 50, rangeFp: 11_500, prereqIds: ['R_MID_1'] },
   { id: 'R_BOT_1', team: 2, lane: 3, tier: 1, x: 145_500, z: 98_000, maxHp: 2600, attack: 145, armor: 40, rangeFp: 11_500, prereqIds: [] },
   { id: 'R_BOT_2', team: 2, lane: 3, tier: 2, x: 144_500, z: 52_000, maxHp: 3100, attack: 165, armor: 50, rangeFp: 11_500, prereqIds: ['R_BOT_1'] },
-  { id: 'R_NEX_1', team: 2, lane: 0, tier: 3, x: 136_000, z: 28_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['R_TOP_2', 'R_MID_2', 'R_BOT_2'] },
-  { id: 'R_NEX_2', team: 2, lane: 0, tier: 3, x: 132_000, z: 24_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['R_TOP_2', 'R_MID_2', 'R_BOT_2'] },
+  { id: 'R_NEX_1', team: 2, lane: 0, tier: 3, x: 138_000, z: 32_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['R_TOP_2', 'R_MID_2', 'R_BOT_2'] },
+  { id: 'R_NEX_2', team: 2, lane: 0, tier: 3, x: 128_000, z: 22_000, maxHp: 2900, attack: 175, armor: 50, rangeFp: 11_500, prereqIds: ['R_TOP_2', 'R_MID_2', 'R_BOT_2'] },
   { id: 'R_NEXUS', team: 2, lane: 0, tier: 4, x: RED_NEXUS_POS.x, z: RED_NEXUS_POS.z, maxHp: 4600, attack: 0, armor: 20, rangeFp: 0, prereqIds: ['R_NEX_1', 'R_NEX_2'] },
 ];
 

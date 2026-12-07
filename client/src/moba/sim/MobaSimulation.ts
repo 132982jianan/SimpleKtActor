@@ -2257,12 +2257,22 @@ export class MobaSimulation {
     if (h.items.length >= 6) {
       return;
     }
-    // 在己方基地广场（28m 商店范围）或死亡复活期间均可购买/出售
-    if (h.alive && !isInShopRange(h.team, h.x, h.z)) {
+    // 同一件装备限购 1 件；且鞋类装备（201/202）最多穿戴 1 双
+    if (h.items.includes(itemId)) {
       return;
     }
     const itemDef = getItemDef(itemId);
     if (!itemDef || h.gold < itemDef.price) {
+      return;
+    }
+    if (
+      itemDef.iconKey.startsWith('boots_') &&
+      h.items.some((ownedId) => getItemDef(ownedId)?.iconKey.startsWith('boots_'))
+    ) {
+      return;
+    }
+    // 在己方基地广场（28m 商店范围）或死亡复活期间均可购买/出售
+    if (h.alive && !isInShopRange(h.team, h.x, h.z)) {
       return;
     }
     h.gold -= itemDef.price;

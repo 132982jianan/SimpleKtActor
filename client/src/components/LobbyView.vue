@@ -226,7 +226,14 @@
       <time title="服务器时间（上海时区）">{{ clockText }}</time>
     </footer>
 
-    <GameDialog v-if="panel" :key="panel" :title="title" :icon="panelIcon" :compact="!wide" @close="close">
+    <GameDialog
+      v-if="panel && !(panel === 'history' && moba.replayPlayResp)"
+      :key="panel"
+      :title="title"
+      :icon="panelIcon"
+      :compact="!wide"
+      @close="close"
+    >
       <ChatPanel v-if="panel === 'chat'" @join-guild="open('guild')" />
       <RankPanel v-else-if="panel === 'rank'" />
       <FriendPanel v-else-if="panel === 'friend'" @private-chat="openPrivate" />
@@ -376,6 +383,13 @@
         <p>断线后可重新登录，继续未结束的对局。</p>
       </div>
     </GameDialog>
+
+    <!-- 5v5 英雄峡谷全屏 3D 回放：移出 GameDialog 顶层挂载，彻底避免原生 <dialog> 遮挡 -->
+    <MobaReplayPlayer
+      v-if="panel === 'history' && moba.replayPlayResp"
+      :replay="moba.replayPlayResp"
+      @back="moba.requestReplayList()"
+    />
   </main>
 </template>
 
@@ -404,6 +418,7 @@ import DdzTierDialog from './ddz/DdzTierDialog.vue'
 import MjTierDialog from './mj/MjTierDialog.vue'
 import FishTierDialog from './fish/FishTierDialog.vue'
 import MobaEntryDialog from './moba/MobaEntryDialog.vue'
+import MobaReplayPlayer from './moba/MobaReplayPlayer.vue'
 import chat from '../assets/game/chat.webp'
 import friend from '../assets/game/friend.webp'
 import guild from '../assets/game/guild.webp'
@@ -553,6 +568,9 @@ const clockFormat = new Intl.DateTimeFormat('zh-CN', {
 const clockText = computed(() => clockFormat.format(store.serverTimeMillis))
 
 function close() {
+  if (panel.value === 'history') {
+    moba.closeReplay()
+  }
   panel.value = null
 }
 

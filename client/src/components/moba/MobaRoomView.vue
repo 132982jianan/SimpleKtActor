@@ -325,9 +325,21 @@
               {{ Math.ceil(myHero.summonerCooldownMs[1] / 1000) }}
             </div>
           </button>
-          <button class="sum-slot recall-btn" title="B 键回城" @click="triggerRecall">
+          <button
+            class="sum-slot recall-btn"
+            :class="{ channeling: myHero.recalling }"
+            :style="
+              myHero.recalling
+                ? {
+                    background: `conic-gradient(#38bdf8 ${Math.max(0, Math.min(360, ((4000 - myHero.recallRemainingMs) / 4000) * 360))}deg, #10243a 0deg)`,
+                  }
+                : undefined
+            "
+            title="B 键回城（4秒传送回泉水）"
+            @click="triggerRecall"
+          >
             <span class="key-cap">B</span>
-            <span>回城</span>
+            <span>{{ myHero.recalling ? `${(myHero.recallRemainingMs / 1000).toFixed(1)}s` : '回城' }}</span>
           </button>
         </div>
 
@@ -408,10 +420,14 @@
               <small>{{ item.roleHint }}</small>
               <button
                 class="btn primary sm"
-                :disabled="(myHero?.gold ?? 0) < item.price"
+                :disabled="
+                  (myHero?.gold ?? 0) < item.price ||
+                  isItemOwned(item.itemId) ||
+                  isBootsBlocked(item)
+                "
                 @click="buyItem(item.itemId)"
               >
-                购买
+                {{ isItemOwned(item.itemId) ? '已拥有' : isBootsBlocked(item) ? '限穿一双' : '购买' }}
               </button>
             </div>
           </div>
@@ -567,6 +583,8 @@ let minimapDragging = false
 let uiSyncCounter = 0
 const pressedArrows = new Set<string>()
 let lastArrowCmdAtMs = 0
+let prevHeroRecalling = false
+let prevHeroAlive = true
 
 function pushArrowMoveIfHeld(forceNow = false) {
   if (moba.phase !== 'battle' || !myHero.value || !myHero.value.alive) {
@@ -656,6 +674,21 @@ function syncHudFromSim() {
     items: [...h.items],
     lastDeathRecap: h.lastDeathRecap.map((e) => ({ ...e })),
   }))
+
+  // 回城完成落泉 或 阵亡复活落泉时，视野瞬间切回己方泉水英雄位置并重新锁屏，避免回城后找不到自己
+  const meNow = sim.heroes[moba.mySeat]
+  if (meNow && renderer) {
+    const justFinishedRecall =
+      prevHeroRecalling && !meNow.recalling && meNow.alive && isInShopRange(meNow.team, meNow.x, meNow.z)
+    const justRespawned = !prevHeroAlive && meNow.alive
+    if (justFinishedRecall || justRespawned) {
+      cameraLocked.value = true
+      renderer.cameraLocked = true
+      renderer.focusWorldPoint(meNow.x / 1000, meNow.z / 1000)
+    }
+    prevHeroRecalling = meNow.recalling
+    prevHeroAlive = meNow.alive
+  }
 }
 
 function renderLoop(ts: number) {
@@ -889,7 +922,7 @@ function castSkillSlot(slot: number) {
   if (!me) return
   if (me.skillLevels[slot] <= 0) {
     gameStore.showToast(
-      me.skillPoints > 0 ? '该技能尚未加点，请点击技能上方金色 + 号或按 Ctrl+键位升级' : '等级提升后可解锁该技能（大招 4 级解锁）',
+      me.skillPoints > 0 ? '该技能尚未加点，请点击技能上方金色 + 号或按 Shift+键位 / 数字键 1~4 升级' : '等级提升后可解锁该技能（大招 4 级解锁）',
       true,
     )
     return
@@ -940,9 +973,28 @@ function recallAndCloseShop() {
   gameStore.showToast('正在引导 4 秒回城至己方泉水，回到基地后即可购买装备')
 }
 
+function isItemOwned(itemId: number): boolean {
+  return Boolean(myHero.value?.items.includes(itemId))
+}
+
+function isBootsBlocked(item: { itemId: number; iconKey: string }): boolean {
+  if (!item.iconKey.startsWith('boots_') || !myHero.value) return false
+  if (myHero.value.items.includes(item.itemId)) return false
+  return myHero.value.items.some((id) => getItemDef(id)?.iconKey.startsWith('boots_'))
+}
+
 function buyItem(itemId: number) {
   const me = myHero.value
   if (!me) return
+  if (me.items.includes(itemId)) {
+    gameStore.showToast('同一件装备限购 1 件，不可重复购买', true)
+    return
+  }
+  const targetDef = getItemDef(itemId)
+  if (targetDef?.iconKey.startsWith('boots_') && me.items.some((id) => getItemDef(id)?.iconKey.startsWith('boots_'))) {
+    gameStore.showToast('鞋类装备最多穿戴 1 双，请先右键出售现有鞋子', true)
+    return
+  }
   if (!canUseShop.value) {
     gameStore.showToast('当前不在己方基地内，请先按 B 键回城后再购买装备！', true)
     return

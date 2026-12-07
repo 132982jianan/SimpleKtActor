@@ -162,11 +162,10 @@
           <time>{{ dateText(moba.selectedReplay.finishedAtMs) }}</time>
         </div>
         <p v-if="moba.replayLoading" role="status">正在解压全量稀疏帧流…</p>
-        <MobaReplayPlayer
-          v-else-if="moba.replayPlayResp"
-          :replay="moba.replayPlayResp"
-          @back="moba.requestReplayList()"
-        />
+        <p v-else-if="moba.replayError" role="alert">
+          {{ moba.replayError }}
+          <button class="link" @click="moba.requestReplayList()">返回列表</button>
+        </p>
       </template>
     </template>
   </section>
@@ -185,7 +184,6 @@ import { getHeroDef } from '../moba/sim/MobaConfigData'
 import GomokuBoard from './gomoku/GomokuBoard.vue'
 import DdzReplayPlayer from './ddz/DdzReplayPlayer.vue'
 import MjReplayPlayer from './mj/MjReplayPlayer.vue'
-import MobaReplayPlayer from './moba/MobaReplayPlayer.vue'
 import historyIcon from '../assets/game/history.svg'
 
 type Summary = ProtoView<proto.IGomokuReplaySummary>
@@ -198,7 +196,7 @@ const mj = useMjStore()
 const moba = useMobaStore()
 const history = store.replayHistory
 
-const tab = ref<'gomoku' | 'ddz' | 'mj' | 'moba'>('gomoku')
+const tab = ref<'gomoku' | 'ddz' | 'mj' | 'moba'>(moba.replayList.length > 0 && !history.selectedGame && !ddz.selectedReplay && !mj.selectedReplay ? 'moba' : 'gomoku')
 const white = proto.GomokuPieceColor.GomokuPieceWhite
 const step = ref(0), paused = ref(false)
 let timer: number | undefined
@@ -328,7 +326,7 @@ function toggle() {
 }
 watch(() => history.playResponse, restart, { flush: 'sync' })
 onMounted(() => history.list())
-onUnmounted(() => { stop(); history.close(); ddz.closeReplay(); mj.closeReplay(); moba.closeReplay() })
+onUnmounted(() => { stop(); history.close(); ddz.closeReplay(); mj.closeReplay(); if (!moba.replayPlayResp) moba.closeReplay() })
 </script>
 
 <style scoped>

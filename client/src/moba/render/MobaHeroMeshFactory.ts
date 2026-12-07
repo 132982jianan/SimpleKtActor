@@ -580,15 +580,37 @@ export function createHeroMeshRig(hero: HeroUnit, isSelf = false): HeroMeshRig {
   empowerHalo.visible = false;
   root.add(empowerHalo);
 
-  // 9. 按 B 回城专属 3D 传送法阵（底部魔法圆阵 + 通天半透青蓝光柱 + 双层上升螺旋光环）
+  // 9. 按 B 回城专属 3D 传送法阵（底部 24 段环形进度圈 + 旋转六芒星 + 通天半透青蓝光柱 + 双层上升螺旋光环）
   const recallGroup = new THREE.Group();
-  const recallBaseGeo = new THREE.RingGeometry(1.35, 1.85, 36);
+  const recallBaseGeo = new THREE.RingGeometry(1.38, 1.88, 36);
   recallBaseGeo.rotateX(-Math.PI / 2);
   const recallBase = new THREE.Mesh(
     recallBaseGeo,
-    new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
+    new THREE.MeshBasicMaterial({ color: '#0c4a6e', transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
   );
-  recallBase.position.y = 0.16;
+  recallBase.position.y = 0.15;
+
+  // 脚底外圈 24 段 360° 顺时针填充进度条，直观看出还剩多久传送回泉水
+  const segStep = (Math.PI * 2) / 24;
+  for (let s = 0; s < 24; s++) {
+    const segGeo = new THREE.RingGeometry(1.44, 1.84, 3, 1, s * segStep, segStep * 0.86);
+    segGeo.rotateX(-Math.PI / 2);
+    const segMat = new THREE.MeshBasicMaterial({
+      color: s >= 18 ? '#fde047' : '#38bdf8',
+      transparent: true,
+      opacity: 0.96,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+    });
+    const segMesh = new THREE.Mesh(segGeo, segMat);
+    segMesh.position.y = 0.18;
+    segMesh.name = `recall_seg_${s}`;
+    segMesh.visible = false;
+    recallGroup.add(segMesh);
+  }
+
   const recallHexGeo = new THREE.RingGeometry(0.95, 1.12, 6);
   recallHexGeo.rotateX(-Math.PI / 2);
   const recallHex = new THREE.Mesh(
@@ -596,6 +618,7 @@ export function createHeroMeshRig(hero: HeroUnit, isSelf = false): HeroMeshRig {
     new THREE.MeshBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
   );
   recallHex.position.y = 0.2;
+  recallHex.name = 'recall_hex';
   const recallBeam = new THREE.Mesh(
     new THREE.CylinderGeometry(1.32, 1.55, 7.5, 24, 1, true),
     new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }),
@@ -754,11 +777,21 @@ export function animateHeroMeshRig(
     }
   }
 
-  // 回城 4 秒引导：旋转青蓝传送法阵 + 螺旋升腾光环（临近完成加速旋转）
+  // 回城 4 秒引导：脚底 24 段 360° 环形进度条顺时针填充 + 旋转六芒星 + 螺旋升腾光环
   rig.recallGroup.visible = hero.recalling;
   if (hero.recalling) {
     const progress = Math.max(0, Math.min(1, 1 - hero.recallRemainingMs / 4000));
-    rig.recallGroup.rotation.y = elapsedSec * (2.6 + progress * 4.5);
+    const litCount = Math.max(1, Math.ceil(progress * 24));
+    for (let s = 0; s < 24; s++) {
+      const seg = rig.recallGroup.getObjectByName(`recall_seg_${s}`);
+      if (seg) {
+        seg.visible = s < litCount;
+      }
+    }
+    const hex = rig.recallGroup.getObjectByName('recall_hex');
+    if (hex) {
+      hex.rotation.y = elapsedSec * (2.6 + progress * 4.5);
+    }
     const r1 = rig.recallGroup.getObjectByName('recall_ring_1');
     const r2 = rig.recallGroup.getObjectByName('recall_ring_2');
     if (r1) {

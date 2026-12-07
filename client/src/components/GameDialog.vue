@@ -8,13 +8,14 @@
   </dialog>
 </template>
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useGameStore } from '../stores/gameStore'
 defineProps<{ title: string; icon?: string; compact?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const store = useGameStore()
 const dialog = ref<HTMLDialogElement>()
 onMounted(() => dialog.value?.showModal())
+onUnmounted(() => { if (dialog.value?.open) dialog.value.close() })
 function backdrop(event: MouseEvent) {
   if (event.target === dialog.value) emit('close')
 }
