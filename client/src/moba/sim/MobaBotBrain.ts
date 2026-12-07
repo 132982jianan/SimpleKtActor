@@ -291,6 +291,10 @@ function tryCastCombatSkill(ctx: BotBrainActions, hero: HeroUnit, tx: number, tz
     if (!sk || hero.mp < sk.manaCost) {
       continue;
     }
+    // 寒冰 E 鹰击长空属于远距离探视野技能，AI 不往近身目标/小兵脚下乱放
+    if (sk.skillId === 1073) {
+      continue;
+    }
     const maxCastRange = sk.rangeFp > 0 ? sk.rangeFp : Math.max(sk.radiusFp, 4500);
     if (d <= maxCastRange) {
       let aimX = tx;

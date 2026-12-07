@@ -522,6 +522,44 @@ export class MobaVfxSystem {
           const auraRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.1, 8, 20), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.78 }));
           auraRing.position.z = 1.2;
           g.add(shaft, head, auraRing);
+        } else if (p.skillId === 1073) {
+          // 寒冰 E 鹰击长空：凌空展翅飞行的发光冰晶猎鹰（带左右振翅双翼与冰蓝尾羽）
+          const bodyMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe' });
+          const wingMat = new THREE.MeshBasicMaterial({
+            color: '#7dd3fc',
+            transparent: true,
+            opacity: 0.88,
+            side: THREE.DoubleSide,
+          });
+          const body = new THREE.Mesh(new THREE.ConeGeometry(0.36, 2.2, 6), bodyMat);
+          body.rotation.x = Math.PI / 2;
+          const tailFan = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.9, 4), wingMat);
+          tailFan.rotation.x = -Math.PI / 2;
+          tailFan.scale.set(1.2, 1, 0.25);
+          tailFan.position.z = -1.25;
+
+          const leftWingPivot = new THREE.Group();
+          leftWingPivot.name = 'hawk_wing_l';
+          const leftWing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.85), wingMat);
+          leftWing.position.set(1.05, 0, -0.1);
+          leftWing.rotation.y = -0.25;
+          leftWingPivot.add(leftWing);
+
+          const rightWingPivot = new THREE.Group();
+          rightWingPivot.name = 'hawk_wing_r';
+          const rightWing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.85), wingMat);
+          rightWing.position.set(-1.05, 0, -0.1);
+          rightWing.rotation.y = 0.25;
+          rightWingPivot.add(rightWing);
+
+          const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.8, 1.15, 20),
+            new THREE.MeshBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+          );
+          halo.rotation.x = -Math.PI / 2;
+          halo.position.y = -0.3;
+
+          g.add(body, tailFan, leftWingPivot, rightWingPivot, halo);
         } else if (p.skillId === 1072) {
           // 寒冰 W：锋利发光冰晶箭矢
           const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.0, 6), new THREE.MeshBasicMaterial({ color: '#7dd3fc' }));
@@ -650,6 +688,14 @@ export class MobaVfxSystem {
         wy = sampleTerrainHeightMeters(wx, wz) + 1.35 + Math.sin(tArc * Math.PI) * 1.45;
       } else if (p.kind === 'minion') {
         wy = sampleTerrainHeightMeters(wx, wz) + 1.32;
+      } else if (p.skillId === 1073) {
+        // 冰晶猎鹰高空 3.4m 振翅滑翔飞越峡谷
+        wy = sampleTerrainHeightMeters(wx, wz) + 3.4;
+        const flap = Math.sin(performance.now() * 0.018 + p.entityId) * 0.48;
+        const wl = g.getObjectByName('hawk_wing_l');
+        const wr = g.getObjectByName('hawk_wing_r');
+        if (wl) wl.rotation.z = flap;
+        if (wr) wr.rotation.z = -flap;
       }
       g.position.set(wx, wy, wz);
       if (p.skillId === 1031) {
@@ -681,37 +727,82 @@ export class MobaVfxSystem {
       if (!g) {
         g = new THREE.Group();
         const r = Math.max(1.6, z.radiusFp / 1000);
-        // 诺克 Q (1021) 专属清晰外圈斧刃预警环 + 内圈半透红区
-        const fillGeo = new THREE.CircleGeometry(r, 36);
-        fillGeo.rotateX(-Math.PI / 2);
-        const fill = new THREE.Mesh(
-          fillGeo,
-          new THREE.MeshBasicMaterial({
-            color: z.color || '#ef4444',
-            transparent: true,
-            opacity: z.skillId === 1021 ? 0.28 : 0.34,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -2,
-          }),
-        );
-        const borderGeo = new THREE.RingGeometry(r * (z.skillId === 1021 ? 0.62 : 0.88), r, 36);
-        borderGeo.rotateX(-Math.PI / 2);
-        const border = new THREE.Mesh(
-          borderGeo,
-          new THREE.MeshBasicMaterial({
-            color: z.skillId === 1021 ? '#ff4444' : '#ffffff',
-            transparent: true,
-            opacity: 0.85,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -3,
-          }),
-        );
-        border.position.y = 0.04;
-        g.add(fill, border);
+        if (z.skillId === 1073) {
+          // 寒冰 E 鹰击长空侦查区：极淡冰蓝柔光 + 极细 18cm 扫描细线 + 中心悬浮冰鹰信标（告别粗白大圈）
+          const fillGeo = new THREE.CircleGeometry(r, 48);
+          fillGeo.rotateX(-Math.PI / 2);
+          const fill = new THREE.Mesh(
+            fillGeo,
+            new THREE.MeshBasicMaterial({
+              color: '#38bdf8',
+              transparent: true,
+              opacity: 0.06,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -2,
+            }),
+          );
+          const thinBorderGeo = new THREE.RingGeometry(Math.max(0.5, r - 0.18), r, 56);
+          thinBorderGeo.rotateX(-Math.PI / 2);
+          const thinBorder = new THREE.Mesh(
+            thinBorderGeo,
+            new THREE.MeshBasicMaterial({
+              color: '#7dd3fc',
+              transparent: true,
+              opacity: 0.52,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -3,
+            }),
+          );
+          thinBorder.position.y = 0.04;
+          const beaconOrb = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.65, 0),
+            new THREE.MeshBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.85 }),
+          );
+          beaconOrb.position.y = 3.2;
+          const beaconRing = new THREE.Mesh(
+            new THREE.TorusGeometry(1.15, 0.07, 8, 24),
+            new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.72 }),
+          );
+          beaconRing.rotation.x = Math.PI / 2;
+          beaconRing.position.y = 3.2;
+          g.add(fill, thinBorder, beaconOrb, beaconRing);
+        } else {
+          // 诺克 Q (1021) 等伤害/控制法阵
+          const fillGeo = new THREE.CircleGeometry(r, 36);
+          fillGeo.rotateX(-Math.PI / 2);
+          const fill = new THREE.Mesh(
+            fillGeo,
+            new THREE.MeshBasicMaterial({
+              color: z.color || '#ef4444',
+              transparent: true,
+              opacity: z.skillId === 1021 ? 0.28 : 0.34,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -2,
+            }),
+          );
+          const borderGeo = new THREE.RingGeometry(r * (z.skillId === 1021 ? 0.62 : 0.88), r, 36);
+          borderGeo.rotateX(-Math.PI / 2);
+          const border = new THREE.Mesh(
+            borderGeo,
+            new THREE.MeshBasicMaterial({
+              color: z.skillId === 1021 ? '#ff4444' : '#ffffff',
+              transparent: true,
+              opacity: 0.85,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -3,
+            }),
+          );
+          border.position.y = 0.04;
+          g.add(fill, border);
+        }
         this.group.add(g);
         this.zoneMeshes.set(z.entityId, g);
       }

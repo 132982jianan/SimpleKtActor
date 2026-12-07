@@ -1,6 +1,6 @@
 // 80x80 确定性共享视野网格与草丛隐身/攻击显形系统（每格 2m x 2m，纯整数演算）
 
-import { HeroUnit, MinionUnit, SummonUnit, TurretUnit, ZoneUnit } from './MobaSimTypes';
+import { HeroUnit, MinionUnit, ProjectileUnit, SummonUnit, TurretUnit, ZoneUnit } from './MobaSimTypes';
 import { MAP_SIZE_FP } from './MobaMapData';
 
 export const VISION_GRID_SIZE = 80;
@@ -27,6 +27,7 @@ export class MobaVisionSystem {
     turrets: TurretUnit[],
     zones: ZoneUnit[],
     summons: SummonUnit[],
+    projectiles: ProjectileUnit[] = [],
   ): void {
     this.blueGrid.fill(0);
     this.redGrid.fill(0);
@@ -80,13 +81,20 @@ export class MobaVisionSystem {
       this.stampCircle(s.team === 1 ? this.blueGrid : this.redGrid, s.x, s.z, SUMMON_VISION_RADIUS_FP);
     }
 
-    // 寒冰 E 鹰眼等临时全图侦查视野
+    // 寒冰 E 鹰眼等临时全图侦查视野（含飞行中冰鹰沿途实时照亮迷雾）
     for (let i = 0; i < zones.length; i++) {
       const z = zones[i];
       if (!z.alive || !z.revealVision) {
         continue;
       }
       this.stampCircle(z.team === 1 ? this.blueGrid : this.redGrid, z.x, z.z, z.radiusFp);
+    }
+    for (let i = 0; i < projectiles.length; i++) {
+      const p = projectiles[i];
+      if (!p.alive || p.skillId !== 1073) {
+        continue;
+      }
+      this.stampCircle(p.team === 1 ? this.blueGrid : this.redGrid, p.x, p.z, 12_000);
     }
   }
 

@@ -1023,39 +1023,38 @@ function execAoeZone(
     });
   }
 
-  // 寒冰 E 鹰击长空：全图临时视野区（5 秒）+ 冰鹰飞行光轨
+  // 寒冰 E 鹰击长空：发射全图飞行的冰晶猎鹰弹道（沿途开视野，抵达目标点后展开 5 秒侦查视野）
   if (skill.skillId === 1073) {
-    ctx.pushEvent({
-      frameIndex: ctx.frameIndex,
-      kind: 'dash_trail',
-      x: caster.x,
-      z: caster.z,
-      x2: cx,
-      z2: cz,
-      radiusFp: 3000,
-      skillId: skill.skillId,
-      color: '#7dd3fc',
-    });
-    ctx.zones.push({
+    const rawDist = distFp(caster.x, caster.z, targetX, targetZ);
+    const dir = normalizeDirFp(targetX - caster.x, targetZ - caster.z);
+    const flyDist = fpClamp(rawDist, 14_000, 140_000);
+    ctx.projectiles.push({
       entityId: ctx.allocEntityId(),
       ownerEntityId: caster.entityId,
       ownerSeat: caster.seat,
       team: caster.team,
-      skillId: skill.skillId,
-      x: cx,
-      z: cz,
-      radiusFp: skill.radiusFp || 22_000,
-      delayMs: 0,
-      durationMs: skill.effectParam1 || 5000,
-      tickIntervalMs: 5000,
-      tickAccumMs: 0,
+      kind: 'skill',
+      skillId: 1073,
+      x: caster.x,
+      z: caster.z,
+      prevX: caster.x,
+      prevZ: caster.z,
+      startX: caster.x,
+      startZ: caster.z,
+      initDistFp: flyDist,
+      dirX: dir.nx,
+      dirZ: dir.nz,
+      speedFp: 24_000,
+      radiusFp: 1200,
+      remainingRangeFp: flyDist,
+      targetEntityId: 0,
       damage: 0,
       damageType: 4,
       ccType: 0,
       ccDurationMs: 0,
-      revealVision: true,
-      color,
-      triggered: true,
+      pierceLeft: 99,
+      hitEntityIds: [],
+      color: '#7dd3fc',
       alive: true,
     });
     return;

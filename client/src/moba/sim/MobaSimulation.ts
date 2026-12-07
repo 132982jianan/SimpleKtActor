@@ -310,9 +310,9 @@ export class MobaSimulation {
     // Stage 6: 普攻、旋风持续伤、防御塔仇恨激光与死亡/击杀/助攻结算
     this.updateCombatAndTurrets(collectVisualEvents);
 
-    // Stage 7: 每 2 帧（100ms）重算蓝红双方共享视野位图
+    // Stage 7: 每 2 帧（100ms）重算蓝红双方共享视野位图（含飞行中的寒冰 E 猎鹰沿途开视野）
     if (this.frameIndex % 2 === 0) {
-      this.vision.recompute(this.heroes, this.minions, this.turrets, this.zones, this.summons);
+      this.vision.recompute(this.heroes, this.minions, this.turrets, this.zones, this.summons, this.projectiles);
     }
 
     // Stage 8: 检测水晶归零或 25min 防僵局强判
@@ -980,6 +980,42 @@ export class MobaSimulation {
         p.remainingRangeFp -= step;
         if (p.remainingRangeFp <= 0 || p.x < 1000 || p.x > MAP_SIZE_FP - 1000 || p.z < 1000 || p.z > MAP_SIZE_FP - 1000) {
           p.alive = false;
+          // 寒冰 E 鹰击长空：猎鹰飞抵终点后爆开并展开 5 秒侦查视野区
+          if (p.skillId === 1073) {
+            const lx = fpClamp(p.x, 6000, MAP_SIZE_FP - 6000);
+            const lz = fpClamp(p.z, 6000, MAP_SIZE_FP - 6000);
+            this.pushEvent(collectVisualEvents, {
+              frameIndex: this.frameIndex,
+              kind: 'skill_hit',
+              x: lx,
+              z: lz,
+              radiusFp: 4200,
+              skillId: 1073,
+              color: '#7dd3fc',
+            });
+            this.zones.push({
+              entityId: this.allocEntityId(),
+              ownerEntityId: p.ownerEntityId,
+              ownerSeat: p.ownerSeat,
+              team: p.team,
+              skillId: 1073,
+              x: lx,
+              z: lz,
+              radiusFp: 14_000,
+              delayMs: 0,
+              durationMs: 5000,
+              tickIntervalMs: 5000,
+              tickAccumMs: 0,
+              damage: 0,
+              damageType: 4,
+              ccType: 0,
+              ccDurationMs: 0,
+              revealVision: true,
+              color: '#7dd3fc',
+              triggered: true,
+              alive: true,
+            });
+          }
           continue;
         }
         this.checkSkillshotCollision(p, collectVisualEvents);
@@ -1108,6 +1144,10 @@ export class MobaSimulation {
   }
 
   private checkSkillshotCollision(p: ProjectileUnit, collectVisualEvents: boolean): void {
+    // 寒冰 E 鹰击长空高空飞越所有单位，不产生伤害碰撞
+    if (p.skillId === 1073) {
+      return;
+    }
     for (let i = 0; i < this.heroes.length; i++) {
       const h = this.heroes[i];
       if (!h.alive || h.team === p.team || p.hitEntityIds.includes(h.entityId)) {
