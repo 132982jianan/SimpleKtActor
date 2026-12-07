@@ -276,6 +276,8 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 11. **Service / Manager / Rpc 注释规范（硬性需求）**：
     - 所有 `XxxService`、`XxxManager`、`XxxRpcImpl` **类/对象声明前必须具备 `/* 功能：... */` 多行块注释说明职责**。
     - `XxxService`、`XxxManager`、`XxxRpcImpl` 的**每一个对外方法/接口前都必须添加 `/* 功能：... */` 多行块注释**，简明描述该接口处理的请求、核心逻辑或转发目标，禁止遗漏。
+12. **Git 提交信息规范（硬性需求）**：
+    - 所有 Git `commit message` 必须统一使用**简洁清晰的中文**编写（推荐以 `新增：`、`修复：`、`优化：`、`重构：`、`文档：` 等中文前缀开头），禁止使用英文提交信息。
 
 ## 玩家主档存盘
 
