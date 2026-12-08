@@ -65,8 +65,9 @@ object ServiceLifecycle {
     suspend fun shutdown() {
         withContext(NonCancellable) {
             lifecycleLock.withLock {
-                // 标记关闭并取出待关闭的组件，避免重复执行停机钩子。
-                if (closed) {
+                // [BUGFIX] 修复原 shutdown 后仅重置 initialized/started 却永久保留 closed=true、
+                // 导致同 JVM 内无法二次 init（集成测试复用失败）的 Bug；以 !initialized 保证重复关闭仍幂等，完成后恢复 closed=false。
+                if (!initialized || closed) {
                     return@withLock
                 }
                 closed = true
@@ -91,6 +92,7 @@ object ServiceLifecycle {
                 // 重置生命周期状态并清空单例工厂。
                 initialized = false
                 started = false
+                closed = false
                 SingletonFactory.clear()
                 logger.info { "单例组件已全部关闭: count=${closingServices.size}" }
 

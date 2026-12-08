@@ -4,6 +4,7 @@ import com.google.protobuf.MessageLite
 import game.common.log.CallOrigin
 import game.common.log.MsgLog
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 
 private val logger = KotlinLogging.logger {}
@@ -61,8 +62,16 @@ class ActorInvoke<
                 )
             }
             answerDeferred?.complete(answer)
+        } catch (ex: CancellationException) {
+            // [BUGFIX] 修复原 catch(Throwable) 吞掉 CancellationException 导致协程无法正常取消退出主循环的 Bug。
+            answerDeferred?.completeExceptionally(ex)
+            throw ex
         } catch (ex: Throwable) {
             logger.error(ex) { "Actor[$targetActorOrigin] 处理消息 $askName 异常 (from=$callerOrigin)" }
+            if (spawning) {
+                // [BUGFIX] 修复 spawn 首条消息抛异常后主循环继续存活、导致未初始化 state 的“僵尸 Actor”永久残留 Map 的 Bug。
+                actor.close()
+            }
             if (answerDeferred != null) {
                 answerDeferred?.completeExceptionally(ex)
             }

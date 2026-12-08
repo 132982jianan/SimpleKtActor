@@ -23,12 +23,27 @@ private val logger = KotlinLogging.logger {}
  * 3. 握手完成后所有上下行帧均使用 AES/ECB/PKCS5Padding 加解密。
  */
 class CryptServerCodec : MessageToMessageCodec<ByteBuf, ByteBuf>() {
+    companion object {
+        // [BUGFIX] 限制客户端 RSA 公钥长度范围，防止恶意客户端发送超大模数（如 16384 位）在 Netty IO 线程造成 CPU DoS。
+        private const val MIN_RSA_KEY_BITS = 1024
+        private const val MAX_RSA_KEY_BITS = 4096
+    }
+
     private var aesKey: SecretKey? = null
     private val aesEncryptor: Cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
     private val aesDecryptor: Cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
 
     override fun channelActive(ctx: ChannelHandlerContext) {
         // 握手完成前抑制 channelActive，避免尚未完成密钥交换就创建 SessionActor
+    }
+
+    override fun channelInactive(ctx: ChannelHandlerContext) {
+        // [BUGFIX] 与 channelActive 对称：若连接在完成 RSA/AES 握手前即断开（尚未创建 SessionActor），
+        // 抑制向 GameClientHandler 传播无意义的 channelInactive 事件。
+        if (aesKey == null) {
+            return
+        }
+        super.channelInactive(ctx)
     }
 
     override fun decode(ctx: ChannelHandlerContext, msg: ByteBuf, out: MutableList<Any>) {
@@ -73,6 +88,11 @@ class CryptServerCodec : MessageToMessageCodec<ByteBuf, ByteBuf>() {
 
             val keyFactory = KeyFactory.getInstance("RSA")
             val rsaPublicKey = keyFactory.generatePublic(X509EncodedKeySpec(rsaPubKeyBytes)) as RSAPublicKey
+            val keyBits = rsaPublicKey.modulus.bitLength()
+            // [BUGFIX] 校验客户端 RSA 公钥长度合法性，拒绝过小或超大密钥。
+            require(keyBits in MIN_RSA_KEY_BITS..MAX_RSA_KEY_BITS) {
+                "非法的 RSA 公钥长度: ${keyBits}bits"
+            }
             val rsaCipher = Cipher.getInstance("RSA/ECB/PKCS1Padding")
             rsaCipher.init(Cipher.ENCRYPT_MODE, rsaPublicKey)
             val encryptedAesKey = rsaCipher.doFinal(rawAesKey)

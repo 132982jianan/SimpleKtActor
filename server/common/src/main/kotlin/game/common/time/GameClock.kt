@@ -5,6 +5,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.delay
 import kotlinx.datetime.toKotlinLocalDate
 
@@ -14,8 +15,8 @@ import kotlinx.datetime.toKotlinLocalDate
  * 支持通过 insight 管理端动态调整集群逻辑时间偏移量并测试跨天重置（每日领豆/好友送礼上限）。
  */
 object GameClock {
-    @Volatile
-    private var gmAdjustMillis: Long = 0L
+    // [BUGFIX] 修复原 @Volatile var 非原子 check-then-act 在并发调时下可能出现小偏移覆盖大偏移的问题，改用 AtomicLong + CAS。
+    private val gmAdjustMillis = AtomicLong(0L)
 
     fun systemNowMillis(): Long {
         return System.currentTimeMillis()
@@ -26,7 +27,7 @@ object GameClock {
     fun today(): kotlinx.datetime.LocalDate = nowZoned().toLocalDate().toKotlinLocalDate()
 
     fun nowMillis(): Long {
-        return System.currentTimeMillis() + gmAdjustMillis
+        return System.currentTimeMillis() + gmAdjustMillis.get()
     }
 
     fun nowSeconds(): Long {
@@ -42,7 +43,7 @@ object GameClock {
     }
 
     fun gmTimeOffsetMillis(): Long {
-        return gmAdjustMillis
+        return gmAdjustMillis.get()
     }
 
     /**
@@ -50,11 +51,19 @@ object GameClock {
      */
     fun gmUpdateServerTimeOffset(offsetMillis: Long, forceReset: Boolean = false): Boolean {
         val safeOffset = offsetMillis.coerceAtLeast(0L)
-        if (!forceReset && safeOffset < gmAdjustMillis) {
-            return false
+        if (forceReset) {
+            gmAdjustMillis.set(safeOffset)
+            return true
         }
-        gmAdjustMillis = safeOffset
-        return true
+        while (true) {
+            val current = gmAdjustMillis.get()
+            if (safeOffset < current) {
+                return false
+            }
+            if (gmAdjustMillis.compareAndSet(current, safeOffset)) {
+                return true
+            }
+        }
     }
 
     /**

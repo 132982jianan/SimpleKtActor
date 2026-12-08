@@ -87,44 +87,47 @@ object RoomStart : IServerStart {
     }
 
     override suspend fun stop() {
-        // step1: 从 Nacos 注销本 Room 节点
-        NacosClient.deregisterCurrentNode()
+        // [BUGFIX] 使用 try/finally 保证玩法房间/RPC 关闭异常时仍必然执行 CommonStart.stop() 释放公共资源。
+        try {
+            // step1: 从 Nacos 注销本 Room 节点
+            NacosClient.deregisterCurrentNode()
 
-        // step2: 通知本节点全部四玩法房间/场景 Actor 结束运行
-        withContext(CallOriginContext(CallOrigin.formatComponent("RoomStart.stop"))) {
-            try {
-                gomokuRoomService.callAllGomokuRoomActorShutdown()
-            } catch (_: IllegalStateException) {
-                // 未完成装配时忽略关闭
+            // step2: 通知本节点全部四玩法房间/场景 Actor 结束运行
+            withContext(CallOriginContext(CallOrigin.formatComponent("RoomStart.stop"))) {
+                try {
+                    gomokuRoomService.callAllGomokuRoomActorShutdown()
+                } catch (_: IllegalStateException) {
+                    // 未完成装配时忽略关闭
+                }
+                try {
+                    ddzRoomService.callAllDdzRoomActorShutdown()
+                } catch (_: IllegalStateException) {
+                    // 未完成装配时忽略关闭
+                }
+                try {
+                    mjRoomService.callAllMjRoomActorShutdown()
+                } catch (_: IllegalStateException) {
+                    // 未完成装配时忽略关闭
+                }
+                try {
+                    fishSceneService.callAllFishSceneShutdown()
+                } catch (_: IllegalStateException) {
+                    // 未完成装配时忽略关闭
+                }
+                try {
+                    mobaRoomService.callAllMobaRoomActorShutdown()
+                } catch (_: IllegalStateException) {
+                    // 未完成装配时忽略关闭
+                }
             }
-            try {
-                ddzRoomService.callAllDdzRoomActorShutdown()
-            } catch (_: IllegalStateException) {
-                // 未完成装配时忽略关闭
-            }
-            try {
-                mjRoomService.callAllMjRoomActorShutdown()
-            } catch (_: IllegalStateException) {
-                // 未完成装配时忽略关闭
-            }
-            try {
-                fishSceneService.callAllFishSceneShutdown()
-            } catch (_: IllegalStateException) {
-                // 未完成装配时忽略关闭
-            }
-            try {
-                mobaRoomService.callAllMobaRoomActorShutdown()
-            } catch (_: IllegalStateException) {
-                // 未完成装配时忽略关闭
-            }
+
+            // step3: 关闭节点间 gRPC 服务
+            rpcServer?.stop()
+            rpcServer = null
+        } finally {
+            // step4: 释放公共组件和基础设施资源
+            CommonStart.stop()
         }
-
-        // step3: 关闭节点间 gRPC 服务
-        rpcServer?.stop()
-        rpcServer = null
-
-        // step4: 释放公共组件和基础设施资源
-        CommonStart.stop()
 
         logger.info { "Room 节点已停止" }
     }

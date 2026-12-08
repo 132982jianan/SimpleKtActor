@@ -79,40 +79,43 @@ object GameStart : IServerStart {
     }
 
     override suspend fun stop() {
-        // step1: 从 Nacos 注销本 Game 节点
-        NacosClient.deregisterCurrentNode()
+        // [BUGFIX] 使用 try/finally 保护节点停服流程，确保前置步骤（WS/账号/RPC 停止）异常时仍必然执行 CommonStart.stop() 释放基础设施。
+        try {
+            // step1: 从 Nacos 注销本 Game 节点
+            NacosClient.deregisterCurrentNode()
 
-        // step2: 停止接受新的客户端 WebSocket 连接
-        wsServer?.stopAccepting()
+            // step2: 停止接受新的客户端 WebSocket 连接
+            wsServer?.stopAccepting()
 
-        // step3: 以停服原因登出本节点全部在线账号
-        withContext(CallOriginContext(CallOrigin.formatComponent("GameStart.stop"))) {
-            try {
-                accountService.callAllAccountActorShutdown()
-            } catch (_: IllegalStateException) {
-                // 未完成装配时忽略关闭
+            // step3: 以停服原因登出本节点全部在线账号
+            withContext(CallOriginContext(CallOrigin.formatComponent("GameStart.stop"))) {
+                try {
+                    accountService.callAllAccountActorShutdown()
+                } catch (_: IllegalStateException) {
+                    // 未完成装配时忽略关闭
+                }
+
+                // step4: 关闭所有客户端会话并停止 WebSocket 服务
+                if (wsServer != null) {
+                    sessionService.callAllSessionActorShutdown()
+                    wsServer?.stop()
+                    wsServer = null
+                }
             }
 
-            // step4: 关闭所有客户端会话并停止 WebSocket 服务
-            if (wsServer != null) {
-                sessionService.callAllSessionActorShutdown()
-                wsServer?.stop()
-                wsServer = null
+            // step5: 清理本 Game 在 Redis 中的在线玩家快照
+            if (NodeContext.isIdentityInitialized()) {
+                startedPlayerOnlineService?.clearGameOnlineSnapshot(NodeContext.selfNodeIdValue)
             }
+            startedPlayerOnlineService = null
+
+            // step6: 关闭节点间 gRPC 服务
+            rpcServer?.stop()
+            rpcServer = null
+        } finally {
+            // step7: 释放公共组件和基础设施资源
+            CommonStart.stop()
         }
-
-        // step5: 清理本 Game 在 Redis 中的在线玩家快照
-        if (NodeContext.isIdentityInitialized()) {
-            startedPlayerOnlineService?.clearGameOnlineSnapshot(NodeContext.selfNodeIdValue)
-        }
-        startedPlayerOnlineService = null
-
-        // step6: 关闭节点间 gRPC 服务
-        rpcServer?.stop()
-        rpcServer = null
-
-        // step7: 释放公共组件和基础设施资源
-        CommonStart.stop()
 
         logger.info { "Game 节点已停止" }
     }

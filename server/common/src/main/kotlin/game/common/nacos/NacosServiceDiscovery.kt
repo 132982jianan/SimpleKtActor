@@ -63,7 +63,12 @@ object NacosServiceDiscovery {
         val nodeSubscribers = nodeKind2SubscriberListMap[kind]
         if (nodeSubscribers != null) {
             for (subscriber in nodeSubscribers) {
-                subscriber.onNodesChanged(kind)
+                // [BUGFIX] 隔离单个订阅者回调异常，避免一个订阅者抛错导致后续 NodeSubscriber 收不到节点变更通知。
+                try {
+                    subscriber.onNodesChanged(kind)
+                } catch (ex: Throwable) {
+                    logger.error(ex) { "Nacos 节点变更回调异常: kind=$kind, subscriber=${subscriber.javaClass.name}" }
+                }
             }
         }
     }

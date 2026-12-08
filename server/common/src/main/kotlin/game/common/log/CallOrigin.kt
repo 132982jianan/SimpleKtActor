@@ -42,7 +42,8 @@ object CallOrigin {
         return threadOriginSnapshot.get()?.rpcServicePrefix
     }
 
-    inline fun <R> withComponentOrigin(componentMethod: String, block: () -> R): R {
+    // [BUGFIX] 去掉 inline 修饰符，禁止调用方意外传入挂起 lambda 导致挂起跨线程恢复时污染其他线程的 ThreadLocal。
+    fun <R> withComponentOrigin(componentMethod: String, block: () -> R): R {
         val previousSnapshot = currentSnapshot()
         setThreadSnapshot(CallOriginSnapshot(formatComponent(componentMethod)))
         return try {

@@ -10,6 +10,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.NotFoundException
+import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.resources.Resources
@@ -118,6 +119,9 @@ object HttpHandlerRegistry {
                                 val responseBody = withContext(CallOriginContext(controllerOrigin)) {
                                     binding.controller.handlerCall(this@handle, resource, requestBody)
                                 }
+                                // [BUGFIX] 修复原先在 call.respond() 之前就打印成功 [HTTP] 日志的 Bug：
+                                // 若响应序列化或写回失败，旧代码会同时输出虚假的 200 成功日志与 [HTTP-ERR] 错误日志。
+                                call.respond(responseBody, TypeInfo(binding.response.jvmErasure, binding.response))
                                 val costMillis = (System.nanoTime() - startNanos) / 1_000_000L
                                 val statusCode = call.response.status()?.value ?: HttpStatusCode.OK.value
                                 if (MsgLog.isHttpInfoEnabled()) {
@@ -130,7 +134,6 @@ object HttpHandlerRegistry {
                                         responseBody = formatResponseBody(binding, responseBody),
                                     )
                                 }
-                                call.respond(responseBody, TypeInfo(binding.response.jvmErasure, binding.response))
                             } catch (cancellationException: CancellationException) {
                                 throw cancellationException
                             } catch (exception: Throwable) {
@@ -256,6 +259,10 @@ object HttpHandlerRegistry {
             }
             is NotFoundException -> {
                 HttpStatusCode.NotFound.value
+            }
+            // [BUGFIX] 补充 415 状态码映射，修复缺少/错误 Content-Type 时错误日志被记为 500 的问题。
+            is UnsupportedMediaTypeException -> {
+                HttpStatusCode.UnsupportedMediaType.value
             }
             else -> {
                 HttpStatusCode.InternalServerError.value

@@ -15,6 +15,7 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Properties
+import java.util.concurrent.atomic.AtomicReference
 
 private val logger = KotlinLogging.logger {}
 
@@ -34,9 +35,12 @@ object NacosClient {
     var configService: ConfigService? = null
         private set
 
-    @Volatile
-    var currentNode: NodeInfo? = null
-        private set
+    // [BUGFIX] 使用 AtomicReference 管理当前注册节点，确保 deregisterCurrentNode 幂等执行，
+    // 修复原先 *Start.stop() -> CommonStart.stop() -> NacosClient.shutdown() 连续向 Nacos 重复注销 3 次的 Bug。
+    private val currentNodeRef = AtomicReference<NodeInfo?>(null)
+
+    val currentNode: NodeInfo?
+        get() = currentNodeRef.get()
 
     suspend fun init() {
         config = ConfigLoader.loadLocal<NacosConfig>("nacos").withEnvOverrides()
@@ -95,7 +99,7 @@ object NacosClient {
         awaitStartup("注册节点 ${nodeInfo.processName}") {
             naming.registerInstance(nodeInfo.kind.name, config.group, nodeInfo.toNacosInstance())
         }
-        currentNode = nodeInfo
+        currentNodeRef.set(nodeInfo)
         logger.info {
             "Nacos 节点注册成功: kind=${nodeInfo.kind}, nodeId=${nodeInfo.nodeId}, " +
                 "rpc=${nodeInfo.privateIp}:${nodeInfo.privateRpcPort}, public=${nodeInfo.publicIp}, " +
@@ -104,7 +108,7 @@ object NacosClient {
     }
 
     fun deregisterCurrentNode() {
-        val node = currentNode ?: return
+        val node = currentNodeRef.getAndSet(null) ?: return
         val naming = namingService ?: return
         try {
             naming.deregisterInstance(node.kind.name, config.group, node.toNacosInstance())

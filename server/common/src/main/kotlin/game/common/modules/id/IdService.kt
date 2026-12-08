@@ -13,11 +13,10 @@ import game.common.service.IService
 class IdService : IService {
     private val chatIdGroup by lazy {
         val selfNode = NodeContext.selfNodeInfo
-        val group = if (selfNode.kind == NodeKind.center) {
-            0
-        } else {
-            selfNode.nodeId.id
-        }
+        // [BUGFIX] 修复原分组号仅区分 center(0) 与 nodeId、未区分不同 NodeKind 的潜在撞号 Bug：
+        // 高 3 位编码 NodeKind.ordinal，低 7 位编码 nodeId（支持每类节点 1..127，总范围 0..1023）。
+        require(selfNode.nodeId.id in 1..127) { "节点编号超出聊天发号器支持范围(1..127): ${selfNode.nodeId.id}" }
+        val group = (selfNode.kind.ordinal shl 7) or selfNode.nodeId.id
         require(group in 0..1023)
         IdGroup(group)
     }

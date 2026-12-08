@@ -68,6 +68,10 @@ class ActorRegistryBuilder<ActorId : ActorIdBase, ActorState : ActorStateBase<Ac
         require(answerType.java.packageName == rpcPackage && answerType.java.simpleName.endsWith("Answer")) {
             "Actor 回包必须使用内部 XxxAnswer，实际为 ${answerType.java.name}"
         }
+        // [BUGFIX] 修复同一 Actor 重复注册相同 Ask 消息时静默覆盖旧处理器的问题，启动期直接 fail-fast。
+        require(!protoClass2ActorTaskMap.containsKey(askType)) {
+            "Actor 重复注册消息处理器: ${askType.java.name}"
+        }
         protoClass2ActorTaskMap[askType] = task
     }
 

@@ -53,9 +53,10 @@ class NodeSubscriber(val nodeKind: NodeKind) {
                 if (sameEndpoint) {
                     continue
                 }
-                cachedConnection?.client?.close()
+                // [BUGFIX] 先创建并替换新连接再关闭旧连接，防止创建 RpcClient 异常时 Map 中残留已关闭的失效连接。
                 val newClient = RpcClient(nodeInfo.privateIp, nodeInfo.privateRpcPort, nodeInfo.processName)
                 nodeId2CachedNodeMap[nodeId] = CachedNode(nodeInfo, newClient)
+                cachedConnection?.client?.close()
                 logger.info { "建立节点 gRPC 连接: ${nodeInfo.processName} -> ${nodeInfo.privateIp}:${nodeInfo.privateRpcPort}" }
             }
         }

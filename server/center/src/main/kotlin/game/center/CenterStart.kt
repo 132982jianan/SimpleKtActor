@@ -65,15 +65,18 @@ object CenterStart : IServerStart {
     }
 
     override suspend fun stop() {
-        // step1: 从 Nacos 注销本 Center 节点
-        NacosClient.deregisterCurrentNode()
+        // [BUGFIX] 使用 try/finally 保证 RPC 停止异常时仍执行 CommonStart.stop()（其中 ActorManagerService.onShutdown 会优雅排空 Center 全部 Actor）。
+        try {
+            // step1: 从 Nacos 注销本 Center 节点
+            NacosClient.deregisterCurrentNode()
 
-        // step2: 关闭节点间 gRPC 服务
-        rpcServer?.stop()
-        rpcServer = null
-
-        // step3: 释放公共组件和基础设施资源
-        CommonStart.stop()
+            // step2: 关闭节点间 gRPC 服务
+            rpcServer?.stop()
+            rpcServer = null
+        } finally {
+            // step3: 释放公共组件和基础设施资源
+            CommonStart.stop()
+        }
 
         logger.info { "Center 节点已停止" }
     }

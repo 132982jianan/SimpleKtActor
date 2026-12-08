@@ -57,19 +57,22 @@ object PortalStart : IServerStart {
     }
 
     override suspend fun stop() {
-        // step1: 从 Nacos 注销本 Portal 节点
-        NacosClient.deregisterCurrentNode()
+        // [BUGFIX] 使用 try/finally 保证 HTTP/RPC 停止异常时仍必然执行 CommonStart.stop() 释放基础设施。
+        try {
+            // step1: 从 Nacos 注销本 Portal 节点
+            NacosClient.deregisterCurrentNode()
 
-        // step2: 停止对外提供 HTTP 接口的 Ktor 服务
-        httpServer?.stop()
-        httpServer = null
+            // step2: 停止对外提供 HTTP 接口的 Ktor 服务
+            httpServer?.stop()
+            httpServer = null
 
-        // step3: 关闭节点间 gRPC 服务
-        rpcServer?.stop()
-        rpcServer = null
-
-        // step4: 释放公共组件和基础设施资源
-        CommonStart.stop()
+            // step3: 关闭节点间 gRPC 服务
+            rpcServer?.stop()
+            rpcServer = null
+        } finally {
+            // step4: 释放公共组件和基础设施资源
+            CommonStart.stop()
+        }
 
         logger.info { "Portal 节点已停止" }
     }

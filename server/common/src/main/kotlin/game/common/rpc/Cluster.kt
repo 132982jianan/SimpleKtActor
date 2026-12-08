@@ -17,12 +17,16 @@ import game.rpc.proto.MjRoomRpcServiceGrpcKt
 import game.rpc.proto.MobaRoomRpcServiceGrpcKt
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val logger = KotlinLogging.logger {}
 
@@ -34,7 +38,47 @@ private val logger = KotlinLogging.logger {}
  */
 object Cluster {
     private const val DEFAULT_TIMEOUT_SEC: Long = 10L
+    private const val POST_LANE_COUNT: Int = 64
+
+    // [BUGFIX] 为 Cluster.post 引入按 (callerOrigin, kind, nodeId) 哈希分片的固定串行通道池，
+    // 修复原先每次 post 直接并发 launch 导致同一发送方发往同一目标节点的异步 RPC 乱序到达的 Bug，同时避免单节点全局队头阻塞。
+    private class PostLane(scope: CoroutineScope) {
+        val channel = Channel<Pair<String, suspend () -> Unit>>(Channel.UNLIMITED)
+        val worker = scope.launch {
+            for ((origin, action) in channel) {
+                withContext(CallOriginContext(origin)) {
+                    action()
+                }
+            }
+        }
+    }
+
     private val postScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatcher.Actor)
+    private val postLanes: Array<PostLane> by lazy {
+        Array(POST_LANE_COUNT) { PostLane(postScope) }
+    }
+
+    private fun enqueuePost(callerOrigin: String, kind: NodeKind, nodeId: NodeId, action: suspend () -> Unit) {
+        val hash = ((callerOrigin.hashCode() * 31 + kind.ordinal) * 31 + nodeId.id) and Int.MAX_VALUE
+        val lane = postLanes[hash % POST_LANE_COUNT]
+        lane.channel.trySend(callerOrigin to action)
+    }
+
+    // [BUGFIX] 停服时在关闭 gRPC 连接池前等待已入队的异步 post 尽量排空（带超时），避免在途推送被直接截断。
+    suspend fun shutdown(drainTimeoutMillis: Long = 3_000L) {
+        val lanes = postLanes
+        for (lane in lanes) {
+            lane.channel.close()
+        }
+        withTimeoutOrNull(drainTimeoutMillis) {
+            for (lane in lanes) {
+                lane.worker.join()
+            }
+        }
+        for (lane in lanes) {
+            lane.worker.cancel()
+        }
+    }
 
     private val nodeKind2NodeSubscriberMap: Map<NodeKind, NodeSubscriber> by lazy {
         NodeKind.entries.associateWith { kind -> NodeSubscriber(kind) }
@@ -56,6 +100,9 @@ object Cluster {
         val client = getNodeSubscriber(kind).getRpcClient(nodeId) ?: return null
         return try {
             block(stubFactory(client))
+        } catch (ex: CancellationException) {
+            // [BUGFIX] 修复 catch(Exception) 吞掉 CancellationException 导致协程取消被误判为 RPC 返回 null 的 Bug。
+            throw ex
         } catch (ex: Exception) {
             logger.warn(ex) { "Cluster.call 失败: kind=$kind, nodeId=$nodeId" }
             null
@@ -73,9 +120,11 @@ object Cluster {
     ) {
         val client = getNodeSubscriber(kind).getRpcClient(nodeId) ?: return
         val callerOrigin = CallOrigin.currentOrInfer()
-        postScope.launch(CallOriginContext(callerOrigin)) {
+        enqueuePost(callerOrigin, kind, nodeId) {
             try {
                 block(stubFactory(client))
+            } catch (ex: CancellationException) {
+                throw ex
             } catch (ex: Exception) {
                 logger.warn(ex) { "Cluster.post 失败: kind=$kind, nodeId=$nodeId" }
             }
@@ -95,6 +144,9 @@ object Cluster {
             async {
                 val rpcResult = try {
                     Result.success(block(stubFactory(client)))
+                } catch (ex: CancellationException) {
+                    // [BUGFIX] 修复并发 RPC 汇总吞掉 CancellationException 破坏结构化取消的 Bug。
+                    throw ex
                 } catch (ex: Exception) {
                     Result.failure(ex)
                 }
@@ -114,9 +166,11 @@ object Cluster {
         val nodeId2RpcClientMap = getNodeSubscriber(kind).getAllClients()
         val callerOrigin = CallOrigin.currentOrInfer()
         for ((nodeId, client) in nodeId2RpcClientMap) {
-            postScope.launch(CallOriginContext(callerOrigin)) {
+            enqueuePost(callerOrigin, kind, nodeId) {
                 try {
                     block(stubFactory(client))
+                } catch (ex: CancellationException) {
+                    throw ex
                 } catch (ex: Exception) {
                     logger.warn(ex) { "Cluster.postAllByNodeKind 失败: kind=$kind, nodeId=$nodeId" }
                 }

@@ -17,6 +17,7 @@ import game.common.nacos.NodeId
 import game.common.nacos.NodeInfo
 import game.common.nacos.NodeKind
 import game.common.redis.RedisManager
+import game.common.rpc.Cluster
 import game.common.rpc.RpcClient
 import game.common.service.ServiceLifecycle
 import game.common.service.SingletonFactory
@@ -106,26 +107,42 @@ object CommonStart {
      功能：按逆序优雅关闭业务单例、服务注册、RPC 连接池、Redis、MongoDB、Nacos 与协程调度器。
      */
     suspend fun stop() {
-        // step1: 从 Nacos 服务发现中注销本节点
-        NacosClient.deregisterCurrentNode()
-
-        // step2: 按装配逆序关闭全部业务与公共单例组件
-        ServiceLifecycle.shutdown()
-
-        // step3: 关闭节点间调用的 gRPC 客户端连接池
-        RpcClient.closeAll()
-
-        // step4: 释放 Redis 与 MongoDB 连接
-        startedRedisManager?.shutdown()
-        startedRedisManager = null
-        Mongo.close()
-
-        // step5: 关闭 Nacos 注册与配置客户端
-        NacosClient.shutdown()
-
-        // step6: 最后关闭公共协程调度器（确保前面停机逻辑可用）
-        Dispatcher.shutdown()
+        // [BUGFIX] 修复原停服流程缺少异常隔离的 Bug：此前 ServiceLifecycle.shutdown() 若任一组件抛异常会直接向上抛出，
+        // 导致后续 RpcClient、Redis、MongoDB、Nacos 与 Dispatcher 全部跳过关闭；同时补充排空 Cluster.post 队列。
+        runStopStep("注销 Nacos 当前节点") {
+            NacosClient.deregisterCurrentNode()
+        }
+        runStopStep("关闭全部单例组件") {
+            ServiceLifecycle.shutdown()
+        }
+        runStopStep("排空并关闭 Cluster 异步投递队列") {
+            Cluster.shutdown()
+        }
+        runStopStep("关闭节点间 gRPC 客户端连接池") {
+            RpcClient.closeAll()
+        }
+        runStopStep("关闭 Redis 连接") {
+            startedRedisManager?.shutdown()
+            startedRedisManager = null
+        }
+        runStopStep("关闭 MongoDB 连接") {
+            Mongo.close()
+        }
+        runStopStep("关闭 Nacos 客户端") {
+            NacosClient.shutdown()
+        }
+        runStopStep("关闭公共协程调度器") {
+            Dispatcher.shutdown()
+        }
 
         logger.info { "公共基础设施已优雅关闭" }
+    }
+
+    private suspend fun runStopStep(stepName: String, action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (ex: Throwable) {
+            logger.error(ex) { "停机步骤执行异常（已隔离以继续后续资源释放）: $stepName" }
+        }
     }
 }

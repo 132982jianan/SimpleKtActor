@@ -30,7 +30,9 @@ class ActorManagerService : IService {
         idType: KClass<ActorId>,
         group: ActorGroup<ActorId, ActorState>,
     ) {
-        actorIdClass2ActorGroupMap[idType] = group
+        // [BUGFIX] 修复重复注册同一 ActorId 分组时静默覆盖导致旧分组协程与实例孤儿化的问题。
+        val previous = actorIdClass2ActorGroupMap.putIfAbsent(idType, group)
+        require(previous == null) { "ActorId 分组重复注册: ${idType.qualifiedName}" }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -83,5 +85,17 @@ class ActorManagerService : IService {
         group.closeAccepting()
         group.broadcastProto(proto)
         group.join()
+    }
+
+    // [BUGFIX] 停服时统一关闭并等待所有未主动 finalize 的 ActorGroup（如 Center 侧 Actor），避免关库/停线程池时仍有 Actor 在运行。
+    override suspend fun onShutdown() {
+        val groups = actorIdClass2ActorGroupMap.values.toList()
+        for (group in groups) {
+            group.closeAccepting()
+        }
+        for (group in groups) {
+            group.shutdown()
+        }
+        actorIdClass2ActorGroupMap.clear()
     }
 }

@@ -32,12 +32,22 @@ class DbCollection<Id : Any, Data : DbDocument<Id>>(
     /** 仅在新建文档或已有文档缺少该字段时赋值。 */
     suspend fun <TV> setOnce(id: Id, field: KProperty1<Data, TV>, value: TV): Boolean {
         val filter = Filters.eq("_id", id)
-        val upsertResult = mongoCollection.updateOne(filter, Updates.setOnInsert(field.name, value), UpdateOptions().upsert(true))
-        if (upsertResult.upsertedId != null) {
+        // [BUGFIX] 修复多节点并发起服时同时 upsert 同一 _id 触发 MongoDB E11000 主键冲突崩溃的 Bug，
+        // 以及字段存在但值为 null（如 DbGlobal.firstOpenAt）时 Filters.exists(false) 不匹配导致初始化失败的 Bug。
+        val upsertResult = try {
+            mongoCollection.updateOne(filter, Updates.setOnInsert(field.name, value), UpdateOptions().upsert(true))
+        } catch (ex: MongoException) {
+            if (ex.code == 11000) {
+                null
+            } else {
+                throw ex
+            }
+        }
+        if (upsertResult?.upsertedId != null) {
             return true
         }
         val updateResult = mongoCollection.updateOne(
-            Filters.and(filter, Filters.exists(field.name, false)),
+            Filters.and(filter, eqOrNull(field.name, null)),
             Updates.set(field.name, value),
         )
         return updateResult.modifiedCount > 0
@@ -48,14 +58,25 @@ class DbCollection<Id : Any, Data : DbDocument<Id>>(
         val fieldName = "${field.name}.$key"
         val options = FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER)
             .projection(Projections.include(fieldName))
-        val updatedDocument = checkNotNull(
+        // [BUGFIX] 捕获文档首次并发 upsert 时可能出现的 MongoDB E11000 冲突并重试一次，确保原子递增稳定成功。
+        val updatedDocument = try {
             mongoCollection.withDocumentClass<BsonDocument>().findOneAndUpdate(
                 Filters.eq("_id", id),
                 Updates.inc(fieldName, value),
                 options,
-            ),
-        )
-        return updatedDocument.getDocument(field.name).getInt64(key.toString()).value
+            )
+        } catch (ex: MongoException) {
+            if (ex.code == 11000) {
+                mongoCollection.withDocumentClass<BsonDocument>().findOneAndUpdate(
+                    Filters.eq("_id", id),
+                    Updates.inc(fieldName, value),
+                    options,
+                )
+            } else {
+                throw ex
+            }
+        }
+        return checkNotNull(updatedDocument).getDocument(field.name).getInt64(key.toString()).value
     }
 
     suspend fun findFirst(filter: Bson): Data? = mongoCollection.find(filter).firstOrNull()

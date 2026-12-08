@@ -12,7 +12,9 @@ import io.lettuce.core.api.coroutines
 import io.lettuce.core.api.coroutines.RedisCoroutinesCommands
 import java.time.Duration
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.withContext
 
 private val logger = KotlinLogging.logger {}
 
@@ -91,9 +93,22 @@ class RedisManager : IService {
      */
     suspend fun unlock(lockName: String, lockToken: String) {
         val lockKey = RedisKeyEnum.LOCK.buildKey(lockName)
-        val currentLockToken = redisCoroutinesCommands.get(lockKey)
-        if (currentLockToken == lockToken) {
-            redisCoroutinesCommands.del(lockKey)
+        val client = redisClient ?: return
+        // [BUGFIX] 修复原先非原子 GET + DEL 在锁过期被他人抢占后误删他人锁的竞态 Bug；
+        // 遵循规范不使用 Lua 脚本，改为在独立连接上使用 WATCH + MULTI + DEL + EXEC 实现原子 CAS 释放（不污染共享连接）。
+        withContext(Dispatchers.IO) {
+            client.connect().use { connection ->
+                val sync = connection.sync()
+                sync.watch(lockKey)
+                val currentLockToken = sync.get(lockKey)
+                if (currentLockToken == lockToken) {
+                    sync.multi()
+                    sync.del(lockKey)
+                    sync.exec()
+                } else {
+                    sync.unwatch()
+                }
+            }
         }
     }
 

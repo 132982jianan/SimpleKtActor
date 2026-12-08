@@ -15,25 +15,34 @@ object Dispatcher {
     // 物理 CPU 核数
     private val cpuCore: Int = Runtime.getRuntime().availableProcessors()
 
+    // [BUGFIX] 修复原 ThreadPoolExecutor 配合无界 LinkedBlockingQueue 时 maximumPoolSize 与 keepAliveTime 永不生效的 Bug：
+    // 将 corePoolSize 与 maximumPoolSize 对齐为期望上限，并开启 allowCoreThreadTimeOut(true) 使空闲线程可按 60s 回收。
+    private val actorPoolSize: Int = (cpuCore * 2).coerceAtLeast(20)
+    private val schedulerPoolSize: Int = 4
+
     // Actor 业务线程池
     val actorExecutor: ThreadPoolExecutor = ThreadPoolExecutor(
-        cpuCore.coerceAtLeast(10),
-        (cpuCore * 2).coerceAtLeast(20),
+        actorPoolSize,
+        actorPoolSize,
         60L,
         TimeUnit.SECONDS,
         LinkedBlockingQueue(),
         namedThreadFactory("actor-worker"),
-    )
+    ).apply {
+        allowCoreThreadTimeOut(true)
+    }
 
     // 后台定时任务线程池
     val schedulerExecutor: ThreadPoolExecutor = ThreadPoolExecutor(
-        2,
-        4,
+        schedulerPoolSize,
+        schedulerPoolSize,
         60L,
         TimeUnit.SECONDS,
         LinkedBlockingQueue(),
         namedThreadFactory("scheduler-worker"),
-    )
+    ).apply {
+        allowCoreThreadTimeOut(true)
+    }
 
     // Actor 协程调度器
     val Actor: ExecutorCoroutineDispatcher = actorExecutor.asCoroutineDispatcher()

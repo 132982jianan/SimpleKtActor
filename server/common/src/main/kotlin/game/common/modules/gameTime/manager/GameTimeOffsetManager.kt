@@ -10,9 +10,11 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /*
  功能：分布式时间偏移持久化管理器，通过进程内互斥锁与 Redis SET NX EX 锁保护偏移量读写。
@@ -115,7 +117,10 @@ object GameTimeOffsetManager : IService {
             try {
                 block()
             } finally {
-                redisManager.unlock(lockName, acquiredLockToken)
+                // [BUGFIX] 在 NonCancellable 上下文中释放 Redis 锁，避免协程被取消时 unlock 直接抛 CancellationException 导致锁残留至 TTL 过期。
+                withContext(NonCancellable) {
+                    redisManager.unlock(lockName, acquiredLockToken)
+                }
             }
         }
     }
