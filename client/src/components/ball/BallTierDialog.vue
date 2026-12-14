@@ -25,7 +25,7 @@
         <input v-model="useVoucher" type="checkbox" :disabled="voucherCount <= 0" />
         <span class="boost-icon">🚀</span>
         <span>
-          开局消耗 1 张<b>球球质量加成券</b>（首命质量 +30）
+          开局消耗 1 张<b>球球开局质量券</b>（首命质量 +40，60 质量起跑）
           <small class="voucher-count">背包持有：{{ voucherCount }} 张</small>
         </span>
       </label>

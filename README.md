@@ -28,7 +28,7 @@
 > - **作者 QQ**：**`1072772483`**（欢迎交流游戏服务端架构、Actor 模型设计与本地部署问题）
 
 <div align="center">
-  <img src="imgs/02_lobby_wide.png" alt="松间游艺五大玩法大厅全景" width="96%" />
+  <img src="imgs/02_lobby_wide.png" alt="松间游艺六大玩法大厅全景" width="96%" />
   <br/>
   <sub>松间游艺多玩法全景大厅：一屏直达经典五子棋 / 欢乐斗地主 / 经典大众麻将 / 深海多人捕鱼 / 5v5 英雄峡谷 / 球球大作战六大玩法，底部集成 11 大商业化与社交系统（含邮箱红点与统一道具背包）</sub>
 </div>
@@ -375,7 +375,7 @@ SimpleKtActor/
 ### 7. 球球大作战、统一道具背包与双层邮件系统
 
 - **球球大作战（第 6 玩法 · 20Hz 权威物理 + 10Hz 动态 AOI 同步）**：
-  - **三档场次与极速匹配**：`BallTierConfig.xlsx` 驱动 **新手免费场**（每日 5 次领奖、不动积分）、**赏金进阶场**（入场 50 豆）与 **巅峰王座场**（入场 200 豆）；4 秒短倒计时自动补齐 30~50 人房内 AI 即刻开战，支持开局消耗背包中的「球球质量加成券」获得首命 +30 质量起手优势。
+  - **三档场次与极速匹配**：`BallTierConfig.xlsx` 驱动 **新手乱斗场**（免费畅玩、每日 5 次领奖、不动积分）、**进阶赏金场**（入场 50 豆）与 **大师赏金场**（入场 200 豆）；4 秒短倒计时自动补齐 30~50 人房内 AI 即刻开战，支持开局消耗背包中的「球球开局质量券」获得首命 +40 质量（60 质量起跑）优势。
   - **动态空间网格 AOI + 完整吞噬机制**：`Room.BallRoomActor` 以 200×200 空间桶网格精确计算多球分身并集视野，10Hz 差量推送 `enter / update / leave`；完整实现非线性质量降速、`Space` 分身弹射（最多 16 分身、15s 后吸引自动合体）、`W` 吐孢子（连续喂食 7 颗孢子分裂绿色荆棘刺球）、大球撞刺炸裂、1.25× 质量吞噬判定、全灭 3 秒无敌护盾安全复活与 4 分片错峰 AI；前端 `BallRoomView.vue` 支持 **鼠标指针指向 + 键盘方向键（`↑↓←→`）** 双控、60fps 外推平滑插值、动态相机缩放、实时 Top 10 榜、缩略小地图与房内聊天。
   - **离线托管与邮件兜底**：局中离线自动切换保命 AI 托管，重连秒回全量 AOI 快照；若终局时玩家离线，排名豆子与宝箱掉落自动通过系统邮件补发；Room 停服自动全额退还赏金场门票豆。
 - **全大厅统一道具背包（`ItemBagPanel.vue`）**：
@@ -383,7 +383,35 @@ SimpleKtActor/
   - 大厅底部点击 **「背包」** 可按分类筛选并一键使用宝箱、弹药包与加成券；商城同步支持直接购买道具入包，各玩法产出统一走道具接口发放。
 - **双层邮件系统（`MailManagerActor` + `MailActor(playerId)`）**：
   - 全服邮件（`DbGlobalMail`）采用写扩散-读拉取（Pull-on-Open）按玩家游标增量派生至个人信箱（`DbMail`），10 分钟空闲自动钝化释放内存；支持位掩码状态（已读 / 已领 / 锁定 / 标星 / 仅展示）、满 100 封安全淘汰（绝不淘汰未领附件与锁定邮件）、30 天过期自动清理与两阶段无锁幂等附件领奖（附件统一采用 `(itemId, count)`）。
-  - 新创角自动发放「欢迎邮件」（附赠豆子小袋 ×2 + 球球质量加成券 ×2）；Insight 运维服提供 `POST /api/mail/send-player`、`POST /api/mail/send-global`、`GET /api/mail/global`、`DELETE /api/mail/global/{id}` 四个 GM 邮件 HTTP 接口。
+  - 新创角自动发放「欢迎邮件」（附赠豆子小袋 ×2 + 球球开局质量券 ×2）；Insight 运维服提供 `POST /api/mail/send-player`、`POST /api/mail/send-global`、`GET /api/mail/global`、`DELETE /api/mail/global/{id}` 四个 GM 邮件 HTTP 接口。
+
+<div align="center">
+  <img src="imgs/32_ball_playing.png" alt="球球大作战 60fps 实时 AOI 混战画面" width="92%" />
+  <br/>
+  <sub>球球大作战 Canvas 2D 60fps 实战：100/200 双层动态 AOI 网格、绿色荆棘刺球、多边形彩豆、实时 Top 10 质量榜、左下角缩略小地图与 Space 分身 / W 吐孢子操作</sub>
+</div>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="33.3%" align="center">
+      <img src="imgs/31_ball_tiers.png" alt="球球大作战三档场次选择" /><br/>
+      <b>三档场次与开局质量券</b><br/>
+      <sub>新手乱斗 / 进阶赏金 / 大师赏金，实时排队与在玩人数、一键勾选首命 +40 质量加成</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="imgs/33_mail_panel.png" alt="双层邮件系统大厅邮箱" /><br/>
+      <b>双层邮件系统（大厅邮箱）</b><br/>
+      <sub>支持收藏、锁定免疫淘汰、一键领奖入包与一键删已读，新创角自动发放启航礼包</sub>
+    </td>
+    <td width="33.3%" align="center">
+      <img src="imgs/34_item_bag.png" alt="全大厅统一道具背包" /><br/>
+      <b>全大厅统一道具背包</b><br/>
+      <sub>欢乐豆、捕鱼子弹、各类宝箱与球球质量券统一入包管理，支持分类筛选与一键使用</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

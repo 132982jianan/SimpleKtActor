@@ -156,14 +156,32 @@ export function renderBallBattleFrame(
   const startY = Math.max(0, Math.floor((camera.y - halfWorldH) / gridStep) * gridStep)
   const endY = Math.min(mapSize, Math.ceil((camera.y + halfWorldH) / gridStep) * gridStep)
 
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)'
-  ctx.lineWidth = 1 / camera.zoom
+  // 次级 100 单位背景网格 + 主级 200 单位 AOI 空间桶网格（清晰可见，增强移动速度感，致敬 MoonDemo 经典网格）
+  ctx.strokeStyle = 'rgba(148, 197, 255, 0.22)'
+  ctx.lineWidth = Math.max(1, 1.1 / camera.zoom)
   ctx.beginPath()
   for (let gx = startX; gx <= endX; gx += gridStep) {
+    if (gx % 200 === 0) continue
     ctx.moveTo(gx, startY)
     ctx.lineTo(gx, endY)
   }
   for (let gy = startY; gy <= endY; gy += gridStep) {
+    if (gy % 200 === 0) continue
+    ctx.moveTo(startX, gy)
+    ctx.lineTo(endX, gy)
+  }
+  ctx.stroke()
+
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)'
+  ctx.lineWidth = Math.max(1.3, 1.6 / camera.zoom)
+  ctx.beginPath()
+  for (let gx = startX; gx <= endX; gx += gridStep) {
+    if (gx % 200 !== 0) continue
+    ctx.moveTo(gx, startY)
+    ctx.lineTo(gx, endY)
+  }
+  for (let gy = startY; gy <= endY; gy += gridStep) {
+    if (gy % 200 !== 0) continue
     ctx.moveTo(startX, gy)
     ctx.lineTo(endX, gy)
   }
@@ -259,7 +277,7 @@ export function renderBallBattleFrame(
       ctx.textBaseline = 'middle'
       ctx.shadowColor = 'rgba(0,0,0,0.75)'
       ctx.shadowBlur = 4
-      ctx.fillText(c.ownerName || '球手', c.renderX, c.renderY - nameSize * 0.25)
+      ctx.fillText(c.ownerName || '球手', c.renderX, c.renderY - nameSize * 0.25, r * 1.65)
 
       const massSize = Math.max(10, Math.min(20, r * 0.24))
       ctx.font = `600 ${massSize}px Georgia, serif`

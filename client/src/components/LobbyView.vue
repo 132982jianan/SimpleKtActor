@@ -214,9 +214,9 @@
           </div>
           <p class="card-desc">大球吃小球实时吞噬！支持 Space 分身冲刺、W 吐孢子喂刺炸裂，三档场次掉落宝箱入背包。</p>
           <div class="card-tags">
-            <span>免费 / 赏金 / 巅峰</span>
-            <span>分身合球 / 绿刺炸裂</span>
-            <span>掉落宝箱道具</span>
+            <span>三档场次</span>
+            <span>分身 / 绿刺</span>
+            <span>掉落宝箱</span>
           </div>
           <div class="card-actions">
             <button
@@ -722,7 +722,7 @@ function openGuild() {
 .stone,.coin {width:14px;height:14px;border-radius:50%;box-shadow:0 1px 3px #0008;}.white {background:radial-gradient(at 30% 20%,white,#aab8ba);}.coin {background:radial-gradient(circle,#71603c 20%,#efcf7c 23%,#bb934f 64%,#e0c57f 69%);}
 .hud-options {padding:0;background:#102125cc;border:1px solid #b99e6e;border-radius:50%;width:38px;height:38px;overflow:hidden;}.hud-options img{width:100%;height:100%;object-fit:cover;}
 
-.plaza { align-self:center; padding: clamp(16px, 3vh, 36px) 5vw; display:grid; gap:20px; max-width:1240px; width:100%; margin:0 auto; }
+.plaza { align-self:center; padding: clamp(10px, 2vh, 22px) 5vw; display:grid; gap:14px; max-width:1240px; width:100%; margin:0 auto; }
 .plaza-head { text-shadow:0 2px 16px #061817; }
 .mode { display:flex; align-items:center; gap:10px; font:14px var(--display); color:#f7deb0; letter-spacing:.26em; }
 .mode span { width:24px; height:1px; background:#edcf96; }
@@ -739,7 +739,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 
 .game-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
 .hall-card {
-  border-radius:14px; padding:22px 20px; display:flex; flex-direction:column; gap:14px;
+  border-radius:14px; padding:17px 18px; display:flex; flex-direction:column; gap:11px;
   background:linear-gradient(160deg, rgba(14,35,39,0.88), rgba(9,23,27,0.94));
   border:1px solid rgba(212,182,120,0.45);
   box-shadow:0 12px 32px rgba(3,14,18,0.52);
