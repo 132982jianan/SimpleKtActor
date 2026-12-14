@@ -1,0 +1,30 @@
+package game.insight.modules.mail.controller
+
+import game.common.http.HttpEndpoint
+import game.common.http.HttpVerb
+import game.common.http.IResourceHandler
+import game.common.service.SingletonFactory
+import game.insight.modules.mail.InsightMailService
+import game.insight.modules.mail.model.SendMailResponse
+import io.ktor.resources.Resource
+import io.ktor.server.routing.RoutingContext
+import kotlinx.serialization.Serializable
+
+/*
+ 功能：撤回指定 ID 全服邮件模板 HTTP 接口。
+ */
+@HttpEndpoint(HttpVerb.DELETE)
+object DeleteGlobalMailController : IResourceHandler<DeleteGlobalMailController.Path, Unit, SendMailResponse> {
+    private val insightMailService: InsightMailService
+        get() = SingletonFactory.getInst(InsightMailService::class.java)
+
+    @Serializable
+    @Resource("/api/mail/global/{globalMailId}")
+    data class Path(
+        val globalMailId: Long,
+    )
+
+    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): SendMailResponse {
+        return insightMailService.deleteGlobalMail(path.globalMailId)
+    }
+}

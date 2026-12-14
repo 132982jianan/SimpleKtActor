@@ -1,0 +1,53 @@
+[
+  {
+    "tierId": 1,
+    "tierName": "新手乱斗场",
+    "entryBeans": 0,
+    "minBeans": 0,
+    "roundDurationSec": 180,
+    "targetPlayerCount": 30,
+    "matchWaitSec": 4,
+    "mapSize": 3600,
+    "foodCount": 500,
+    "virusCount": 14,
+    "rankRewards": "1:40:0:10002;2:25:0:10002;3:15:0:0;4-999:5:0:0",
+    "bottomHalfScoreDelta": 0,
+    "freeDailyReward": true,
+    "enabled": true,
+    "sortOrder": 10
+  },
+  {
+    "tierId": 2,
+    "tierName": "进阶赏金场",
+    "entryBeans": 50,
+    "minBeans": 50,
+    "roundDurationSec": 180,
+    "targetPlayerCount": 40,
+    "matchWaitSec": 4,
+    "mapSize": 4000,
+    "foodCount": 600,
+    "virusCount": 18,
+    "rankRewards": "1:180:25:10003;2:110:15:10003;3:75:10:0;4-10:55:5:0",
+    "bottomHalfScoreDelta": -10,
+    "freeDailyReward": false,
+    "enabled": true,
+    "sortOrder": 20
+  },
+  {
+    "tierId": 3,
+    "tierName": "大师赏金场",
+    "entryBeans": 200,
+    "minBeans": 200,
+    "roundDurationSec": 180,
+    "targetPlayerCount": 50,
+    "matchWaitSec": 5,
+    "mapSize": 4400,
+    "foodCount": 720,
+    "virusCount": 22,
+    "rankRewards": "1:700:40:10004;2:420:25:10003;3:280:15:10003;4-10:210:8:0",
+    "bottomHalfScoreDelta": -20,
+    "freeDailyReward": false,
+    "enabled": true,
+    "sortOrder": 30
+  }
+]

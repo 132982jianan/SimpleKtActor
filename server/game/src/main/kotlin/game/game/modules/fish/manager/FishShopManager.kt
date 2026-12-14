@@ -1,5 +1,6 @@
 package game.game.modules.fish.manager
 
+import game.game.modules.player.actor.PlayerActor
 import game.common.modules.fish.config.FishConfigModule
 import game.common.rpc.Cluster
 import game.common.service.IService
@@ -77,7 +78,7 @@ object FishShopManager : IService {
         }
 
         // 先在 PlayerActor 串行扣除豆子
-        player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans - packConfig.costBeans)
+        player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - packConfig.costBeans)
 
         var creditedToSeat = false
         var totalBullets: Long
@@ -105,15 +106,11 @@ object FishShopManager : IService {
                 totalBullets = addAnswer.totalBullets
             } else {
                 // 玩家恰在此时刚离开座位或节点抖动：自动安全存入主档，绝不丢弹
-                player.dbPlayer = player.dbPlayer.copy(
-                    fishBullets = player.dbPlayer.fishBullets + packConfig.bullets,
-                )
+                player.dbPlayer = player.dbPlayer.withFishBullets(player.dbPlayer.fishBullets + packConfig.bullets)
                 totalBullets = player.dbPlayer.fishBullets
             }
         } else {
-            player.dbPlayer = player.dbPlayer.copy(
-                fishBullets = player.dbPlayer.fishBullets + packConfig.bullets,
-            )
+            player.dbPlayer = player.dbPlayer.withFishBullets(player.dbPlayer.fishBullets + packConfig.bullets)
             totalBullets = player.dbPlayer.fishBullets
         }
 

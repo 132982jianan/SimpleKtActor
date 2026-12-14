@@ -15,14 +15,20 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.common.context.NodeContext
 import game.game.modules.player.manager.PlayerSyncManager
+import game.game.modules.item.ItemService
+import game.game.modules.mail.MailService
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorId
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.GameType
 import game.proto.PlayerLoginFinishPush
 import game.proto.PlayerLoginResp
 import game.rpc.proto.ActorAnswer
+import game.rpc.proto.BallRoomDisconnectAsk
+import game.rpc.proto.BallRoomReconnectAsk
 import game.rpc.proto.CenterPlayerOfflineAsk
 import game.rpc.proto.CenterPlayerOnlineAsk
 import game.rpc.proto.DdzRoomPlayerOfflineAsk
@@ -31,6 +37,10 @@ import game.rpc.proto.FishRoomPlayerOfflineAsk
 import game.rpc.proto.FishRoomPlayerReconnectAsk
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBallMatchSuccessAnswer
+import game.rpc.proto.GameBallMatchSuccessAsk
+import game.rpc.proto.GameBallSettleAnswer
+import game.rpc.proto.GameBallSettleAsk
 import game.rpc.proto.GameBatchPushAnswer
 import game.rpc.proto.GameBatchPushAsk
 import game.rpc.proto.GameBroadcastAnswer
@@ -95,6 +105,12 @@ object PlayerActorManager : IService {
 
     private val playerOnlineService: PlayerOnlineService
         get() = SingletonFactory.getInst(PlayerOnlineService::class.java)
+
+    private val mailService: MailService
+        get() = SingletonFactory.getInst(MailService::class.java)
+
+    private val itemService: ItemService
+        get() = SingletonFactory.getInst(ItemService::class.java)
 
     // 模块日志
     private val logger = KotlinLogging.logger {}
@@ -273,10 +289,25 @@ object PlayerActorManager : IService {
     }
 
     /*
+     功能：透传 GameBallMatchSuccessAsk 绑定球球大作战房间。
+     */
+    suspend fun callPlayerActorBallMatchSuccess(request: GameBallMatchSuccessAsk): GameBallMatchSuccessAnswer {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+            ?: GameBallMatchSuccessAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递球球大作战终局结算（不在线返回 null，由 Room 走系统邮件补发）。
+     */
+    suspend fun callPlayerActorBallGameSettle(request: GameBallSettleAsk): GameBallSettleAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
      功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
      */
     suspend fun handleLogin(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: PlayerLoginAsk,
         spawning: Boolean,
     ) {
@@ -290,21 +321,22 @@ object PlayerActorManager : IService {
                 sectorId = req.sectorId,
                 nickname = req.loginName,
                 score = PlayerConfigModule.initScore,
-                beans = PlayerConfigModule.initBeans,
+                items = DbPlayer.defaultItems(PlayerConfigModule.initBeans),
                 createdAt = now,
                 lastLoginAt = now,
             )
-            actor.state = Player(dbPlayer = player, sessionId = req.sessionId)
+            actor.state = PlayerActorState(Player(dbPlayer = player, sessionId = req.sessionId))
             if (storedPlayer == null) {
-                playerSaveManager.saveChangedProfile(actor.state)
+                playerSaveManager.saveChangedProfile(actor.state.player)
+                mailService.sendWelcomeMailForNewPlayer(playerId)
             }
             playerSaveManager.scheduleProfileSave(actor)
         } else {
             // 已在线的档案可能尚未存盘，重复进入区服时继续使用 Actor 内的最新值。
-            actor.state.dbPlayer = actor.state.dbPlayer.copy(lastLoginAt = now)
-            actor.state.sessionId = req.sessionId
+            actor.state.player.dbPlayer = actor.state.player.dbPlayer.copy(lastLoginAt = now)
+            actor.state.player.sessionId = req.sessionId
         }
-        val state = actor.state
+        val state = actor.state.player
         val selfGameId = NodeContext.selfNodeIdValue
 
         playerOnlineService.setPlayerOnline(state.dbPlayer._id, selfGameId)
@@ -428,6 +460,19 @@ object PlayerActorManager : IService {
                     }
                     reconnectResp != null && reconnectResp.ok
                 }
+                GameType.GameBall -> {
+                    val reconnectResp = Cluster.callBallRoom(roomNodeId) { stub ->
+                        stub.playerReconnect(
+                            BallRoomReconnectAsk.newBuilder()
+                                .setRoomId(roomId)
+                                .setPlayerId(state.dbPlayer._id)
+                                .setNewGameNodeId(selfGameId)
+                                .setLatestBrief(brief)
+                                .build(),
+                        )
+                    }
+                    reconnectResp != null && reconnectResp.ok
+                }
                 else -> {
                     val reconnectResp = Cluster.callGomokuRoom(roomNodeId) { stub ->
                         stub.playerReconnect(
@@ -454,12 +499,12 @@ object PlayerActorManager : IService {
     /*
      功能：通知相关节点玩家离线，处理退队退款并强制保存最终主档。
      */
-    suspend fun handleLogout(actor: Actor<PlayerActorId, Player>) {
+    suspend fun handleLogout(actor: PlayerActor) {
         if (!actor.hasState()) {
             actor.close()
             return
         }
-        val state = actor.state
+        val state = actor.state.player
         val playerId = state.dbPlayer._id
         val selfGameId = NodeContext.selfNodeIdValue
 
@@ -475,14 +520,26 @@ object PlayerActorManager : IService {
 
         // 如果之前正在五子棋匹配，退还五子棋预扣的 50 豆（斗地主与麻将匹配不预扣豆）
         if (offlineResp != null && offlineResp.removedFromGomokuMatch) {
-            state.dbPlayer = state.dbPlayer.copy(beans = state.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
+            state.dbPlayer = state.dbPlayer.withBeans(state.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
             rankService.syncPlayerRank(state.dbPlayer)
             logger.info { "玩家下线时自动退出五子棋匹配队列并退还 ${GomokuConfigModule.matchEntryFee} 豆: playerId=$playerId" }
         }
         if (offlineResp != null && offlineResp.removedFromMobaMatch && offlineResp.mobaMatchRefundBeans > 0L) {
-            state.dbPlayer = state.dbPlayer.copy(beans = state.dbPlayer.beans + offlineResp.mobaMatchRefundBeans)
+            state.dbPlayer = state.dbPlayer.withBeans(state.dbPlayer.beans + offlineResp.mobaMatchRefundBeans)
             rankService.syncPlayerRank(state.dbPlayer)
             logger.info { "玩家下线时自动退出英雄峡谷 5v5 匹配并退还 ${offlineResp.mobaMatchRefundBeans} 豆: playerId=$playerId" }
+        }
+        if (offlineResp != null && offlineResp.removedFromBallMatch) {
+            if (offlineResp.ballMatchRefundBeans > 0L) {
+                state.dbPlayer = state.dbPlayer.withBeans(state.dbPlayer.beans + offlineResp.ballMatchRefundBeans)
+                rankService.syncPlayerRank(state.dbPlayer)
+            }
+            if (offlineResp.ballMatchRefundBoost > 0) {
+                itemService.restorePendingBallBoost(state, offlineResp.ballMatchRefundBoost)
+            }
+            logger.info {
+                "玩家下线时自动退出球球大作战匹配并退还 ${offlineResp.ballMatchRefundBeans} 豆 / boost=${offlineResp.ballMatchRefundBoost}: playerId=$playerId"
+            }
         }
         state.matchingGameType = GameType.GameUnknown
         state.matchingTierId = 0
@@ -526,6 +583,16 @@ object PlayerActorManager : IService {
                     Cluster.postMobaRoom(activeRoomNode) { stub ->
                         stub.playerOffline(
                             MobaRoomPlayerOfflineAsk.newBuilder()
+                                .setRoomId(activeRoomId)
+                                .setPlayerId(playerId)
+                                .build(),
+                        )
+                    }
+                }
+                GameType.GameBall -> {
+                    Cluster.postBallRoom(activeRoomNode) { stub ->
+                        stub.playerDisconnect(
+                            BallRoomDisconnectAsk.newBuilder()
                                 .setRoomId(activeRoomId)
                                 .setPlayerId(playerId)
                                 .build(),

@@ -345,8 +345,7 @@ object TaskManager : IService {
         val owner2ProgressMap = LinkedHashMap<Int, TaskProgress>(refreshedProfile.tasks)
         owner2ProgressMap[taskOwner] = updatedProgress
 
-        return ErrorCode.ErrOk to refreshedProfile.copy(
-            beans = refreshedProfile.beans + addedBeans,
+        return ErrorCode.ErrOk to refreshedProfile.withBeans(refreshedProfile.beans + addedBeans).copy(
             tasks = owner2ProgressMap.toMap(),
         )
     }

@@ -1,11 +1,13 @@
 package game.center.modules.guild
 
+import game.center.modules.guild.actor.GuildActor
+import game.center.modules.guild.actor.GuildManagerActor
 import game.center.modules.guild.manager.GuildActorManager
 import game.center.modules.guild.manager.GuildIndexManager
-import game.center.modules.guild.model.GuildActorId
-import game.center.modules.guild.model.GuildActorState
-import game.center.modules.guild.model.GuildManagerActorId
-import game.center.modules.guild.model.GuildManagerActorState
+import game.center.modules.guild.actor.GuildActorId
+import game.center.modules.guild.actor.GuildActorState
+import game.center.modules.guild.actor.GuildManagerActorId
+import game.center.modules.guild.actor.GuildManagerActorState
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.service.IService
@@ -145,7 +147,7 @@ object GuildService : IService {
      功能：校验会长权限，解散公会并同步成员归属。
      */
     suspend fun handleGuildDisband(
-        actor: Actor<GuildActorId, GuildActorState>,
+        actor: GuildActor,
         operatorId: Long,
     ): GuildDisbandResp {
         return guildActorManager.handleGuildDisband(actor, operatorId)
@@ -246,7 +248,7 @@ object GuildService : IService {
      功能：移除已经失效的入会申请。
      */
     suspend fun handleGuildClearPendingApply(
-        actor: Actor<GuildActorId, GuildActorState>,
+        actor: GuildActor,
         request: GuildClearApplyAsk,
     ): GuildClearApplyAnswer {
         return guildActorManager.handleGuildClearPendingApply(actor, request)
@@ -256,7 +258,7 @@ object GuildService : IService {
      功能：从 MongoDB 加载目标公会文档并初始化公会 Actor。
      */
     suspend fun handleGuildInit(
-        actor: Actor<GuildActorId, GuildActorState>,
+        actor: GuildActor,
         request: GuildInitAsk,
     ): ActorAnswer {
         return guildActorManager.handleGuildInit(actor, request)
@@ -266,7 +268,7 @@ object GuildService : IService {
      功能：通过全局公会索引串行确认玩家归属，防止重复入会。
      */
     suspend fun handleGuildManagerCommitJoin(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildCommitJoinAsk,
         spawning: Boolean,
     ): GuildCommitJoinAnswer {
@@ -277,7 +279,7 @@ object GuildService : IService {
      功能：从数据库重建公会与成员的全局索引。
      */
     suspend fun handleGuildManagerInitIndex(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
     ): ActorAnswer {
         return guildIndexManager.handleGuildManagerInitIndex(actor)
     }
@@ -286,7 +288,7 @@ object GuildService : IService {
      功能：根据玩家 ID 查询所属公会的 ID 和名称。
      */
     fun handleGuildManagerLookupPlayerGuild(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildPlayerLookupAsk,
         spawning: Boolean,
     ): GuildPlayerLookupAnswer {
@@ -297,7 +299,7 @@ object GuildService : IService {
      功能：在全局索引中登记玩家待处理的入会申请。
      */
     fun handleGuildManagerRecordApply(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildRecordApplyAsk,
         spawning: Boolean,
     ): GuildRecordApplyAnswer {
@@ -308,7 +310,7 @@ object GuildService : IService {
      功能：同步公会变更以更新全局公会索引。
      */
     suspend fun handleGuildManagerSyncIndex(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildManagerSyncAsk,
         spawning: Boolean,
     ): GuildManagerSyncAnswer {

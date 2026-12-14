@@ -114,4 +114,25 @@ class IdService : IService {
     suspend fun newMobaReplayId(): Long {
         return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.MobaReplay, 1)
     }
+
+    /*
+     功能：原子递增球球大作战房间序列，返回新球球房间 ID。
+     */
+    suspend fun newBallRoomId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.BallRoom, 1)
+    }
+
+    /*
+     功能：原子递增个人邮件序列，返回新邮件唯一 ID。
+     */
+    suspend fun newMailId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.Mail, 1)
+    }
+
+    /*
+     功能：原子递增全服邮件模板序列，返回新全服邮件唯一 ID。
+     */
+    suspend fun newGlobalMailId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.GlobalMail, 1)
+    }
 }

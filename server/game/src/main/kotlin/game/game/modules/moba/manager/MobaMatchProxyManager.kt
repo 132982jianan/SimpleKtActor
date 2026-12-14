@@ -9,7 +9,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.GameType
@@ -121,7 +121,7 @@ object MobaMatchProxyManager : IService {
 
         // 无锁串行预扣入场豆
         if (entryFee > 0L) {
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans - entryFee)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - entryFee)
         }
         player.matchingGameType = GameType.GameMoba
 
@@ -137,7 +137,7 @@ object MobaMatchProxyManager : IService {
         if (answer == null || answer.code != ErrorCode.ErrOk) {
             // 远端校验失败或网络异常，立即全额回滚入场豆
             if (entryFee > 0L) {
-                player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + entryFee)
+                player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + entryFee)
             }
             player.matchingGameType = GameType.GameUnknown
             playerService.postToClient(
@@ -185,7 +185,7 @@ object MobaMatchProxyManager : IService {
         if (answer.removed) {
             player.matchingGameType = GameType.GameUnknown
             if (answer.refundBeans > 0L) {
-                player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + answer.refundBeans)
+                player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + answer.refundBeans)
                 rankService.syncPlayerRank(player.dbPlayer)
                 playerService.postPlayerInfoSync(player)
             }
@@ -197,13 +197,13 @@ object MobaMatchProxyManager : IService {
      功能：在 PlayerActor 邮箱内受理 Center 的英雄峡谷匹配/人机/约战开局通知，绑定房间并推送给客户端。
      */
     fun applyMobaMatchAssignment(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameMobaMatchSuccessAsk,
     ) {
         if (!actor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = actor.state.player
         state.matchingGameType = GameType.GameUnknown
         state.matchingTierId = 0
         state.activeGameType = GameType.GameMoba

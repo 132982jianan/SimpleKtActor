@@ -8,7 +8,7 @@ import game.game.modules.gomoku.manager.GomokuReplayManager
 import game.game.modules.gomoku.manager.GomokuRoomProxyManager
 import game.game.modules.gomoku.manager.GomokuSettleManager
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatSendReq
 import game.proto.GomokuDrawRespondReq
 import game.proto.GomokuMoveReq
@@ -50,7 +50,7 @@ object GomokuService : IService {
     /*
      功能：绑定五子棋匹配成功的房间并推送对局信息。
      */
-    fun applyGomokuMatchAssignment(actor: Actor<PlayerActorId, Player>, req: GameGomokuMatchSuccessAsk) {
+    fun applyGomokuMatchAssignment(actor: PlayerActor, req: GameGomokuMatchSuccessAsk) {
         gomokuMatchManager.applyGomokuMatchAssignment(actor, req)
     }
 
@@ -100,7 +100,7 @@ object GomokuService : IService {
      功能：将在线五子棋对局终局结算计入玩家主档并同步榜单与任务。
      */
     suspend fun applyOnlineGomokuSettlement(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameGomokuSettleAsk,
     ): GameGomokuSettleAnswer {
         return gomokuSettleManager.applyGomokuSettlement(actor, req)

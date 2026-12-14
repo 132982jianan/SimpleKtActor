@@ -22,13 +22,14 @@
         <h1>松间游艺大厅</h1>
       </div>
 
-      <!-- 统一匹配状态横幅（五子棋 / 斗地主 / 经典麻将 / 5v5 英雄峡谷互斥） -->
+      <!-- 统一匹配状态横幅（五子棋 / 斗地主 / 经典麻将 / 5v5 英雄峡谷 / 球球大作战互斥） -->
       <div v-if="anyMatching" class="match-banner" role="status">
         <div class="match-banner-copy">
           <span class="pulse-dot"></span>
           <strong v-if="store.matching">正在匹配 · 经典五子棋（{{ store.matchQueueSize }} / 2 人）</strong>
           <strong v-else-if="ddz.matching">正在匹配 · 欢乐斗地主 · {{ ddz.matchingTierName }}（{{ ddz.matchingQueueSize }} / 3 人）</strong>
           <strong v-else-if="mj.matching">正在匹配 · 经典大众麻将 · {{ mj.matchingTierName }}（{{ mj.matchingQueueSize }} / 4 人）</strong>
+          <strong v-else-if="ball.matching">正在匹配 · 球球大作战 · {{ ball.matchingTierName }}（排队 {{ ball.matchingQueueCount }} 人）</strong>
           <strong v-else>正在匹配 · 5v5 英雄峡谷（{{ moba.pvpQueueSize }} / 10 人）</strong>
         </div>
         <button class="btn danger sm" @click="cancelCurrentMatch">取消匹配</button>
@@ -61,7 +62,7 @@
             <button
               v-else
               class="gold-action compact"
-              :disabled="ddz.matching || mj.matching || moba.matching"
+              :disabled="ddz.matching || mj.matching || moba.matching || ball.matching"
               @click="store.startMatch()"
             >
               开始匹配 <small>›</small>
@@ -96,7 +97,7 @@
             <button
               v-else
               class="gold-action compact"
-              :disabled="store.matching || mj.matching || moba.matching"
+              :disabled="store.matching || mj.matching || moba.matching || ball.matching"
               @click="open('ddzTiers')"
             >
               选择场次 <small>›</small>
@@ -131,7 +132,7 @@
             <button
               v-else
               class="gold-action compact"
-              :disabled="store.matching || ddz.matching || moba.matching"
+              :disabled="store.matching || ddz.matching || moba.matching || ball.matching"
               @click="open('mjTiers')"
             >
               选择场次 <small>›</small>
@@ -193,12 +194,47 @@
             <button
               v-else
               class="gold-action compact"
-              :disabled="store.matching || ddz.matching || mj.matching"
+              :disabled="store.matching || ddz.matching || mj.matching || ball.matching"
               @click="open('mobaEntry')"
             >
               进入峡谷 <small>›</small>
             </button>
             <button class="rule-link" @click="open('mobaRules')">峡谷规则</button>
+          </div>
+        </article>
+
+        <!-- 卡片 6：球球大作战 -->
+        <article class="hall-card ball-card">
+          <div class="card-top">
+            <span class="game-seal ball">球</span>
+            <div>
+              <small>30~50 人混战 · 动态 AOI · 60fps</small>
+              <h2>球球大作战</h2>
+            </div>
+          </div>
+          <p class="card-desc">大球吃小球实时吞噬！支持 Space 分身冲刺、W 吐孢子喂刺炸裂，三档场次掉落宝箱入背包。</p>
+          <div class="card-tags">
+            <span>免费 / 赏金 / 巅峰</span>
+            <span>分身合球 / 绿刺炸裂</span>
+            <span>掉落宝箱道具</span>
+          </div>
+          <div class="card-actions">
+            <button
+              v-if="ball.matching"
+              class="gold-action compact"
+              @click="ball.cancelMatch()"
+            >
+              取消匹配
+            </button>
+            <button
+              v-else
+              class="gold-action compact"
+              :disabled="store.matching || ddz.matching || mj.matching || moba.matching"
+              @click="open('ballTiers')"
+            >
+              选择场次 <small>›</small>
+            </button>
+            <button class="rule-link" @click="open('ballRules')">球球规则</button>
           </div>
         </article>
       </div>
@@ -243,6 +279,8 @@
       <TaskPanel v-else-if="panel === 'tasks'" />
       <ShopPanel v-else-if="panel === 'shop'" />
       <AuctionPanel v-else-if="panel === 'auction'" />
+      <MailPanel v-else-if="panel === 'mail'" />
+      <ItemBagPanel v-else-if="panel === 'bag'" />
       <DdzTierDialog
         v-else-if="panel === 'ddzTiers'"
         @close="close"
@@ -262,6 +300,12 @@
       <MobaEntryDialog
         v-else-if="panel === 'mobaEntry'"
         @close="close"
+      />
+      <BallTierDialog
+        v-else-if="panel === 'ballTiers'"
+        @close="close"
+        @goto-shop="open('shop')"
+        @goto-tasks="open('tasks')"
       />
 
       <!-- 三玩法个人资料 -->
@@ -322,6 +366,15 @@
           <dt>MVP / 推塔</dt>
           <dd>MVP {{ mobaStats.mvpCount }} 次 · 累计推塔 {{ mobaStats.totalTowers }} 座</dd>
         </dl>
+        <h4 class="stat-section-title">球球大作战战绩</h4>
+        <dl class="info">
+          <dt>总对局 / 夺冠 / 前三</dt>
+          <dd>{{ ballStats.games }} 局 · 夺冠 {{ ballStats.firstPlaceCount }} 次 · 前三 {{ ballStats.top3Count }} 次</dd>
+          <dt>历史最高质量 / 击杀</dt>
+          <dd>最高质量 {{ ballStats.bestMass }} · 累计吞噬 {{ ballStats.totalKills }} 次</dd>
+          <dt>累计吞食彩豆</dt>
+          <dd>{{ ballStats.totalFoodsEaten }} 颗</dd>
+        </dl>
       </div>
 
       <div v-else-if="panel === 'settings'" class="settings">
@@ -371,6 +424,16 @@
         </dl>
       </div>
 
+      <div v-else-if="panel === 'ballRules'" class="rules">
+        <p>球球大作战（20Hz 权威物理 + 10Hz 动态 AOI 同步）：30~50 人大地图自由吞噬，支持 4 秒极速匹配与 AI 补位。</p>
+        <dl class="info">
+          <dt>核心操作</dt><dd>鼠标指针控制移动方向与速率，Space 键分身弹射（最多 16 个分身），W 键吐孢子喂刺或加速</dd>
+          <dt>吞噬与炸刺</dt><dd>质量大于目标 1.25 倍即可吞噬；撞击绿色荆棘刺球会瞬间爆裂成多个小球，连续喂食 7 颗孢子可分裂刺球阴人</dd>
+          <dt>三档场次</dt><dd>新手免费场（每日 5 次领奖）、赏金进阶场（入场 50 豆）、巅峰王座场（入场 200 豆），前 10 名分豆并掉落宝箱道具</dd>
+          <dt>安全与离线</dt><dd>全灭后 3 秒无敌护盾复活；局中离线自动托管，终局奖励若不在线将通过「邮箱」附件补发</dd>
+        </dl>
+      </div>
+
       <div v-else class="rules">
         <p>黑棋先行。横、竖或斜向连成五子即获胜，无禁手。</p>
         <dl class="info">
@@ -402,6 +465,9 @@ import { useDdzStore } from '../stores/ddzStore'
 import { useMjStore } from '../stores/mjStore'
 import { useFishStore } from '../stores/fishStore'
 import { useMobaStore } from '../stores/mobaStore'
+import { useBallStore } from '../stores/ballStore'
+import { useMailStore } from '../stores/mailStore'
+import { useItemStore } from '../stores/itemStore'
 import GameDialog from './GameDialog.vue'
 import NoticeDot from './NoticeDot.vue'
 import ChatPanel from './ChatPanel.vue'
@@ -414,11 +480,14 @@ import activity from '../assets/game/activity.svg'
 import TaskPanel from './TaskPanel.vue'
 import ShopPanel from './ShopPanel.vue'
 import AuctionPanel from './AuctionPanel.vue'
+import MailPanel from './MailPanel.vue'
+import ItemBagPanel from './ItemBagPanel.vue'
 import DdzTierDialog from './ddz/DdzTierDialog.vue'
 import MjTierDialog from './mj/MjTierDialog.vue'
 import FishTierDialog from './fish/FishTierDialog.vue'
 import MobaEntryDialog from './moba/MobaEntryDialog.vue'
 import MobaReplayPlayer from './moba/MobaReplayPlayer.vue'
+import BallTierDialog from './ball/BallTierDialog.vue'
 import chat from '../assets/game/chat.webp'
 import friend from '../assets/game/friend.webp'
 import guild from '../assets/game/guild.webp'
@@ -427,9 +496,11 @@ import history from '../assets/game/history.svg'
 import tasks from '../assets/game/tasks.svg'
 import shop from '../assets/game/shop/stall.webp'
 import auction from '../assets/game/auction/pavilion.png'
+import mail from '../assets/game/mail.svg'
+import bag from '../assets/game/bag.svg'
 import settings from '../assets/game/settings.webp'
 
-const icons = { chat, friend, guild, rank, history, shop, auction, tasks, activity, settings }
+const icons = { chat, friend, guild, rank, history, shop, auction, tasks, activity, mail, bag, settings }
 const entries = [
   { id: 'chat', label: '聊天室' },
   { id: 'friend', label: '好友' },
@@ -440,17 +511,22 @@ const entries = [
   { id: 'tasks', label: '任务' },
   { id: 'shop', label: '商城' },
   { id: 'auction', label: '拍卖行' },
+  { id: 'mail', label: '邮箱' },
+  { id: 'bag', label: '背包' },
 ] as const
 
-type Panel = keyof typeof icons | 'profile' | 'rules' | 'ddzRules' | 'ddzTiers' | 'mjRules' | 'mjTiers' | 'fishRules' | 'fishTiers' | 'mobaEntry' | 'mobaRules'
+type Panel = keyof typeof icons | 'profile' | 'rules' | 'ddzRules' | 'ddzTiers' | 'mjRules' | 'mjTiers' | 'fishRules' | 'fishTiers' | 'mobaEntry' | 'mobaRules' | 'ballTiers' | 'ballRules'
 
 const store = useGameStore()
 const ddz = useDdzStore()
 const mj = useMjStore()
 const fish = useFishStore()
 const moba = useMobaStore()
+const ball = useBallStore()
+const mailStore = useMailStore()
+const itemStore = useItemStore()
 
-const anyMatching = computed(() => store.matching || ddz.matching || mj.matching || moba.matching)
+const anyMatching = computed(() => store.matching || ddz.matching || mj.matching || moba.matching || ball.matching)
 const gomokuStats = computed(() => ({
   wins: store.player?.gomokuStats?.wins ?? 0,
   losses: store.player?.gomokuStats?.losses ?? 0,
@@ -496,6 +572,14 @@ const mobaStats = computed(() => ({
   totalTowers: store.player?.mobaStats?.towersDestroyed ?? 0,
   maxKills: store.player?.mobaStats?.maxKillsInGame ?? 0,
 }))
+const ballStats = computed(() => ({
+  games: store.player?.ballStats?.games ?? 0,
+  firstPlaceCount: store.player?.ballStats?.firstPlaceCount ?? 0,
+  top3Count: store.player?.ballStats?.top3Count ?? 0,
+  totalKills: store.player?.ballStats?.totalKills ?? 0,
+  bestMass: store.player?.ballStats?.bestMass ?? 0,
+  totalFoodsEaten: String(store.player?.ballStats?.totalFoodsEaten ?? 0),
+}))
 
 function rateText(wins: number, games: number): string {
   if (!games) return '0%'
@@ -507,6 +591,7 @@ function cancelCurrentMatch() {
   else if (ddz.matching) ddz.cancelMatch()
   else if (mj.matching) mj.cancelMatch()
   else if (moba.matching) moba.cancelPvpMatch()
+  else if (ball.matching) ball.cancelMatch()
 }
 
 const notices = computed(() => ({
@@ -526,6 +611,8 @@ const notices = computed(() => ({
   history: '',
   activity: store.hasActivityReward ? '有活动奖励可领取' : '',
   tasks: store.hasTaskReward ? '有任务奖励可领取' : '',
+  mail: mailStore.hasNotice ? '有未读邮件或待领附件' : '',
+  bag: itemStore.usableItemCount > 0 ? '背包中有可使用道具' : '',
 }))
 
 const panel = ref<Panel | null>(null)
@@ -539,6 +626,8 @@ const titles: Record<Panel, string> = {
   activity: '活动中心',
   tasks: '大厅任务',
   history: '对局历史',
+  mail: '大厅邮箱',
+  bag: '道具背包',
   settings: '设置',
   profile: '玩家资料',
   rules: '五子棋规则',
@@ -550,10 +639,12 @@ const titles: Record<Panel, string> = {
   fishTiers: '深海多人捕鱼 · 选择场次',
   mobaEntry: '5v5 英雄峡谷 · 选择模式',
   mobaRules: '5v5 英雄峡谷规则',
+  ballTiers: '球球大作战 · 选择场次',
+  ballRules: '球球大作战规则',
 }
 const title = computed(() => (panel.value ? titles[panel.value] : ''))
 const panelIcon = computed(() => (panel.value && panel.value in icons ? icons[panel.value as keyof typeof icons] : undefined))
-const wide = computed(() => ['chat', 'friend', 'guild', 'rank', 'history', 'shop', 'auction', 'tasks', 'activity', 'ddzTiers', 'mjTiers', 'fishTiers', 'mobaEntry'].includes(panel.value || ''))
+const wide = computed(() => ['chat', 'friend', 'guild', 'rank', 'history', 'shop', 'auction', 'tasks', 'activity', 'mail', 'bag', 'ddzTiers', 'mjTiers', 'fishTiers', 'mobaEntry', 'ballTiers'].includes(panel.value || ''))
 const initial = computed(() => Array.from(store.player?.nickname || '棋')[0].toUpperCase())
 const clockFormat = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
@@ -599,6 +690,15 @@ function open(key: Panel) {
   if (key === 'fishTiers') {
     fish.requestTierList()
   }
+  if (key === 'ballTiers') {
+    ball.requestTierList()
+  }
+  if (key === 'mail') {
+    mailStore.requestList()
+  }
+  if (key === 'bag') {
+    itemStore.requestList()
+  }
 }
 
 function openPrivate(id: string, name: string) {
@@ -637,7 +737,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .match-banner-copy { display:flex; align-items:center; gap:10px; color:#ffefc4; font-size:15px; }
 .pulse-dot { width:10px; height:10px; border-radius:50%; background:#5eead4; box-shadow:0 0 10px #5eead4; }
 
-.game-grid { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:14px; }
+.game-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
 .hall-card {
   border-radius:14px; padding:22px 20px; display:flex; flex-direction:column; gap:14px;
   background:linear-gradient(160deg, rgba(14,35,39,0.88), rgba(9,23,27,0.94));
@@ -651,6 +751,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .mj-card { background:linear-gradient(160deg, rgba(16,52,48,0.92), rgba(10,27,30,0.95)); border-color:rgba(116,216,192,0.58); }
 .fish-card { background:linear-gradient(160deg, rgba(11,56,74,0.92), rgba(7,26,38,0.95)); border-color:rgba(56,189,248,0.62); }
 .moba-card { background:linear-gradient(160deg, rgba(35,28,70,0.92), rgba(12,18,36,0.96)); border-color:rgba(167,139,250,0.68); }
+.ball-card { background:linear-gradient(160deg, rgba(12,48,74,0.92), rgba(14,22,48,0.96)); border-color:rgba(34,211,238,0.68); }
 .card-top { display:flex; align-items:center; gap:14px; }
 .game-seal {
   width:50px; height:50px; border-radius:10px; display:grid; place-items:center; flex-shrink:0;
@@ -662,6 +763,7 @@ h1 { margin:8px 0 0; color:#fff2d5; font:600 clamp(34px,4.4vw,56px)/1.12 var(--d
 .game-seal.mj { background:radial-gradient(at 25% 15%, #1d8a72, #0d453b); border-color:#8eead2; }
 .game-seal.fish { background:radial-gradient(at 25% 15%, #0284c7, #0c4a6e); border-color:#7dd3fc; }
 .game-seal.moba { background:radial-gradient(at 25% 15%, #7c3aed, #312e81); border-color:#c4b5fd; }
+.game-seal.ball { background:radial-gradient(at 25% 15%, #06b6d4, #1d4ed8); border-color:#67e8f9; }
 .card-top small { color:#ccb582; font-size:12px; letter-spacing:.08em; }
 .card-top h2 { margin:3px 0 0; font:600 24px var(--display); color:#fff1d0; }
 .card-desc { margin:0; font-size:13px; line-height:1.55; color:#cdd9d0; }

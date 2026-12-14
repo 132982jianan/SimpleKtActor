@@ -1,5 +1,6 @@
 package game.room.modules.fish.manager
 
+import game.room.modules.fish.actor.FishSceneActor
 import game.common.actor.Actor
 import game.common.modules.fish.config.FishConfigModule
 import game.common.nacos.NodeId
@@ -14,8 +15,8 @@ import game.proto.FishSeatInfo
 import game.proto.FishSeatUpdatePush
 import game.proto.FishSitDownResp
 import game.proto.FishSpectatorCountPush
-import game.room.modules.fish.model.FishSceneActorId
-import game.room.modules.fish.model.FishSceneActorState
+import game.room.modules.fish.actor.FishSceneActorId
+import game.room.modules.fish.actor.FishSceneActorState
 import game.room.modules.fish.model.FishSeatState
 import game.room.modules.fish.model.FishSpectatorState
 import game.rpc.proto.CenterFishRoomClosedAsk
@@ -58,7 +59,7 @@ object FishSceneLifecycleManager : IService {
      功能：创建纯内存捕鱼场景房间，初始化初始鱼群并启动 20Hz 防积压 Tick 循环。
      */
     fun handleCreate(
-        actor: Actor<FishSceneActorId, FishSceneActorState>,
+        actor: FishSceneActor,
         request: FishRoomCreateAsk,
     ): FishRoomCreateAnswer {
         val tierConfig = FishConfigModule.getEnabledTier(request.tierId)
@@ -545,7 +546,7 @@ object FishSceneLifecycleManager : IService {
      功能：每拍巡检在座玩家的 30 秒断线超时、120 秒未开火挂机起立以及 60 秒空房自动回收。
      */
     fun checkTimeoutsAndRecycle(
-        actor: Actor<FishSceneActorId, FishSceneActorState>,
+        actor: FishSceneActor,
         state: FishSceneActorState,
     ): Boolean {
         val afkTimeoutMs = FishConfigModule.afkStandUpSec * 1000L
@@ -622,7 +623,7 @@ object FishSceneLifecycleManager : IService {
     /*
      功能：Room 节点优雅停服时停止 Tick，安全结清全部在座玩家的托管剩余子弹与收益并注销 Center 路由。
      */
-    suspend fun handleShutdown(actor: Actor<FishSceneActorId, FishSceneActorState>) {
+    suspend fun handleShutdown(actor: FishSceneActor) {
         if (!actor.hasState()) {
             actor.close()
             return
@@ -716,7 +717,7 @@ object FishSceneLifecycleManager : IService {
     }
 
     private fun closeAndRecycleRoom(
-        actor: Actor<FishSceneActorId, FishSceneActorState>,
+        actor: FishSceneActor,
         state: FishSceneActorState,
     ) {
         state.closed = true

@@ -1,5 +1,6 @@
 package game.room.logic
 
+import game.room.modules.fish.actor.FishSceneActor
 import com.google.gson.JsonParser
 import game.common.actor.Actor
 import game.common.actor.ActorGroup
@@ -21,8 +22,8 @@ import game.room.modules.fish.manager.FishSpawnerManager
 import game.room.modules.fish.model.FishBulletState
 import game.room.modules.fish.model.FishEntityState
 import game.room.modules.fish.model.FishPoint2D
-import game.room.modules.fish.model.FishSceneActorId
-import game.room.modules.fish.model.FishSceneActorState
+import game.room.modules.fish.actor.FishSceneActorId
+import game.room.modules.fish.actor.FishSceneActorState
 import game.room.modules.fish.model.FishSeatState
 import game.rpc.proto.FishRoomJoinAsk
 import game.rpc.proto.FishRoomPlayerOfflineAsk
@@ -303,7 +304,7 @@ class FishSceneEngineTest {
     @Test
     fun enforces4SeatAnd10SpectatorLimitsDisconnectTimeoutAfkAndEmptyRecycle() {
         val state = createTestState()
-        val actor = Actor<FishSceneActorId, FishSceneActorState>(FishSceneActorId(state.roomId), ActorGroup(ActorRegistry()))
+        val actor = FishSceneActor(FishSceneActorId(state.roomId), ActorGroup(ActorRegistry()))
         actor.state = state
 
         // 4 名玩家进房并依次入座 0..3

@@ -1,5 +1,7 @@
 package game.game.modules.session.manager
 
+import game.game.modules.account.actor.AccountActor
+import game.game.modules.session.actor.SessionActor
 import com.google.protobuf.ByteString
 import com.google.protobuf.Message
 import game.common.actor.Actor
@@ -10,8 +12,8 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.clientMessage.registry.PlayerRequestRegistry
 import game.game.modules.account.AccountService
-import game.game.modules.session.model.SessionActorId
-import game.game.modules.session.model.SessionActorState
+import game.game.modules.session.actor.SessionActorId
+import game.game.modules.session.actor.SessionActorState
 import game.proto.AccountFailPush
 import game.proto.AccountLoginReq
 import game.proto.AccountLogoutPush
@@ -44,13 +46,13 @@ object SessionRouteManager : IService {
      功能：处理客户端上行业务消息（心跳/账号登录/投递本机账号）。
      */
     suspend fun handleClientMsg(
-        actor: Actor<SessionActorId, SessionActorState>,
+        actor: SessionActor,
         req: SessionClientMsgAsk,
     ) {
         val state = actor.state
         val msgId = req.msgId
 
-        val handler = playerRequestRegistry.find<Actor<SessionActorId, SessionActorState>>(msgId)
+        val handler = playerRequestRegistry.find<SessionActor>(msgId)
         if (handler != null) {
             if (!handler.dispatchPlayerRequest(actor, req.body, state.accountId, state.playerId)) {
                 sendAccountFail(actor, ErrorCode.LoginInvalidAccount, "登录请求格式非法")
@@ -138,7 +140,7 @@ object SessionRouteManager : IService {
      功能：执行踢出会话逻辑，下发登出原因并关闭底层 WebSocket 与 Actor。
      */
     fun handleKick(
-        actor: Actor<SessionActorId, SessionActorState>,
+        actor: SessionActor,
         reason: LogoutReason,
         message: String,
     ) {
@@ -155,7 +157,7 @@ object SessionRouteManager : IService {
     /*
      功能：处理客户端连接断开事件，通知本机 AccountActor 执行账号下线并销毁 SessionActor。
      */
-    suspend fun handleDisconnected(actor: Actor<SessionActorId, SessionActorState>) {
+    suspend fun handleDisconnected(actor: SessionActor) {
         val state = actor.state
         val accountId = state.accountId
         if (!state.kicked && accountId != null) {
@@ -175,7 +177,7 @@ object SessionRouteManager : IService {
      功能：校验账号登录并建立当前 Game 会话的账号绑定。
      */
     suspend fun handleAccountLogin(
-        actor: Actor<SessionActorId, SessionActorState>,
+        actor: SessionActor,
         request: AccountLoginReq,
     ) {
         val state = actor.state
@@ -223,7 +225,7 @@ object SessionRouteManager : IService {
      功能：向当前会话发送账号登录失败的原因。
      */
     private fun sendAccountFail(
-        actor: Actor<SessionActorId, SessionActorState>,
+        actor: SessionActor,
         code: ErrorCode,
         message: String,
     ) {

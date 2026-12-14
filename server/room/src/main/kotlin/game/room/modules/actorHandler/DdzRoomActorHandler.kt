@@ -1,11 +1,13 @@
 package game.room.modules.actorHandler
 
+import game.common.actor.Actor
+import game.room.modules.ddz.actor.DdzRoomActor
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.room.modules.ddz.DdzRoomService
-import game.room.modules.ddz.model.DdzRoomActorId
-import game.room.modules.ddz.model.DdzRoomActorState
+import game.room.modules.ddz.actor.DdzRoomActorId
+import game.room.modules.ddz.actor.DdzRoomActorState
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.DdzRoomBidAnswer
 import game.rpc.proto.DdzRoomBidAsk

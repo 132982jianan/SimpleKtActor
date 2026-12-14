@@ -1,11 +1,13 @@
 package game.center.modules.mobamatch.manager
 
+import game.center.modules.mobamatch.actor.MobaMatchActor
+import game.center.modules.ballroommgr.BallRoomRouteService
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
-import game.center.modules.mobamatch.model.MobaMatchActorId
-import game.center.modules.mobamatch.model.MobaMatchActorState
+import game.center.modules.mobamatch.actor.MobaMatchActorId
+import game.center.modules.mobamatch.actor.MobaMatchActorState
 import game.center.modules.mobamatch.model.MobaMatchEntry
 import game.center.modules.mobaroommgr.MobaRoomRouteService
 import game.common.actor.Actor
@@ -25,6 +27,7 @@ import game.proto.HeadProfile
 import game.proto.MobaAiDifficulty
 import game.proto.MobaModeType
 import game.proto.PlayerBrief
+import game.rpc.proto.BallRoomMgrQueryPlayerAsk
 import game.rpc.proto.CenterMobaMatchCancelAnswer
 import game.rpc.proto.CenterMobaMatchCancelAsk
 import game.rpc.proto.CenterMobaMatchStartAnswer
@@ -74,8 +77,11 @@ object MobaMatchActorManager : IService {
     private val mobaRoomRouteService: MobaRoomRouteService
         get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
+    private val ballRoomRouteService: BallRoomRouteService
+        get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
+
     private fun getOrCreateState(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         spawning: Boolean,
     ): MobaMatchActorState {
         if (spawning || !actor.hasState()) {
@@ -116,7 +122,7 @@ object MobaMatchActorManager : IService {
      功能：在 MobaMatchActor 邮箱内返回当前排队人数快照。
      */
     fun handleModeStats(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         spawning: Boolean,
     ): CenterMobaModeStatsAnswer {
         val state = getOrCreateState(actor, spawning)
@@ -129,7 +135,7 @@ object MobaMatchActorManager : IService {
      功能：在 MobaMatchActor 邮箱内校验五玩法互斥后将玩家加入 5v5 队列，凑满人数立即轮询 Room 建房。
      */
     suspend fun handleMatchStart(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         request: CenterMobaMatchStartAsk,
         spawning: Boolean,
     ): CenterMobaMatchStartAnswer {
@@ -198,7 +204,7 @@ object MobaMatchActorManager : IService {
      功能：在 MobaMatchActor 邮箱内将玩家从 5v5 匹配队列移除并返回应退还的入场豆。
      */
     fun handleMatchCancel(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         request: CenterMobaMatchCancelAsk,
         spawning: Boolean,
     ): CenterMobaMatchCancelAnswer {
@@ -225,7 +231,7 @@ object MobaMatchActorManager : IService {
      功能：可选配置化超时补 AI 触发处理（默认 pvpBotFillTimeoutSec = 0 关闭，热更开启后自动把队内真人补齐 AI 成局）。
      */
     suspend fun handleFillCheckTimeout(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         checkSeq: Long,
         spawning: Boolean,
     ) {
@@ -281,7 +287,12 @@ object MobaMatchActorManager : IService {
         val mobaQuery = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
             MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
-        return mobaQuery.inRoom || mobaQuery.inCustomLobby
+        if (mobaQuery.inRoom || mobaQuery.inCustomLobby) {
+            return true
+        }
+        return ballRoomRouteService.callBallRoomMgrActorQueryPlayerRoom(
+            BallRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        ).inRoom
     }
 
     private suspend fun tryCreatePvpRoom(matchedHumans: List<MobaMatchEntry>): Boolean {

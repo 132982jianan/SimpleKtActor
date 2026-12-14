@@ -43,6 +43,8 @@ message PlayerBrief {
   int64 fishBullets = 12;           // 当前捕鱼炮塔子弹库存
   FishStatsBrief fishStats = 13;    // 多人捕鱼战绩摘要
   MobaStatsBrief mobaStats = 14;    // 5v5 英雄峡谷战绩摘要
+  BallStatsBrief ballStats = 15;    // 球球大作战战绩摘要
+  int32 pendingBallBoostMass = 16;  // 已激活待生效的球球开局质量加成
 }
 
 // 游戏玩法类型
@@ -53,6 +55,7 @@ enum GameType {
   GameMahjong = 3; // 经典大众麻将（四人）
   GameFishing = 4; // 多人在线捕鱼（4座+10观战）
   GameMoba = 5;    // 5v5 英雄峡谷（高仿 LOL 帧同步）
+  GameBall = 6;    // 球球大作战（多人实时 AOI 大乱斗）
 }
 
 // 经典五子棋个人战绩摘要
@@ -108,6 +111,16 @@ message MobaStatsBrief {
   int32 mvpCount = 9;        // 累计获得 MVP 次数
   int32 towersDestroyed = 10; // 累计推倒防御塔数
   int32 maxKillsInGame = 11; // 单局历史最高击杀数
+}
+
+// 球球大作战个人战绩摘要
+message BallStatsBrief {
+  int32 games = 1;             // 球球累计完赛场次
+  int32 firstPlaceCount = 2;   // 球球累计夺冠次数
+  int32 top3Count = 3;         // 球球累计前三名次数
+  int32 totalKills = 4;        // 球球累计吞噬击败对手次数
+  int32 bestMass = 5;          // 球球历史最高单局质量
+  int64 totalFoodsEaten = 6;   // 球球累计吞噬食物总数
 }
 
 // 区服信息

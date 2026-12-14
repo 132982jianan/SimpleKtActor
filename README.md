@@ -13,7 +13,7 @@
 [![Docker Compose](https://img.shields.io/badge/Docker%20Compose-One--Click-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
 一款可直接在本机一键拉起 **10 容器微服务集群** 的生产级游戏服务端架构实战项目。<br/>
-完整涵盖 **经典五子棋**、**三人欢乐斗地主**、**四人 3D 经典大众麻将**、**四人多人在线捕鱼（+10 人观战）** 与 **5v5 英雄峡谷（3D 写实 MOBA · 20Hz 确定性帧同步）** 五大实时玩法，以及 **拍卖行、活动中心、任务系统、商城、双维度排行榜、公会、好友、多频道聊天、72 小时复盘与分布式逻辑时钟运维台** 等商业化全栈系统。
+完整涵盖 **经典五子棋**、**三人欢乐斗地主**、**四人 3D 经典大众麻将**、**四人多人在线捕鱼（+10 人观战）**、**5v5 英雄峡谷（3D 写实 MOBA · 20Hz 确定性帧同步）** 与 **球球大作战（30~50 人实时 AOI 吞噬混战）** 六大实时玩法，以及 **全大厅统一道具背包、双层邮件系统、拍卖行、活动中心、任务系统、商城、双维度排行榜、公会、好友、多频道聊天、72 小时复盘、分布式逻辑时钟运维台与独立加密压测机器人 CLI** 等商业化全栈系统。
 
 </div>
 
@@ -30,7 +30,7 @@
 <div align="center">
   <img src="imgs/02_lobby_wide.png" alt="松间游艺五大玩法大厅全景" width="96%" />
   <br/>
-  <sub>松间游艺多玩法全景大厅：一屏直达经典五子棋 / 欢乐斗地主 / 经典大众麻将 / 深海多人捕鱼 / 5v5 英雄峡谷五大玩法，底部集成 9 大商业化系统与红点提示</sub>
+  <sub>松间游艺多玩法全景大厅：一屏直达经典五子棋 / 欢乐斗地主 / 经典大众麻将 / 深海多人捕鱼 / 5v5 英雄峡谷 / 球球大作战六大玩法，底部集成 11 大商业化与社交系统（含邮箱红点与统一道具背包）</sub>
 </div>
 
 ---
@@ -48,22 +48,25 @@
   - [4. 四人经典大众麻将（3D 国风牌桌）](#4-四人经典大众麻将3d-国风牌桌)
   - [5. 多人在线深海捕鱼（Canvas 2D 60fps 实时同步）](#5-多人在线深海捕鱼canvas-2d-60fps-实时同步)
   - [6. 5v5 英雄峡谷（3D 写实 MOBA · 20Hz 确定性帧同步）](#6-5v5-英雄峡谷3d-写实-moba--20hz-确定性帧同步)
-  - [7. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）](#7-经济与商业化系统拍卖行--商城--活动--任务--排行榜)
-  - [8. 社交系统全家桶（公会 · 好友 · 多频道聊天室）](#8-社交系统全家桶公会--好友--多频道聊天室)
+  - [7. 球球大作战、统一道具背包与双层邮件系统](#7-球球大作战统一道具背包与双层邮件系统)
+  - [8. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）](#8-经济与商业化系统拍卖行--商城--活动--任务--排行榜)
+  - [9. 社交系统全家桶（公会 · 好友 · 多频道聊天室）](#9-社交系统全家桶公会--好友--多频道聊天室)
 - [系统架构与五类节点设计](#系统架构与五类节点设计)
 - [5 分钟本地跑通全集群](#5-分钟本地跑通全集群)
+- [独立加密 WebSocket 压测机器人 CLI](#独立加密-websocket-压测机器人-cli)
 - [二次开发与修改指南](#二次开发与修改指南)
 
 ---
 
 ## 核心技术亮点
 
-- **纯 Kotlin 协程组合式 Actor 并发架构**：玩家资产、匹配队列、房间牌局、好友关系、公会审批、拍卖撮合全部基于 Actor 邮箱串行仲裁，**业务层零 Redis 分布式锁**，彻底消除并发超卖、重复入会、负豆扣款等竞态问题。
+- **纯 Kotlin 协程组合式 Actor 并发架构与三文件 `actor/` 包规范**：玩家资产、匹配队列、房间牌局、好友关系、公会审批、双层邮件、拍卖撮合全部基于 Actor 邮箱串行仲裁（每个 Actor 统一归口于 `modules/<领域>/actor/` 下的 `XxxActor.kt` / `XxxActorId.kt` / `XxxActorState.kt`），**业务层零 Redis 分布式锁**，彻底消除并发超卖、重复领奖、重复入会与负豆扣款等竞态问题。
 - **五类节点微服务集群与端口自增**：`Portal`、`Game (×N)`、`Center`、`Room (×N)`、`Insight` 单一代码仓聚合打包，通过 `--kind` 与 `--id` 启动并自动递增对外/内部 RPC 端口，依托 **Nacos 3.1** 实现服务发现与水平扩展。
 - **全链路 Protobuf + 显式 gRPC 通信**：客户端基于 Netty WebSocket（varint32 分帧 + **RSA 密钥交换 + 128-bit AES 全帧加密** + Protobuf）；服务端进程间通过 `Cluster.call / post` 封装 gRPC 连接池，Actor 邮箱原生支持 Protobuf 零 Bean 转换透传。
-- **多玩法平行可扩展房间服**：单 `Room` 节点同时承载五子棋、三人斗地主、四人经典大众麻将、**20Hz 实时多人捕鱼** 与 **20Hz 确定性帧同步 5v5 MOBA 英雄峡谷**，按 `modules/<玩法>/` 垂直隔离；进行中对局与场景纯内存运行，支持任意玩家断线重连无缝恢复快照或高速追帧；MOBA 支持人机/好友约战/5v5 排位、断线同源 AI 托管、多端共识裁决与定期状态哈希（`StateHash`）一致性校验。
-- **数据驱动的策划表与热重载**：内置自包含 **Luban 4.11** 导出管线（无需外部绝对路径），配置玩法场次、商城货架、日常/周常任务、三层活动体系与排行榜规则，支持通过 `Insight` 运维台一键全集群热重载。
-- **分布式逻辑时钟（`GameClock`）与集群运维**：全服统一逻辑时钟并持久化至 Redis，支持运维台一键快进时间（跨日/跨周/指定未来时间）测试跨天签到、限购刷新、任务重置与棋谱过期，并实时巡检全集群节点堆内存与时钟偏移。
+- **六玩法平行可扩展房间服（涵盖回合、实时、帧同步与 AOI 大乱斗）**：单 `Room` 节点同时承载五子棋、三人斗地主、四人经典大众麻将、**20Hz 实时多人捕鱼**、**20Hz 确定性帧同步 5v5 MOBA 英雄峡谷** 与 **20Hz 物理 + 10Hz 动态空间网格 AOI 球球大作战**，按 `modules/<玩法>/` 垂直隔离；进行中对局与场景纯内存运行，支持任意玩家断线重连无缝恢复快照或高速追帧。
+- **统一道具背包与双层邮件系统**：全大厅资产统一收口至 `DbPlayer.items`（`itemId = 1` 为欢乐豆、`itemId = 2` 为捕鱼子弹、`10001+` 为宝箱/弹药包/开局加成券/徽章）；邮件采用 `MailManagerActor` + `MailActor(playerId)` 双层 Actor 架构，支持全服邮件 Pull-on-Open 增量派生、位掩码状态、满 100 封安全淘汰、两阶段无锁幂等附件领奖及 Insight GM 发信接口。
+- **数据驱动的策划表与热重载**：内置自包含 **Luban 4.11** 导出管线（无需外部绝对路径），配置玩法场次、道具背包、邮件模板、商城货架、日常/周常任务、三层活动体系与排行榜规则，支持通过 `Insight` 运维台一键全集群热重载。
+- **分布式逻辑时钟（`GameClock`）与独立压测 CLI**：全服统一逻辑时钟并持久化至 Redis，支持运维台一键快进时间测试跨日/跨周逻辑与邮件/棋谱过期；附带不打入生产部署包的 `server/robot` 独立加密 WebSocket 压测工具，一键发起百人级并发登录、领邮件与球球实时 AOI 压测。
 
 ---
 
@@ -73,12 +76,12 @@
 
 | 目录 | 定位 | 核心功能与包含内容 |
 | --- | --- | --- |
-| **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含五大玩法 UI 与 **Three.js 3D 英雄峡谷（纯整数确定性逻辑核 + 60fps 插值渲染）** / 3D 麻将 / 深海捕鱼（Canvas 2D 60fps）渲染、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及自动导出的静态 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
+| **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含六大玩法 UI（含 **Three.js 3D 英雄峡谷** / 3D 麻将 / Canvas 2D 60fps 深海捕鱼与**球球大作战**渲染）、统一**道具背包与邮箱**弹窗、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及静态导出的 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
 | **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 10 容器集群编排文件 `docker-compose.yml`、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
-| **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼场次、鱼种炮台、商城、任务、活动、排行榜等 17+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
-| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、五大玩法实战、复盘、经济商业化与社交系统全套界面图。 |
-| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 17 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，五大玩法各自对应 `gomoku.proto` / `ddz.proto` / `mj.proto` / `fish.proto` / `moba.proto`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 9 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
-| **`server/`** | 分布式服务端与运维后台 | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动五类微服务节点（`portal` / `game` / `center` / `room` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、Gradle 构建约定（`buildSrc/`）及子游戏架构设计文档（`biz/`）。 |
+| **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼/MOBA/球球场次、统一道具表 `ItemConfig.xlsx`、邮件模板 `MailTemplateConfig.xlsx`、商城、任务、活动、排行榜等 20+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
+| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、核心玩法实战、复盘、经济商业化与社交系统全套界面图。 |
+| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 20 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，六大玩法对应 `gomoku` / `ddz` / `mj` / `fish` / `moba` / `ball` 及 `mail` / `item`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 10 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
+| **`server/`** | 分布式服务端、运维后台与压测 CLI | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动五类微服务节点（`portal` / `game` / `center` / `room` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、独立加密 WebSocket 压测 CLI（`robot/`，不打入生产部署包）、Gradle 构建约定（`buildSrc/`）及 6 份玩法架构设计文档（`biz/01_~06_`）。 |
 
 ### 详细目录树
 
@@ -86,11 +89,11 @@
 SimpleKtActor/
 ├── client/                 # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
 │   └── src/
-│       ├── components/     # 大厅、五子棋(gomoku/)、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、5v5英雄峡谷(moba/)、拍卖行、活动、任务、社交面板
+│       ├── components/     # 大厅、五子棋(gomoku/)、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、5v5英雄峡谷(moba/)、球球大作战(ball/)、邮箱、背包、拍卖行、活动、任务、社交面板
 │       ├── moba/           # 5v5 英雄峡谷纯整数确定性逻辑核(sim/)与 Three.js 写实 3D 峡谷渲染引擎(render/)
 │       ├── net/            # WebSocket 客户端、RSA/AES 加解密、Protobuf 编解码与 Portal 寻址
-│       ├── stores/         # Pinia 状态管理（gameStore / ddzStore / mjStore / fishStore / mobaStore / replayHistory）
-│       ├── utils/          # 斗地主/麻将规则、捕鱼确定性路径与 Canvas 2D 60fps 渲染引擎
+│       ├── stores/         # Pinia 状态管理（game / ddz / mj / fish / moba / ball / mail / item / replayHistory）
+│       ├── utils/          # 斗地主/麻将规则、捕鱼路径与 Canvas 2D 60fps 渲染引擎（含 ballCanvasRenderer.ts）
 │       ├── proto/          # 由 protobuf/ 静态导出的 Protobuf TypeScript/JS 协议代码
 │       └── config/         # 由 excel/ 导出的前端 Luban 配置表 JSON 与 TypeScript 代码
 ├── deploy/                 # Docker Compose 10 容器集群编排与一键部署
@@ -114,13 +117,14 @@ SimpleKtActor/
 │   ├── common/             # Actor 框架、Cluster(call/post)、GameClock、Mongo/Redis、Luban 配置模块、Protobuf/gRPC 生成代码
 │   ├── bson-kotlinx/       # MongoDB kotlinx.serialization BSON 序列化适配模块
 │   ├── portal/             # Portal 入口服（轮询分配健康 Game 节点）
-│   ├── game/               # Game 逻辑服（会话、账号、玩家、任务、活动、商城、排行、各玩法与捕鱼弹药托管接入）
-│   ├── center/             # Center 中心服（三款棋牌匹配、房间路由、捕鱼动态房池、聊天、好友、公会、拍卖行）
-│   ├── room/               # Room 对局/场景服（五子棋 / 斗地主 / 经典麻将 / 20Hz 多人捕鱼纯内存引擎）
-│   ├── insight/            # Insight 运维服（分布式调时、节点巡检、全服配置热重载）
+│   ├── game/               # Game 逻辑服（会话、账号、玩家、统一背包、邮件领奖、任务、活动、商城、排行与六玩法接入）
+│   ├── center/             # Center 中心服（多玩法匹配队列、纯内存房间路由、捕鱼房池、双层邮件、聊天、好友、公会、拍卖行）
+│   ├── room/               # Room 对局/场景服（五子棋 / 斗地主 / 经典麻将 / 20Hz 捕鱼 / 5v5 MOBA / 20Hz AOI 球球大作战）
+│   ├── insight/            # Insight 运维服（分布式调时、节点巡检、全服配置热重载与 GM 个人/全服邮件 HTTP API）
 │   ├── server/             # 聚合打包与统一启动入口（game.ApplicationKt）
+│   ├── robot/              # 独立加密 WebSocket 压测机器人 CLI（不打入生产部署包）
 │   ├── insight_web/        # 独立的 Vue 3 集群运维前端
-│   ├── biz/                # 斗地主、经典麻将、多人捕鱼子游戏架构设计文档
+│   ├── biz/                # 六大玩法与邮件背包架构设计文档（01_五子棋 ~ 06_球球大作战与邮件背包）
 │   └── buildSrc/           # Gradle 公共构建约定插件
 ├── AGENTS.md               # 完整项目架构设计、协议约定与编码规范文档
 └── README.md               # 项目说明文档
@@ -151,8 +155,8 @@ SimpleKtActor/
 | --- | --- | :---: | --- |
 | **核心框架与语言** | Vue 3（Composition API）+ TypeScript | `3.5.13` / `5.7.3` | 游戏客户端（`client/`）与分布式运维前端（`server/insight_web/`）双独立工程，`vue-tsc` 严格类型检查 |
 | **构建工具** | Vite | `6.0.11` | 极速本地开发热更新与生产打包 |
-| **状态管理** | Pinia | `3.0.1` | 按领域拆分大厅、五子棋、斗地主、麻将、捕鱼与 72 小时复盘 Store |
-| **3D / 2D 游戏渲染** | Three.js / HTML5 Canvas 2D | `0.187.0` / 原生 | **Three.js** 构建 **5v5 英雄峡谷写实 3D 峡谷（10 定制英雄 / 40 技能特效 / 战争迷雾 / 全屏 3D 回放）** 与 3D 国风麻将牌桌；**Canvas 2D（60fps HiDPI）** 驱动多人在线深海捕鱼与鱼潮特效 |
+| **状态管理** | Pinia | `3.0.1` | 按领域拆分大厅、五子棋、斗地主、麻将、捕鱼、MOBA、球球、邮件、道具背包与 72 小时复盘 Store |
+| **3D / 2D 游戏渲染** | Three.js / HTML5 Canvas 2D | `0.187.0` / 原生 | **Three.js** 构建 **5v5 英雄峡谷写实 3D 峡谷（10 定制英雄 / 40 技能特效 / 战争迷雾 / 全屏 3D 回放）** 与 3D 国风麻将牌桌；**Canvas 2D（60fps HiDPI）** 驱动多人在线深海捕鱼与**球球大作战动态 AOI 吞噬战场** |
 | **协议与加密通信** | `protobufjs` + `protobufjs-cli` + `node-forge` | `7.4.0` / `1.1.3` / `1.3.1` | `pbjs` / `pbts` 静态导出 ES6 协议模块与 `.d.ts`（零运行时解析 `.proto`）；`node-forge` 实现 RSA 握手与 AES-128 加解密 |
 
 ### 策划配表与协议工具链
@@ -368,7 +372,22 @@ SimpleKtActor/
 
 ---
 
-### 7. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）
+### 7. 球球大作战、统一道具背包与双层邮件系统
+
+- **球球大作战（第 6 玩法 · 20Hz 权威物理 + 10Hz 动态 AOI 同步）**：
+  - **三档场次与极速匹配**：`BallTierConfig.xlsx` 驱动 **新手免费场**（每日 5 次领奖、不动积分）、**赏金进阶场**（入场 50 豆）与 **巅峰王座场**（入场 200 豆）；4 秒短倒计时自动补齐 30~50 人房内 AI 即刻开战，支持开局消耗背包中的「球球质量加成券」获得首命 +30 质量起手优势。
+  - **动态空间网格 AOI + 完整吞噬机制**：`Room.BallRoomActor` 以 200×200 空间桶网格精确计算多球分身并集视野，10Hz 差量推送 `enter / update / leave`；完整实现非线性质量降速、`Space` 分身弹射（最多 16 分身、15s 后吸引自动合体）、`W` 吐孢子（连续喂食 7 颗孢子分裂绿色荆棘刺球）、大球撞刺炸裂、1.25× 质量吞噬判定、全灭 3 秒无敌护盾安全复活与 4 分片错峰 AI；前端 `BallRoomView.vue` 支持 **鼠标指针指向 + 键盘方向键（`↑↓←→`）** 双控、60fps 外推平滑插值、动态相机缩放、实时 Top 10 榜、缩略小地图与房内聊天。
+  - **离线托管与邮件兜底**：局中离线自动切换保命 AI 托管，重连秒回全量 AOI 快照；若终局时玩家离线，排名豆子与宝箱掉落自动通过系统邮件补发；Room 停服自动全额退还赏金场门票豆。
+- **全大厅统一道具背包（`ItemBagPanel.vue`）**：
+  - 彻底移除零散货币字段，由 `DbPlayer.items: Map<Int, Long>` 统一承载全部资产：`itemId = 1` 为 **欢乐豆**、`itemId = 2` 为 **捕鱼子弹**、`10001~10004` 为豆子袋与木/银/金宝箱、`20001~20002` 为捕鱼弹药箱、`30001` 为球球开局质量加成券、`40001` 为纪念徽章。
+  - 大厅底部点击 **「背包」** 可按分类筛选并一键使用宝箱、弹药包与加成券；商城同步支持直接购买道具入包，各玩法产出统一走道具接口发放。
+- **双层邮件系统（`MailManagerActor` + `MailActor(playerId)`）**：
+  - 全服邮件（`DbGlobalMail`）采用写扩散-读拉取（Pull-on-Open）按玩家游标增量派生至个人信箱（`DbMail`），10 分钟空闲自动钝化释放内存；支持位掩码状态（已读 / 已领 / 锁定 / 标星 / 仅展示）、满 100 封安全淘汰（绝不淘汰未领附件与锁定邮件）、30 天过期自动清理与两阶段无锁幂等附件领奖（附件统一采用 `(itemId, count)`）。
+  - 新创角自动发放「欢迎邮件」（附赠豆子小袋 ×2 + 球球质量加成券 ×2）；Insight 运维服提供 `POST /api/mail/send-player`、`POST /api/mail/send-global`、`GET /api/mail/global`、`DELETE /api/mail/global/{id}` 四个 GM 邮件 HTTP 接口。
+
+---
+
+### 8. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）
 
 - **松间拍卖行**：玩家可将富余积分自由上架为商品（1:1 兑豆无手续费），支持按时间/价格排序浏览市场、管理个人挂单、随时下架退分及查询历史成交记录；全流程经 Center `AuctionActor` 与 Game `PlayerActor` 无锁串行协调，保障跨玩家资产守恒。
 - **活动中心**：采用三层 Luban 配置表（时间控制策略 × 页签聚合 × 模板实例）+ 多态活动存档架构，支持创角偏移、固定日期、开服偏移、常驻 4 种时间策略与互斥组；已落地「新人七日棋礼」逐日解锁签到与 3/5/7 天累签里程碑宝箱，依托心跳分钟级检测实现无定时器自动启停与推送。
@@ -428,7 +447,7 @@ SimpleKtActor/
 
 ---
 
-### 8. 社交系统全家桶（公会 · 好友 · 多频道聊天室）
+### 9. 社交系统全家桶（公会 · 好友 · 多频道聊天室）
 
 - **公会系统（双层 Actor 无环架构）**：由 `GuildManagerActor` + `GuildActor` 协同，通过 `CommitJoin` 单协程原子裁决消除并发多入会竞态；支持创建公会、列表/搜索、自动加入开关、入会审批、公告编辑、副会长职级管理、会长转让、踢人与解散。
 - **好友与送礼系统**：由 `FriendManagerActor` + 玩家独立 `FriendActor` 串行维护，支持精准搜索、推荐好友、申请审批、在线状态展示、单人/一键送礼与领礼（离线礼物跨日逐份保留，每日额度按逻辑时钟 0 点刷新）。
@@ -467,8 +486,8 @@ flowchart LR
 
     Portal["Portal 节点<br/>(Ktor HTTP 20000)"]
     Game["Game 节点 ×N<br/>(Netty WS 20100+ / gRPC 21200+)<br/>SessionActor / AccountActor / PlayerActor"]
-    Center["Center 节点<br/>(gRPC 21300)<br/>Match / RoomMgr / FishRoomMgr / MobaMatch / Chat / Friend / Guild / Auction"]
-    Room["Room 节点 ×N<br/>(gRPC 21400+)<br/>Gomoku / Ddz / Mj / FishScene / MobaRoom Actor"]
+    Center["Center 节点<br/>(gRPC 21300)<br/>Match / RoomMgr / BallMatch / MailManager+Mail / Chat / Friend / Guild / Auction"]
+    Room["Room 节点 ×N<br/>(gRPC 21400+)<br/>Gomoku / Ddz / Mj / FishScene / MobaRoom / BallRoom Actor"]
     Insight["Insight 运维节点<br/>(Ktor HTTP 20900 / gRPC 21500)"]
 
     Infra[("Nacos 3.1 服务发现<br/>MongoDB 5.0 持久化<br/>Redis 7.0 排行榜/时钟/快照")]
@@ -496,10 +515,10 @@ flowchart LR
 | 节点类型 | 默认实例数 | 对外入口端口 | 内部 gRPC 端口 | 核心职责与承载 Actor |
 | --- | :---: | --- | --- | --- |
 | **`portal`** | 1 | HTTP `20000` | `21000` | 检查 `game` / `center` / `room` 健康状态，按节点编号轮询分配 Game WebSocket 地址 |
-| **`game`** | 2（可扩展） | WS `20100+` | `21200+` | RSA/AES 加密握手、账号原子占位与跨服互踢、玩家主档与资产串行管理、任务/活动/商城/排行榜、上下行路由（`SessionActor` / `AccountActor` / `PlayerActor`） |
-| **`center`** | 1 | — | `21300` | 三款棋牌全局匹配队列、纯内存房间路由表、捕鱼三场次动态房间池、世界/私聊聊天中心、好友、公会、拍卖行（`GomokuMatchActor` / `DdzMatchActor` / `MjMatchActor` / `GomokuRoomMgrActor` / `DdzRoomMgrActor` / `MjRoomMgrActor` / `FishRoomMgrActor` / `ChatActor` / `FriendActor` / `GuildActor` / `AuctionActor`） |
-| **`room`** | 2（可扩展） | — | `21400+` | 多玩法纯内存实时对局与场景服：同时挂载五子棋（`GomokuRoomActor`）、三人斗地主（`DdzRoomActor`）、四人经典麻将（`MjRoomActor`）、20Hz 多人捕鱼（`FishSceneActor`）与 **20Hz 确定性帧同步 5v5 MOBA（`MobaRoomActor`）** |
-| **`insight`** | 1 | HTTP `20900` | `21500` | 全集群节点健康巡检（逻辑时钟与 JVM 堆内存）、全服推进/重置分布式逻辑时间、一键 Luban 配置热重载 |
+| **`game`** | 2（可扩展） | WS `20100+` | `21200+` | RSA/AES 加密握手、账号原子占位与跨服互踢、玩家主档与统一道具背包串行管理、邮件领奖、任务/活动/商城/排行榜、六玩法上下行路由（`SessionActor` / `AccountActor` / `PlayerActor`） |
+| **`center`** | 1 | — | `21300` | 多玩法全局匹配队列、纯内存房间路由表、捕鱼动态房池、双层邮件系统、世界/私聊聊天中心、好友、公会、拍卖行（`Gomoku/Ddz/Mj/Moba/BallMatchActor` / `XxxRoomMgrActor` / `MailManagerActor` / `MailActor` / `ChatActor` / `FriendActor` / `GuildActor` / `AuctionActor`） |
+| **`room`** | 2（可扩展） | — | `21400+` | 六玩法纯内存实时对局与场景服：同时挂载五子棋（`GomokuRoomActor`）、三人斗地主（`DdzRoomActor`）、四人经典麻将（`MjRoomActor`）、20Hz 多人捕鱼（`FishSceneActor`）、20Hz 帧同步 5v5 MOBA（`MobaRoomActor`）与 **20Hz 动态 AOI 球球大作战（`BallRoomActor`）** |
+| **`insight`** | 1 | HTTP `20900` | `21500` | 全集群节点健康巡检（逻辑时钟与 JVM 堆内存）、全服推进/重置分布式逻辑时间、一键 Luban 配置热重载、GM 个人/全服邮件发放与管理 HTTP API |
 
 ### 核心工程实践
 
@@ -545,13 +564,14 @@ npm install
 npm run dev
 ```
 
-- **单人体验**：任意输入调试账号（如 `demo1`）登录并进入「1服」，即可体验商城、七日签到活动、任务、拍卖行、排行榜、公会与世界聊天。
+- **单人体验**：任意输入调试账号（如 `demo1`）登录并进入「1服」，即可先在底部「邮箱」一键领取新人欢迎邮件附件、在「背包」使用宝箱与质量加成券，并体验商城、七日签到活动、任务、拍卖行、排行榜、公会与世界聊天。
 - **多人联机实战**：直接在浏览器中打开多个标签页并登录不同账号（如 `p1`、`p2`、`p3`、`p4`）——
   - 开 **2 个标签页** → 匹配体验 **经典五子棋** 实时对弈与 72 小时棋谱回放；
   - 开 **3 个标签页** → 同选「新手场」匹配体验 **欢乐斗地主** 叫分抢地主与出牌；
   - 开 **4 个标签页** → 同选「新手场」匹配体验 **经典大众麻将** 3D 牌桌吃碰杠胡；
   - 开 **1~14 个标签页** → 进入 **深海多人捕鱼** 同一房间体验 4 座联机开火、换座、观战、特技鱼、鱼潮与 Boss 集火分红；
-  - 开 **1~10 个标签页** → 进入 **5v5 英雄峡谷** 体验单人秒开人机局（1v9 智能 AI）、好友自定义约战开黑或 5v5 真人匹配、3D 写实峡谷技能激战与 72 小时全屏 3D 帧同步回放。
+  - 开 **1~10 个标签页** → 进入 **5v5 英雄峡谷** 体验单人秒开人机局（1v9 智能 AI）、好友自定义约战开黑或 5v5 真人匹配、3D 写实峡谷技能激战与 72 小时全屏 3D 帧同步回放；
+  - 开 **1~50 个标签页** → 进入 **球球大作战**（4 秒自动补 AI 即刻开战），移动鼠标或按方向键控制走位、`Space` 分身冲刺、`W` 吐孢子喂绿刺，争夺前 10 赢取豆子与宝箱道具。
 
 ### 第四步：按需启动分布式运维台（Insight）
 
@@ -572,6 +592,23 @@ docker compose -f .\deploy\docker-compose.yml down
 ```
 
 > **安全提示**：当前默认配置面向本地开发与学习演示（包含无密码调试登录及修改全服时间的运维接口），请勿直接暴露至公网生产环境。
+
+---
+
+## 独立加密 WebSocket 压测机器人 CLI
+
+仓库内置独立子模块 `server/robot`（不加入生产 `:server` 依赖，绝不打入 Docker 镜像），完整实现客户端侧 RSA/AES 加密握手（与服务端 `CryptServerCodec` 字节级对齐），可一键发起多并发真实协议压测（自动执行 Portal 寻址 → 登录 → 邮件查领删 → 球球大作战匹配 → 持续游走/分身/吐孢子与实时指标统计）：
+
+```powershell
+# 1. 构建独立压测 CLI 发行包
+cd .\server
+.\gradlew.bat :robot:installDist --console=plain
+
+# 2. 对本地集群发起 50 个并发机器人压测（持续 60 秒）
+.\robot\build\install\robot\bin\robot.bat --portal http://127.0.0.1:20000 --count 50 --tier 1 --prefix stress_bot --durationSec 60 --rampMs 30
+```
+
+运行期间每 5 秒输出实时在线数、登录耗时 `P50 / P95 / P99`、邮件领取数、入房/完赛数、接收到的 AOI 帧数与业务错误码分布。
 
 ---
 

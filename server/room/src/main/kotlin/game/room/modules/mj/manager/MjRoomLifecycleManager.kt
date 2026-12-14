@@ -1,5 +1,6 @@
 package game.room.modules.mj.manager
 
+import game.room.modules.mj.actor.MjRoomActor
 import com.google.protobuf.Message
 import game.common.actor.Actor
 import game.common.db.DbMjReplay
@@ -30,8 +31,8 @@ import game.proto.MjPlayerStatusPush
 import game.proto.MjRoomSnapshotPush
 import game.proto.MjSettleDetail
 import game.room.modules.mj.model.MjHuEvalResult
-import game.room.modules.mj.model.MjRoomActorId
-import game.room.modules.mj.model.MjRoomActorState
+import game.room.modules.mj.actor.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorState
 import game.room.modules.mj.model.MjRoomPlayerState
 import game.rpc.proto.CenterMjRoomFinishedAsk
 import game.rpc.proto.GameMjSettleAsk
@@ -73,7 +74,7 @@ object MjRoomLifecycleManager : IService {
      功能：初始化四人麻将纯内存房间、随机定庄发牌并向四家分别私发防透视初始快照。
      */
     suspend fun handleCreate(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         request: MjRoomCreateAsk,
     ): MjRoomCreateAnswer {
         if (request.playersList.size != 4) {
@@ -192,7 +193,7 @@ object MjRoomLifecycleManager : IService {
      功能：处理玩家断线重连进入麻将房间：更新最新 Game 节点、自动解除托管、通知他家在线并私发防透视全量快照。
      */
     fun handleReconnect(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         request: MjRoomPlayerReconnectAsk,
     ): MjRoomPlayerReconnectAnswer {
         if (!actor.hasState() || actor.state.finished) {
@@ -234,7 +235,7 @@ object MjRoomLifecycleManager : IService {
      功能：处理玩家断线离线：标记离线、广播他家并切入托管代打。
      */
     fun handleOffline(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         request: MjRoomPlayerOfflineAsk,
     ): MjRoomPlayerOfflineAnswer {
         if (!actor.hasState() || actor.state.finished) {
@@ -375,7 +376,7 @@ object MjRoomLifecycleManager : IService {
      功能：结束麻将牌局，注册 onClose 异步执行两阶段豆子守恒结算、归档 DbMjReplay 与终局广播，随后关闭 Actor。
      */
     fun finishGame(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         endType: MjEndType,
         loserSeat: Int,
         winningTile: Int,

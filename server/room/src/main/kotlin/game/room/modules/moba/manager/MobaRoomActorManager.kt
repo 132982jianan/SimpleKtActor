@@ -1,5 +1,6 @@
 package game.room.modules.moba.manager
 
+import game.room.modules.moba.actor.MobaRoomActor
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.nacos.NodeId
@@ -16,8 +17,8 @@ import game.proto.MobaReportResultResp
 import game.proto.MobaStateHashResp
 import game.proto.MobaSurrenderResp
 import game.proto.MobaSyncFramesResp
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.room.modules.moba.model.MobaSeatState
 import game.rpc.proto.MobaRoomChatHistoryAnswer
 import game.rpc.proto.MobaRoomChatHistoryAsk
@@ -204,7 +205,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内初始化 10 席位状态、生成确定性随机种子并启动 25s 盲选阶段。
      */
     fun handleMobaRoomCreate(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomCreateAsk,
     ): MobaRoomCreateAnswer {
         if (request.seatsCount != 10) {
@@ -248,7 +249,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理盲选英雄请求。
      */
     fun handleMobaRoomPickHero(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomPickHeroAsk,
     ): MobaRoomPickHeroAnswer {
         val resp = mobaRoomPhaseManager.handlePickHero(actor, actor.state, request.playerId, request.request)
@@ -259,7 +260,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理加载进度上报。
      */
     fun handleMobaRoomLoadProgress(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomLoadProgressAsk,
     ): MobaRoomLoadProgressAnswer {
         val resp = mobaRoomPhaseManager.handleLoadProgress(actor, actor.state, request.playerId, request.request)
@@ -270,7 +271,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理选人或加载阶段超时。
      */
     fun handleMobaRoomPhaseTimeout(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         phaseSeq: Int,
     ) {
         if (!actor.hasState()) {
@@ -283,7 +284,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内接收帧同步操作指令。
      */
     fun handleMobaRoomFrameInput(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomFrameInputAsk,
     ): MobaRoomFrameInputAnswer {
         val resp = mobaLockstepTickManager.handleSubmitFrameInput(actor.state, request.playerId, request.request)
@@ -294,7 +295,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内执行 20Hz 单拍逻辑封帧与聚包广播。
      */
     suspend fun handleMobaRoomLockstepTick(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         tickSeq: Long,
     ) {
         mobaLockstepTickManager.handleTick(actor, tickSeq)
@@ -304,7 +305,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理状态哈希上报。
      */
     fun handleMobaRoomStateHash(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomStateHashAsk,
     ): MobaRoomStateHashAnswer {
         val resp = mobaConsensusManager.handleStateHash(actor.state, request.playerId, request.request)
@@ -315,7 +316,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理历史稀疏帧分页拉取。
      */
     fun handleMobaRoomSyncFrames(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomSyncFramesAsk,
     ): MobaRoomSyncFramesAnswer {
         val resp = mobaReconnectManager.handleSyncFrames(actor.state, request.playerId, request.request)
@@ -326,7 +327,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理投降或认输请求。
      */
     suspend fun handleMobaRoomSurrender(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomSurrenderAsk,
     ): MobaRoomSurrenderAnswer {
         val resp = mobaConsensusManager.handleSurrender(actor, actor.state, request.playerId, request.request)
@@ -337,7 +338,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理客户端终局结果上报。
      */
     suspend fun handleMobaRoomReportResult(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomReportResultAsk,
     ): MobaRoomReportResultAnswer {
         val resp = mobaConsensusManager.handleReportResult(actor, actor.state, request.playerId, request.request)
@@ -348,7 +349,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理多端终局投票汇总窗口到期。
      */
     suspend fun handleMobaRoomResultWindowTimeout(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
     ) {
         if (!actor.hasState()) {
             return
@@ -360,7 +361,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理玩家断线重连。
      */
     fun handleMobaRoomPlayerReconnect(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomPlayerReconnectAsk,
     ): MobaRoomPlayerReconnectAnswer {
         val ok = mobaReconnectManager.handlePlayerReconnect(
@@ -379,7 +380,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理玩家断线离线通知。
      */
     fun handleMobaRoomPlayerOffline(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomPlayerOfflineAsk,
     ): MobaRoomPlayerOfflineAnswer {
         val ok = mobaReconnectManager.handlePlayerOffline(actor.state, request.playerId)
@@ -390,7 +391,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内读取房间或队内聊天历史。
      */
     fun handleMobaRoomChatHistory(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomChatHistoryAsk,
     ): MobaRoomChatHistoryAnswer {
         val resp = mobaRoomBroadcastManager.handleChatHistory(actor.state, request.playerId, request.channel)
@@ -401,7 +402,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内发送房间或队内聊天。
      */
     fun handleMobaRoomChatSend(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomChatSendAsk,
     ): MobaRoomChatSendAnswer {
         val resp = mobaRoomBroadcastManager.handleChatSend(actor.state, request.playerId, request.request)
@@ -412,7 +413,7 @@ object MobaRoomActorManager : IService {
      功能：在 MobaRoomActor 邮箱内处理 Room 停服关闭。
      */
     suspend fun handleMobaRoomShutdown(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         reason: String,
     ) {
         if (!actor.hasState()) {

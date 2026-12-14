@@ -49,5 +49,13 @@ public final class ETaskType {
      * 计数型：在5v5英雄峡谷累计推倒敌方防御塔次数
      */
     public static final int moba_tower_destroy_num = 9;
+    /**
+     * 计数型：在球球大作战累计吞噬击败对手次数
+     */
+    public static final int ball_kill_num = 10;
+    /**
+     * 计数型：在球球大作战局终获得前3名次数
+     */
+    public static final int ball_top3_num = 11;
 }
 

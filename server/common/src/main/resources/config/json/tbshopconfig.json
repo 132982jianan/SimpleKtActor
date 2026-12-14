@@ -6,7 +6,9 @@
     "beans": 200,
     "dailyLimit": 1,
     "iconKey": "bowl",
-    "sortOrder": 10
+    "sortOrder": 10,
+    "rewardItemId": 0,
+    "rewardItemCount": 0
   },
   {
     "shopId": 1002,
@@ -15,7 +17,9 @@
     "beans": 50,
     "dailyLimit": 3,
     "iconKey": "pouch",
-    "sortOrder": 20
+    "sortOrder": 20,
+    "rewardItemId": 0,
+    "rewardItemCount": 0
   },
   {
     "shopId": 1003,
@@ -24,7 +28,9 @@
     "beans": 100,
     "dailyLimit": 2,
     "iconKey": "pair",
-    "sortOrder": 30
+    "sortOrder": 30,
+    "rewardItemId": 0,
+    "rewardItemCount": 0
   },
   {
     "shopId": 1004,
@@ -33,6 +39,30 @@
     "beans": 300,
     "dailyLimit": 1,
     "iconKey": "chest",
-    "sortOrder": 40
+    "sortOrder": 40,
+    "rewardItemId": 0,
+    "rewardItemCount": 0
+  },
+  {
+    "shopId": 1005,
+    "name": "球球质量加成券",
+    "priceFen": 600,
+    "beans": 0,
+    "dailyLimit": 3,
+    "iconKey": "ball_boost",
+    "sortOrder": 50,
+    "rewardItemId": 30001,
+    "rewardItemCount": 1
+  },
+  {
+    "shopId": 1006,
+    "name": "捕鱼基础弹药箱",
+    "priceFen": 800,
+    "beans": 0,
+    "dailyLimit": 3,
+    "iconKey": "fish_ammo",
+    "sortOrder": 60,
+    "rewardItemId": 20001,
+    "rewardItemCount": 1
   }
 ]

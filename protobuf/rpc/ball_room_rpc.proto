@@ -1,0 +1,135 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "ball.proto";
+import "chat.proto";
+import "common.proto";
+import "error.proto";
+
+// Room 节点球球大作战独立 gRPC 服务（纯内存 BallRoomActor 20Hz 权威物理 + 动态网格 AOI 引擎）
+service BallRoomRpcService {
+  // Center.BallMatchActor 通知创建纯内存球球大作战房间
+  rpc CreateBallRoom(BallRoomCreateAsk) returns (BallRoomCreateAnswer);
+  // 玩家上报移动方向向量（20Hz 节流）
+  rpc MoveDir(BallRoomMoveDirAsk) returns (BallRoomMoveDirAnswer);
+  // 玩家触发 Space 分身弹射
+  rpc Split(BallRoomSplitAsk) returns (BallRoomSplitAnswer);
+  // 玩家触发 W 吐孢子
+  rpc Eject(BallRoomEjectAsk) returns (BallRoomEjectAnswer);
+  // 玩家主动退出当前球球房间
+  rpc LeaveRoom(BallRoomLeaveAsk) returns (BallRoomLeaveAnswer);
+  // 玩家断线重连恢复球球房间并刷新最新 gameNodeId，下发全量 AOI 快照
+  rpc PlayerReconnect(BallRoomReconnectAsk) returns (BallRoomReconnectAnswer);
+  // 玩家断线通知（立即切入 AI 保命托管）
+  rpc PlayerDisconnect(BallRoomDisconnectAsk) returns (BallRoomDisconnectAnswer);
+  // 读取球球房间聊天历史
+  rpc BallRoomChatHistory(BallRoomChatHistoryAsk) returns (BallRoomChatHistoryAnswer);
+  // 发送球球房间聊天消息
+  rpc BallRoomChatSend(BallRoomChatSendAsk) returns (BallRoomChatSendAnswer);
+}
+
+// ==================== 房间生命周期与操作 ====================
+
+// 参战真人玩家信息
+message BallRoomParticipant {
+  proto.PlayerBrief brief = 1; // 玩家基础档案
+  int32 gameNodeId = 2;        // 玩家当前所在 Game 节点 ID
+  int32 boostMass = 3;         // 已激活的开局质量加成值（0 表示无加成）
+  int64 entryBeans = 4;        // 本局实际预扣的门票豆子（用于异常停服退费）
+}
+
+// 创建球球大作战房间
+message BallRoomCreateAsk {
+  int64 roomId = 1;                             // 分配的球球房间唯一 ID
+  int32 tierId = 2;                             // 场次 ID
+  repeated BallRoomParticipant participants = 3; // 参战真人玩家列表
+}
+message BallRoomCreateAnswer {
+  bool ok = 1;        // 房间是否创建成功
+  string message = 2; // 失败原因描述
+}
+
+// 上报球球移动方向向量
+message BallRoomMoveDirAsk {
+  int64 roomId = 1;   // 目标球球房间 ID
+  int64 playerId = 2; // 玩家 ID
+  float dirX = 3;     // 单位方向向量 X
+  float dirY = 4;     // 单位方向向量 Y
+  float speedRatio = 5; // 速率比例（0~1）
+}
+message BallRoomMoveDirAnswer {
+  proto.ErrorCode code = 1; // 错误码
+}
+
+// 触发 Space 分身弹射
+message BallRoomSplitAsk {
+  int64 roomId = 1;   // 目标球球房间 ID
+  int64 playerId = 2; // 玩家 ID
+}
+message BallRoomSplitAnswer {
+  proto.BallSplitResp response = 1; // 返回给客户端的响应
+}
+
+// 触发 W 吐孢子
+message BallRoomEjectAsk {
+  int64 roomId = 1;   // 目标球球房间 ID
+  int64 playerId = 2; // 玩家 ID
+}
+message BallRoomEjectAnswer {
+  proto.BallEjectResp response = 1; // 返回给客户端的响应
+}
+
+// 主动退出球球房间
+message BallRoomLeaveAsk {
+  int64 roomId = 1;   // 目标球球房间 ID
+  int64 playerId = 2; // 玩家 ID
+}
+message BallRoomLeaveAnswer {
+  proto.BallLeaveRoomResp response = 1; // 返回给客户端的响应
+}
+
+// 玩家断线重连恢复球球房间
+message BallRoomReconnectAsk {
+  int64 roomId = 1;                  // 目标球球房间 ID
+  int64 playerId = 2;                // 重连玩家 ID
+  int32 newGameNodeId = 3;           // 最新所在 Game 节点 ID
+  proto.PlayerBrief latestBrief = 4; // 最新玩家基础档案
+}
+message BallRoomReconnectAnswer {
+  bool ok = 1;              // 重连是否成功
+  proto.ErrorCode code = 2; // 错误码
+}
+
+// 玩家断线切入 AI 保命托管通知
+message BallRoomDisconnectAsk {
+  int64 roomId = 1;   // 目标球球房间 ID
+  int64 playerId = 2; // 断线玩家 ID
+}
+message BallRoomDisconnectAnswer {
+  bool ok = 1; // 是否已受理
+}
+
+// ==================== 房间聊天 ====================
+
+// 查询球球房间聊天历史
+message BallRoomChatHistoryAsk {
+  int64 roomId = 1;   // 目标球球房间 ID
+  int64 playerId = 2; // 请求玩家 ID
+}
+message BallRoomChatHistoryAnswer {
+  proto.ChatHistoryResp response = 1; // 返回给客户端的响应
+}
+
+// 发送球球房间聊天消息
+message BallRoomChatSendAsk {
+  int64 roomId = 1;              // 目标球球房间 ID
+  int64 playerId = 2;            // 发送玩家 ID
+  proto.ChatSendReq request = 3; // 客户端聊天请求参数
+}
+message BallRoomChatSendAnswer {
+  proto.ChatSendResp response = 1; // 返回给客户端的响应
+}

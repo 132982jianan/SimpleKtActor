@@ -1,0 +1,151 @@
+package game.game.modules.item.manager
+
+import game.common.modules.item.config.ItemConfigModule
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.common.xls.EItemType
+import game.game.modules.player.PlayerService
+import game.game.modules.player.model.Player
+import game.game.modules.rank.RankService
+import game.proto.ErrorCode
+import game.proto.ItemEntry
+import game.proto.ItemUseReq
+import game.proto.ItemUseResp
+import kotlin.random.Random
+
+/*
+ 功能：道具消耗使用效果执行器（开启豆子宝箱、补充捕鱼弹药、激活球球质量加成券与综合宝箱）。
+ */
+object ItemUseManager : IService {
+    private val itemInventoryManager: ItemInventoryManager
+        get() = SingletonFactory.getInst(ItemInventoryManager::class.java)
+
+    private val playerService: PlayerService
+        get() = SingletonFactory.getInst(PlayerService::class.java)
+
+    private val rankService: RankService
+        get() = SingletonFactory.getInst(RankService::class.java)
+
+    /*
+     功能：在 PlayerActor 邮箱内串行校验并执行道具使用逻辑，返回结果响应。
+     */
+    suspend fun handleUseItem(
+        player: Player,
+        request: ItemUseReq,
+        random: Random = Random.Default,
+        syncRemote: Boolean = true,
+    ): ItemUseResp {
+        val itemId = request.itemId
+        val useCount = request.count
+        val itemConfig = ItemConfigModule.getItemConfig(itemId)
+            ?: return failResp(itemId, ErrorCode.ItemNotFound, player)
+        if (!itemConfig.usable || itemConfig.itemType == EItemType.collectible || itemConfig.itemType == EItemType.currency) {
+            return failResp(itemId, ErrorCode.ItemNotUsable, player)
+        }
+        if (useCount <= 0L || useCount > 10_000L) {
+            return failResp(itemId, ErrorCode.ErrInvalidParam, player)
+        }
+        val ownedCount = itemInventoryManager.getItemCount(player, itemId)
+        if (ownedCount < useCount) {
+            return failResp(itemId, ErrorCode.ItemNotEnough, player)
+        }
+
+        if (itemConfig.itemType == EItemType.ball_mass_boost) {
+            if (useCount != 1L) {
+                return failResp(itemId, ErrorCode.ErrInvalidParam, player)
+            }
+            if (player.dbPlayer.pendingBallBoostMass > 0) {
+                return failResp(itemId, ErrorCode.ItemBallBoostAlreadyActive, player)
+            }
+        }
+
+        if (!itemInventoryManager.costItems(player, mapOf(itemId to useCount), pushClient = syncRemote)) {
+            return failResp(itemId, ErrorCode.ItemNotEnough, player)
+        }
+
+        var gainedBeans = 0L
+        var gainedFishBullets = 0L
+        val gainedSubItems = ArrayList<ItemEntry>()
+
+        when (itemConfig.itemType) {
+            EItemType.bean_chest -> {
+                val minVal = itemConfig.effectParam1
+                val maxVal = itemConfig.effectParam2.coerceAtLeast(minVal)
+                var totalBeans = 0L
+                for (index in 0L until useCount) {
+                    val roll = if (minVal == maxVal) {
+                        minVal
+                    } else {
+                        random.nextLong(minVal, maxVal + 1L)
+                    }
+                    totalBeans += roll
+                }
+                gainedBeans = totalBeans
+                itemInventoryManager.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to gainedBeans), pushClient = syncRemote)
+            }
+            EItemType.fish_bullet_pack -> {
+                gainedFishBullets = itemConfig.effectParam1 * useCount
+                itemInventoryManager.addItems(player, mapOf(ItemConfigModule.ITEM_FISH_BULLETS to gainedFishBullets), pushClient = syncRemote)
+            }
+            EItemType.ball_mass_boost -> {
+                val boostMass = itemConfig.effectParam1.toInt()
+                player.dbPlayer = player.dbPlayer.copy(pendingBallBoostMass = boostMass)
+                if (syncRemote) {
+                    itemInventoryManager.pushItemUpdate(player, emptyList())
+                }
+            }
+            EItemType.composite_chest -> {
+                gainedBeans = itemConfig.effectParam1 * useCount
+                val rewardMap = linkedMapOf<Int, Long>()
+                if (gainedBeans > 0L) {
+                    rewardMap[ItemConfigModule.ITEM_BEANS] = gainedBeans
+                }
+                if (itemConfig.bonusItemId > 0 && itemConfig.bonusItemCount > 0L) {
+                    val totalSubCount = itemConfig.bonusItemCount * useCount
+                    rewardMap[itemConfig.bonusItemId] = (rewardMap[itemConfig.bonusItemId] ?: 0L) + totalSubCount
+                    gainedSubItems.add(
+                        ItemEntry.newBuilder()
+                            .setItemId(itemConfig.bonusItemId)
+                            .setCount(totalSubCount)
+                            .build(),
+                    )
+                }
+                if (rewardMap.isNotEmpty()) {
+                    itemInventoryManager.addItems(player, rewardMap, pushClient = syncRemote)
+                }
+            }
+            else -> {
+                return failResp(itemId, ErrorCode.ItemNotUsable, player)
+            }
+        }
+
+        val remainCount = itemInventoryManager.getItemCount(player, itemId)
+        val resp = ItemUseResp.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setItemId(itemId)
+            .setRemainCount(remainCount)
+            .setGainedBeans(gainedBeans)
+            .setGainedFishBullets(gainedFishBullets)
+            .setActiveBallBoostMass(player.dbPlayer.pendingBallBoostMass)
+            .addAllGainedItems(gainedSubItems)
+            .build()
+
+        if (syncRemote) {
+            playerService.postPlayerInfoSync(player)
+            playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+            if (gainedBeans > 0L) {
+                rankService.syncPlayerRank(player.dbPlayer)
+            }
+        }
+        return resp
+    }
+
+    private fun failResp(itemId: Int, code: ErrorCode, player: Player): ItemUseResp {
+        return ItemUseResp.newBuilder()
+            .setCode(code)
+            .setItemId(itemId)
+            .setRemainCount(itemInventoryManager.getItemCount(player, itemId))
+            .setActiveBallBoostMass(player.dbPlayer.pendingBallBoostMass)
+            .build()
+    }
+}

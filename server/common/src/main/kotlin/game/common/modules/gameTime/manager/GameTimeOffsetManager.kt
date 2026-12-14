@@ -2,6 +2,7 @@ package game.common.modules.gameTime.manager
 
 import game.common.modules.ddz.DdzReplayArchiveService
 import game.common.modules.gomoku.GomokuReplayArchiveService
+import game.common.modules.mail.MailArchiveService
 import game.common.modules.mj.MjReplayArchiveService
 import game.common.modules.moba.MobaReplayArchiveService
 import game.common.redis.RedisKeyEnum
@@ -34,6 +35,9 @@ object GameTimeOffsetManager : IService {
 
     private val mobaReplayArchiveService: MobaReplayArchiveService
         get() = SingletonFactory.getInst(MobaReplayArchiveService::class.java)
+
+    private val mailArchiveService: MailArchiveService
+        get() = SingletonFactory.getInst(MailArchiveService::class.java)
 
     private val redisManager: RedisManager
         get() = SingletonFactory.getInst(RedisManager::class.java)
@@ -83,6 +87,7 @@ object GameTimeOffsetManager : IService {
             ddzReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             mjReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             mobaReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
+            mailArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             writePersistedOffsetMillis(0L)
             GameClock.gmUpdateServerTimeOffset(0L, forceReset = true)
             0L

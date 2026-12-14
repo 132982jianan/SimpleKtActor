@@ -68,6 +68,14 @@ public final class GlobalConfig extends AbstractBean {
         mobaMaxDurationSec = _buf.get("mobaMaxDurationSec").getAsInt();
         mobaTaskMinDurationSec = _buf.get("mobaTaskMinDurationSec").getAsInt();
         mobaReplayRetentionHours = _buf.get("mobaReplayRetentionHours").getAsInt();
+        ballBaseMass = _buf.get("ballBaseMass").getAsInt();
+        ballBaseSpeed = _buf.get("ballBaseSpeed").getAsInt();
+        ballMinSpeed = _buf.get("ballMinSpeed").getAsInt();
+        ballMaxCells = _buf.get("ballMaxCells").getAsInt();
+        ballRespawnSec = _buf.get("ballRespawnSec").getAsInt();
+        ballFreeDailyRewardLimit = _buf.get("ballFreeDailyRewardLimit").getAsInt();
+        mailMaxInboxCount = _buf.get("mailMaxInboxCount").getAsInt();
+        mailDefaultExpireDays = _buf.get("mailDefaultExpireDays").getAsInt();
     }
 
     public static GlobalConfig deserialize(JsonObject _buf) {
@@ -270,6 +278,38 @@ public final class GlobalConfig extends AbstractBean {
      * 英雄峡谷帧同步回放保留小时数
      */
     public final int mobaReplayRetentionHours;
+    /**
+     * 球球大作战初始单球质量
+     */
+    public final int ballBaseMass;
+    /**
+     * 球球大作战基础移动速度（unit/s）
+     */
+    public final int ballBaseSpeed;
+    /**
+     * 球球大作战最低移动速度（unit/s）
+     */
+    public final int ballMinSpeed;
+    /**
+     * 球球大作战单玩家最大分身球数量
+     */
+    public final int ballMaxCells;
+    /**
+     * 球球大作战全灭安全复活倒计时（秒）
+     */
+    public final int ballRespawnSec;
+    /**
+     * 球球新手免费场每日最多领奖次数
+     */
+    public final int ballFreeDailyRewardLimit;
+    /**
+     * 个人邮箱最大容量上限（封）
+     */
+    public final int mailMaxInboxCount;
+    /**
+     * 邮件默认有效天数（天）
+     */
+    public final int mailDefaultExpireDays;
 
     public static final int __ID__ = -958250779;
     
@@ -328,6 +368,14 @@ public final class GlobalConfig extends AbstractBean {
         + "mobaMaxDurationSec:" + mobaMaxDurationSec + ","
         + "mobaTaskMinDurationSec:" + mobaTaskMinDurationSec + ","
         + "mobaReplayRetentionHours:" + mobaReplayRetentionHours + ","
+        + "ballBaseMass:" + ballBaseMass + ","
+        + "ballBaseSpeed:" + ballBaseSpeed + ","
+        + "ballMinSpeed:" + ballMinSpeed + ","
+        + "ballMaxCells:" + ballMaxCells + ","
+        + "ballRespawnSec:" + ballRespawnSec + ","
+        + "ballFreeDailyRewardLimit:" + ballFreeDailyRewardLimit + ","
+        + "mailMaxInboxCount:" + mailMaxInboxCount + ","
+        + "mailDefaultExpireDays:" + mailDefaultExpireDays + ","
         + "}";
     }
 }

@@ -1,10 +1,12 @@
 package game.center.modules.friend
 
+import game.center.modules.friend.actor.FriendActor
+import game.center.modules.friend.actor.FriendManagerActor
 import game.center.modules.friend.manager.FriendActorManager
 import game.center.modules.friend.manager.FriendQueryManager
-import game.center.modules.friend.model.FriendActorId
-import game.center.modules.friend.model.FriendActorState
-import game.center.modules.friend.model.FriendManagerActorId
+import game.center.modules.friend.actor.FriendActorId
+import game.center.modules.friend.actor.FriendActorState
+import game.center.modules.friend.actor.FriendManagerActorId
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.service.IService
@@ -148,7 +150,7 @@ object FriendService : IService {
     /*
      功能：首次访问时为好友 Actor 装载玩家的关系数据。
      */
-    suspend fun loadFriendStateIfNeeded(actor: Actor<FriendActorId, FriendActorState>, spawning: Boolean) {
+    suspend fun loadFriendStateIfNeeded(actor: FriendActor, spawning: Boolean) {
         friendActorManager.ensureLoaded(actor, spawning)
     }
 

@@ -1,5 +1,6 @@
 package game.room.modules.moba.manager
 
+import game.room.modules.moba.actor.MobaRoomActor
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.coroutine.Dispatcher
@@ -20,8 +21,8 @@ import game.proto.MobaSurrenderPush
 import game.proto.MobaSurrenderReq
 import game.proto.MobaSurrenderResp
 import game.room.modules.moba.model.MobaClientResultReport
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.room.modules.moba.model.MobaRoomPhase
 import game.room.modules.moba.model.MobaSurrenderVoteState
 import game.rpc.proto.MobaResultWindowTimeoutAsk
@@ -114,7 +115,7 @@ object MobaConsensusManager : IService {
      功能：处理投降发起、投降表决或快速人机主动认输。
      */
     suspend fun handleSurrender(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
         request: MobaSurrenderReq,
@@ -234,7 +235,7 @@ object MobaConsensusManager : IService {
      功能：处理客户端终局上报（推毁水晶或满 25min 强判）；单真人模式直验结算，多真人模式采用 3s 多数票共识裁决。
      */
     suspend fun handleReportResult(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
         request: MobaReportResultReq,
@@ -303,7 +304,7 @@ object MobaConsensusManager : IService {
      功能：处理异步触发的终局结算或 3s 结果汇总窗超时裁决（在独立邮箱消息中执行，彻底规避与 PlayerActor 的重入死锁）。
      */
     suspend fun handleResultWindowTimeout(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         if (state.closed || state.phase != MobaRoomPhase.SETTLING) {
@@ -337,7 +338,7 @@ object MobaConsensusManager : IService {
      功能：满 25min+15s 仍无客户端终局上报时的兜底强判收口。
      */
     suspend fun forceFallbackSettlement(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         if (state.closed) {

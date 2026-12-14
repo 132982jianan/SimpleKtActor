@@ -10,7 +10,7 @@ import game.common.time.GameClock
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
 import game.proto.GameType
@@ -41,13 +41,13 @@ object GomokuSettleManager : IService {
      功能：将五子棋对局结算计入玩家主档，同步余额、积分和战绩。
      */
     suspend fun applyGomokuSettlement(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameGomokuSettleAsk,
     ): GameGomokuSettleAnswer {
         if (!actor.hasState()) {
             return GameGomokuSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = actor.state.player
         if (state.roomId == req.roomId && state.activeGameType == GameType.GameGomoku) {
             state.roomId = null
             state.roomNodeId = null
@@ -62,8 +62,7 @@ object GomokuSettleManager : IService {
         val newBeans = (playerBeforeSettlement.beans + req.beansDelta).coerceAtLeast(0L)
         val newScore = (playerBeforeSettlement.score + req.scoreDelta).coerceAtLeast(0)
         val oldStats = playerBeforeSettlement.gomokuStats
-        val settledPlayer = playerBeforeSettlement.copy(
-            beans = newBeans,
+        val settledPlayer = playerBeforeSettlement.withBeans(newBeans).copy(
             score = newScore,
             gomokuStats = oldStats.copy(
                 wins = if (req.outcome == 1) oldStats.wins + 1 else oldStats.wins,
@@ -105,8 +104,7 @@ object GomokuSettleManager : IService {
         val newBeans = (storedPlayer.beans + request.beansDelta).coerceAtLeast(0L)
         val newScore = (storedPlayer.score + request.scoreDelta).coerceAtLeast(0)
         val oldStats = storedPlayer.gomokuStats
-        val settledBasePlayer = storedPlayer.copy(
-            beans = newBeans,
+        val settledBasePlayer = storedPlayer.withBeans(newBeans).copy(
             score = newScore,
             gomokuStats = oldStats.copy(
                 wins = if (request.outcome == 1) oldStats.wins + 1 else oldStats.wins,

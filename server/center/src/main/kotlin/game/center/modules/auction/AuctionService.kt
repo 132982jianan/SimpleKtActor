@@ -1,8 +1,9 @@
 package game.center.modules.auction
 
+import game.center.modules.auction.actor.AuctionActor
 import game.center.modules.auction.manager.AuctionActorManager
-import game.center.modules.auction.model.AuctionActorId
-import game.center.modules.auction.model.AuctionActorState
+import game.center.modules.auction.actor.AuctionActorId
+import game.center.modules.auction.actor.AuctionActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -80,7 +81,7 @@ object AuctionService : IService {
     /*
      功能：在 AuctionActor 邮箱内加载 MongoDB 拍卖行状态。
      */
-    suspend fun handleAuctionInit(actor: Actor<AuctionActorId, AuctionActorState>): ActorAnswer {
+    suspend fun handleAuctionInit(actor: AuctionActor): ActorAnswer {
         return auctionActorManager.handleAuctionInit(actor)
     }
 
@@ -88,7 +89,7 @@ object AuctionService : IService {
      功能：在 AuctionActor 邮箱内处理查询拍卖行列表与成交记录。
      */
     suspend fun handleAuctionList(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         request: CenterAuctionListAsk,
     ): CenterAuctionListAnswer {
         return auctionActorManager.handleAuctionList(actor, request)
@@ -98,7 +99,7 @@ object AuctionService : IService {
      功能：在 AuctionActor 邮箱内处理上架积分商品。
      */
     suspend fun handleAuctionCreate(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         request: CenterAuctionCreateAsk,
     ): CenterAuctionCreateAnswer {
         return auctionActorManager.handleAuctionCreate(actor, request)
@@ -108,7 +109,7 @@ object AuctionService : IService {
      功能：在 AuctionActor 邮箱内处理主动下架商品。
      */
     suspend fun handleAuctionCancel(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         request: CenterAuctionCancelAsk,
     ): CenterAuctionCancelAnswer {
         return auctionActorManager.handleAuctionCancel(actor, request)
@@ -118,7 +119,7 @@ object AuctionService : IService {
      功能：在 AuctionActor 邮箱内处理一口价购买积分商品。
      */
     suspend fun handleAuctionBuy(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         request: CenterAuctionBuyAsk,
     ): CenterAuctionBuyAnswer {
         return auctionActorManager.handleAuctionBuy(actor, request)
@@ -128,7 +129,7 @@ object AuctionService : IService {
      功能：在 AuctionActor 邮箱内处理玩家登录认领离线未结算收益。
      */
     suspend fun handleAuctionClaimPending(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         request: CenterAuctionClaimPendingAsk,
     ): CenterAuctionClaimPendingAnswer {
         return auctionActorManager.handleAuctionClaimPending(actor, request)
@@ -138,7 +139,7 @@ object AuctionService : IService {
      功能：在 AuctionActor 邮箱内处理离线收益入账确认。
      */
     suspend fun handleAuctionConfirmPending(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         request: CenterAuctionConfirmPendingAsk,
     ): CenterAuctionConfirmPendingAnswer {
         return auctionActorManager.handleAuctionConfirmPending(actor, request)
@@ -148,7 +149,7 @@ object AuctionService : IService {
      功能：在 AuctionActor 邮箱内处理在线收益派发结果回写。
      */
     suspend fun handleAuctionFinishPayout(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         request: AuctionFinishPayoutAsk,
     ): ActorAnswer {
         return auctionActorManager.handleAuctionFinishPayout(actor, request)

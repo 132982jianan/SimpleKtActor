@@ -4,7 +4,7 @@ import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.proto.ErrorCode
-import game.room.modules.gomoku.model.GomokuRoomActorId
+import game.room.modules.gomoku.actor.GomokuRoomActorId
 import game.rpc.proto.GomokuRoomCreateAnswer
 import game.rpc.proto.GomokuRoomCreateAsk
 import game.rpc.proto.GomokuRoomPlayerOfflineAnswer

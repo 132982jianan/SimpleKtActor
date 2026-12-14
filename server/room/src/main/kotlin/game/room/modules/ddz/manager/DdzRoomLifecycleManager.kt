@@ -1,5 +1,6 @@
 package game.room.modules.ddz.manager
 
+import game.room.modules.ddz.actor.DdzRoomActor
 import com.google.protobuf.Message
 import game.common.actor.Actor
 import game.common.db.DbDdzReplay
@@ -28,8 +29,8 @@ import game.proto.DdzRoomSnapshotPush
 import game.proto.DdzSettleDetail
 import game.proto.DdzSpringType
 import game.proto.ErrorCode
-import game.room.modules.ddz.model.DdzRoomActorId
-import game.room.modules.ddz.model.DdzRoomActorState
+import game.room.modules.ddz.actor.DdzRoomActorId
+import game.room.modules.ddz.actor.DdzRoomActorState
 import game.room.modules.ddz.model.DdzRoomPlayerState
 import game.rpc.proto.CenterDdzRoomFinishedAsk
 import game.rpc.proto.DdzRoomCreateAnswer
@@ -67,7 +68,7 @@ object DdzRoomLifecycleManager : IService {
      功能：初始化三人斗地主纯内存房间、发牌并向三家分别推送防透视初始快照。
      */
     suspend fun handleCreate(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         req: DdzRoomCreateAsk,
     ): DdzRoomCreateAnswer {
         if (req.playersList.size != 3) {
@@ -158,7 +159,7 @@ object DdzRoomLifecycleManager : IService {
      功能：处理玩家断线重连进入斗地主房间：更新最新 Game 节点、自动取消托管、通知他家在线并私发防透视全量快照。
      */
     fun handleReconnect(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         req: DdzRoomPlayerReconnectAsk,
     ): DdzRoomPlayerReconnectAnswer {
         if (!actor.hasState() || actor.state.finished) {
@@ -201,7 +202,7 @@ object DdzRoomLifecycleManager : IService {
      功能：处理玩家断线离线：标记离线、通知他家并立即开启托管代打。
      */
     fun handleOffline(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         req: DdzRoomPlayerOfflineAsk,
     ): DdzRoomPlayerOfflineAnswer {
         if (!actor.hasState() || actor.state.finished) {
@@ -284,7 +285,7 @@ object DdzRoomLifecycleManager : IService {
      功能：结束斗地主牌局，注册 onClose 异步执行两阶段豆子守恒结算、归档 DbDdzReplay 与终局广播，随后关闭 Actor。
      */
     fun finishGame(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         winnerSeat: Int,
         springType: DdzSpringType,
     ) {

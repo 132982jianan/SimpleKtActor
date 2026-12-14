@@ -1,11 +1,13 @@
 package game.game.modules.account
 
+import game.game.modules.account.actor.AccountActor
+import game.game.modules.player.actor.PlayerActor
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.account.manager.AccountActorManager
-import game.game.modules.account.model.AccountActorId
-import game.game.modules.account.model.AccountActorState
+import game.game.modules.account.actor.AccountActorId
+import game.game.modules.account.actor.AccountActorState
 import game.proto.LogoutReason
 import game.proto.PlayerLoginReq
 import game.rpc.proto.AccountHeartbeatAsk
@@ -58,7 +60,7 @@ object AccountService : IService {
      功能：在 AccountActor 邮箱内校验会话并将心跳转发给已登录的 PlayerActor。
      */
     fun handleAccountHeartbeat(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: AccountHeartbeatAsk,
     ) {
         accountActorManager.handleHeartbeat(actor, req)
@@ -82,7 +84,7 @@ object AccountService : IService {
      功能：校验所选区服并通过玩家 Actor 登录角色。
      */
     suspend fun handlePlayerLogin(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         request: PlayerLoginReq,
     ) {
         accountActorManager.handlePlayerLogin(actor, request)
@@ -99,7 +101,7 @@ object AccountService : IService {
      功能：在账号 Actor 邮箱内分发当前会话的玩家请求。
      */
     suspend fun dispatchAccountRequest(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: GameClientMsgAsk,
     ) {
         accountActorManager.handleClientMsg(actor, req)
@@ -109,7 +111,7 @@ object AccountService : IService {
      功能：校验账号登录并建立当前 Game 会话的账号绑定。
      */
     suspend fun handleAccountLogin(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: GameAccountLoginAsk,
         spawning: Boolean,
     ): GameAccountLoginAnswer {
@@ -120,7 +122,7 @@ object AccountService : IService {
      功能：校验断开连接的会话，释放它持有的账号占位。
      */
     suspend fun releaseAccountSession(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: GameAccountLogoutAsk,
     ) {
         accountActorManager.handleLogout(actor, req)
@@ -130,7 +132,7 @@ object AccountService : IService {
      功能：等待玩家下线保存，释放账号占位并按退出原因处理连接。
      */
     suspend fun performAccountLogout(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         reason: LogoutReason,
         message: String,
         kickClient: Boolean,

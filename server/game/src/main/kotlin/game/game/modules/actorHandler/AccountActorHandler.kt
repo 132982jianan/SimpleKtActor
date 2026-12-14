@@ -1,11 +1,14 @@
 package game.game.modules.actorHandler
 
+import game.game.modules.account.actor.AccountActor
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.session.actor.SessionActor
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.game.modules.account.AccountService
-import game.game.modules.account.model.AccountActorId
-import game.game.modules.account.model.AccountActorState
+import game.game.modules.account.actor.AccountActorId
+import game.game.modules.account.actor.AccountActorState
 import game.rpc.proto.AccountHeartbeatAsk
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAccountLoginAnswer

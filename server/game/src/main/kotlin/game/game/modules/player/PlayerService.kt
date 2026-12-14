@@ -21,12 +21,16 @@ import game.game.modules.player.manager.PlayerDailyResetManager
 import game.game.modules.player.manager.PlayerOfflineManager
 import game.game.modules.player.manager.PlayerSaveManager
 import game.game.modules.player.manager.PlayerSyncManager
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
 import game.proto.MsgId
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBallMatchSuccessAnswer
+import game.rpc.proto.GameBallMatchSuccessAsk
+import game.rpc.proto.GameBallSettleAnswer
+import game.rpc.proto.GameBallSettleAsk
 import game.rpc.proto.GameBatchPushAnswer
 import game.rpc.proto.GameBatchPushAsk
 import game.rpc.proto.GameBroadcastAnswer
@@ -288,6 +292,21 @@ object PlayerService : IService {
     }
 
     /*
+     功能：通知玩家球球大作战匹配成功并绑定房间。
+     */
+    suspend fun callPlayerActorBallMatchSuccess(request: GameBallMatchSuccessAsk): GameBallMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorBallMatchSuccess(request)
+    }
+
+    /*
+     功能：尝试在在线 PlayerActor 中执行球球终局结算；若玩家已不在线返回 online=false 由 Room 走邮件补发。
+     */
+    suspend fun callPlayerActorBallGameSettle(request: GameBallSettleAsk): GameBallSettleAnswer {
+        return playerActorManager.callPlayerActorBallGameSettle(request)
+            ?: GameBallSettleAnswer.newBuilder().setOnline(false).setOk(false).build()
+    }
+
+    /*
      功能：将玩家简要资料和在线状态同步给 Center。
      */
     fun postCenterUpdatePlayerBrief(dbPlayer: DbPlayer, online: Boolean) {
@@ -319,7 +338,7 @@ object PlayerService : IService {
      功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
      */
     suspend fun handlePlayerLogin(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: PlayerLoginAsk,
         spawning: Boolean,
     ) {
@@ -329,7 +348,7 @@ object PlayerService : IService {
     /*
      功能：处理玩家下线，等待最终主档写入后关闭玩家 Actor。
      */
-    suspend fun saveAndLogoutPlayer(actor: Actor<PlayerActorId, Player>) {
+    suspend fun saveAndLogoutPlayer(actor: PlayerActor) {
         playerActorManager.handleLogout(actor)
     }
 
@@ -356,11 +375,11 @@ object PlayerService : IService {
     /*
      功能：按协议找到 Game 领域 Handler，在当前玩家邮箱内执行。
      */
-    suspend fun dispatchPlayerRequest(actor: Actor<PlayerActorId, Player>, req: PlayerClientMsgAsk) {
+    suspend fun dispatchPlayerRequest(actor: PlayerActor, req: PlayerClientMsgAsk) {
         if (!actor.hasState()) {
             return
         }
-        val player = actor.state
+        val player = actor.state.player
         val handler = playerRequestRegistry.find<Player>(req.msgId)
         if (handler == null) {
             logger.warn { "未注册的玩家请求：playerId=${player.playerId}, msgId=${req.msgIdValue}" }

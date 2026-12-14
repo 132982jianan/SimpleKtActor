@@ -1,9 +1,13 @@
 package game.game.modules.actorHandler
 
+import game.common.actor.Actor
+import game.game.modules.account.actor.AccountActor
+import game.game.modules.player.actor.PlayerActor
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.game.modules.auction.AuctionService
+import game.game.modules.ball.BallService
 import game.game.modules.ddz.DdzService
 import game.game.modules.fish.FishService
 import game.game.modules.gomoku.GomokuService
@@ -11,11 +15,15 @@ import game.game.modules.guild.GuildService
 import game.game.modules.mj.MjService
 import game.game.modules.moba.MobaService
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActorId
+import game.game.modules.player.actor.PlayerActorState
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBallMatchSuccessAnswer
+import game.rpc.proto.GameBallMatchSuccessAsk
+import game.rpc.proto.GameBallSettleAnswer
+import game.rpc.proto.GameBallSettleAsk
 import game.rpc.proto.GameDdzMatchSuccessAnswer
 import game.rpc.proto.GameDdzMatchSuccessAsk
 import game.rpc.proto.GameDdzSettleAnswer
@@ -79,11 +87,14 @@ class PlayerActorHandler : IActorHandler {
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
+    private val ballService: BallService
+        get() = SingletonFactory.getInst(BallService::class.java)
+
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
 
     override fun registerHandlers() {
-        actorManagerService.serve<PlayerActorId, Player> {
+        actorManagerService.serve<PlayerActorId, PlayerActorState> {
 
             /*******************玩家请求*******************/
 
@@ -104,7 +115,7 @@ class PlayerActorHandler : IActorHandler {
             //功能：（Game.PlayerDailyResetManager -> Game.PlayerActor）检查自然零点或 GM 调时后的玩家业务日。
             protoRequest<PlayerCheckDayAsk, ActorAnswer> { actor ->
                 if (actor.hasState()) {
-                    playerService.checkPlayerDay(actor.state)
+                    playerService.checkPlayerDay(actor.state.player)
                 }
                 ActorAnswer.newBuilder().setOk(true).build()
             }
@@ -112,14 +123,14 @@ class PlayerActorHandler : IActorHandler {
             //功能：（Game.AccountActor -> Game.PlayerActor）转发客户端心跳，在玩家邮箱内驱动分钟级心跳检测。
             protoRequest<PlayerHeartbeatAsk, ActorAnswer> { actor ->
                 if (actor.hasState()) {
-                    playerService.handlePlayerHeartbeat(actor.state)
+                    playerService.handlePlayerHeartbeat(actor.state.player)
                 }
                 ActorAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.PlayerSaveManager -> Game.PlayerActor）在玩家邮箱内保存自上次成功存盘以来的档案变更。
             protoRequest<PlayerSaveProfileAsk, ActorAnswer> { actor ->
-                playerService.saveChangedProfile(actor.state)
+                playerService.saveChangedProfile(actor.state.player)
                 ActorAnswer.newBuilder().setOk(true).build()
             }
 
@@ -132,7 +143,7 @@ class PlayerActorHandler : IActorHandler {
             //功能：（Center.ChatActor、Center.FriendActor、Center.GuildActor 或 Room 各玩法 Actor -> Game.PlayerActor）通过玩家绑定的本地会话向客户端转发指定消息。
             protoRequest<GamePushPlayerAsk, GamePushPlayerAnswer> { actor ->
                 if (actor.hasState()) {
-                    playerService.postBytesToClient(actor.state, msgId, body)
+                    playerService.postBytesToClient(actor.state.player, msgId, body)
                 }
                 GamePushPlayerAnswer.newBuilder().setOk(true).build()
             }
@@ -212,6 +223,17 @@ class PlayerActorHandler : IActorHandler {
             protoRequest<GameMobaCustomLobbyLeftAsk, GameMobaCustomLobbyLeftAnswer> { actor ->
                 mobaService.applyCustomLobbyLeft(actor, this)
                 GameMobaCustomLobbyLeftAnswer.newBuilder().setOk(true).build()
+            }
+
+            //功能：（Center.BallMatchActor -> Game.PlayerActor）为在线玩家绑定球球大作战房间并推送开局通知。
+            protoRequest<GameBallMatchSuccessAsk, GameBallMatchSuccessAnswer> { actor ->
+                ballService.applyBallMatchAssignment(actor, this)
+                GameBallMatchSuccessAnswer.newBuilder().setOk(true).build()
+            }
+
+            //功能：（Room.BallRoomActor -> Game.PlayerActor）执行球球大作战在线终局结算或异常停服退费。
+            protoRequest<GameBallSettleAsk, GameBallSettleAnswer> { actor ->
+                ballService.applyOnlineBallSettlement(actor, this)
             }
         }
     }

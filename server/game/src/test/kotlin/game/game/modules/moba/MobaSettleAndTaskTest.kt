@@ -62,7 +62,7 @@ class MobaSettleAndTaskTest {
 
     @Test
     fun botModeEnforcesDailyRewardLimitAndNoScoreChange() {
-        var profile = DbPlayer(100L, "moba_bot", 1, "峡谷先锋", 1000, 1000L)
+        var profile = DbPlayer(100L, "moba_bot", 1, "峡谷先锋", 1000, items = DbPlayer.defaultItems(1000L))
         assertEquals(3, MobaProtoManager.computeBotRewardRemaining(profile.mobaStats))
 
         repeat(3) { idx ->
@@ -114,7 +114,7 @@ class MobaSettleAndTaskTest {
 
     @Test
     fun pvpAndCustomModesApplyExactEconomyAndMvpBonus() {
-        val baseProfile = DbPlayer(200L, "moba_pvp", 1, "峡谷战神", 1000, 950L)
+        val baseProfile = DbPlayer(200L, "moba_pvp", 1, "峡谷战神", 1000, items = DbPlayer.defaultItems(950L))
 
         // 5v5 真人胜局 + MVP：+90 豆，+15 + 5 = +20 积分
         val (wonProfile, winBeans, winScore) = MobaSettleManager.computeSettledProfile(
@@ -187,7 +187,7 @@ class MobaSettleAndTaskTest {
             .build()
         assertTrue(MobaSettleManager.isTaskEligible(validMatch))
 
-        var profile = DbPlayer(300L, "moba_task", 1, "峡谷任务王", 1000, 1000L)
+        var profile = DbPlayer(300L, "moba_task", 1, "峡谷任务王", 1000, items = DbPlayer.defaultItems(1000L))
         val settledEvent = PlayerGameSettledEventData.fromMoba(null, validMatch, nowMillis)
         val (metaProfile, eligibleOwners) = TaskManager.recordSettlementMeta(profile, settledEvent)
         profile = metaProfile

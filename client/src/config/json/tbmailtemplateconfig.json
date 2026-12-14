@@ -1,0 +1,26 @@
+[
+  {
+    "templateKey": "welcome_new_player",
+    "defaultTitle": "欢迎来到球球与星河大厅！",
+    "defaultContent": "欢迎加入大厅！这是为您准备的新手启航礼包：内含小型豆子袋与球球开局质量券，领取后前往背包使用，即可在球球大作战中以更大体积起跑！",
+    "expireDays": 30
+  },
+  {
+    "templateKey": "ball_offline_settle",
+    "defaultTitle": "球球大作战离线结算奖励",
+    "defaultContent": "您在上一局球球大作战中离线完赛并获得排名奖励，系统已为您自动寄送本局豆子与宝箱附件，请及时领取！",
+    "expireDays": 30
+  },
+  {
+    "templateKey": "ball_shutdown_refund",
+    "defaultTitle": "球球大作战房间维护退费",
+    "defaultContent": "因对局节点例行维护，您未完赛的球球赏金场门票豆已全额退还，给您带来不便深表歉意！",
+    "expireDays": 30
+  },
+  {
+    "templateKey": "gm_custom",
+    "defaultTitle": "系统运维通知",
+    "defaultContent": "来自运维管理中心的通知邮件。",
+    "expireDays": 30
+  }
+]

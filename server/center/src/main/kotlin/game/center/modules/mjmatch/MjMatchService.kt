@@ -1,8 +1,9 @@
 package game.center.modules.mjmatch
 
+import game.center.modules.mjmatch.actor.MjMatchActor
 import game.center.modules.mjmatch.manager.MjMatchActorManager
-import game.center.modules.mjmatch.model.MjMatchActorId
-import game.center.modules.mjmatch.model.MjMatchActorState
+import game.center.modules.mjmatch.actor.MjMatchActorId
+import game.center.modules.mjmatch.actor.MjMatchActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -45,7 +46,7 @@ object MjMatchService : IService {
      功能：在 MjMatchActor 邮箱内统计并返回各麻将场次当前排队人数。
      */
     fun handleMjQueueStats(
-        actor: Actor<MjMatchActorId, MjMatchActorState>,
+        actor: MjMatchActor,
         spawning: Boolean,
     ): CenterMjQueueStatsAnswer {
         return mjMatchActorManager.handleMjQueueStats(actor, spawning)
@@ -55,7 +56,7 @@ object MjMatchService : IService {
      功能：在 MjMatchActor 邮箱内处理玩家入队并在满 4 人时触发建房。
      */
     suspend fun handleMjMatchJoinQueue(
-        actor: Actor<MjMatchActorId, MjMatchActorState>,
+        actor: MjMatchActor,
         request: CenterJoinMjMatchAsk,
         spawning: Boolean,
     ): CenterJoinMjMatchAnswer {
@@ -66,7 +67,7 @@ object MjMatchService : IService {
      功能：在 MjMatchActor 邮箱内处理玩家移出麻将匹配队列。
      */
     fun handleMjMatchCancelQueue(
-        actor: Actor<MjMatchActorId, MjMatchActorState>,
+        actor: MjMatchActor,
         request: CenterCancelMjMatchAsk,
         spawning: Boolean,
     ): CenterCancelMjMatchAnswer {

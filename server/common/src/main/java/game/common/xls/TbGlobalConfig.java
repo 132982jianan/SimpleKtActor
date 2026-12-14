@@ -224,5 +224,37 @@ public final class TbGlobalConfig {
      * 英雄峡谷帧同步回放保留小时数
      */
      public int getMobaReplayRetentionHours() { return _data.mobaReplayRetentionHours; }
+    /**
+     * 球球大作战初始单球质量
+     */
+     public int getBallBaseMass() { return _data.ballBaseMass; }
+    /**
+     * 球球大作战基础移动速度（unit/s）
+     */
+     public int getBallBaseSpeed() { return _data.ballBaseSpeed; }
+    /**
+     * 球球大作战最低移动速度（unit/s）
+     */
+     public int getBallMinSpeed() { return _data.ballMinSpeed; }
+    /**
+     * 球球大作战单玩家最大分身球数量
+     */
+     public int getBallMaxCells() { return _data.ballMaxCells; }
+    /**
+     * 球球大作战全灭安全复活倒计时（秒）
+     */
+     public int getBallRespawnSec() { return _data.ballRespawnSec; }
+    /**
+     * 球球新手免费场每日最多领奖次数
+     */
+     public int getBallFreeDailyRewardLimit() { return _data.ballFreeDailyRewardLimit; }
+    /**
+     * 个人邮箱最大容量上限（封）
+     */
+     public int getMailMaxInboxCount() { return _data.mailMaxInboxCount; }
+    /**
+     * 邮件默认有效天数（天）
+     */
+     public int getMailDefaultExpireDays() { return _data.mailDefaultExpireDays; }
 
 }

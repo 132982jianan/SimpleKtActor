@@ -26,8 +26,7 @@ object ShopManager : IService {
             return ErrorCode.ErrInvalidParam
         }
         val updatedShopId2PurchasedCountMap = shopId2PurchasedCountMap + (shopConfig.shopId to purchasedTodayCount + 1)
-        player.dbPlayer = dbPlayer.copy(
-            beans = dbPlayer.beans + shopConfig.beans,
+        player.dbPlayer = dbPlayer.withBeans(dbPlayer.beans + shopConfig.beans).copy(
             shopPurchases = dbPlayer.shopPurchases + (businessDay to updatedShopId2PurchasedCountMap),
         )
         return ErrorCode.ErrOk

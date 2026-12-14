@@ -1,0 +1,19 @@
+package game.game.modules.item.handler
+
+import game.common.service.SingletonFactory
+import game.game.clientMessage.handler.AbsPlayerRequestHandler
+import game.game.modules.item.ItemService
+import game.game.modules.player.model.Player
+import game.proto.ItemListReq
+
+/*
+ 功能：处理客户端查询个人道具背包列表请求。
+ */
+object MsgItemListHandler : AbsPlayerRequestHandler<Player, ItemListReq>() {
+    private val itemService: ItemService
+        get() = SingletonFactory.getInst(ItemService::class.java)
+
+    override suspend fun handlePlayerRequest(owner: Player, request: ItemListReq) {
+        itemService.handleItemList(owner)
+    }
+}

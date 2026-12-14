@@ -124,6 +124,21 @@ public final class Tables
      */
     private final game.common.xls.TbMobaItemConfig _tbmobaitemconfig;
     public game.common.xls.TbMobaItemConfig getTbMobaItemConfig() { return _tbmobaitemconfig; }
+    /**
+     * 球球大作战多场次经济与规则配置表
+     */
+    private final game.common.xls.TbBallTierConfig _tbballtierconfig;
+    public game.common.xls.TbBallTierConfig getTbBallTierConfig() { return _tbballtierconfig; }
+    /**
+     * 大厅通用道具背包配置表
+     */
+    private final game.common.xls.TbItemConfig _tbitemconfig;
+    public game.common.xls.TbItemConfig getTbItemConfig() { return _tbitemconfig; }
+    /**
+     * 系统邮件模板文案配置表
+     */
+    private final game.common.xls.TbMailTemplateConfig _tbmailtemplateconfig;
+    public game.common.xls.TbMailTemplateConfig getTbMailTemplateConfig() { return _tbmailtemplateconfig; }
 
     public Tables(IJsonLoader loader) throws java.io.IOException {
         _tbglobalconfig = new game.common.xls.TbGlobalConfig(loader.load("tbglobalconfig")); 
@@ -147,6 +162,9 @@ public final class Tables
         _tbmobaheroconfig = new game.common.xls.TbMobaHeroConfig(loader.load("tbmobaheroconfig")); 
         _tbmobaskillconfig = new game.common.xls.TbMobaSkillConfig(loader.load("tbmobaskillconfig")); 
         _tbmobaitemconfig = new game.common.xls.TbMobaItemConfig(loader.load("tbmobaitemconfig")); 
+        _tbballtierconfig = new game.common.xls.TbBallTierConfig(loader.load("tbballtierconfig")); 
+        _tbitemconfig = new game.common.xls.TbItemConfig(loader.load("tbitemconfig")); 
+        _tbmailtemplateconfig = new game.common.xls.TbMailTemplateConfig(loader.load("tbmailtemplateconfig")); 
     }
 }
 

@@ -7,7 +7,7 @@ import game.common.service.SingletonFactory
 import game.game.modules.auction.manager.AuctionManager
 import game.game.modules.event.model.PlayerLoginAfterSyncEventData
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.AuctionBuyReq
 import game.proto.AuctionCancelReq
 import game.proto.AuctionCreateReq
@@ -67,7 +67,7 @@ object AuctionService : IService {
      功能：在 PlayerActor 邮箱内处理 Center 推送的在线卖家成交自动到账收益。
      */
     suspend fun handleAuctionSellerPayout(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameAuctionSellerPayoutAsk,
     ): GameAuctionSellerPayoutAnswer {
         return auctionManager.handleAuctionSellerPayout(actor, ask)

@@ -9,7 +9,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.DdzMatchCancelResp
 import game.proto.DdzMatchStartReq
 import game.proto.DdzMatchStartResp
@@ -190,13 +190,13 @@ object DdzMatchManager : IService {
      功能：匹配成功时在 PlayerActor 邮箱内绑定斗地主房间并下发 DdzMatchSuccessPush。
      */
     fun applyDdzMatchAssignment(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameDdzMatchSuccessAsk,
     ) {
         if (!actor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = actor.state.player
         state.matchingGameType = GameType.GameUnknown
         state.matchingTierId = 0
         state.activeGameType = GameType.GameDdz

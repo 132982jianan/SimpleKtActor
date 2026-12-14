@@ -1,5 +1,6 @@
 package game.common.rpc
 
+import game.common.actor.Actor
 import game.common.coroutine.Dispatcher
 import game.common.log.CallOriginContext
 import game.common.service.SingletonFactory

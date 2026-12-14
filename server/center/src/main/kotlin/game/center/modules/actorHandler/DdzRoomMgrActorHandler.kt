@@ -1,8 +1,10 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.ddzmatch.actor.DdzMatchActor
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActor
 import game.center.modules.ddzroommgr.DdzRoomRouteService
-import game.center.modules.ddzroommgr.model.DdzRoomMgrActorId
-import game.center.modules.ddzroommgr.model.DdzRoomMgrActorState
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorId
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

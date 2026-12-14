@@ -1,5 +1,6 @@
 package game.game.modules.fish.manager
 
+import game.game.modules.player.actor.PlayerActor
 import game.common.context.NodeContext
 import game.common.modules.fish.config.FishConfigModule
 import game.common.nacos.NodeId
@@ -225,7 +226,7 @@ object FishRoomProxyManager : IService {
         }
         if (isNewSitDown && bringInBullets > 0L) {
             // Seat-Escrow 第一步：先在 PlayerActor 串行划转主档子弹进入托管态
-            player.dbPlayer = player.dbPlayer.copy(fishBullets = 0L)
+            player.dbPlayer = player.dbPlayer.withFishBullets(0L)
         }
 
         val sitAnswer = Cluster.callFishScene(activeRoomNodeId) { stub ->
@@ -250,7 +251,7 @@ object FishRoomProxyManager : IService {
         if (!sitSucceeded) {
             // Seat-Escrow 失败回滚：全额恢复被划转的子弹回主档
             if (isNewSitDown && bringInBullets > 0L) {
-                player.dbPlayer = player.dbPlayer.copy(fishBullets = player.dbPlayer.fishBullets + bringInBullets)
+                player.dbPlayer = player.dbPlayer.withFishBullets(player.dbPlayer.fishBullets + bringInBullets)
             }
             val failResp = resp ?: FishSitDownResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
             playerService.postToClient(player, failResp)

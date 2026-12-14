@@ -23,7 +23,7 @@ import kotlinx.coroutines.yield
 class PlayerDailyResetTest {
     private val originalOffset = GameClock.gmTimeOffsetMillis()
     private val calls = mutableListOf<String>()
-    private val player = Player(DbPlayer(1, "account", 1, "tester", 1000, 1000), 1)
+    private val player = Player(DbPlayer(1, "account", 1, "tester", 1000, items = DbPlayer.defaultItems(1000L)), 1)
     private object OtherModule
 
     @BeforeTest

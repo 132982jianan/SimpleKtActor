@@ -37,5 +37,9 @@ public final class EGameType {
      * 5v5英雄峡谷（高仿LOL帧同步）
      */
     public static final int moba = 5;
+    /**
+     * 球球大作战（多人实时AOI大乱斗）
+     */
+    public static final int ball = 6;
 }
 

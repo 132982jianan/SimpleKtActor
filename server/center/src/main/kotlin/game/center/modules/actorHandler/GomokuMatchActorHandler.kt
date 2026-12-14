@@ -1,8 +1,9 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.gomokumatch.actor.GomokuMatchActor
 import game.center.modules.gomokumatch.GomokuMatchService
-import game.center.modules.gomokumatch.model.GomokuMatchActorId
-import game.center.modules.gomokumatch.model.GomokuMatchActorState
+import game.center.modules.gomokumatch.actor.GomokuMatchActorId
+import game.center.modules.gomokumatch.actor.GomokuMatchActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

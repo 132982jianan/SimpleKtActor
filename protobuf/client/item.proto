@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 查询个人背包道具列表
+message ItemListReq {}
+message ItemListResp {
+  ErrorCode code = 1;              // 错误码
+  repeated ItemEntry items = 2;    // 当前持有的全部道具列表
+  int32 pendingBallBoostMass = 3;  // 已激活待生效的球球开局质量加成
+}
+
+// 使用指定道具
+message ItemUseReq {
+  int32 itemId = 1; // 道具 ID
+  int64 count = 2;  // 使用数量（>= 1）
+}
+message ItemUseResp {
+  ErrorCode code = 1;                 // 错误码
+  int32 itemId = 2;                   // 道具 ID
+  int64 remainCount = 3;              // 使用后剩余数量
+  int64 gainedBeans = 4;              // 本次开出豆子数
+  int64 gainedFishBullets = 5;        // 本次开出捕鱼子弹数
+  int32 activeBallBoostMass = 6;      // 使用后已激活的球球开局质量加成
+  repeated ItemEntry gainedItems = 7; // 本次开出的附赠子道具列表（综合宝箱用）
+}
+
+// 背包道具增量更新推送
+message ItemUpdatePush {
+  repeated ItemEntry changedItems = 1; // 发生数量变化的道具列表（count=0 表示已清空）
+  int32 pendingBallBoostMass = 2;      // 最新已激活的球球开局质量加成
+}
+
+// 登录同步全量背包数据推送
+message ItemListPush {
+  repeated ItemEntry items = 1;   // 当前持有的全部道具列表
+  int32 pendingBallBoostMass = 2; // 已激活待生效的球球开局质量加成
+}
+
+//////////下面是一些结构//////////
+
+// 背包道具条目
+message ItemEntry {
+  int32 itemId = 1; // 道具配置 ID
+  int64 count = 2;  // 当前持有数量（0 表示已消耗清空）
+}

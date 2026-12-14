@@ -1,5 +1,6 @@
 package game.common.log
 
+import game.common.actor.Actor
 import com.google.protobuf.ByteString
 import com.google.protobuf.Message
 import com.google.protobuf.MessageLite

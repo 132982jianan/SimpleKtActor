@@ -1,0 +1,109 @@
+package game.game.modules.ball
+
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.game.modules.ball.manager.BallMatchManager
+import game.game.modules.ball.manager.BallPlayManager
+import game.game.modules.ball.manager.BallSettleManager
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.model.Player
+import game.proto.BallEjectReq
+import game.proto.BallLeaveRoomReq
+import game.proto.BallMatchStartReq
+import game.proto.BallMoveDirReq
+import game.proto.BallSplitReq
+import game.proto.ChatSendReq
+import game.rpc.proto.GameBallMatchSuccessAsk
+import game.rpc.proto.GameBallSettleAnswer
+import game.rpc.proto.GameBallSettleAsk
+
+/*
+ 功能：Game 节点球球大作战领域唯一对外入口。
+ */
+object BallService : IService {
+    private val ballMatchManager: BallMatchManager
+        get() = SingletonFactory.getInst(BallMatchManager::class.java)
+
+    private val ballPlayManager: BallPlayManager
+        get() = SingletonFactory.getInst(BallPlayManager::class.java)
+
+    private val ballSettleManager: BallSettleManager
+        get() = SingletonFactory.getInst(BallSettleManager::class.java)
+
+    /*
+     功能：处理客户端查询球球大作战场次列表与实时人数请求。
+     */
+    suspend fun handleTierList(player: Player) {
+        ballMatchManager.handleTierList(player)
+    }
+
+    /*
+     功能：处理客户端加入球球大作战匹配队列请求。
+     */
+    suspend fun handleMatchStart(player: Player, request: BallMatchStartReq) {
+        ballMatchManager.handleMatchStart(player, request)
+    }
+
+    /*
+     功能：处理客户端取消球球大作战匹配请求。
+     */
+    suspend fun handleMatchCancel(player: Player) {
+        ballMatchManager.handleMatchCancel(player)
+    }
+
+    /*
+     功能：处理客户端高频球球移动方向向量上报请求。
+     */
+    fun handleMoveDir(player: Player, request: BallMoveDirReq) {
+        ballPlayManager.handleMoveDir(player, request)
+    }
+
+    /*
+     功能：处理客户端触发 Space 分身弹射请求。
+     */
+    suspend fun handleSplit(player: Player, request: BallSplitReq) {
+        ballPlayManager.handleSplit(player, request)
+    }
+
+    /*
+     功能：处理客户端触发 W 吐孢子请求。
+     */
+    suspend fun handleEject(player: Player, request: BallEjectReq) {
+        ballPlayManager.handleEject(player, request)
+    }
+
+    /*
+     功能：处理客户端主动退出球球房间请求。
+     */
+    suspend fun handleLeaveRoom(player: Player, request: BallLeaveRoomReq) {
+        ballPlayManager.handleLeaveRoom(player, request)
+    }
+
+    /*
+     功能：处理查询球球房间聊天历史请求。
+     */
+    suspend fun handleBallRoomChatHistory(player: Player) {
+        ballPlayManager.handleRoomChatHistory(player)
+    }
+
+    /*
+     功能：处理发送球球房间聊天消息请求。
+     */
+    suspend fun handleBallRoomChatSend(player: Player, request: ChatSendReq) {
+        ballPlayManager.handleRoomChatSend(player, request)
+    }
+
+    /*
+     功能：在 PlayerActor 邮箱内绑定球球匹配成功的房间并推送通知。
+     */
+    fun applyBallMatchAssignment(actor: PlayerActor, ask: GameBallMatchSuccessAsk) {
+        ballMatchManager.applyMatchAssignment(actor, ask)
+    }
+
+    /*
+     功能：在 PlayerActor 邮箱内执行球球在线终局结算或停服退费。
+     */
+    suspend fun applyOnlineBallSettlement(actor: PlayerActor, ask: GameBallSettleAsk): GameBallSettleAnswer {
+        return ballSettleManager.applyOnlineSettlement(actor, ask)
+    }
+}

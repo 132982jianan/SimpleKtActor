@@ -1,11 +1,12 @@
 package game.room.modules.actorHandler
 
+import game.room.modules.moba.actor.MobaRoomActor
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.room.modules.moba.MobaRoomService
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.MobaLockstepTickAsk
 import game.rpc.proto.MobaPhaseTimeoutAsk

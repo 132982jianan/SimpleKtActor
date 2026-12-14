@@ -1,7 +1,8 @@
 package game.center.modules.ddzroommgr.manager
 
-import game.center.modules.ddzroommgr.model.DdzRoomMgrActorId
-import game.center.modules.ddzroommgr.model.DdzRoomMgrActorState
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActor
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorId
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorState
 import game.center.modules.ddzroommgr.model.DdzRoomRouteInfo
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -26,7 +27,7 @@ object DdzRoomMgrActorManager : IService {
     private val logger = KotlinLogging.logger {}
 
     private fun getOrCreateState(
-        actor: Actor<DdzRoomMgrActorId, DdzRoomMgrActorState>,
+        actor: DdzRoomMgrActor,
         spawning: Boolean,
     ): DdzRoomMgrActorState {
         if (spawning || !actor.hasState()) {
@@ -39,7 +40,7 @@ object DdzRoomMgrActorManager : IService {
      功能：登记斗地主房间与三方玩家路由索引。
      */
     fun handleDdzRoomRouteRegister(
-        actor: Actor<DdzRoomMgrActorId, DdzRoomMgrActorState>,
+        actor: DdzRoomMgrActor,
         request: DdzRoomMgrRegisterAsk,
         spawning: Boolean,
     ): DdzRoomMgrRegisterAnswer {
@@ -64,7 +65,7 @@ object DdzRoomMgrActorManager : IService {
      功能：清理已终局斗地主房间的玩家路由索引。
      */
     fun handleDdzRoomRouteRemove(
-        actor: Actor<DdzRoomMgrActorId, DdzRoomMgrActorState>,
+        actor: DdzRoomMgrActor,
         request: CenterDdzRoomFinishedAsk,
         spawning: Boolean,
     ): CenterDdzRoomFinishedAnswer {
@@ -84,7 +85,7 @@ object DdzRoomMgrActorManager : IService {
      功能：查询玩家是否处于未结束的斗地主房间中。
      */
     fun handleDdzRoomRouteQueryPlayer(
-        actor: Actor<DdzRoomMgrActorId, DdzRoomMgrActorState>,
+        actor: DdzRoomMgrActor,
         request: DdzRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): DdzRoomMgrQueryPlayerAnswer {

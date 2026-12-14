@@ -15,7 +15,7 @@ import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.PlayerMobaStatsEventData
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
 import game.proto.GameType
@@ -48,13 +48,13 @@ object MobaSettleManager : IService {
      功能：在在线 PlayerActor 邮箱内串行执行英雄峡谷终局结算（豆子/积分/战绩/任务/双榜）。
      */
     suspend fun applyOnlineMobaSettlement(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameMobaSettleAsk,
     ): GameMobaSettleAnswer {
         if (!actor.hasState()) {
             return GameMobaSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = actor.state.player
         if (state.roomId == req.roomId && state.activeGameType == GameType.GameMoba) {
             state.roomId = null
             state.roomNodeId = null
@@ -156,7 +156,7 @@ object MobaSettleManager : IService {
         if (req.refundEntryFee) {
             val pvpCfg = MobaConfigModule.getModeConfig(MobaConfigModule.MODE_PVP_MATCH)
             val refundBeans = pvpCfg?.entryFeeBeans?.coerceAtLeast(0L) ?: 50L
-            val refundedPlayer = playerBefore.copy(beans = playerBefore.beans + refundBeans)
+            val refundedPlayer = playerBefore.withBeans(playerBefore.beans + refundBeans)
             return Triple(refundedPlayer, refundBeans, 0)
         }
 
@@ -205,8 +205,7 @@ object MobaSettleManager : IService {
         val newBeans = (playerBefore.beans + beansDelta).coerceAtLeast(0L)
         val newScore = (playerBefore.score + scoreDelta).coerceAtLeast(0)
         val updatedStats = updateStats(oldStats, req, newLastBotRewardDay, newBotRewardCountToday)
-        val updatedProfile = playerBefore.copy(
-            beans = newBeans,
+        val updatedProfile = playerBefore.withBeans(newBeans).copy(
             score = newScore,
             mobaStats = updatedStats,
         )

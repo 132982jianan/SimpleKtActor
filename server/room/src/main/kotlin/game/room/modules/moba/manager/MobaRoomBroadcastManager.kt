@@ -16,7 +16,7 @@ import game.proto.ChatMessagePush
 import game.proto.ChatSendReq
 import game.proto.ChatSendResp
 import game.proto.ErrorCode
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.rpc.proto.GameBatchPushAsk
 import game.rpc.proto.GamePushPlayerAsk
 

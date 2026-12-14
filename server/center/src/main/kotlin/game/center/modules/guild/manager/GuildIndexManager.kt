@@ -1,7 +1,9 @@
 package game.center.modules.guild.manager
 
-import game.center.modules.guild.model.GuildManagerActorId
-import game.center.modules.guild.model.GuildManagerActorState
+import game.center.modules.guild.actor.GuildActor
+import game.center.modules.guild.actor.GuildManagerActor
+import game.center.modules.guild.actor.GuildManagerActorId
+import game.center.modules.guild.actor.GuildManagerActorState
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -64,7 +66,7 @@ object GuildIndexManager : IService {
      功能：从数据库重建公会与成员的全局索引。
      */
     suspend fun handleGuildManagerInitIndex(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
     ): ActorAnswer {
         val state = GuildManagerActorState()
         actor.state = state
@@ -76,7 +78,7 @@ object GuildIndexManager : IService {
      功能：取得 Actor 的当前状态，首次投递时初始化状态。
      */
     private fun getOrCreateState(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         spawning: Boolean
     ): GuildManagerActorState {
         if (spawning || !actor.hasState()) {
@@ -89,7 +91,7 @@ object GuildIndexManager : IService {
      功能：根据玩家 ID 查询所属公会的 ID 和名称。
      */
     fun handleGuildManagerLookupPlayerGuild(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildPlayerLookupAsk,
         spawning: Boolean,
     ): GuildPlayerLookupAnswer {
@@ -110,7 +112,7 @@ object GuildIndexManager : IService {
      功能：在全局索引中登记玩家待处理的入会申请。
      */
     fun handleGuildManagerRecordApply(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildRecordApplyAsk,
         spawning: Boolean,
     ): GuildRecordApplyAnswer {
@@ -130,7 +132,7 @@ object GuildIndexManager : IService {
      功能：通过全局公会索引串行确认玩家归属，防止重复入会。
      */
     suspend fun handleGuildManagerCommitJoin(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildCommitJoinAsk,
         spawning: Boolean,
     ): GuildCommitJoinAnswer {
@@ -142,7 +144,7 @@ object GuildIndexManager : IService {
      功能：同步公会变更以更新全局公会索引。
      */
     suspend fun handleGuildManagerSyncIndex(
-        actor: Actor<GuildManagerActorId, GuildManagerActorState>,
+        actor: GuildManagerActor,
         request: GuildManagerSyncAsk,
         spawning: Boolean,
     ): GuildManagerSyncAnswer {

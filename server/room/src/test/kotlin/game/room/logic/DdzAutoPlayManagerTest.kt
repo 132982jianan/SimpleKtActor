@@ -6,7 +6,7 @@ import game.proto.DdzPatternType
 import game.proto.PlayerBrief
 import game.room.modules.ddz.manager.DdzAutoPlayManager
 import game.room.modules.ddz.manager.DdzCardRuleManager
-import game.room.modules.ddz.model.DdzRoomActorState
+import game.room.modules.ddz.actor.DdzRoomActorState
 import game.room.modules.ddz.model.DdzRoomPlayerState
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest

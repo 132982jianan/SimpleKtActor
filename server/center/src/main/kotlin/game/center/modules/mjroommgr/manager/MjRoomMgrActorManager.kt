@@ -1,7 +1,8 @@
 package game.center.modules.mjroommgr.manager
 
-import game.center.modules.mjroommgr.model.MjRoomMgrActorId
-import game.center.modules.mjroommgr.model.MjRoomMgrActorState
+import game.center.modules.mjroommgr.actor.MjRoomMgrActor
+import game.center.modules.mjroommgr.actor.MjRoomMgrActorId
+import game.center.modules.mjroommgr.actor.MjRoomMgrActorState
 import game.center.modules.mjroommgr.model.MjRoomRouteInfo
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -26,7 +27,7 @@ object MjRoomMgrActorManager : IService {
     private val logger = KotlinLogging.logger {}
 
     private fun getOrCreateState(
-        actor: Actor<MjRoomMgrActorId, MjRoomMgrActorState>,
+        actor: MjRoomMgrActor,
         spawning: Boolean,
     ): MjRoomMgrActorState {
         if (spawning || !actor.hasState()) {
@@ -39,7 +40,7 @@ object MjRoomMgrActorManager : IService {
      功能：登记麻将房间与四方玩家路由索引。
      */
     fun handleMjRoomRouteRegister(
-        actor: Actor<MjRoomMgrActorId, MjRoomMgrActorState>,
+        actor: MjRoomMgrActor,
         request: MjRoomMgrRegisterAsk,
         spawning: Boolean,
     ): MjRoomMgrRegisterAnswer {
@@ -64,7 +65,7 @@ object MjRoomMgrActorManager : IService {
      功能：清理已终局麻将房间的玩家路由索引。
      */
     fun handleMjRoomRouteRemove(
-        actor: Actor<MjRoomMgrActorId, MjRoomMgrActorState>,
+        actor: MjRoomMgrActor,
         request: CenterMjRoomFinishedAsk,
         spawning: Boolean,
     ): CenterMjRoomFinishedAnswer {
@@ -84,7 +85,7 @@ object MjRoomMgrActorManager : IService {
      功能：查询玩家是否处于未结束的麻将房间中。
      */
     fun handleMjRoomRouteQueryPlayer(
-        actor: Actor<MjRoomMgrActorId, MjRoomMgrActorState>,
+        actor: MjRoomMgrActor,
         request: MjRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): MjRoomMgrQueryPlayerAnswer {

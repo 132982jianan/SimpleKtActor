@@ -13,6 +13,8 @@ import "common.proto";
 import "error.proto";
 import "fish.proto";
 import "moba.proto";
+import "ball.proto";
+import "mail.proto";
 
 // Center 节点内部 gRPC 服务（唯一节点，承载匹配/房间路由/好友/公会/聊天 Actor）
 service CenterRpcService {
@@ -93,6 +95,44 @@ service CenterRpcService {
   rpc MobaCustomChatSend(CenterMobaCustomChatSendAsk) returns (CenterMobaCustomChatSendAnswer);
   // Room 通知英雄峡谷对局结束，注销玩家路由
   rpc MobaRoomFinished(CenterMobaRoomFinishedAsk) returns (CenterMobaRoomFinishedAnswer);
+
+  // ==================== 球球大作战匹配与路由 ====================
+  // 查询球球大作战各场次排队人数与在玩人数
+  rpc BallTierStats(CenterBallTierStatsAsk) returns (CenterBallTierStatsAnswer);
+  // 加入球球大作战指定场次匹配队列
+  rpc BallMatchStart(CenterBallMatchStartAsk) returns (CenterBallMatchStartAnswer);
+  // 取消球球大作战匹配
+  rpc BallMatchCancel(CenterBallMatchCancelAsk) returns (CenterBallMatchCancelAnswer);
+  // 玩家主动离房时从球球路由表中注销该玩家
+  rpc BallPlayerLeftRoom(CenterBallPlayerLeftRoomAsk) returns (CenterBallPlayerLeftRoomAnswer);
+  // Room 通知球球大作战对局结束，注销全部参战玩家路由
+  rpc BallRoomFinished(CenterBallRoomFinishedAsk) returns (CenterBallRoomFinishedAnswer);
+
+  // ==================== 通用邮件系统 ====================
+  // 拉取个人收件箱邮件列表（含自动增量合并新全服邮件）
+  rpc MailList(CenterMailListAsk) returns (CenterMailListAnswer);
+  // 查询个人邮箱未读与未领附件红点摘要（登录时调用）
+  rpc MailSummary(CenterMailSummaryAsk) returns (CenterMailSummaryAnswer);
+  // 标记邮件已读
+  rpc MailRead(CenterMailReadAsk) returns (CenterMailReadAnswer);
+  // 切换邮件锁定/解锁状态
+  rpc MailLock(CenterMailLockAsk) returns (CenterMailLockAnswer);
+  // 切换邮件收藏/取消收藏状态
+  rpc MailMark(CenterMailMarkAsk) returns (CenterMailMarkAnswer);
+  // 领取单封或一键领取全部邮件附件（阶段一：MailActor 串行标领并返回合并奖励）
+  rpc MailClaim(CenterMailClaimAsk) returns (CenterMailClaimAnswer);
+  // 删除单封或一键删除已读已领未锁定邮件
+  rpc MailDelete(CenterMailDeleteAsk) returns (CenterMailDeleteAnswer);
+  // 系统或运维向指定玩家列表定向发送邮件
+  rpc MailSendPlayer(CenterMailSendPlayerAsk) returns (CenterMailSendPlayerAnswer);
+  // 运维发布全服邮件模板（O(1) 写入 GlobalMail 池）
+  rpc MailSendGlobal(CenterMailSendGlobalAsk) returns (CenterMailSendGlobalAnswer);
+  // 运维查询当前有效全服邮件模板列表
+  rpc MailListGlobal(CenterMailListGlobalAsk) returns (CenterMailListGlobalAnswer);
+  // 运维撤回指定全服邮件模板
+  rpc MailDeleteGlobal(CenterMailDeleteGlobalAsk) returns (CenterMailDeleteGlobalAnswer);
+  // GM 重置逻辑时钟前同步清理过期邮件（防止回拨复活）
+  rpc MailCleanExpired(CenterMailCleanExpiredAsk) returns (CenterMailCleanExpiredAnswer);
 
   // ==================== 聊天（世界 / 私聊） ====================
   // Game 请求读取世界或私聊聊天历史
@@ -195,6 +235,9 @@ message CenterPlayerOfflineAnswer {
   bool removedFromGomokuMatch = 2; // 下线时是否从五子棋匹配队列中移除了该玩家（true 时 Game 退还 50 豆入场费）
   bool removedFromMobaMatch = 3;   // 下线时是否从 5v5 英雄峡谷匹配队列中移除了该玩家
   int64 mobaMatchRefundBeans = 4;  // 从 5v5 匹配队列移除时应退还的入场豆数量
+  bool removedFromBallMatch = 5;   // 下线时是否从球球大作战匹配队列中移除了该玩家
+  int64 ballMatchRefundBeans = 6;  // 从球球匹配队列移除时应退还的入场豆数量
+  int32 ballMatchRefundBoost = 7;  // 从球球匹配队列移除时应恢复的开局质量加成值
 }
 
 // 同步玩家档案摘要
@@ -807,6 +850,192 @@ message CenterMobaRoomFinishedAsk {
 }
 message CenterMobaRoomFinishedAnswer {
   bool ok = 1; // 是否注销成功
+}
+
+// ==================== 球球大作战匹配与路由 ====================
+
+// 查询球球各场次实时排队与在玩人数
+message CenterBallTierStatsAsk {
+}
+message CenterBallTierStatsAnswer {
+  map<int32, int32> tierId2QueueCountMap = 1;   // 场次 ID -> 当前排队人数
+  map<int32, int32> tierId2PlayingCountMap = 2; // 场次 ID -> 当前在玩真人总数
+}
+
+// 加入球球指定场次匹配队列
+message CenterBallMatchStartAsk {
+  proto.PlayerBrief brief = 1; // 玩家基础档案
+  int32 gameNodeId = 2;        // 玩家所在 Game 节点 ID
+  int32 tierId = 3;            // 目标场次 ID
+  int32 boostMass = 4;         // 已激活的开局质量加成值
+  int64 entryBeans = 5;        // 本次已预扣的入场豆子数
+}
+message CenterBallMatchStartAnswer {
+  proto.BallMatchStartResp response = 1; // 返回给客户端的响应
+}
+
+// 取消球球匹配
+message CenterBallMatchCancelAsk {
+  int64 playerId = 1; // 玩家 ID
+}
+message CenterBallMatchCancelAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  bool removed = 2;         // 是否确认从队列中移除
+  int64 refundBeans = 3;    // 需退还的入场豆子数
+  int32 refundBoost = 4;    // 需恢复的开局质量加成值
+}
+
+// 玩家主动离房时从球球路由表注销该玩家
+message CenterBallPlayerLeftRoomAsk {
+  int64 roomId = 1;   // 房间 ID
+  int64 playerId = 2; // 离房玩家 ID
+}
+message CenterBallPlayerLeftRoomAnswer {
+  bool ok = 1; // 是否注销成功
+}
+
+// 球球房间结束清理路由
+message CenterBallRoomFinishedAsk {
+  int64 roomId = 1;             // 已结束的球球房间 ID
+  repeated int64 playerIds = 2; // 参战真人玩家 ID 列表
+}
+message CenterBallRoomFinishedAnswer {
+  bool ok = 1; // 是否注销成功
+}
+
+// ==================== 通用邮件系统 ====================
+
+// 拉取个人收件箱邮件列表
+message CenterMailListAsk {
+  int64 playerId = 1;               // 玩家 ID
+  int64 playerCreatedAtMs = 2;      // 玩家创角时间戳（毫秒，用于过滤全服邮件发放范围）
+  int64 lastPulledGlobalMailId = 3; // 玩家上次已拉取的最大全服邮件 ID
+}
+message CenterMailListAnswer {
+  proto.MailListResp response = 1;     // 返回给客户端的列表响应
+  int64 newLastPulledGlobalMailId = 2; // 合并后最新的全服邮件拉取游标（Game 同步写回 DbPlayer）
+}
+
+// 查询邮箱未读与未领附件红点摘要
+message CenterMailSummaryAsk {
+  int64 playerId = 1;               // 玩家 ID
+  int64 playerCreatedAtMs = 2;      // 玩家创角时间戳（毫秒）
+  int64 lastPulledGlobalMailId = 3; // 玩家上次已拉取的最大全服邮件 ID
+}
+message CenterMailSummaryAnswer {
+  proto.MailSummaryPush summary = 1;   // 红点摘要推送内容
+  int64 newLastPulledGlobalMailId = 2; // 合并后最新的全服邮件拉取游标
+}
+
+// 标记邮件已读
+message CenterMailReadAsk {
+  int64 playerId = 1;            // 玩家 ID
+  proto.MailReadReq request = 2; // 客户端请求参数
+}
+message CenterMailReadAnswer {
+  proto.MailReadResp response = 1; // 返回给客户端的响应
+}
+
+// 切换邮件锁定/解锁
+message CenterMailLockAsk {
+  int64 playerId = 1;            // 玩家 ID
+  proto.MailLockReq request = 2; // 客户端请求参数
+}
+message CenterMailLockAnswer {
+  proto.MailLockResp response = 1; // 返回给客户端的响应
+}
+
+// 切换邮件收藏/取消收藏
+message CenterMailMarkAsk {
+  int64 playerId = 1;            // 玩家 ID
+  proto.MailMarkReq request = 2; // 客户端请求参数
+}
+message CenterMailMarkAnswer {
+  proto.MailMarkResp response = 1; // 返回给客户端的响应
+}
+
+// 领取单封或一键领取全部邮件附件
+message CenterMailClaimAsk {
+  int64 playerId = 1;             // 玩家 ID
+  proto.MailClaimReq request = 2; // 客户端请求参数
+}
+message CenterMailClaimAnswer {
+  proto.MailClaimResp response = 1; // 返回给客户端的响应（含已领邮件 ID 与合并奖励明细）
+}
+
+// 删除单封或一键删除邮件
+message CenterMailDeleteAsk {
+  int64 playerId = 1;              // 玩家 ID
+  proto.MailDeleteReq request = 2; // 客户端请求参数
+}
+message CenterMailDeleteAnswer {
+  proto.MailDeleteResp response = 1; // 返回给客户端的响应
+}
+
+// 定向向指定玩家列表发送系统/运维邮件
+message CenterMailSendPlayerAsk {
+  repeated int64 targetPlayerIds = 1;       // 目标玩家 ID 列表
+  string templateKey = 2;                   // 模板 Key（可为空或 gm_custom）
+  string title = 3;                         // 标题（空则取模板默认标题）
+  string content = 4;                       // 正文（空则取模板默认正文）
+  repeated proto.MailRewardItem rewards = 5; // 附件奖励列表
+  int32 expireDays = 6;                     // 有效天数（<=0 则取模板或全局默认 30 天）
+  bool showOnly = 7;                        // 是否为纯展示附件（不可领取）
+}
+message CenterMailSendPlayerAnswer {
+  bool ok = 1;             // 是否发送成功
+  int32 sentCount = 2;     // 成功投递人数
+  string message = 3;      // 结果说明
+}
+
+// 发布全服邮件模板
+message CenterMailSendGlobalAsk {
+  string title = 1;                         // 全服邮件标题
+  string content = 2;                       // 全服邮件正文
+  repeated proto.MailRewardItem rewards = 3; // 附件奖励列表
+  int32 expireDays = 4;                     // 有效天数（<=0 默认 30 天）
+  int64 minPlayerCreatedAtMs = 5;           // 最早创角时间过滤（0 不限）
+  int64 maxPlayerCreatedAtMs = 6;           // 最晚创角时间过滤（0 不限）
+  string operator = 7;                      // 操作人标识
+}
+message CenterMailSendGlobalAnswer {
+  bool ok = 1;            // 是否发布成功
+  int64 globalMailId = 2; // 分配的全服邮件模板 ID
+  string message = 3;     // 结果说明
+}
+
+// 查询有效全服邮件模板列表
+message CenterMailListGlobalAsk {
+}
+message CenterMailGlobalView {
+  int64 globalMailId = 1;                   // 全服邮件模板 ID
+  string title = 2;                         // 标题
+  string content = 3;                       // 正文
+  repeated proto.MailRewardItem rewards = 4; // 附件列表
+  int64 createdAtMs = 5;                    // 发布时间（毫秒）
+  int64 expireAtMs = 6;                     // 过期时间（毫秒）
+  string operator = 7;                      // 发布人
+}
+message CenterMailListGlobalAnswer {
+  repeated CenterMailGlobalView mails = 1; // 当前有效全服邮件列表
+}
+
+// 撤回指定全服邮件模板
+message CenterMailDeleteGlobalAsk {
+  int64 globalMailId = 1; // 待撤回的全服邮件 ID
+}
+message CenterMailDeleteGlobalAnswer {
+  bool ok = 1;        // 是否撤回成功
+  string message = 2; // 结果说明
+}
+
+// GM 重置时钟前同步清理过期邮件
+message CenterMailCleanExpiredAsk {
+  int64 cutoffMillis = 1; // 过期截止逻辑时间戳（毫秒）
+}
+message CenterMailCleanExpiredAnswer {
+  int64 deletedPersonalCount = 1; // 清理的过期个人邮件数
+  int64 deletedGlobalCount = 2;   // 清理的过期全服邮件数
 }
 
 //////////下面是一些结构//////////

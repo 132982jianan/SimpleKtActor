@@ -80,7 +80,7 @@ object FriendService : IService {
         }
         val sentAtMillis = GameClock.nowMillis()
         if (addedBeans > 0L) {
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + giftBeans)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + giftBeans)
             rankService.syncPlayerRank(player.dbPlayer)
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
             playerService.postPlayerInfoSync(player)
@@ -117,7 +117,7 @@ object FriendService : IService {
         var addedBeans = 0L
         if (claimGiftResponse != null && claimGiftResponse.code == ErrorCode.ErrOk && claimGiftResponse.claimedCount > 0) {
             addedBeans = claimGiftResponse.claimedCount.toLong() * FriendConfigModule.friendGiftBeans
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + addedBeans)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + addedBeans)
 
             rankService.syncPlayerRank(player.dbPlayer)
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
@@ -162,7 +162,7 @@ object FriendService : IService {
         val claimedBeans = claimedCount.toLong() * giftBeans
         val sentRewardBeans = sentCount.toLong() * giftBeans
         if (claimedCount > 0 || sentCount > 0) {
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + claimedBeans + sentRewardBeans)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + claimedBeans + sentRewardBeans)
             rankService.syncPlayerRank(player.dbPlayer)
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
             playerService.postPlayerInfoSync(player)

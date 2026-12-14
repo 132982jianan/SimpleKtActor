@@ -1,8 +1,11 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.chat.actor.ChatActor
+import game.center.modules.friend.actor.FriendActor
+import game.center.modules.friend.actor.FriendManagerActor
 import game.center.modules.friend.FriendService
-import game.center.modules.friend.model.FriendActorId
-import game.center.modules.friend.model.FriendActorState
+import game.center.modules.friend.actor.FriendActorId
+import game.center.modules.friend.actor.FriendActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

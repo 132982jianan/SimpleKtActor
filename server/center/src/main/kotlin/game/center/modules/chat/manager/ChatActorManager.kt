@@ -1,6 +1,7 @@
 package game.center.modules.chat.manager
 
-import game.center.modules.chat.model.ChatActorState
+import game.center.modules.chat.actor.ChatActor
+import game.center.modules.chat.actor.ChatActorState
 import game.center.modules.friend.FriendService
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.ActorManagerService

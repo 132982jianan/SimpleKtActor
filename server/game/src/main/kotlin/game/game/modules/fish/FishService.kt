@@ -7,7 +7,7 @@ import game.game.modules.fish.manager.FishRoomProxyManager
 import game.game.modules.fish.manager.FishSettleManager
 import game.game.modules.fish.manager.FishShopManager
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatSendReq
 import game.proto.FishBuyBulletReq
 import game.proto.FishFireReq
@@ -121,7 +121,7 @@ object FishService : IService {
      功能：在在线玩家 PlayerActor 邮箱内串行入账捕鱼周期批量收益与任务进度。
      */
     suspend fun applyOnlineFishRewardBatch(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameFishRewardBatchAsk,
     ): GameFishRewardBatchAnswer {
         return fishSettleManager.applyOnlineRewardBatch(actor, ask)
@@ -138,7 +138,7 @@ object FishService : IService {
      功能：在在线玩家 PlayerActor 邮箱内执行挂机/断线超时/停服离座退弹结清。
      */
     suspend fun applyOnlineFishSeatLeaveSettle(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameFishSeatLeaveSettleAsk,
     ): GameFishSeatLeaveSettleAnswer {
         return fishSettleManager.applyOnlineSeatLeaveSettle(actor, ask)

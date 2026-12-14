@@ -8,7 +8,7 @@ import game.game.modules.mj.manager.MjReplayManager
 import game.game.modules.mj.manager.MjRoomProxyManager
 import game.game.modules.mj.manager.MjSettleManager
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatSendReq
 import game.proto.MjChiReq
 import game.proto.MjDiscardReq
@@ -61,7 +61,7 @@ object MjService : IService {
      功能：将匹配成功的麻将房间绑定到在线玩家并推送给客户端。
      */
     fun applyMjMatchAssignment(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameMjMatchSuccessAsk,
     ) {
         mjMatchManager.applyMjMatchAssignment(actor, req)
@@ -134,7 +134,7 @@ object MjService : IService {
      功能：处理在线玩家的麻将终局两阶段结算。
      */
     suspend fun applyOnlineMjSettlement(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameMjSettleAsk,
     ): GameMjSettleAnswer {
         return mjSettleManager.applyOnlineMjSettlement(actor, req)

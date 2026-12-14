@@ -1,8 +1,9 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.mjmatch.actor.MjMatchActor
 import game.center.modules.mjmatch.MjMatchService
-import game.center.modules.mjmatch.model.MjMatchActorId
-import game.center.modules.mjmatch.model.MjMatchActorState
+import game.center.modules.mjmatch.actor.MjMatchActorId
+import game.center.modules.mjmatch.actor.MjMatchActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

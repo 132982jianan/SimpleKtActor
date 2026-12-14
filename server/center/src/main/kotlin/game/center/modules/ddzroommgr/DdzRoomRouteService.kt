@@ -1,8 +1,9 @@
 package game.center.modules.ddzroommgr
 
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActor
 import game.center.modules.ddzroommgr.manager.DdzRoomMgrActorManager
-import game.center.modules.ddzroommgr.model.DdzRoomMgrActorId
-import game.center.modules.ddzroommgr.model.DdzRoomMgrActorState
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorId
+import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -45,7 +46,7 @@ object DdzRoomRouteService : IService {
      功能：在 DdzRoomMgrActor 邮箱内登记斗地主房间与三方玩家的路由映射。
      */
     fun handleDdzRoomRouteRegister(
-        actor: Actor<DdzRoomMgrActorId, DdzRoomMgrActorState>,
+        actor: DdzRoomMgrActor,
         request: DdzRoomMgrRegisterAsk,
         spawning: Boolean,
     ): DdzRoomMgrRegisterAnswer {
@@ -56,7 +57,7 @@ object DdzRoomRouteService : IService {
      功能：在 DdzRoomMgrActor 邮箱内移除已终局斗地主房间的玩家路由映射。
      */
     fun handleDdzRoomRouteRemove(
-        actor: Actor<DdzRoomMgrActorId, DdzRoomMgrActorState>,
+        actor: DdzRoomMgrActor,
         request: CenterDdzRoomFinishedAsk,
         spawning: Boolean,
     ): CenterDdzRoomFinishedAnswer {
@@ -67,7 +68,7 @@ object DdzRoomRouteService : IService {
      功能：在 DdzRoomMgrActor 邮箱内查询玩家是否处于未结束的斗地主房间中。
      */
     fun handleDdzRoomRouteQueryPlayer(
-        actor: Actor<DdzRoomMgrActorId, DdzRoomMgrActorState>,
+        actor: DdzRoomMgrActor,
         request: DdzRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): DdzRoomMgrQueryPlayerAnswer {

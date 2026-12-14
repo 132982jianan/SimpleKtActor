@@ -1,10 +1,11 @@
 package game.game.modules.session.manager
 
+import game.game.modules.session.actor.SessionActor
 import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
-import game.game.modules.session.model.SessionActorId
-import game.game.modules.session.model.SessionActorState
+import game.game.modules.session.actor.SessionActorId
+import game.game.modules.session.actor.SessionActorState
 import game.rpc.proto.SessionClientMsgAsk
 import game.rpc.proto.SessionConnectedAsk
 import game.rpc.proto.SessionDisconnectedAsk

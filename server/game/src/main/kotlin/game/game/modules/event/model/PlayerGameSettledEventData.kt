@@ -3,6 +3,7 @@ package game.game.modules.event.model
 import game.common.xls.EGameType
 import game.game.modules.player.model.Player
 import game.proto.GomokuGameOverReason
+import game.rpc.proto.GameBallSettleAsk
 import game.rpc.proto.GameDdzSettleAsk
 import game.rpc.proto.GameGomokuSettleAsk
 import game.rpc.proto.GameMjSettleAsk
@@ -106,6 +107,23 @@ data class PlayerGameSettledEventData(
                 endedAtMillis = settlement.endedAtMillis,
                 outcome = if (settlement.won) 1 else 2,
                 eligible = settlement.replayId > 0L && settlement.endedAtMillis > 0L,
+                nowMillis = nowMillis,
+            )
+        }
+
+        fun fromBall(
+            player: Player?,
+            settlement: GameBallSettleAsk,
+            nowMillis: Long,
+        ): PlayerGameSettledEventData {
+            val endedAt = if (settlement.endedAtMillis > 0L) settlement.endedAtMillis else nowMillis
+            return PlayerGameSettledEventData(
+                player = player,
+                gameType = EGameType.ball,
+                replayId = settlement.roomId,
+                endedAtMillis = endedAt,
+                outcome = if (settlement.rank in 1..3) 1 else 2,
+                eligible = settlement.roomId > 0L && !settlement.refundEntryFee,
                 nowMillis = nowMillis,
             )
         }

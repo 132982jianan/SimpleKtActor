@@ -9,7 +9,7 @@ import game.common.service.SingletonFactory
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatChannel
 import game.proto.ChatHistoryResp
 import game.proto.ChatSendReq
@@ -73,13 +73,13 @@ object GuildService : IService {
      功能：将公会变更写入在线玩家主档并推送最新资料。
      */
     suspend fun syncPlayerGuild(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameGuildChangedAsk,
     ) {
         if (!actor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = actor.state.player
         state.dbPlayer = state.dbPlayer.copy(
             guildId = req.guildId,
             guildName = req.guildName,

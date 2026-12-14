@@ -12,6 +12,7 @@ import "gomoku.proto";
 import "auction.proto";
 import "fish.proto";
 import "moba.proto";
+import "ball.proto";
 
 // Game 节点内部 gRPC 服务
 service GameRpcService {
@@ -56,6 +57,10 @@ service GameRpcService {
   rpc PushMobaCustomInvite(GameMobaInvitePushAsk) returns (GameMobaInvitePushAnswer);
   // Center 通知玩家在约战房被踢出或房间解散，清空本地约战态
   rpc NotifyMobaCustomLobbyLeft(GameMobaCustomLobbyLeftAsk) returns (GameMobaCustomLobbyLeftAnswer);
+  // Center 通知玩家球球大作战匹配成功并绑定房间
+  rpc NotifyBallMatchSuccess(GameBallMatchSuccessAsk) returns (GameBallMatchSuccessAnswer);
+  // Room 通知玩家球球大作战局终结算（在线直接入账，离线返回 online=false 由 Room 走系统邮件补发）
+  rpc NotifyBallGameSettle(GameBallSettleAsk) returns (GameBallSettleAnswer);
 }
 
 // ==================== 账号与会话 ====================
@@ -358,6 +363,49 @@ message GameMobaCustomLobbyLeftAsk {
 }
 message GameMobaCustomLobbyLeftAnswer {
   bool ok = 1; // 是否已清理状态
+}
+
+// 球球大作战匹配成功通知
+message GameBallMatchSuccessAsk {
+  int64 playerId = 1;         // 玩家 ID
+  int64 roomId = 2;           // 分配的球球房间 ID
+  int32 roomNodeId = 3;       // 承载该房间的 Room 节点 ID
+  int32 tierId = 4;           // 场次 ID
+  string tierName = 5;        // 场次名称
+  int32 mapSize = 6;          // 地图逻辑边长
+  int32 roundDurationSec = 7; // 本局时长（秒）
+}
+message GameBallMatchSuccessAnswer {
+  bool ok = 1; // 是否已绑定房间并推送给玩家
+}
+
+// 球球大作战局终结算通知
+message GameBallSettleAsk {
+  int64 playerId = 1;                          // 玩家 ID
+  int64 roomId = 2;                            // 已结束的球球房间 ID
+  int32 tierId = 3;                            // 场次 ID
+  string tierName = 4;                         // 场次名称
+  int32 rank = 5;                              // 最终排名
+  int32 totalPlayers = 6;                      // 房内总人数（含 AI）
+  int32 finalMass = 7;                         // 局终总质量
+  int32 maxMass = 8;                           // 本局历史最高总质量
+  int32 killCount = 9;                         // 本局累计吞噬击杀数
+  int32 foodCount = 10;                        // 本局累计吞噬食物数
+  int64 rewardBeans = 11;                      // 应得豆子奖励
+  int32 scoreDelta = 12;                       // 竞技积分变动
+  int32 rewardItemId = 13;                     // 掉落宝箱道具 ID（0 表示无）
+  int64 rewardItemCount = 14;                  // 掉落宝箱道具数量
+  int64 endedAtMillis = 15;                    // 终局逻辑时间戳（毫秒）
+  bool refundEntryFee = 16;                    // 异常停服中止时是否全额退还门票豆与加成
+  int64 refundBeans = 17;                      // 退还的门票豆子
+  int32 refundBoostMass = 18;                  // 退还的开局质量加成值
+  repeated proto.BallRankEntry finalTopRanks = 19; // 终局前 10 名榜单
+}
+message GameBallSettleAnswer {
+  bool online = 1;   // 玩家是否在线并已由 PlayerActor 完成入账（false 时 Room 走邮件补发）
+  bool ok = 2;       // 入账是否成功
+  int64 newBeans = 3; // 结算后最新豆子余额
+  int32 newScore = 4; // 结算后最新竞技积分
 }
 
 //////////下面是一些结构//////////

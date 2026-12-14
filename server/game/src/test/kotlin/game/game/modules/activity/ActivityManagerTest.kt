@@ -49,7 +49,7 @@ class ActivityManagerTest {
         sectorId = 1,
         nickname = "棋手甲",
         score = 1000,
-        beans = 1000L,
+        items = DbPlayer.defaultItems(1000L),
         createdAt = day1,
         lastLoginAt = day1,
     )

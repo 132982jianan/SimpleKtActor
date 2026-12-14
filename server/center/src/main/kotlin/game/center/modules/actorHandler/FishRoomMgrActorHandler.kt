@@ -1,8 +1,11 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.ddzmatch.actor.DdzMatchActor
+import game.center.modules.fishroommgr.actor.FishRoomMgrActor
+import game.center.modules.mjmatch.actor.MjMatchActor
 import game.center.modules.fishroommgr.FishRoomRouteService
-import game.center.modules.fishroommgr.model.FishRoomMgrActorId
-import game.center.modules.fishroommgr.model.FishRoomMgrActorState
+import game.center.modules.fishroommgr.actor.FishRoomMgrActorId
+import game.center.modules.fishroommgr.actor.FishRoomMgrActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

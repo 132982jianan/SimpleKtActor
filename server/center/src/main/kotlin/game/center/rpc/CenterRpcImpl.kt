@@ -1,6 +1,9 @@
 package game.center.rpc
 
+import game.center.modules.guild.actor.GuildManagerActor
 import game.center.modules.auction.AuctionService
+import game.center.modules.ballmatch.BallMatchService
+import game.center.modules.ballroommgr.BallRoomRouteService
 import game.center.modules.chat.ChatService
 import game.center.modules.ddzmatch.DdzMatchService
 import game.center.modules.ddzroommgr.DdzRoomRouteService
@@ -9,6 +12,7 @@ import game.center.modules.friend.FriendService
 import game.center.modules.gomokumatch.GomokuMatchService
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.guild.GuildService
+import game.center.modules.mail.MailService
 import game.center.modules.mjmatch.MjMatchService
 import game.center.modules.mjroommgr.MjRoomRouteService
 import game.center.modules.mobamatch.MobaMatchService
@@ -18,7 +22,18 @@ import game.common.nacos.NodeId
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.proto.GameType
+import game.rpc.proto.BallRoomMgrQueryPlayerAsk
 import game.rpc.proto.CenterAuctionBuyAnswer
+import game.rpc.proto.CenterBallMatchCancelAnswer
+import game.rpc.proto.CenterBallMatchCancelAsk
+import game.rpc.proto.CenterBallMatchStartAnswer
+import game.rpc.proto.CenterBallMatchStartAsk
+import game.rpc.proto.CenterBallPlayerLeftRoomAnswer
+import game.rpc.proto.CenterBallPlayerLeftRoomAsk
+import game.rpc.proto.CenterBallRoomFinishedAnswer
+import game.rpc.proto.CenterBallRoomFinishedAsk
+import game.rpc.proto.CenterBallTierStatsAnswer
+import game.rpc.proto.CenterBallTierStatsAsk
 import game.rpc.proto.CenterAuctionBuyAsk
 import game.rpc.proto.CenterAuctionCancelAnswer
 import game.rpc.proto.CenterAuctionCancelAsk
@@ -108,6 +123,30 @@ import game.rpc.proto.CenterJoinGomokuMatchAnswer
 import game.rpc.proto.CenterJoinGomokuMatchAsk
 import game.rpc.proto.CenterJoinMjMatchAnswer
 import game.rpc.proto.CenterJoinMjMatchAsk
+import game.rpc.proto.CenterMailClaimAnswer
+import game.rpc.proto.CenterMailClaimAsk
+import game.rpc.proto.CenterMailCleanExpiredAnswer
+import game.rpc.proto.CenterMailCleanExpiredAsk
+import game.rpc.proto.CenterMailDeleteAnswer
+import game.rpc.proto.CenterMailDeleteAsk
+import game.rpc.proto.CenterMailDeleteGlobalAnswer
+import game.rpc.proto.CenterMailDeleteGlobalAsk
+import game.rpc.proto.CenterMailListAnswer
+import game.rpc.proto.CenterMailListAsk
+import game.rpc.proto.CenterMailListGlobalAnswer
+import game.rpc.proto.CenterMailListGlobalAsk
+import game.rpc.proto.CenterMailLockAnswer
+import game.rpc.proto.CenterMailLockAsk
+import game.rpc.proto.CenterMailMarkAnswer
+import game.rpc.proto.CenterMailMarkAsk
+import game.rpc.proto.CenterMailReadAnswer
+import game.rpc.proto.CenterMailReadAsk
+import game.rpc.proto.CenterMailSendGlobalAnswer
+import game.rpc.proto.CenterMailSendGlobalAsk
+import game.rpc.proto.CenterMailSendPlayerAnswer
+import game.rpc.proto.CenterMailSendPlayerAsk
+import game.rpc.proto.CenterMailSummaryAnswer
+import game.rpc.proto.CenterMailSummaryAsk
 import game.rpc.proto.CenterMjQueueStatsAnswer
 import game.rpc.proto.CenterMjQueueStatsAsk
 import game.rpc.proto.CenterMjRoomFinishedAnswer
@@ -203,6 +242,15 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
     private val mobaRoomRouteService: MobaRoomRouteService
         get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
+    private val mailService: MailService
+        get() = SingletonFactory.getInst(MailService::class.java)
+
+    private val ballMatchService: BallMatchService
+        get() = SingletonFactory.getInst(BallMatchService::class.java)
+
+    private val ballRoomRouteService: BallRoomRouteService
+        get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
+
     /*
      功能：受理玩家上线登记，查询五子棋/斗地主/麻将未结束房间路由与所属公会信息并返回。
      */
@@ -261,6 +309,16 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
                             roomId = mobaRoomQuery.roomId
                             roomNodeId = mobaRoomQuery.roomNodeId
                             activeGameType = GameType.GameMoba
+                        } else {
+                            val ballRoomQuery = ballRoomRouteService.callBallRoomMgrActorQueryPlayerRoom(
+                                BallRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(request.brief.playerId).build(),
+                            )
+                            if (ballRoomQuery.inRoom) {
+                                inRoom = true
+                                roomId = ballRoomQuery.roomId
+                                roomNodeId = ballRoomQuery.roomNodeId
+                                activeGameType = GameType.GameBall
+                            }
                         }
                     }
                 }
@@ -297,11 +355,17 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
         mobaRoomRouteService.callCustomLeave(
             CenterMobaCustomLeaveAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
+        val ballCancelResp = ballMatchService.callBallMatchActorCancelMatch(
+            CenterBallMatchCancelAsk.newBuilder().setPlayerId(request.playerId).build(),
+        )
         return CenterPlayerOfflineAnswer.newBuilder()
             .setOk(true)
             .setRemovedFromGomokuMatch(cancelResp.removed)
             .setRemovedFromMobaMatch(mobaCancelResp.removed)
             .setMobaMatchRefundBeans(mobaCancelResp.refundBeans)
+            .setRemovedFromBallMatch(ballCancelResp.removed)
+            .setBallMatchRefundBeans(ballCancelResp.refundBeans)
+            .setBallMatchRefundBoost(ballCancelResp.refundBoost)
             .build()
     }
 
@@ -754,5 +818,124 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
      */
     override suspend fun mobaRoomFinished(request: CenterMobaRoomFinishedAsk): CenterMobaRoomFinishedAnswer {
         return mobaRoomRouteService.callMobaRoomMgrActorRoomFinished(request)
+    }
+
+    /*
+     功能：受理拉取个人收件箱邮件列表请求（含自动合并新增全服邮件）。
+     */
+    override suspend fun mailList(request: CenterMailListAsk): CenterMailListAnswer {
+        return mailService.callMailList(request)
+    }
+
+    /*
+     功能：受理玩家登录查询邮箱红点摘要请求。
+     */
+    override suspend fun mailSummary(request: CenterMailSummaryAsk): CenterMailSummaryAnswer {
+        return mailService.callMailSummary(request)
+    }
+
+    /*
+     功能：受理标记邮件已读请求。
+     */
+    override suspend fun mailRead(request: CenterMailReadAsk): CenterMailReadAnswer {
+        return mailService.callMailRead(request)
+    }
+
+    /*
+     功能：受理切换邮件锁定/解锁状态请求。
+     */
+    override suspend fun mailLock(request: CenterMailLockAsk): CenterMailLockAnswer {
+        return mailService.callMailLock(request)
+    }
+
+    /*
+     功能：受理切换邮件收藏星标状态请求。
+     */
+    override suspend fun mailMark(request: CenterMailMarkAsk): CenterMailMarkAnswer {
+        return mailService.callMailMark(request)
+    }
+
+    /*
+     功能：受理邮件单封或一键领取附件请求。
+     */
+    override suspend fun mailClaim(request: CenterMailClaimAsk): CenterMailClaimAnswer {
+        return mailService.callMailClaim(request)
+    }
+
+    /*
+     功能：受理邮件单删或一键删除请求。
+     */
+    override suspend fun mailDelete(request: CenterMailDeleteAsk): CenterMailDeleteAnswer {
+        return mailService.callMailDelete(request)
+    }
+
+    /*
+     功能：受理系统或运维定向发件请求。
+     */
+    override suspend fun mailSendPlayer(request: CenterMailSendPlayerAsk): CenterMailSendPlayerAnswer {
+        return mailService.callMailSendPlayer(request)
+    }
+
+    /*
+     功能：受理运维发布全服邮件模板请求。
+     */
+    override suspend fun mailSendGlobal(request: CenterMailSendGlobalAsk): CenterMailSendGlobalAnswer {
+        return mailService.callMailSendGlobal(request)
+    }
+
+    /*
+     功能：受理运维查询有效全服邮件模板列表请求。
+     */
+    override suspend fun mailListGlobal(request: CenterMailListGlobalAsk): CenterMailListGlobalAnswer {
+        return mailService.callMailListGlobal(request)
+    }
+
+    /*
+     功能：受理运维撤回指定全服邮件模板请求。
+     */
+    override suspend fun mailDeleteGlobal(request: CenterMailDeleteGlobalAsk): CenterMailDeleteGlobalAnswer {
+        return mailService.callMailDeleteGlobal(request)
+    }
+
+    /*
+     功能：受理 GM 回拨逻辑时钟前的过期邮件清理请求。
+     */
+    override suspend fun mailCleanExpired(request: CenterMailCleanExpiredAsk): CenterMailCleanExpiredAnswer {
+        return mailService.callMailCleanExpired(request)
+    }
+
+    /*
+     功能：受理查询球球大作战各场次排队人数与在玩人数请求。
+     */
+    override suspend fun ballTierStats(request: CenterBallTierStatsAsk): CenterBallTierStatsAnswer {
+        return ballMatchService.callBallMatchActorTierStats(request)
+    }
+
+    /*
+     功能：受理玩家加入球球大作战指定场次匹配队列请求。
+     */
+    override suspend fun ballMatchStart(request: CenterBallMatchStartAsk): CenterBallMatchStartAnswer {
+        return ballMatchService.callBallMatchActorJoinMatch(request)
+    }
+
+    /*
+     功能：受理玩家取消球球大作战匹配请求。
+     */
+    override suspend fun ballMatchCancel(request: CenterBallMatchCancelAsk): CenterBallMatchCancelAnswer {
+        return ballMatchService.callBallMatchActorCancelMatch(request)
+    }
+
+    /*
+     功能：受理玩家主动离开球球房间时的路由注销请求。
+     */
+    override suspend fun ballPlayerLeftRoom(request: CenterBallPlayerLeftRoomAsk): CenterBallPlayerLeftRoomAnswer {
+        return ballRoomRouteService.callBallRoomMgrActorPlayerLeftRoom(request)
+    }
+
+    /*
+     功能：受理 Room 通知球球大作战对局结束并注销全房路由请求。
+     */
+    override suspend fun ballRoomFinished(request: CenterBallRoomFinishedAsk): CenterBallRoomFinishedAnswer {
+        return ballRoomRouteService.callBallRoomMgrActorRoomFinished(request)
     }
 }

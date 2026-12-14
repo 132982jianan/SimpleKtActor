@@ -81,6 +81,70 @@ export enum EGameType {
      * 5v5英雄峡谷（高仿LOL帧同步）
      */
     moba = 5,
+    /**
+     * 球球大作战（多人实时AOI大乱斗）
+     */
+    ball = 6,
+}
+
+ 
+ 
+/**
+ * 道具品阶
+ */
+export enum EItemQuality {
+    /**
+     * 白色品阶
+     */
+    white = 1,
+    /**
+     * 绿色品阶
+     */
+    green = 2,
+    /**
+     * 蓝色品阶
+     */
+    blue = 3,
+    /**
+     * 紫色品阶
+     */
+    purple = 4,
+    /**
+     * 金色品阶
+     */
+    gold = 5,
+}
+
+ 
+ 
+/**
+ * 道具功能类型
+ */
+export enum EItemType {
+    /**
+     * 基础货币类道具（欢乐豆、捕鱼子弹等，不可手动使用）
+     */
+    currency = 0,
+    /**
+     * 使用后开启获得固定或随机豆子
+     */
+    bean_chest = 1,
+    /**
+     * 使用后补充捕鱼炮塔子弹库存
+     */
+    fish_bullet_pack = 2,
+    /**
+     * 使用后激活下局球球首命质量加成
+     */
+    ball_mass_boost = 3,
+    /**
+     * 使用后获得豆子并附赠指定子道具
+     */
+    composite_chest = 4,
+    /**
+     * 仅背包展示不可消耗
+     */
+    collectible = 5,
 }
 
  
@@ -161,6 +225,14 @@ export enum ETaskType {
      * 计数型：在5v5英雄峡谷累计推倒敌方防御塔次数
      */
     moba_tower_destroy_num = 9,
+    /**
+     * 计数型：在球球大作战累计吞噬击败对手次数
+     */
+    ball_kill_num = 10,
+    /**
+     * 计数型：在球球大作战局终获得前3名次数
+     */
+    ball_top3_num = 11,
 }
 
  
@@ -477,6 +549,128 @@ export class ActivityTimeGiftConfig {
     readonly rewardBeans: number
 
     resolve(tables:Tables) {
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 球球大作战多场次经济与规则配置表
+ */
+export class BallTierConfig {
+
+    constructor(_json_: any) {
+        if (_json_.tierId === undefined) { throw new Error() }
+        this.tierId = _json_.tierId
+        if (_json_.tierName === undefined) { throw new Error() }
+        this.tierName = _json_.tierName
+        if (_json_.entryBeans === undefined) { throw new Error() }
+        this.entryBeans = _json_.entryBeans
+        if (_json_.minBeans === undefined) { throw new Error() }
+        this.minBeans = _json_.minBeans
+        if (_json_.roundDurationSec === undefined) { throw new Error() }
+        this.roundDurationSec = _json_.roundDurationSec
+        if (_json_.targetPlayerCount === undefined) { throw new Error() }
+        this.targetPlayerCount = _json_.targetPlayerCount
+        if (_json_.matchWaitSec === undefined) { throw new Error() }
+        this.matchWaitSec = _json_.matchWaitSec
+        if (_json_.mapSize === undefined) { throw new Error() }
+        this.mapSize = _json_.mapSize
+        if (_json_.foodCount === undefined) { throw new Error() }
+        this.foodCount = _json_.foodCount
+        if (_json_.virusCount === undefined) { throw new Error() }
+        this.virusCount = _json_.virusCount
+        if (_json_.rankRewards === undefined) { throw new Error() }
+        this.rankRewards = _json_.rankRewards
+        if (_json_.bottomHalfScoreDelta === undefined) { throw new Error() }
+        this.bottomHalfScoreDelta = _json_.bottomHalfScoreDelta
+        if (_json_.freeDailyReward === undefined) { throw new Error() }
+        this.freeDailyReward = _json_.freeDailyReward
+        if (_json_.enabled === undefined) { throw new Error() }
+        this.enabled = _json_.enabled
+        if (_json_.sortOrder === undefined) { throw new Error() }
+        this.sortOrder = _json_.sortOrder
+    }
+
+    /**
+     * 场次ID
+     */
+    readonly tierId: number
+    /**
+     * 场次名称
+     */
+    readonly tierName: string
+    /**
+     * 入场预扣豆子
+     */
+    readonly entryBeans: number
+    /**
+     * 最低持有豆子
+     */
+    readonly minBeans: number
+    /**
+     * 单局时长(秒)
+     */
+    readonly roundDurationSec: number
+    /**
+     * 目标总人数(含AI)
+     */
+    readonly targetPlayerCount: number
+    /**
+     * 最短匹配等待(秒)
+     */
+    readonly matchWaitSec: number
+    /**
+     * 地图边长
+     */
+    readonly mapSize: number
+    /**
+     * 常驻食物数
+     */
+    readonly foodCount: number
+    /**
+     * 常驻绿刺数
+     */
+    readonly virusCount: number
+    /**
+     * 名次奖励(名次或区间:豆子:积分:宝箱ID)
+     */
+    readonly rankRewards: string
+    /**
+     * 后50%积分变动
+     */
+    readonly bottomHalfScoreDelta: number
+    /**
+     * 是否受免费日限约束
+     */
+    readonly freeDailyReward: boolean
+    /**
+     * 是否启用
+     */
+    readonly enabled: boolean
+    /**
+     * 排序
+     */
+    readonly sortOrder: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         
         
         
@@ -1076,6 +1270,22 @@ export class GlobalConfig {
         this.mobaTaskMinDurationSec = _json_.mobaTaskMinDurationSec
         if (_json_.mobaReplayRetentionHours === undefined) { throw new Error() }
         this.mobaReplayRetentionHours = _json_.mobaReplayRetentionHours
+        if (_json_.ballBaseMass === undefined) { throw new Error() }
+        this.ballBaseMass = _json_.ballBaseMass
+        if (_json_.ballBaseSpeed === undefined) { throw new Error() }
+        this.ballBaseSpeed = _json_.ballBaseSpeed
+        if (_json_.ballMinSpeed === undefined) { throw new Error() }
+        this.ballMinSpeed = _json_.ballMinSpeed
+        if (_json_.ballMaxCells === undefined) { throw new Error() }
+        this.ballMaxCells = _json_.ballMaxCells
+        if (_json_.ballRespawnSec === undefined) { throw new Error() }
+        this.ballRespawnSec = _json_.ballRespawnSec
+        if (_json_.ballFreeDailyRewardLimit === undefined) { throw new Error() }
+        this.ballFreeDailyRewardLimit = _json_.ballFreeDailyRewardLimit
+        if (_json_.mailMaxInboxCount === undefined) { throw new Error() }
+        this.mailMaxInboxCount = _json_.mailMaxInboxCount
+        if (_json_.mailDefaultExpireDays === undefined) { throw new Error() }
+        this.mailDefaultExpireDays = _json_.mailDefaultExpireDays
     }
 
     /**
@@ -1274,6 +1484,38 @@ export class GlobalConfig {
      * 英雄峡谷帧同步回放保留小时数
      */
     readonly mobaReplayRetentionHours: number
+    /**
+     * 球球大作战初始单球质量
+     */
+    readonly ballBaseMass: number
+    /**
+     * 球球大作战基础移动速度（unit/s）
+     */
+    readonly ballBaseSpeed: number
+    /**
+     * 球球大作战最低移动速度（unit/s）
+     */
+    readonly ballMinSpeed: number
+    /**
+     * 球球大作战单玩家最大分身球数量
+     */
+    readonly ballMaxCells: number
+    /**
+     * 球球大作战全灭安全复活倒计时（秒）
+     */
+    readonly ballRespawnSec: number
+    /**
+     * 球球新手免费场每日最多领奖次数
+     */
+    readonly ballFreeDailyRewardLimit: number
+    /**
+     * 个人邮箱最大容量上限（封）
+     */
+    readonly mailMaxInboxCount: number
+    /**
+     * 邮件默认有效天数（天）
+     */
+    readonly mailDefaultExpireDays: number
 
     resolve(tables:Tables) {
         
@@ -1321,6 +1563,167 @@ export class GlobalConfig {
         
         
         
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 大厅通用道具背包配置表
+ */
+export class ItemConfig {
+
+    constructor(_json_: any) {
+        if (_json_.itemId === undefined) { throw new Error() }
+        this.itemId = _json_.itemId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.iconKey === undefined) { throw new Error() }
+        this.iconKey = _json_.iconKey
+        if (_json_.itemType === undefined) { throw new Error() }
+        this.itemType = _json_.itemType
+        if (_json_.quality === undefined) { throw new Error() }
+        this.quality = _json_.quality
+        if (_json_.usable === undefined) { throw new Error() }
+        this.usable = _json_.usable
+        if (_json_.maxStack === undefined) { throw new Error() }
+        this.maxStack = _json_.maxStack
+        if (_json_.effectParam1 === undefined) { throw new Error() }
+        this.effectParam1 = _json_.effectParam1
+        if (_json_.effectParam2 === undefined) { throw new Error() }
+        this.effectParam2 = _json_.effectParam2
+        if (_json_.bonusItemId === undefined) { throw new Error() }
+        this.bonusItemId = _json_.bonusItemId
+        if (_json_.bonusItemCount === undefined) { throw new Error() }
+        this.bonusItemCount = _json_.bonusItemCount
+        if (_json_.sortOrder === undefined) { throw new Error() }
+        this.sortOrder = _json_.sortOrder
+    }
+
+    /**
+     * 道具ID
+     */
+    readonly itemId: number
+    /**
+     * 道具名称
+     */
+    readonly name: string
+    /**
+     * 道具说明
+     */
+    readonly desc: string
+    /**
+     * 图标Key
+     */
+    readonly iconKey: string
+    /**
+     * 道具类型
+     */
+    readonly itemType: EItemType
+    /**
+     * 品阶(1白~5金)
+     */
+    readonly quality: EItemQuality
+    /**
+     * 是否可使用
+     */
+    readonly usable: boolean
+    /**
+     * 堆叠上限
+     */
+    readonly maxStack: number
+    /**
+     * 效果参数1
+     */
+    readonly effectParam1: number
+    /**
+     * 效果参数2
+     */
+    readonly effectParam2: number
+    /**
+     * 附赠子道具ID
+     */
+    readonly bonusItemId: number
+    /**
+     * 附赠子道具数量
+     */
+    readonly bonusItemCount: number
+    /**
+     * 排序
+     */
+    readonly sortOrder: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 系统邮件模板文案配置表
+ */
+export class MailTemplateConfig {
+
+    constructor(_json_: any) {
+        if (_json_.templateKey === undefined) { throw new Error() }
+        this.templateKey = _json_.templateKey
+        if (_json_.defaultTitle === undefined) { throw new Error() }
+        this.defaultTitle = _json_.defaultTitle
+        if (_json_.defaultContent === undefined) { throw new Error() }
+        this.defaultContent = _json_.defaultContent
+        if (_json_.expireDays === undefined) { throw new Error() }
+        this.expireDays = _json_.expireDays
+    }
+
+    /**
+     * 模板Key
+     */
+    readonly templateKey: string
+    /**
+     * 默认标题
+     */
+    readonly defaultTitle: string
+    /**
+     * 默认正文
+     */
+    readonly defaultContent: string
+    /**
+     * 有效天数
+     */
+    readonly expireDays: number
+
+    resolve(tables:Tables) {
         
         
         
@@ -2112,6 +2515,10 @@ export class ShopConfig {
         this.iconKey = _json_.iconKey
         if (_json_.sortOrder === undefined) { throw new Error() }
         this.sortOrder = _json_.sortOrder
+        if (_json_.rewardItemId === undefined) { throw new Error() }
+        this.rewardItemId = _json_.rewardItemId
+        if (_json_.rewardItemCount === undefined) { throw new Error() }
+        this.rewardItemCount = _json_.rewardItemCount
     }
 
     /**
@@ -2142,8 +2549,18 @@ export class ShopConfig {
      * 展示顺序
      */
     readonly sortOrder: number
+    /**
+     * 附赠道具ID（0表示纯豆子）
+     */
+    readonly rewardItemId: number
+    /**
+     * 附赠道具数量
+     */
+    readonly rewardItemCount: number
 
     resolve(tables:Tables) {
+        
+        
         
         
         
@@ -2514,6 +2931,38 @@ export class TbGlobalConfig {
      * 英雄峡谷帧同步回放保留小时数
      */
     get  mobaReplayRetentionHours(): number { return this._data.mobaReplayRetentionHours; }
+    /**
+     * 球球大作战初始单球质量
+     */
+    get  ballBaseMass(): number { return this._data.ballBaseMass; }
+    /**
+     * 球球大作战基础移动速度（unit/s）
+     */
+    get  ballBaseSpeed(): number { return this._data.ballBaseSpeed; }
+    /**
+     * 球球大作战最低移动速度（unit/s）
+     */
+    get  ballMinSpeed(): number { return this._data.ballMinSpeed; }
+    /**
+     * 球球大作战单玩家最大分身球数量
+     */
+    get  ballMaxCells(): number { return this._data.ballMaxCells; }
+    /**
+     * 球球大作战全灭安全复活倒计时（秒）
+     */
+    get  ballRespawnSec(): number { return this._data.ballRespawnSec; }
+    /**
+     * 球球新手免费场每日最多领奖次数
+     */
+    get  ballFreeDailyRewardLimit(): number { return this._data.ballFreeDailyRewardLimit; }
+    /**
+     * 个人邮箱最大容量上限（封）
+     */
+    get  mailMaxInboxCount(): number { return this._data.mailMaxInboxCount; }
+    /**
+     * 邮件默认有效天数（天）
+     */
+    get  mailDefaultExpireDays(): number { return this._data.mailDefaultExpireDays; }
 
     resolve(tables:Tables)
     {
@@ -3205,6 +3654,108 @@ export class TbMobaItemConfig {
 
 
 
+/**
+ * 球球大作战多场次经济与规则配置表
+ */
+export class TbBallTierConfig {
+    private _dataMap: Map<number, BallTierConfig>
+    private _dataList: BallTierConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, BallTierConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: BallTierConfig
+            _v = new BallTierConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.tierId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, BallTierConfig> { return this._dataMap; }
+    getDataList(): BallTierConfig[] { return this._dataList; }
+
+    get(key: number): BallTierConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 大厅通用道具背包配置表
+ */
+export class TbItemConfig {
+    private _dataMap: Map<number, ItemConfig>
+    private _dataList: ItemConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, ItemConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: ItemConfig
+            _v = new ItemConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.itemId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, ItemConfig> { return this._dataMap; }
+    getDataList(): ItemConfig[] { return this._dataList; }
+
+    get(key: number): ItemConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 系统邮件模板文案配置表
+ */
+export class TbMailTemplateConfig {
+    private _dataMap: Map<string, MailTemplateConfig>
+    private _dataList: MailTemplateConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<string, MailTemplateConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MailTemplateConfig
+            _v = new MailTemplateConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.templateKey, _v)
+        }
+    }
+
+    getDataMap(): Map<string, MailTemplateConfig> { return this._dataMap; }
+    getDataList(): MailTemplateConfig[] { return this._dataList; }
+
+    get(key: string): MailTemplateConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
 type JsonLoader = (file: string) => any
 
 export class Tables {
@@ -3313,6 +3864,21 @@ export class Tables {
      * 英雄峡谷12件核心装备配置表
      */
     get TbMobaItemConfig(): TbMobaItemConfig  { return this._TbMobaItemConfig;}
+    private _TbBallTierConfig: TbBallTierConfig
+    /**
+     * 球球大作战多场次经济与规则配置表
+     */
+    get TbBallTierConfig(): TbBallTierConfig  { return this._TbBallTierConfig;}
+    private _TbItemConfig: TbItemConfig
+    /**
+     * 大厅通用道具背包配置表
+     */
+    get TbItemConfig(): TbItemConfig  { return this._TbItemConfig;}
+    private _TbMailTemplateConfig: TbMailTemplateConfig
+    /**
+     * 系统邮件模板文案配置表
+     */
+    get TbMailTemplateConfig(): TbMailTemplateConfig  { return this._TbMailTemplateConfig;}
 
     constructor(loader: JsonLoader) {
         this._TbGlobalConfig = new TbGlobalConfig(loader('tbglobalconfig'))
@@ -3336,6 +3902,9 @@ export class Tables {
         this._TbMobaHeroConfig = new TbMobaHeroConfig(loader('tbmobaheroconfig'))
         this._TbMobaSkillConfig = new TbMobaSkillConfig(loader('tbmobaskillconfig'))
         this._TbMobaItemConfig = new TbMobaItemConfig(loader('tbmobaitemconfig'))
+        this._TbBallTierConfig = new TbBallTierConfig(loader('tbballtierconfig'))
+        this._TbItemConfig = new TbItemConfig(loader('tbitemconfig'))
+        this._TbMailTemplateConfig = new TbMailTemplateConfig(loader('tbmailtemplateconfig'))
 
         this._TbGlobalConfig.resolve(this)
         this._TbRankConfig.resolve(this)
@@ -3358,6 +3927,9 @@ export class Tables {
         this._TbMobaHeroConfig.resolve(this)
         this._TbMobaSkillConfig.resolve(this)
         this._TbMobaItemConfig.resolve(this)
+        this._TbBallTierConfig.resolve(this)
+        this._TbItemConfig.resolve(this)
+        this._TbMailTemplateConfig.resolve(this)
     }
 }
 

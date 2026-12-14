@@ -1,7 +1,7 @@
 package game.center.modules.friend
 
 import game.center.modules.friend.manager.FriendActorManager
-import game.center.modules.friend.model.FriendActorState
+import game.center.modules.friend.actor.FriendActorState
 import game.common.config.MongoConfig
 import game.common.db.DbFriend
 import game.common.modules.config.manager.ConfigManager

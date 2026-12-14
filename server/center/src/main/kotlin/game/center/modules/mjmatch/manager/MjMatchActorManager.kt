@@ -1,9 +1,11 @@
 package game.center.modules.mjmatch.manager
 
+import game.center.modules.mjmatch.actor.MjMatchActor
+import game.center.modules.ballroommgr.BallRoomRouteService
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
-import game.center.modules.mjmatch.model.MjMatchActorId
-import game.center.modules.mjmatch.model.MjMatchActorState
+import game.center.modules.mjmatch.actor.MjMatchActorId
+import game.center.modules.mjmatch.actor.MjMatchActorState
 import game.center.modules.mjmatch.model.MjMatchEntry
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
@@ -20,6 +22,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.proto.ErrorCode
+import game.rpc.proto.BallRoomMgrQueryPlayerAsk
 import game.rpc.proto.CenterCancelMjMatchAnswer
 import game.rpc.proto.CenterCancelMjMatchAsk
 import game.rpc.proto.CenterJoinMjMatchAnswer
@@ -63,10 +66,13 @@ object MjMatchActorManager : IService {
     private val mobaRoomRouteService: MobaRoomRouteService
         get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
+    private val ballRoomRouteService: BallRoomRouteService
+        get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
+
     private val logger = KotlinLogging.logger {}
 
     private fun getOrCreateState(
-        actor: Actor<MjMatchActorId, MjMatchActorState>,
+        actor: MjMatchActor,
         spawning: Boolean,
     ): MjMatchActorState {
         if (spawning || !actor.hasState()) {
@@ -79,7 +85,7 @@ object MjMatchActorManager : IService {
      功能：返回当前各麻将场次正在排队人数快照。
      */
     fun handleMjQueueStats(
-        actor: Actor<MjMatchActorId, MjMatchActorState>,
+        actor: MjMatchActor,
         spawning: Boolean,
     ): CenterMjQueueStatsAnswer {
         val state = getOrCreateState(actor, spawning)
@@ -96,7 +102,7 @@ object MjMatchActorManager : IService {
      功能：单向校验跨玩法房间互斥后加入指定场次 4 人队列，满 4 人即轮询选 Room 节点创建麻将对局。
      */
     suspend fun handleMjMatchJoinQueue(
-        actor: Actor<MjMatchActorId, MjMatchActorState>,
+        actor: MjMatchActor,
         request: CenterJoinMjMatchAsk,
         spawning: Boolean,
     ): CenterJoinMjMatchAnswer {
@@ -155,6 +161,15 @@ object MjMatchActorManager : IService {
                 .setTierId(tierId)
                 .build()
         }
+        val ballRoom = ballRoomRouteService.callBallRoomMgrActorQueryPlayerRoom(
+            BallRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (ballRoom.inRoom) {
+            return CenterJoinMjMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setTierId(tierId)
+                .build()
+        }
 
         if (state.playerId2TierIdMap.containsKey(playerId)) {
             val currentTierId = state.playerId2TierIdMap.getValue(playerId)
@@ -190,7 +205,7 @@ object MjMatchActorManager : IService {
      功能：将玩家移出麻将匹配队列。
      */
     fun handleMjMatchCancelQueue(
-        actor: Actor<MjMatchActorId, MjMatchActorState>,
+        actor: MjMatchActor,
         request: CenterCancelMjMatchAsk,
         spawning: Boolean,
     ): CenterCancelMjMatchAnswer {

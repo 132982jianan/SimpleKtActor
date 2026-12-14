@@ -1,8 +1,9 @@
 package game.center.modules.fishroommgr.manager
 
+import game.center.modules.fishroommgr.actor.FishRoomMgrActor
 import game.center.modules.ddzroommgr.DdzRoomRouteService
-import game.center.modules.fishroommgr.model.FishRoomMgrActorId
-import game.center.modules.fishroommgr.model.FishRoomMgrActorState
+import game.center.modules.fishroommgr.actor.FishRoomMgrActorId
+import game.center.modules.fishroommgr.actor.FishRoomMgrActorState
 import game.center.modules.fishroommgr.model.FishRoomSummary
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
@@ -57,7 +58,7 @@ object FishRoomMgrActorManager : IService {
         get() = SingletonFactory.getInst(MjRoomRouteService::class.java)
 
     private fun getOrCreateState(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         spawning: Boolean,
     ): FishRoomMgrActorState {
         if (spawning || !actor.hasState()) {
@@ -70,7 +71,7 @@ object FishRoomMgrActorManager : IService {
      功能：统计各捕鱼场次当前活跃房间数与在座/观战总人数。
      */
     fun handleFishRoomTierStats(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         spawning: Boolean,
     ): CenterFishTierStatsAnswer {
         val state = getOrCreateState(actor, spawning)
@@ -95,7 +96,7 @@ object FishRoomMgrActorManager : IService {
      功能：返回指定捕鱼场次的活跃房间摘要列表（按在座人数降序、房号升序排序）。
      */
     fun handleFishRoomList(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterFishRoomListAsk,
         spawning: Boolean,
     ): CenterFishRoomListAnswer {
@@ -122,7 +123,7 @@ object FishRoomMgrActorManager : IService {
      功能：单向校验跨玩法房间互斥，完成快速进房分配（优先未满座活跃房，无可用房自动轮询 Room 节点建房）或指定房间进房并登记玩家路由。
      */
     suspend fun handleFishRoomEnter(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterEnterFishRoomAsk,
         spawning: Boolean,
     ): CenterEnterFishRoomAnswer {
@@ -257,7 +258,7 @@ object FishRoomMgrActorManager : IService {
      功能：同步 Room 上报的房间座位数/观战人数变动，并移除已离开该房间的玩家路由。
      */
     fun handleFishRoomSyncStats(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterSyncFishRoomStatsAsk,
         spawning: Boolean,
     ): CenterSyncFishRoomStatsAnswer {
@@ -279,7 +280,7 @@ object FishRoomMgrActorManager : IService {
      功能：处理捕鱼房间空房回收或停服注销，清理房间池与关联玩家路由索引。
      */
     fun handleFishRoomClosed(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterFishRoomClosedAsk,
         spawning: Boolean,
     ): CenterFishRoomClosedAnswer {
@@ -307,7 +308,7 @@ object FishRoomMgrActorManager : IService {
      功能：单向只读查询指定玩家是否处于活跃捕鱼房间中。
      */
     fun handleFishRoomQueryPlayer(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: FishRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): FishRoomMgrQueryPlayerAnswer {

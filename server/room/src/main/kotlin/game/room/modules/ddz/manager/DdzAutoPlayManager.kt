@@ -4,7 +4,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.proto.DdzPatternType
 import game.room.modules.ddz.model.DdzPlayPattern
-import game.room.modules.ddz.model.DdzRoomActorState
+import game.room.modules.ddz.actor.DdzRoomActorState
 import game.room.modules.ddz.model.DdzRoomPlayerState
 
 /*

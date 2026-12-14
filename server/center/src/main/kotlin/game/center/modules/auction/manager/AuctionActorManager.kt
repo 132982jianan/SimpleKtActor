@@ -1,9 +1,10 @@
 package game.center.modules.auction.manager
 
+import game.center.modules.auction.actor.AuctionActor
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Sorts
-import game.center.modules.auction.model.AuctionActorId
-import game.center.modules.auction.model.AuctionActorState
+import game.center.modules.auction.actor.AuctionActorId
+import game.center.modules.auction.actor.AuctionActorState
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -160,7 +161,7 @@ object AuctionActorManager : IService {
     /*
      功能：在 AuctionActor 邮箱内从 MongoDB 恢复全部在售商品与最近公共成交记录。
      */
-    suspend fun handleAuctionInit(actor: Actor<AuctionActorId, AuctionActorState>): ActorAnswer {
+    suspend fun handleAuctionInit(actor: AuctionActor): ActorAnswer {
         ensureInitialized(actor)
         return ActorAnswer.newBuilder().setOk(true).build()
     }
@@ -169,7 +170,7 @@ object AuctionActorManager : IService {
      功能：在 AuctionActor 邮箱内查询并排序拍卖市场列表、我的挂单与公共成交记录。
      */
     suspend fun handleAuctionList(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         ask: CenterAuctionListAsk,
     ): CenterAuctionListAnswer {
         val state = ensureInitialized(actor)
@@ -223,7 +224,7 @@ object AuctionActorManager : IService {
      功能：在 AuctionActor 邮箱内校验单人同时挂单上限并持久化新上架商品。
      */
     suspend fun handleAuctionCreate(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         ask: CenterAuctionCreateAsk,
     ): CenterAuctionCreateAnswer {
         val state = ensureInitialized(actor)
@@ -261,7 +262,7 @@ object AuctionActorManager : IService {
      功能：在 AuctionActor 邮箱内校验商品归属、删除数据库记录并通知 Game 退回卖家积分。
      */
     suspend fun handleAuctionCancel(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         ask: CenterAuctionCancelAsk,
     ): CenterAuctionCancelAnswer {
         val state = ensureInitialized(actor)
@@ -289,7 +290,7 @@ object AuctionActorManager : IService {
      功能：在 AuctionActor 邮箱内串行校验并原子成交商品、写入公共成交记录并登记结算占用。
      */
     suspend fun handleAuctionBuy(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         ask: CenterAuctionBuyAsk,
     ): CenterAuctionBuyAnswer {
         val state = ensureInitialized(actor)
@@ -343,7 +344,7 @@ object AuctionActorManager : IService {
      功能：在 AuctionActor 邮箱内查询并锁定该玩家尚未结算的离线售出记录，返回给 Game 自动入账。
      */
     suspend fun handleAuctionClaimPending(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         ask: CenterAuctionClaimPendingAsk,
     ): CenterAuctionClaimPendingAnswer {
         val state = ensureInitialized(actor)
@@ -367,7 +368,7 @@ object AuctionActorManager : IService {
      功能：在 AuctionActor 邮箱内确认登录待结收益入账结果，成功标为已结并释放占用。
      */
     suspend fun handleAuctionConfirmPending(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         ask: CenterAuctionConfirmPendingAsk,
     ): CenterAuctionConfirmPendingAnswer {
         val state = ensureInitialized(actor)
@@ -379,7 +380,7 @@ object AuctionActorManager : IService {
      功能：在 AuctionActor 邮箱内回写在线卖家收益派发结果并释放结算占用。
      */
     suspend fun handleAuctionFinishPayout(
-        actor: Actor<AuctionActorId, AuctionActorState>,
+        actor: AuctionActor,
         ask: AuctionFinishPayoutAsk,
     ): ActorAnswer {
         val state = ensureInitialized(actor)
@@ -430,7 +431,7 @@ object AuctionActorManager : IService {
         }
     }
 
-    private suspend fun ensureInitialized(actor: Actor<AuctionActorId, AuctionActorState>): AuctionActorState {
+    private suspend fun ensureInitialized(actor: AuctionActor): AuctionActorState {
         if (!actor.hasState()) {
             actor.state = AuctionActorState()
         }

@@ -4,6 +4,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.xls.EGameType
 import game.game.modules.event.model.IPlayerEventData
+import game.game.modules.event.model.PlayerBallStatsEventData
 import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.PlayerMobaStatsEventData
@@ -28,6 +29,7 @@ object TaskCountManager : IService {
             is PlayerGameSettledEventData -> eventData.gameType
             is PlayerFishCaughtEventData -> EGameType.fishing
             is PlayerMobaStatsEventData -> EGameType.moba
+            is PlayerBallStatsEventData -> EGameType.ball
             else -> 0
         }
 

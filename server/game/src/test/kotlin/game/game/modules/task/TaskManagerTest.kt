@@ -33,7 +33,7 @@ import game.rpc.proto.GameGomokuSettleAsk
 class TaskManagerTest {
     private val sunday = Instant.parse("2026-12-06T15:59:59Z").toEpochMilli()
     private val monday = sunday + 1000L
-    private val initialProfile = DbPlayer(1L, "account", 1, "棋手", 1000, 950L)
+    private val initialProfile = DbPlayer(1L, "account", 1, "棋手", 1000, items = DbPlayer.defaultItems(950L))
 
     private val taskCalCountManager = TaskCalCountManager()
 
@@ -99,7 +99,7 @@ class TaskManagerTest {
         val invalidAllReq = buildClaimReq(periodStart, TaskClaimKind.TaskClaimAll, 101)
         assertEquals(ErrorCode.ErrInvalidParam, TaskManager.claim(played, invalidAllReq, sunday).first)
 
-        val overflowProfile = played.copy(beans = Long.MAX_VALUE)
+        val overflowProfile = played.withBeans(Long.MAX_VALUE)
         assertEquals(ErrorCode.ErrInvalidParam, TaskManager.claim(overflowProfile, buildClaimReq(periodStart), sunday).first)
     }
 

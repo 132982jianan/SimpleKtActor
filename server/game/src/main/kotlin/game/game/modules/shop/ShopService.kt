@@ -5,6 +5,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
+import game.game.modules.item.ItemService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
 import game.game.modules.rank.RankService
@@ -25,6 +26,8 @@ object ShopService : IService {
         get() = SingletonFactory.getInst(RankService::class.java)
     private val eventService: EventService
         get() = SingletonFactory.getInst(EventService::class.java)
+    private val itemService: ItemService
+        get() = SingletonFactory.getInst(ItemService::class.java)
 
     override fun onInit() {
         eventService.register(PlayerSyncModuleDataEventData::class.java, this, ::onPlayerSyncModuleData)
@@ -51,8 +54,22 @@ object ShopService : IService {
         val shopId2ShopConfigMap = ShopConfigModule.shopId2ShopConfigMap
         val beansBeforePurchase = player.dbPlayer.beans
         val purchaseCode = shopManager.handleShopBuy(player, shopBuyRequest, businessDay, shopId2ShopConfigMap)
+        val shopConfig = shopId2ShopConfigMap[shopBuyRequest.shopId]
+        var addedItemId = 0
+        var addedItemCount = 0L
+        if (purchaseCode == ErrorCode.ErrOk && shopConfig != null && shopConfig.rewardItemId > 0 && shopConfig.rewardItemCount > 0L) {
+            itemService.addItems(player, mapOf(shopConfig.rewardItemId to shopConfig.rewardItemCount))
+            addedItemId = shopConfig.rewardItemId
+            addedItemCount = shopConfig.rewardItemCount
+        }
         val playerShopShelf = shopProtoManager.toPlayerShopShelf(player.dbPlayer, businessDay, shopId2ShopConfigMap.values)
-        val shopBuyResponse = shopProtoManager.toShopBuyResponse(purchaseCode, player.dbPlayer.beans - beansBeforePurchase, playerShopShelf)
+        val shopBuyResponse = shopProtoManager.toShopBuyResponse(
+            purchaseCode,
+            player.dbPlayer.beans - beansBeforePurchase,
+            playerShopShelf,
+            addedItemId,
+            addedItemCount,
+        )
         if (shopBuyResponse.code == ErrorCode.ErrOk) {
             playerService.postPlayerInfoSync(player)
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)

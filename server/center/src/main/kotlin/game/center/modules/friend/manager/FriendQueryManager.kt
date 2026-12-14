@@ -1,5 +1,6 @@
 package game.center.modules.friend.manager
 
+import game.center.modules.friend.actor.FriendManagerActor
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService

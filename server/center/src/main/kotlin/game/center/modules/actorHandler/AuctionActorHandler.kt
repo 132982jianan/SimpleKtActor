@@ -1,8 +1,9 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.auction.actor.AuctionActor
 import game.center.modules.auction.AuctionService
-import game.center.modules.auction.model.AuctionActorId
-import game.center.modules.auction.model.AuctionActorState
+import game.center.modules.auction.actor.AuctionActorId
+import game.center.modules.auction.actor.AuctionActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

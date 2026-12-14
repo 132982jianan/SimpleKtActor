@@ -1,8 +1,9 @@
 package game.center.modules.mjroommgr
 
+import game.center.modules.mjroommgr.actor.MjRoomMgrActor
 import game.center.modules.mjroommgr.manager.MjRoomMgrActorManager
-import game.center.modules.mjroommgr.model.MjRoomMgrActorId
-import game.center.modules.mjroommgr.model.MjRoomMgrActorState
+import game.center.modules.mjroommgr.actor.MjRoomMgrActorId
+import game.center.modules.mjroommgr.actor.MjRoomMgrActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -45,7 +46,7 @@ object MjRoomRouteService : IService {
      功能：在 MjRoomMgrActor 邮箱内登记麻将房间与四方玩家的路由映射。
      */
     fun handleMjRoomRouteRegister(
-        actor: Actor<MjRoomMgrActorId, MjRoomMgrActorState>,
+        actor: MjRoomMgrActor,
         request: MjRoomMgrRegisterAsk,
         spawning: Boolean,
     ): MjRoomMgrRegisterAnswer {
@@ -56,7 +57,7 @@ object MjRoomRouteService : IService {
      功能：在 MjRoomMgrActor 邮箱内移除已终局麻将房间的玩家路由映射。
      */
     fun handleMjRoomRouteRemove(
-        actor: Actor<MjRoomMgrActorId, MjRoomMgrActorState>,
+        actor: MjRoomMgrActor,
         request: CenterMjRoomFinishedAsk,
         spawning: Boolean,
     ): CenterMjRoomFinishedAnswer {
@@ -67,7 +68,7 @@ object MjRoomRouteService : IService {
      功能：在 MjRoomMgrActor 邮箱内查询玩家是否处于未结束的麻将房间中。
      */
     fun handleMjRoomRouteQueryPlayer(
-        actor: Actor<MjRoomMgrActorId, MjRoomMgrActorState>,
+        actor: MjRoomMgrActor,
         request: MjRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): MjRoomMgrQueryPlayerAnswer {

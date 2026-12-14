@@ -1,5 +1,6 @@
 package game.center.modules.guild.manager
 
+import game.center.modules.guild.actor.GuildManagerActor
 import game.center.modules.player.CenterPlayerService
 import game.common.db.DbGuild
 import game.common.db.model.GuildMember

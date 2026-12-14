@@ -26,6 +26,8 @@ public final class ShopConfig extends AbstractBean {
         dailyLimit = _buf.get("dailyLimit").getAsInt();
         iconKey = _buf.get("iconKey").getAsString();
         sortOrder = _buf.get("sortOrder").getAsInt();
+        rewardItemId = _buf.get("rewardItemId").getAsInt();
+        rewardItemCount = _buf.get("rewardItemCount").getAsLong();
     }
 
     public static ShopConfig deserialize(JsonObject _buf) {
@@ -60,6 +62,14 @@ public final class ShopConfig extends AbstractBean {
      * 展示顺序
      */
     public final int sortOrder;
+    /**
+     * 附赠道具ID（0表示纯豆子）
+     */
+    public final int rewardItemId;
+    /**
+     * 附赠道具数量
+     */
+    public final long rewardItemCount;
 
     public static final int __ID__ = 396203512;
     
@@ -76,6 +86,8 @@ public final class ShopConfig extends AbstractBean {
         + "dailyLimit:" + dailyLimit + ","
         + "iconKey:" + iconKey + ","
         + "sortOrder:" + sortOrder + ","
+        + "rewardItemId:" + rewardItemId + ","
+        + "rewardItemCount:" + rewardItemCount + ","
         + "}";
     }
 }

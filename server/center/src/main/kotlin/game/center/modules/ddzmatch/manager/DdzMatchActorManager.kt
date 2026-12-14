@@ -1,7 +1,9 @@
 package game.center.modules.ddzmatch.manager
 
-import game.center.modules.ddzmatch.model.DdzMatchActorId
-import game.center.modules.ddzmatch.model.DdzMatchActorState
+import game.center.modules.ballroommgr.BallRoomRouteService
+import game.center.modules.ddzmatch.actor.DdzMatchActor
+import game.center.modules.ddzmatch.actor.DdzMatchActorId
+import game.center.modules.ddzmatch.actor.DdzMatchActorState
 import game.center.modules.ddzmatch.model.DdzMatchEntry
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
@@ -20,6 +22,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.proto.ErrorCode
+import game.rpc.proto.BallRoomMgrQueryPlayerAsk
 import game.rpc.proto.CenterCancelDdzMatchAnswer
 import game.rpc.proto.CenterCancelDdzMatchAsk
 import game.rpc.proto.CenterDdzQueueStatsAnswer
@@ -63,10 +66,13 @@ object DdzMatchActorManager : IService {
     private val mobaRoomRouteService: MobaRoomRouteService
         get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
+    private val ballRoomRouteService: BallRoomRouteService
+        get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
+
     private val logger = KotlinLogging.logger {}
 
     private fun getOrCreateState(
-        actor: Actor<DdzMatchActorId, DdzMatchActorState>,
+        actor: DdzMatchActor,
         spawning: Boolean,
     ): DdzMatchActorState {
         if (spawning || !actor.hasState()) {
@@ -79,7 +85,7 @@ object DdzMatchActorManager : IService {
      功能：返回当前各场次正在排队人数快照。
      */
     fun handleDdzQueueStats(
-        actor: Actor<DdzMatchActorId, DdzMatchActorState>,
+        actor: DdzMatchActor,
         spawning: Boolean,
     ): CenterDdzQueueStatsAnswer {
         val state = getOrCreateState(actor, spawning)
@@ -96,7 +102,7 @@ object DdzMatchActorManager : IService {
      功能：校验跨玩法房间互斥后加入指定场次 3 人队列，满 3 人即轮询选 Room 节点创建斗地主对局。
      */
     suspend fun handleDdzMatchJoinQueue(
-        actor: Actor<DdzMatchActorId, DdzMatchActorState>,
+        actor: DdzMatchActor,
         request: CenterJoinDdzMatchAsk,
         spawning: Boolean,
     ): CenterJoinDdzMatchAnswer {
@@ -155,6 +161,15 @@ object DdzMatchActorManager : IService {
                 .setTierId(tierId)
                 .build()
         }
+        val ballRoom = ballRoomRouteService.callBallRoomMgrActorQueryPlayerRoom(
+            BallRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (ballRoom.inRoom) {
+            return CenterJoinDdzMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setTierId(tierId)
+                .build()
+        }
 
         if (state.playerId2TierIdMap.containsKey(playerId)) {
             val currentTierId = state.playerId2TierIdMap.getValue(playerId)
@@ -190,7 +205,7 @@ object DdzMatchActorManager : IService {
      功能：将玩家移出斗地主匹配队列。
      */
     fun handleDdzMatchCancelQueue(
-        actor: Actor<DdzMatchActorId, DdzMatchActorState>,
+        actor: DdzMatchActor,
         request: CenterCancelDdzMatchAsk,
         spawning: Boolean,
     ): CenterCancelDdzMatchAnswer {

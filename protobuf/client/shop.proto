@@ -23,6 +23,8 @@ message ShopBuyResp {
   ErrorCode code = 1;            // 错误码
   ShopShelf shelf = 2;           // 成功和业务错误均返回最新货架
   int64 addedBeans = 3;          // 本次实际到账豆数
+  int32 addedItemId = 4;         // 本次实际到账道具 ID（纯豆子商品为 0）
+  int64 addedItemCount = 5;      // 本次实际到账道具数量
 }
 
 // 同步商城商品与今日额度
@@ -44,4 +46,6 @@ message ShopItem {
   int32 dailyLimit = 5;          // 每名玩家每日可购份数
   int32 purchased = 6;           // 玩家该日已购份数
   string iconKey = 7;            // 商品插画资源名
+  int32 rewardItemId = 8;        // 附赠道具 ID（0 表示纯豆子商品）
+  int64 rewardItemCount = 9;     // 附赠道具数量
 }

@@ -1,8 +1,9 @@
 package game.center.modules.ddzmatch
 
+import game.center.modules.ddzmatch.actor.DdzMatchActor
 import game.center.modules.ddzmatch.manager.DdzMatchActorManager
-import game.center.modules.ddzmatch.model.DdzMatchActorId
-import game.center.modules.ddzmatch.model.DdzMatchActorState
+import game.center.modules.ddzmatch.actor.DdzMatchActorId
+import game.center.modules.ddzmatch.actor.DdzMatchActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -45,7 +46,7 @@ object DdzMatchService : IService {
      功能：在 DdzMatchActor 邮箱内统计并返回各斗地主场次当前排队人数。
      */
     fun handleDdzQueueStats(
-        actor: Actor<DdzMatchActorId, DdzMatchActorState>,
+        actor: DdzMatchActor,
         spawning: Boolean,
     ): CenterDdzQueueStatsAnswer {
         return ddzMatchActorManager.handleDdzQueueStats(actor, spawning)
@@ -55,7 +56,7 @@ object DdzMatchService : IService {
      功能：在 DdzMatchActor 邮箱内处理玩家入队并在满 3 人时触发建房。
      */
     suspend fun handleDdzMatchJoinQueue(
-        actor: Actor<DdzMatchActorId, DdzMatchActorState>,
+        actor: DdzMatchActor,
         request: CenterJoinDdzMatchAsk,
         spawning: Boolean,
     ): CenterJoinDdzMatchAnswer {
@@ -66,7 +67,7 @@ object DdzMatchService : IService {
      功能：在 DdzMatchActor 邮箱内处理玩家移出斗地主匹配队列。
      */
     fun handleDdzMatchCancelQueue(
-        actor: Actor<DdzMatchActorId, DdzMatchActorState>,
+        actor: DdzMatchActor,
         request: CenterCancelDdzMatchAsk,
         spawning: Boolean,
     ): CenterCancelDdzMatchAnswer {

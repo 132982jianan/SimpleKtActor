@@ -51,6 +51,9 @@ SimpleKtActor/
 │   │   ├── mj.proto          # 经典大众麻将场次、匹配、吃碰杠胡、托管与 72 小时回放
 │   │   ├── fish.proto        # 多人在线捕鱼场次、房池、入座开火、弹药商店与场景同步
 │   │   ├── moba.proto        # 5v5 英雄峡谷（人机/好友约战/5v5 匹配、盲选、加载、20Hz 帧同步、投降、共识结算与 72 小时回放）
+│   │   ├── ball.proto        # 球球大作战（场次、匹配、20Hz 物理、10Hz 动态 AOI 同步、分身/吐孢子与结算）
+│   │   ├── mail.proto        # 全服双层邮件系统（个人/全服邮件、位掩码状态、统一附件领奖与一键删）
+│   │   ├── item.proto        # 通用道具背包（统一资产 itemId=1 欢乐豆 / itemId=2 捕鱼子弹、宝箱与加成券使用）
 │   │   ├── chat.proto        # 世界/房间/公会/好友私聊/队内聊天（ChatTeam）
 │   │   ├── friend.proto      # 好友列表/申请/审批/删除/搜索/推荐好友/送礼收礼/一键领送
 │   │   ├── guild.proto       # 公会创建/列表搜索/申请/审批/成员管理/公告/职级/转让/解散
@@ -63,6 +66,7 @@ SimpleKtActor/
 │   │   ├── mj_room_rpc.proto
 │   │   ├── fish_room_rpc.proto
 │   │   ├── moba_room_rpc.proto
+│   │   ├── ball_room_rpc.proto
 │   │   ├── daemon_rpc.proto  # 全集群节点通用运维服务（分布式时间同步/节点状态/配置热重载）
 │   │   └── actor_internal.proto # Actor 间内部通信 Protobuf 消息
 │   └── 导出协议.bat           # 导出 protobuf/client/*.proto 为静态 TS/JS 代码至 client/src/proto/
@@ -72,8 +76,9 @@ SimpleKtActor/
 │   ├── game/                # Game 服（根目录仅 GameStart.kt）
 │   ├── center/               # Center 服（根目录仅 CenterStart.kt）
 │   ├── room/                 # Room 服（根目录仅 RoomStart.kt）
-│   ├── insight/              # Insight 运维服（根目录仅 InsightStart.kt，分布式时间与集群巡检）
-│   └── server/               # 聚合统一启动入口（game.ApplicationKt，产出 bin/ + lib/server.jar）
+│   ├── insight/              # Insight 运维服（根目录仅 InsightStart.kt，分布式时间、集群巡检与 GM 邮件发放）
+│   ├── server/               # 聚合统一启动入口（game.ApplicationKt，产出 bin/ + lib/server.jar）
+│   └── robot/                # 独立加密 WebSocket 压测机器人 CLI（不打入生产部署包）
 ├── client/                   # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
 ├── insight_web/              # Vue 3 + Vite + TypeScript 运维管理前端（分布式时间调整）
 └── deploy/                   # Docker Compose 一键部署目录
@@ -98,9 +103,9 @@ SimpleKtActor/
 |---|---|---|---|---|---|
 | `portal` | 唯一（1） | HTTP `20000` | `21000` | Game、Center、Room 就绪后，按节点编号轮询返回 Game 的 IP 和 WebSocket 端口 | 无业务 Actor |
 | `game` | N（默认 2） | WS `20100+` | `21200+` | 账号原子占位与跨服互踢、1服选服、玩家档案/豆子/积分/每日领豆、积分榜与豆子榜（Redis ZSet）、全链路会话枢纽 | `SessionActor`、`AccountActor`、`PlayerActor` |
-| `center` | 唯一（1） | — | `21300` | 五子棋/斗地主/麻将/5v5 英雄峡谷匹配与纯内存房间路由、好友约战备战厅、多人捕鱼三场次动态房间池、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、拍卖行 | `GomokuMatchActor`、`GomokuRoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`FishRoomMgrActor`、`MobaMatchActor`、`MobaRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`AuctionActor` |
-| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局与场景服：同时挂载五子棋（`GomokuRoomRpcService`）、斗地主（`DdzRoomRpcService`）、经典大众麻将（`MjRoomRpcService`）、多人在线捕鱼（`FishSceneRpcService`）与 5v5 英雄峡谷（`MobaRoomRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `GomokuRoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将）、`FishSceneActor`（多人捕鱼）、`MobaRoomActor`（5v5 英雄峡谷） |
-| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整、全集群节点状态采集、Luban 配置全服热重载 HTTP API | 无业务 Actor |
+| `center` | 唯一（1） | — | `21300` | 五子棋/斗地主/麻将/5v5 英雄峡谷/球球大作战匹配与纯内存房间路由、好友约战备战厅、多人捕鱼三场次动态房间池、世界/私聊聊天中心、好友系统（含推荐与送礼）、公会双层 Actor 系统、双层邮件系统、拍卖行 | `GomokuMatchActor`、`GomokuRoomMgrActor`、`DdzMatchActor`、`DdzRoomMgrActor`、`MjMatchActor`、`MjRoomMgrActor`、`FishRoomMgrActor`、`MobaMatchActor`、`MobaRoomMgrActor`、`BallMatchActor`、`BallRoomMgrActor`、`ChatActor`、`FriendManagerActor`、`FriendActor`、`GuildManagerActor`、`GuildActor`、`MailManagerActor`、`MailActor`、`AuctionActor` |
+| `room` | N（默认 2） | — | `21400+` | 多玩法纯内存对局与场景服：同时挂载五子棋（`GomokuRoomRpcService`）、斗地主（`DdzRoomRpcService`）、经典大众麻将（`MjRoomRpcService`）、多人在线捕鱼（`FishSceneRpcService`）、5v5 英雄峡谷（`MobaRoomRpcService`）与球球大作战（`BallRoomRpcService`），按玩法在 `modules/<玩法>/` 平行隔离独立领域与 Actor | `GomokuRoomActor`（五子棋）、`DdzRoomActor`（斗地主）、`MjRoomActor`（经典麻将）、`FishSceneActor`（多人捕鱼）、`MobaRoomActor`（5v5 英雄峡谷）、`BallRoomActor`（球球大作战） |
+| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整、全集群节点状态采集、Luban 配置全服热重载、GM 个人/全服邮件发放 HTTP API | 无业务 Actor |
 
 ### 3.2 跨进程 `Cluster`（`call` / `post`）与全 Protobuf Actor 通信
 
@@ -115,7 +120,7 @@ SimpleKtActor/
   - Game 握手完成后用 Protobuf `SessionConnectedAsk` 创建会话，Netty `Channel` 只保存在本地初始状态中。全服所有跨进程 RPC、跨领域调用与 Actor 间通信均直接透传 Protobuf（`game_rpc.proto`、`center_rpc.proto`、`gomoku_room_rpc.proto`、`ddz_room_rpc.proto`、`mj_room_rpc.proto`、`fish_room_rpc.proto`、`moba_room_rpc.proto`、`daemon_rpc.proto`、`actor_internal.proto`），**杜绝重复编写 Kotlin Request/Reply Bean 包装类**；仅棋盘状态机（`GomokuBoard`）等纯进程内业务模型使用 Kotlin 类。
 - **OC 风格领域模型与 `SingletonFactory` 依赖注入**：
   - 每个 Gradle 模块根包下**仅保留唯一启动类**（`CommonStart`、`PortalStart`、`GameStart`、`CenterStart`、`RoomStart`、`InsightStart`、`Application`）。
-  - 业务功能统一按领域组织在 `modules/<领域>/` 下：领域根包**仅保留唯一的 `XxxService`** 作为对外唯一入口；各子功能实现为 `XxxManager` 放入 `manager/`；数据模型（`data class` / State / ActorId / HTTP Model）放入 `model/`；每个 HTTP 请求对应 `controller/` 下的一个 `XxxController`。
+  - 业务功能统一按领域组织在 `modules/<领域>/` 下：领域根包**仅保留唯一的 `XxxService`** 作为对外唯一入口；各子功能实现为 `XxxManager` 放入 `manager/`；**每个业务领域的 Actor 必须独立建 `actor/` 子包，且每个 Actor 必须严格包含 3 个文件：`XxxActor.kt`（`typealias XxxActor = Actor<XxxActorId, XxxActorState>`）、`XxxActorId.kt`（实现 `ActorIdBase`）、`XxxActorState.kt`（实现 `ActorStateBase<XxxActorId>`），禁止将 `XxxActorId` / `XxxActorState` 散落在 `model/` 中**；领域其余业务数据模型（`data class` / 棋盘状态 / HTTP Model）放入 `model/`；每个 HTTP 请求对应 `controller/` 下的一个 `XxxController`。
   - 所有 `XxxService` 与 `XxxManager` 实现 `IService` 接口，由 `CommonStart.start(...)` 通过 `ServiceLifecycle.init` + `ClassScanUtil` 自动扫描并统一注册到 `SingletonFactory`；组件用 `private val` 和自定义 `get() = SingletonFactory.getInst(...)` 显式声明单例依赖，各节点的 Actor 消息注册类统一放在本节点的 `modules/actorHandler/`，每个 Actor 对应一个 `XxxActorHandler.kt`。客户端协议入口仍放在所属领域的 `modules/<领域>/handler/`。所有 Actor Handler 实现 `IActorHandler : IService`。Service 对外提供领域入口，HTTP Controller 独立于 Actor 注册。注册块中先分组列出玩家请求，再列出非玩家请求，使用带星号的分区标题，省略空分区。每条消息注册前用 `//功能：（请求来源）处理说明` 单行注释，分类只写在分区标题。非玩家消息按 `来源节点.发送方 -> 目标节点.接收方` 标明方向，非 Actor 来源写实际组件或生命周期方法，多来源分别注明。领域内需组装货架等业务协议数据时，按 WBS 风格由 `manager/XxxProtoManager` 负责组装，业务 Manager 负责业务状态和规则。Manager 负责具体处理，停服时由 `ServiceLifecycle.shutdown()` 逆序关闭并清理工厂。
   - 客户端 `handler/`、Actor 的 `actorHandler/` 和 HTTP 的 `controller/` 都是接口层，业务只能经所属或目标领域的 `XxxService` 调用，不允许直接引用领域 Manager。Actor 邮箱内仍同步调用 Service 中的处理方法，避免重复投递消息。跨领域只能调用目标领域的唯一 `XxxService`，严禁绕过 `XxxService` 访问其他领域的 `manager/`；同领域 `manager/` 之间可直接协作，但禁止回调本领域的 `XxxService`。
 
@@ -262,7 +267,9 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 1. **文件编码**：所有文本文件统一 **UTF-8 无 BOM**，换行符默认 **LF（`\n`）**（Windows `.bat` 可使用 CRLF）。
 2. **单文件单类（硬性需求）**：自己编写的业务 `.kt` 文件中，**每个文件只允许包含 1 个顶层类/接口/对象**。
 3. **接口与抽象类命名规范（硬性需求）**：项目自定义接口以 **`I` 开头**（如 `IServerStart`），沿用 SLM 的 MongoDB 文档接口保留原名 `DbDocument`；项目自定义抽象类必须以 **`Abs` 开头**（如 `AbsPlayerRequestHandler`），便于直观识别抽象基类。
-4. **模块根目录唯一入口（硬性需求）**：每个服务/公共模块根包（`game.common`、`game.portal`、`game.game`、`game.center`、`game.room`、`game.insight`）下仅保留唯一的 `XxxStart.kt` 入口类；每个业务领域目录 `modules/<领域>/` 根包下仅保留唯一的 `XxxService.kt`，子功能 `XxxManager` 放 `manager/`，数据模型 `data class` 放 `model/`，HTTP Controller 放 `controller/`。
+4. **模块根目录唯一入口与 Actor 三件套独立包（硬性需求）**：
+   - 每个服务/公共模块根包（`game.common`、`game.portal`、`game.game`、`game.center`、`game.room`、`game.insight`）下仅保留唯一的 `XxxStart.kt` 入口类；每个业务领域目录 `modules/<领域>/` 根包下仅保留唯一的 `XxxService.kt`，子功能 `XxxManager` 放 `manager/`，数据模型 `data class` 放 `model/`，HTTP Controller 放 `controller/`。
+   - **Actor 独立 `actor/` 包三文件硬性规范**（参考 SLM `slm.center.modules.friend.actor`）：凡包含 Actor 的业务领域，必须在 `modules/<领域>/actor/` 下独立建包，且每个 Actor 必须成套具备 3 个文件：`XxxActor.kt`（定义 `typealias XxxActor = Actor<XxxActorId, XxxActorState>` 并带 `/* 功能：... */` 注释）、`XxxActorId.kt`（实现 `ActorIdBase`）与 `XxxActorState.kt`（实现 `ActorStateBase<XxxActorId>`）；同领域存在双层 Actor（如 `FriendManagerActor` + `FriendActor`）时均放在该领域的 `actor/` 包内；业务 Service / Manager 签名统一使用 `XxxActor` 类型别名而非裸写 `Actor<XxxActorId, XxxActorState>`。
 5. **领域分层与 `SingletonFactory` 依赖注入**：参考 OC 风格，所有 `XxxService` 与 `XxxManager` 实现 `IService` 并交由 `SingletonFactory` + `ServiceLifecycle` 统一扫描与装配；跨领域调用必须经目标领域的唯一 `XxxService`，同领域 `XxxManager` 直接协作且不得回调本领域 `XxxService`。
 6. **控制语句格式**：严禁单行控制语句，`if`/`else`/`for`/`while`/`when` 分支体必须使用完整大括号与换行。
 7. **协程与 I/O 规范**：gRPC、MongoDB、Redis 全程使用原生协程挂起链路，严禁在 Actor 或 gRPC Handler 中调用 `runBlocking`、`Future.get()` 等阻塞操作（仅进程入口与停机钩子允许 `runBlocking`）。
@@ -300,3 +307,18 @@ Game 在 PlayerActor 邮箱内依次发布 `PlayerLoginEventData`（初始化）
   - 5v5 真人公共匹配（`Game.PlayerActor` 预扣 50 豆、取消全额退款，胜方 +90 豆 & +25 积分，负方 -15 积分，MVP 额外 +10 积分）。
 - **策划表、任务与 72h 回放**：`MobaModeConfig.xlsx`、`MobaHeroConfig.xlsx`（10 英雄）、`MobaSkillConfig.xlsx`（40 技能）、`MobaItemConfig.xlsx`（12 装备）由 `game.common.modules.moba.config.MobaConfigModule` 统一加载校验；任务目标枚举扩展 `ETaskTarget.Moba = 5`（日常/周常任务 `109`/`210`/`211`）；聊天扩展 `ChatTeam = 5` 队内频道；终局稀疏帧流经 GZIP 压缩存入 MongoDB `moba_replays`（`DbMobaReplay`），保留 72 小时并在 `Center` 定时清理及 `GameTimeOffsetManager` GM 重置时钟前清理。
 - **前端确定性核与 3D 渲染分离**：`client/src/moba/sim/` 严格使用 1000 倍定点数整数运算与 `DetRng`（Mulberry32），零 `Math.sin/cos/sqrt/atan2/random/Date.now` 与零 Three.js/DOM 依赖，确保多端逐比特一致与 `<20ms` 快照跳帧回放；`client/src/moba/render/` 基于 Three.js 程序化 PBR 构建 200×200 写实 3D 英雄峡谷（Shader 战争迷雾、动态水面、InstancedMesh 森林草丛、10 位关节英雄与实时小地图），支持 60fps 逻辑插值渲染与 72h 3D 复盘。
+
+## 球球大作战、统一道具背包、双层邮件系统与独立压测 CLI
+
+- **全大厅统一道具背包系统（`MsgId 1900~1999`）**：
+  - `DbPlayer.items: Map<Int, Long>` 统一承载全部货币与道具资产，彻底移除独立的存储字段：`itemId = 1` 为 **欢乐豆**（`EItemType.currency`），`itemId = 2` 为 **捕鱼子弹**（`EItemType.currency`），`10001+` 为豆子宝箱、捕鱼弹药箱、球球开局质量加成券（`30001`）、纪念徽章（`40001`）等通用道具；`DbPlayer.beans` / `fishBullets` 作为读写 `items[1]` / `items[2]` 的计算属性对外透出。
+  - 配置表 `ItemConfig.xlsx` 由 `game.common.modules.item.config.ItemConfigModule` 统一加载校验；商城 `ShopConfig.xlsx` 扩展 `rewardItemId` / `rewardItemCount` 支持直购道具入包；玩家在大厅底部 Dock 可直接打开 **「背包」** 查看所有货币/道具并使用宝箱、弹药包与加成券。
+- **双层邮件系统（`MsgId 1800~1899`，纯 Actor 无锁）**：
+  - Center 采用 **`MailManagerActor`（全服调度）+ `MailActor(playerId)`（单人信箱按需拉起与 10 分钟空闲钝化）** 双层架构：全服邮件（`DbGlobalMail`）采用写扩散-读拉取（Pull-on-Open/Login），按玩家 `lastGlobalMailId` 增量派生至个人信箱（`DbMail`），支持位掩码状态（已读/已领/锁定/标星/仅展示）、满 100 封按优先级淘汰（绝不淘汰未领附件与锁定邮件）以及 30 天过期自动清理（GM 时钟重置前经 `MailArchiveService` 同步清理过期文档）。
+  - 附件结构 `MailRewardItem(itemId, count)` 全部走统一道具 ID；领奖采用 **两阶段无锁幂等协议**（Center `MailActor` 原子标记已领并返回附件清单 -> Game `PlayerActor` 调用 `ItemService.addItems` 统一入账，失败回滚），彻底杜绝并发双领。
+  - Insight 运维服新增 4 个类型化 HTTP 接口：`POST /api/mail/send-player`、`POST /api/mail/send-global`、`GET /api/mail/global`、`DELETE /api/mail/global/{globalMailId}`。
+- **球球大作战（第 6 玩法，`MsgId 1700~1799`）**：
+  - 复刻 MoonDemo 核心并升级为 20Hz（50ms）权威物理 + 10Hz 动态空间网格 AOI 差量同步引擎：Room 新增 `BallRoomActor` 与 `BallRoomRpcImpl`（200×200 桶网格、多球分身并集视野、Space 分身弹射与 15s 合球、W 吐孢子与 7 孢喂刺分裂、撞刺炸裂、1.25× 质量吞噬、3s 安全区无敌复活、4 分片均摊 AI）；Center 新增 `BallMatchActor`（4s 极速匹配补 AI）与 `BallRoomMgrActor`（纯内存路由与六玩法互斥）；Game 新增 `BallService`、7 个 `MsgBall*Handler`、任务统计（`ETaskType.ball_kill_num` / `ball_top3_num`）及断线重连/离线邮件补发结算与停服全额退还入场豆。
+  - 配置表 `BallTierConfig.xlsx`（新手免费场每日 5 次领奖 / 赏金进阶场 / 巅峰王座场）由 `game.common.modules.ball.config.BallConfigModule` 加载；前端 `BallRoomView.vue` + `ballCanvasRenderer.ts` 提供 60fps 速度外推插值渲染、动态相机缩放、实时 Top 10 榜、缩略小地图与房内聊天。
+- **独立加密 WebSocket 压测机器人 CLI（`server/robot`）**：
+  - 独立 Gradle 子模块（不加入 `:server` 生产依赖，绝不打入 Docker 镜像），完整实现客户端侧 `CryptClientCodec`（RSA/AES 握手字节级对齐 `CryptServerCodec`），复刻 MoonDemo `robot.lua` 执行 Portal 寻址 -> 登录 -> 邮件查领删 -> 球球匹配 -> 持续游走/分身/吐孢子并发压测，实时输出在线数、登录 P50/P95/P99 耗时、AOI 帧数与错误码分布。

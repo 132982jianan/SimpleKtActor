@@ -1,5 +1,6 @@
 package game.room.modules.ddz.manager
 
+import game.room.modules.ddz.actor.DdzRoomActor
 import game.common.actor.Actor
 import game.common.db.model.DdzRecordedAction
 import game.common.modules.ddz.config.DdzConfigModule
@@ -21,8 +22,8 @@ import game.proto.DdzSpringType
 import game.proto.DdzTrusteeReq
 import game.proto.DdzTrusteeResp
 import game.proto.ErrorCode
-import game.room.modules.ddz.model.DdzRoomActorId
-import game.room.modules.ddz.model.DdzRoomActorState
+import game.room.modules.ddz.actor.DdzRoomActorId
+import game.room.modules.ddz.actor.DdzRoomActorState
 import game.room.modules.ddz.model.DdzRoomPlayerState
 
 /*
@@ -42,7 +43,7 @@ object DdzRoomPlayManager : IService {
      功能：处理玩家主动叫分请求。
      */
     suspend fun handleBid(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         playerId: Long,
         request: DdzBidReq,
     ): DdzBidResp {
@@ -71,7 +72,7 @@ object DdzRoomPlayManager : IService {
      功能：执行已校验的叫分动作（玩家手动与托管代打共用）。
      */
     suspend fun executeBid(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         player: DdzRoomPlayerState,
         bidScore: Int,
         autoTrustee: Boolean,
@@ -139,7 +140,7 @@ object DdzRoomPlayManager : IService {
      功能：处理玩家主动出牌请求。
      */
     suspend fun handlePlay(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         playerId: Long,
         request: DdzPlayReq,
     ): DdzPlayResp {
@@ -182,7 +183,7 @@ object DdzRoomPlayManager : IService {
      功能：执行已校验的出牌动作（玩家手动与托管代打共用）。
      */
     suspend fun executePlay(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         player: DdzRoomPlayerState,
         cards: List<Int>,
         autoTrustee: Boolean,
@@ -284,7 +285,7 @@ object DdzRoomPlayManager : IService {
      功能：处理玩家主动不出/过牌请求。
      */
     fun handlePass(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         playerId: Long,
     ): DdzPassResp {
         val state = actor.state
@@ -311,7 +312,7 @@ object DdzRoomPlayManager : IService {
      功能：执行已校验的不出/过牌动作（玩家手动与托管代打共用）。
      */
     fun executePass(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         player: DdzRoomPlayerState,
         autoTrustee: Boolean,
     ) {

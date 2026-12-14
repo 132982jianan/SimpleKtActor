@@ -258,5 +258,44 @@
     "activity": 20,
     "sortOrder": 110,
     "enabled": true
+  },
+  {
+    "taskId": 110,
+    "taskOwner": 1,
+    "refreshType": 1,
+    "name": "完成 1 局球球大作战",
+    "taskType": 1,
+    "taskTarget": 6,
+    "targetNum": 1,
+    "beans": 25,
+    "activity": 20,
+    "sortOrder": 100,
+    "enabled": true
+  },
+  {
+    "taskId": 111,
+    "taskOwner": 1,
+    "refreshType": 1,
+    "name": "在球球大作战累计吞噬 3 名对手",
+    "taskType": 10,
+    "taskTarget": 6,
+    "targetNum": 3,
+    "beans": 30,
+    "activity": 20,
+    "sortOrder": 110,
+    "enabled": true
+  },
+  {
+    "taskId": 212,
+    "taskOwner": 2,
+    "refreshType": 2,
+    "name": "在球球大作战累计获得 3 次前 3 名",
+    "taskType": 11,
+    "taskTarget": 6,
+    "targetNum": 3,
+    "beans": 60,
+    "activity": 25,
+    "sortOrder": 120,
+    "enabled": true
   }
 ]

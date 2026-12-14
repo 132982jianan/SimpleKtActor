@@ -1,6 +1,5 @@
 package game.game.modules.player.model
 
-import game.common.actor.ActorStateBase
 import game.common.db.DbPlayer
 import game.common.nacos.NodeId
 import game.proto.GameType
@@ -18,7 +17,7 @@ class Player(
     var roomNodeId: NodeId? = null,
     var fishSeat: Int = -1,
     var fishEscrowBullets: Long = 0L,
-) : ActorStateBase<PlayerActorId> {
+) {
     val playerId: Long
         get() = dbPlayer._id
 

@@ -1,5 +1,6 @@
 package game.room.modules.mj
 
+import game.room.modules.mj.actor.MjRoomActor
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.service.IService
@@ -26,8 +27,8 @@ import game.room.modules.mj.manager.MjRoomClaimManager
 import game.room.modules.mj.manager.MjRoomLifecycleManager
 import game.room.modules.mj.manager.MjRoomPlayManager
 import game.room.modules.mj.manager.MjRoomTimerManager
-import game.room.modules.mj.model.MjRoomActorId
-import game.room.modules.mj.model.MjRoomActorState
+import game.room.modules.mj.actor.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorState
 import game.rpc.proto.MjRoomChatHistoryAnswer
 import game.rpc.proto.MjRoomChatHistoryAsk
 import game.rpc.proto.MjRoomChatSendAnswer
@@ -201,7 +202,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内初始化四家座位、洗牌发牌并开启首回合出牌倒计时。
      */
     suspend fun handleMjRoomCreate(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         request: MjRoomCreateAsk,
     ): MjRoomCreateAnswer {
         return mjRoomLifecycleManager.handleCreate(actor, request)
@@ -211,7 +212,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内恢复重连玩家路由、解除托管并私发防透视全量快照。
      */
     fun handleMjRoomPlayerReconnect(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         request: MjRoomPlayerReconnectAsk,
     ): MjRoomPlayerReconnectAnswer {
         return mjRoomLifecycleManager.handleReconnect(actor, request)
@@ -221,7 +222,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内标记玩家离线并开启托管代打。
      */
     fun handleMjRoomPlayerOffline(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         request: MjRoomPlayerOfflineAsk,
     ): MjRoomPlayerOfflineAnswer {
         return mjRoomLifecycleManager.handleOffline(actor, request)
@@ -231,7 +232,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内校验并执行玩家出牌逻辑。
      */
     fun handleMjRoomDiscard(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
         request: MjDiscardReq,
     ): MjDiscardResp {
@@ -242,7 +243,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内校验并执行玩家吃牌逻辑。
      */
     fun handleMjRoomChi(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
         request: MjChiReq,
     ): MjChiResp {
@@ -253,7 +254,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内校验并执行玩家碰牌逻辑。
      */
     fun handleMjRoomPeng(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjPengResp {
         return mjRoomClaimManager.handlePeng(actor, playerId)
@@ -263,7 +264,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内按当前阶段分流直杠（响应窗）与暗杠/补杠（出牌期）。
      */
     fun handleMjRoomGang(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
         request: MjGangReq,
     ): MjGangResp {
@@ -279,7 +280,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内按当前阶段分流自摸胡（出牌期）与点炮胡/抢杠胡（响应窗）。
      */
     fun handleMjRoomHu(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjHuResp {
         val phase = actor.state.phase
@@ -294,7 +295,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内校验并执行玩家过牌逻辑。
      */
     fun handleMjRoomPass(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjPassResp {
         return mjRoomClaimManager.handlePass(actor, playerId)
@@ -333,7 +334,7 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内处理轮次/响应窗口倒计时超时或托管代打消息。
      */
     fun handleMjRoomTurnTimeout(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         turnSeq: Int,
     ) {
         mjRoomTimerManager.handleTurnTimeout(actor, turnSeq)
@@ -342,7 +343,7 @@ object MjRoomService : IService {
     /*
      功能：在 MjRoomActor 邮箱内取消倒计时任务并关闭当前房间 Actor。
      */
-    fun handleMjRoomShutdown(actor: Actor<MjRoomActorId, MjRoomActorState>) {
+    fun handleMjRoomShutdown(actor: MjRoomActor) {
         if (actor.hasState()) {
             actor.state.cancelTurnTimer()
         }

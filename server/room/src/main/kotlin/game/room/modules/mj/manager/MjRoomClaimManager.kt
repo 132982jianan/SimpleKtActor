@@ -1,5 +1,6 @@
 package game.room.modules.mj.manager
 
+import game.room.modules.mj.actor.MjRoomActor
 import game.common.actor.Actor
 import game.common.db.model.MjRecordedAction
 import game.common.service.IService
@@ -21,8 +22,8 @@ import game.room.modules.mj.model.MjClaimOption
 import game.room.modules.mj.model.MjClaimWindowState
 import game.room.modules.mj.model.MjHuEvalResult
 import game.room.modules.mj.model.MjMeldRecord
-import game.room.modules.mj.model.MjRoomActorId
-import game.room.modules.mj.model.MjRoomActorState
+import game.room.modules.mj.actor.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorState
 import game.room.modules.mj.model.MjSubmittedClaim
 
 /*
@@ -174,7 +175,7 @@ object MjRoomClaimManager : IService {
      功能：处理响应窗口中的吃牌请求。
      */
     fun handleChi(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
         request: MjChiReq,
     ): MjChiResp {
@@ -215,7 +216,7 @@ object MjRoomClaimManager : IService {
      功能：处理响应窗口中的碰牌请求。
      */
     fun handlePeng(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjPengResp {
         val state = actor.state
@@ -245,7 +246,7 @@ object MjRoomClaimManager : IService {
      功能：处理响应窗口中的直杠请求。
      */
     fun handleZhiGang(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjGangResp {
         val state = actor.state
@@ -275,7 +276,7 @@ object MjRoomClaimManager : IService {
      功能：处理响应窗口（点炮胡或抢杠胡）中的胡牌请求。
      */
     fun handleClaimHu(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjHuResp {
         val state = actor.state
@@ -306,7 +307,7 @@ object MjRoomClaimManager : IService {
      功能：处理响应窗口中的过牌请求（若具备胡牌资格则激活本巡过水不胡锁定）。
      */
     fun handlePass(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjPassResp {
         val state = actor.state
@@ -337,7 +338,7 @@ object MjRoomClaimManager : IService {
      功能：记录某候选座位提交的表态（支持手动或托管/超时自动提交），并即时评估是否可零多余等待提前裁决。
      */
     fun submitClaimAndEvaluate(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         claim: MjSubmittedClaim,
     ) {
         val state = actor.state
@@ -359,7 +360,7 @@ object MjRoomClaimManager : IService {
      功能：根据未表态玩家可能达到的最高优先级与已提交表态，判定是否已满足提前裁决条件并落地执行。
      */
     fun tryResolveWindow(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         window: MjClaimWindowState,
     ): Boolean {
         val state = actor.state
@@ -410,7 +411,7 @@ object MjRoomClaimManager : IService {
     }
 
     private fun resolveHuClaims(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         window: MjClaimWindowState,
         huClaims: List<MjSubmittedClaim>,
     ) {
@@ -484,7 +485,7 @@ object MjRoomClaimManager : IService {
     }
 
     private fun resolveNonHuClaim(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         window: MjClaimWindowState,
         claim: MjSubmittedClaim,
     ) {
@@ -600,7 +601,7 @@ object MjRoomClaimManager : IService {
     }
 
     private fun resolveAllPassed(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         window: MjClaimWindowState,
     ) {
         val state = actor.state

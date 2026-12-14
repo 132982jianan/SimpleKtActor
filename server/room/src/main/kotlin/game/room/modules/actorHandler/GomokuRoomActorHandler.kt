@@ -1,11 +1,13 @@
 package game.room.modules.actorHandler
 
+import game.common.actor.Actor
+import game.room.modules.gomoku.actor.GomokuRoomActor
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.room.modules.gomoku.GomokuRoomService
-import game.room.modules.gomoku.model.GomokuRoomActorId
-import game.room.modules.gomoku.model.GomokuRoomActorState
+import game.room.modules.gomoku.actor.GomokuRoomActorId
+import game.room.modules.gomoku.actor.GomokuRoomActorState
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GomokuRoomChatHistoryAnswer
 import game.rpc.proto.GomokuRoomChatHistoryAsk

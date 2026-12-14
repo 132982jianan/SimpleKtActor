@@ -10,7 +10,7 @@ import game.proto.ErrorCode
 import game.proto.FishFireResp
 import game.proto.FishSitDownResp
 import game.proto.FishSwitchCannonResp
-import game.room.modules.fish.model.FishSceneActorId
+import game.room.modules.fish.actor.FishSceneActorId
 import game.rpc.proto.FishRoomAddSeatBulletsAnswer
 import game.rpc.proto.FishRoomAddSeatBulletsAsk
 import game.rpc.proto.FishRoomChatHistoryAnswer

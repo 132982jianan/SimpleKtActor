@@ -9,7 +9,7 @@ import game.common.service.SingletonFactory
 import game.game.modules.event.model.PlayerAuctionTradedEventData
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.proto.AuctionBuyReq
 import game.proto.AuctionBuyResp
@@ -243,7 +243,7 @@ object AuctionManager : IService {
         }
 
         // 先在 PlayerActor 串行预扣豆子，避免并发购买超支。
-        player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans - costBeans)
+        player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - costBeans)
 
         val centerAsk = CenterAuctionBuyAsk.newBuilder()
             .setBuyerPlayerId(player.playerId)
@@ -256,7 +256,7 @@ object AuctionManager : IService {
         }
 
         if (centerAnswer == null || centerAnswer.code != ErrorCode.ErrOk) {
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + costBeans)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + costBeans)
             val failCode = centerAnswer?.code ?: ErrorCode.ErrServerBusy
             playerService.postToClient(
                 player,
@@ -297,19 +297,19 @@ object AuctionManager : IService {
      功能：在在线卖家的 PlayerActor 邮箱内自动发放售出豆子收益、推进交易任务、立即存盘并推送成交通知。
      */
     suspend fun handleAuctionSellerPayout(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameAuctionSellerPayoutAsk,
     ): GameAuctionSellerPayoutAnswer {
         if (!actor.hasState()) {
             return GameAuctionSellerPayoutAnswer.newBuilder().setOk(false).build()
         }
-        val player = actor.state
+        val player = actor.state.player
         val soldRecord = ask.record
         if (soldRecord.beans <= 0L) {
             return GameAuctionSellerPayoutAnswer.newBuilder().setOk(true).build()
         }
 
-        player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + soldRecord.beans)
+        player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + soldRecord.beans)
         eventService.sendEventData(
             PlayerAuctionTradedEventData(
                 player = player,
@@ -352,7 +352,7 @@ object AuctionManager : IService {
         val recordIds = pendingRecords.map { it.recordId }
         val totalBeans = pendingRecords.sumOf { it.beans }
         try {
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + totalBeans)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + totalBeans)
             for (record in pendingRecords) {
                 eventService.sendEventData(
                     PlayerAuctionTradedEventData(

@@ -8,7 +8,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatHistoryResp
 import game.proto.ChatSendReq
 import game.proto.ChatSendResp
@@ -227,11 +227,11 @@ object MobaCustomLobbyProxyManager : IService {
     /*
      功能：在 PlayerActor 邮箱内转发 Center 下发的好友约战邀请弹窗给客户端。
      */
-    fun applyCustomInvitePush(actor: Actor<PlayerActorId, Player>, ask: GameMobaInvitePushAsk) {
+    fun applyCustomInvitePush(actor: PlayerActor, ask: GameMobaInvitePushAsk) {
         if (!actor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = actor.state.player
         // 若目标玩家此时已忙于对局或匹配，则静默忽略不打扰
         if (state.isInAnyMatchQueue || state.roomId != null) {
             return
@@ -242,11 +242,11 @@ object MobaCustomLobbyProxyManager : IService {
     /*
      功能：在 PlayerActor 邮箱内处理被房主踢出或备战厅解散通知，清空本地约战态并下发提示。
      */
-    fun applyCustomLobbyLeft(actor: Actor<PlayerActorId, Player>, ask: GameMobaCustomLobbyLeftAsk) {
+    fun applyCustomLobbyLeft(actor: PlayerActor, ask: GameMobaCustomLobbyLeftAsk) {
         if (!actor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = actor.state.player
         if (state.activeGameType == GameType.GameMoba && state.roomNodeId == null && state.roomId == ask.lobbyId) {
             state.activeGameType = GameType.GameUnknown
             state.roomId = null

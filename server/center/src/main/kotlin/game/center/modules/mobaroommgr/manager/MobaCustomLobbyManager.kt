@@ -1,10 +1,11 @@
 package game.center.modules.mobaroommgr.manager
 
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActor
 import game.center.modules.friend.FriendService
 import game.center.modules.mobaroommgr.model.MobaCustomLobbyState
 import game.center.modules.mobaroommgr.model.MobaCustomSeatEntry
-import game.center.modules.mobaroommgr.model.MobaRoomMgrActorId
-import game.center.modules.mobaroommgr.model.MobaRoomMgrActorState
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorId
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorState
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -180,7 +181,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内创建好友约战备战厅并让房主落座 0 号蓝方席位。
      */
     suspend fun handleCustomCreate(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomCreateAsk,
         spawning: Boolean,
     ): CenterMobaCustomCreateAnswer {
@@ -219,7 +220,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内校验好友关系、在线状态与五玩法空闲态后，向目标好友推送 30s 约战邀请弹窗。
      */
     suspend fun handleCustomInvite(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomInviteAsk,
         spawning: Boolean,
     ): CenterMobaCustomInviteAnswer {
@@ -286,7 +287,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内受理好友加入约战房，分配首个空位并同步全房快照。
      */
     suspend fun handleCustomJoin(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomJoinAsk,
         spawning: Boolean,
     ): CenterMobaCustomJoinAnswer {
@@ -318,7 +319,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内处理玩家退出约战房（或下线自动离房），房主退出时自动移交或空房解散。
      */
     fun handleCustomLeave(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomLeaveAsk,
         spawning: Boolean,
     ): CenterMobaCustomLeaveAnswer {
@@ -354,7 +355,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内处理成员自由切换蓝红阵营空位。
      */
     fun handleCustomSwitchSeat(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomSwitchSeatAsk,
         spawning: Boolean,
     ): CenterMobaCustomSwitchSeatAnswer {
@@ -386,7 +387,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内处理房主改 AI 难度、踢人或移交房主操作。
      */
     fun handleCustomSetting(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomSettingAsk,
         spawning: Boolean,
     ): CenterMobaCustomSettingAnswer {
@@ -440,7 +441,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内处理房主启动好友约战（空位自动补 AI 并创建纯内存 MobaRoomActor）。
      */
     suspend fun handleCustomStart(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomStartAsk,
         spawning: Boolean,
     ): CenterMobaCustomStartAnswer {
@@ -536,7 +537,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内读取约战备战厅近期聊天历史。
      */
     fun handleCustomChatHistory(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatHistoryAsk,
         spawning: Boolean,
     ): CenterMobaCustomChatHistoryAnswer {
@@ -565,7 +566,7 @@ object MobaCustomLobbyManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内发送约战备战厅聊天并推送给厅内全体成员。
      */
     fun handleCustomChatSend(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatSendAsk,
         spawning: Boolean,
     ): CenterMobaCustomChatSendAnswer {

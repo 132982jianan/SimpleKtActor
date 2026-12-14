@@ -1,10 +1,11 @@
 package game.room.modules.ddz.manager
 
+import game.room.modules.ddz.actor.DdzRoomActor
 import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.proto.ErrorCode
-import game.room.modules.ddz.model.DdzRoomActorId
+import game.room.modules.ddz.actor.DdzRoomActorId
 import game.rpc.proto.DdzRoomCreateAnswer
 import game.rpc.proto.DdzRoomCreateAsk
 import game.rpc.proto.DdzRoomPlayerOfflineAnswer

@@ -1,7 +1,8 @@
 package game.center.modules.gomokuroommgr.manager
 
-import game.center.modules.gomokuroommgr.model.GomokuRoomMgrActorId
-import game.center.modules.gomokuroommgr.model.GomokuRoomMgrActorState
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActor
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorId
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorState
 import game.center.modules.gomokuroommgr.model.GomokuRoomRouteInfo
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -29,7 +30,7 @@ object GomokuRoomMgrActorManager : IService {
     /*
      功能：取得 Actor 的当前状态，首次投递时初始化状态。
      */
-    private fun getOrCreateState(actor: Actor<GomokuRoomMgrActorId, GomokuRoomMgrActorState>, spawning: Boolean): GomokuRoomMgrActorState {
+    private fun getOrCreateState(actor: GomokuRoomMgrActor, spawning: Boolean): GomokuRoomMgrActorState {
         if (spawning || !actor.hasState()) {
             actor.state = GomokuRoomMgrActorState()
         }
@@ -40,7 +41,7 @@ object GomokuRoomMgrActorManager : IService {
      功能：登记五子棋房间与参赛玩家的路由，用于断线重连。
      */
     fun handleGomokuRoomRouteRegister(
-        actor: Actor<GomokuRoomMgrActorId, GomokuRoomMgrActorState>,
+        actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrRegisterAsk,
         spawning: Boolean,
     ): GomokuRoomMgrRegisterAnswer {
@@ -58,7 +59,7 @@ object GomokuRoomMgrActorManager : IService {
      功能：清除已结束五子棋房间的玩家路由。
      */
     fun handleGomokuRoomRouteRemove(
-        actor: Actor<GomokuRoomMgrActorId, GomokuRoomMgrActorState>,
+        actor: GomokuRoomMgrActor,
         request: CenterGomokuRoomFinishedAsk,
         spawning: Boolean,
     ): CenterGomokuRoomFinishedAnswer {
@@ -78,7 +79,7 @@ object GomokuRoomMgrActorManager : IService {
      功能：按玩家 ID 查询未结束五子棋对局的房间及 Room 节点。
      */
     fun handleGomokuRoomRouteQueryPlayer(
-        actor: Actor<GomokuRoomMgrActorId, GomokuRoomMgrActorState>,
+        actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): GomokuRoomMgrQueryPlayerAnswer {

@@ -1,5 +1,7 @@
 package game.game.modules.account.manager
 
+import game.game.modules.account.actor.AccountActor
+import game.game.modules.player.actor.PlayerActor
 import com.google.protobuf.Message
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -17,8 +19,8 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.clientMessage.registry.PlayerRequestRegistry
 import game.common.context.NodeContext
-import game.game.modules.account.model.AccountActorId
-import game.game.modules.account.model.AccountActorState
+import game.game.modules.account.actor.AccountActorId
+import game.game.modules.account.actor.AccountActorState
 import game.game.modules.player.PlayerService
 import game.game.modules.session.SessionService
 import game.proto.AccountLoginResp
@@ -121,7 +123,7 @@ object AccountActorManager : IService {
      功能：校验账号并争取本节点登录占位，发现旧会话时触发互踢。
      */
     suspend fun handleLogin(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: GameAccountLoginAsk,
         spawning: Boolean,
     ): GameAccountLoginAnswer {
@@ -237,7 +239,7 @@ object AccountActorManager : IService {
      功能：检查断线会话是否仍属于该账号，再释放账号占位。
      */
     suspend fun handleLogout(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: GameAccountLogoutAsk,
     ) {
         if (!actor.hasState()) {
@@ -254,7 +256,7 @@ object AccountActorManager : IService {
      功能：等待玩家下线保存，释放账号占位并按退出原因处理连接。
      */
     suspend fun performAccountLogout(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         reason: LogoutReason,
         message: String,
         kickClient: Boolean,
@@ -312,7 +314,7 @@ object AccountActorManager : IService {
      功能：核对当前账号会话并将心跳转发至在线 PlayerActor。
      */
     fun handleHeartbeat(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: AccountHeartbeatAsk,
     ) {
         if (!actor.hasState()) {
@@ -330,7 +332,7 @@ object AccountActorManager : IService {
      功能：校验当前账号会话并将协议投递给账号或玩家的处理器。
      */
     suspend fun handleClientMsg(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         req: GameClientMsgAsk,
     ) {
         if (!actor.hasState()) {
@@ -341,7 +343,7 @@ object AccountActorManager : IService {
             return
         }
 
-        val handler = playerRequestRegistry.find<Actor<AccountActorId, AccountActorState>>(req.msgId)
+        val handler = playerRequestRegistry.find<AccountActor>(req.msgId)
         if (handler != null) {
             if (!handler.dispatchPlayerRequest(actor, req.body, actor.actorId.accountId, state.playerId)) {
                 val reply = ClientMsgProtocol.buildInvalidRequestReply(req.msgId)
@@ -388,7 +390,7 @@ object AccountActorManager : IService {
      功能：校验所选区服并通过玩家 Actor 登录角色。
      */
     suspend fun handlePlayerLogin(
-        actor: Actor<AccountActorId, AccountActorState>,
+        actor: AccountActor,
         request: PlayerLoginReq,
     ) {
         val state = actor.state

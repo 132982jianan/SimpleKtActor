@@ -1,7 +1,8 @@
 package game.center.modules.friend.manager
 
-import game.center.modules.friend.model.FriendActorId
-import game.center.modules.friend.model.FriendActorState
+import game.center.modules.friend.actor.FriendActor
+import game.center.modules.friend.actor.FriendActorId
+import game.center.modules.friend.actor.FriendActorState
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -117,7 +118,7 @@ object FriendActorManager : IService {
     /*
      功能：首次访问时加载或创建玩家的好友文档。
      */
-    suspend fun ensureLoaded(actor: Actor<FriendActorId, FriendActorState>, spawning: Boolean) {
+    suspend fun ensureLoaded(actor: FriendActor, spawning: Boolean) {
         if (spawning || !actor.hasState()) {
             val loadedDbFriend = Db.dbFriend.findOne(actor.actorId.playerId)
                 ?: DbFriend(_id = actor.actorId.playerId)

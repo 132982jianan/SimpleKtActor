@@ -29,6 +29,7 @@ object TaskConfigModule : IConfigModule {
         EGameType.mahjong,
         EGameType.fishing,
         EGameType.moba,
+        EGameType.ball,
     )
 
     private val gameRelatedTaskTypeSet = setOf(
@@ -39,6 +40,8 @@ object TaskConfigModule : IConfigModule {
         ETaskType.fish_boss_kill_num,
         ETaskType.moba_kill_assist_num,
         ETaskType.moba_tower_destroy_num,
+        ETaskType.ball_kill_num,
+        ETaskType.ball_top3_num,
     )
 
     private val validTaskTypeSet = setOf(
@@ -51,6 +54,8 @@ object TaskConfigModule : IConfigModule {
         ETaskType.fish_boss_kill_num,
         ETaskType.moba_kill_assist_num,
         ETaskType.moba_tower_destroy_num,
+        ETaskType.ball_kill_num,
+        ETaskType.ball_top3_num,
     )
 
     // taskId -> 任务配置

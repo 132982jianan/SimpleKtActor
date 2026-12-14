@@ -1,5 +1,6 @@
 package game.common.rpc
 
+import game.common.actor.Actor
 import game.common.coroutine.Dispatcher
 import game.common.log.CallOrigin
 import game.common.log.CallOriginContext
@@ -7,6 +8,7 @@ import game.common.nacos.NacosServiceDiscovery
 import game.common.nacos.NodeId
 import game.common.nacos.NodeKind
 import game.common.nacos.NodeSubscriber
+import game.rpc.proto.BallRoomRpcServiceGrpcKt
 import game.rpc.proto.CenterRpcServiceGrpcKt
 import game.rpc.proto.DaemonRpcServiceGrpcKt
 import game.rpc.proto.DdzRoomRpcServiceGrpcKt
@@ -215,6 +217,11 @@ object Cluster {
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
+    private fun ballRoomStub(client: RpcClient): BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub {
+        return BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub(client.channel)
+            .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
+    }
+
     private fun daemonStub(client: RpcClient): DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub {
         return DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub(client.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
@@ -322,6 +329,20 @@ object Cluster {
         block: suspend (MobaRoomRpcServiceGrpcKt.MobaRoomRpcServiceCoroutineStub) -> Unit,
     ) {
         post(NodeKind.room, roomNodeId, ::mobaRoomStub, block)
+    }
+
+    suspend fun <R> callBallRoom(
+        roomNodeId: NodeId,
+        block: suspend (BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub) -> R,
+    ): R? {
+        return call(NodeKind.room, roomNodeId, ::ballRoomStub, block)
+    }
+
+    fun postBallRoom(
+        roomNodeId: NodeId,
+        block: suspend (BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub) -> Unit,
+    ) {
+        post(NodeKind.room, roomNodeId, ::ballRoomStub, block)
     }
 
     suspend fun <R> callAllDaemon(

@@ -10,7 +10,7 @@ import game.proto.FishSpawnBatchPush
 import game.proto.FishTidePush
 import game.room.modules.fish.model.FishEntityState
 import game.room.modules.fish.model.FishPoint2D
-import game.room.modules.fish.model.FishSceneActorState
+import game.room.modules.fish.actor.FishSceneActorState
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

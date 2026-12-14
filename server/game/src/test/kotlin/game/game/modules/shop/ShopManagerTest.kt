@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 class ShopManagerTest {
     private val today = "2026-12-04"
     private val tomorrow = "2026-12-05"
-    private val player = Player(DbPlayer(1, "shop", 1, "tester", 1000, 1000), 1)
+    private val player = Player(DbPlayer(1, "shop", 1, "tester", 1000, items = DbPlayer.defaultItems(1000L)), 1)
     private val gift = product(1001, 0, 200, 1)
     private val pouch = product(1002, 500, 50, 3)
     private val shopId2ShopConfigMap = listOf(gift, pouch).associateBy { it.shopId }
@@ -64,7 +64,7 @@ class ShopManagerTest {
     }
 
     private fun product(shopId: Int, price: Int, beans: Long, limit: Int): ShopConfig {
-        val json = """{"shopId":$shopId,"name":"礼物","priceFen":$price,"beans":$beans,"dailyLimit":$limit,"iconKey":"bowl","sortOrder":1}"""
+        val json = """{"shopId":$shopId,"name":"礼物","priceFen":$price,"beans":$beans,"dailyLimit":$limit,"iconKey":"bowl","sortOrder":1,"rewardItemId":0,"rewardItemCount":0}"""
         return ShopConfig(JsonParser.parseString(json).asJsonObject)
     }
 }

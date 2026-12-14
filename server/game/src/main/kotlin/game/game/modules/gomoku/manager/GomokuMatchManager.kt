@@ -9,7 +9,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.GameType
@@ -66,7 +66,7 @@ object GomokuMatchManager : IService {
             return
         }
 
-        player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans - entryFee)
+        player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - entryFee)
 
         val joinResp = Cluster.callCenter { stub ->
             stub.joinGomokuMatch(
@@ -78,7 +78,7 @@ object GomokuMatchManager : IService {
         }
 
         if (joinResp == null || joinResp.code != ErrorCode.ErrOk) {
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + entryFee)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + entryFee)
             playerService.postToClient(
                 player,
                 GomokuMatchStartResp.newBuilder()
@@ -132,7 +132,7 @@ object GomokuMatchManager : IService {
                 player.matchingGameType = GameType.GameUnknown
                 player.matchingTierId = 0
             }
-            player.dbPlayer = player.dbPlayer.copy(beans = player.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
+            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
             rankService.syncPlayerRank(player.dbPlayer)
             playerService.postPlayerInfoSync(player)
         }
@@ -150,13 +150,13 @@ object GomokuMatchManager : IService {
      功能：将五子棋匹配成功的玩家绑定到房间并向客户端推送对局信息。
      */
     fun applyGomokuMatchAssignment(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameGomokuMatchSuccessAsk,
     ) {
         if (!actor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = actor.state.player
         state.matchingGameType = GameType.GameUnknown
         state.matchingTierId = 0
         state.activeGameType = GameType.GameGomoku

@@ -147,4 +147,29 @@ enum ErrorCode {
   MobaSurrenderAlreadyPending = 1613; // 本队已有进行中的投降投票
   MobaFrameInputTooFrequent = 1614; // 单帧指令提交过于频繁
   MobaReplayUnavailable = 1615;    // 英雄峡谷回放已过期、不存在或无权查看
+
+  // ==================== 球球大作战 (1700~1799) ====================
+  BallTierNotFound = 1700;       // 球球场次不存在或未开放
+  BallRoomNotFound = 1701;       // 球球房间不存在或已结束
+  BallPlayerDead = 1702;         // 当前处于全灭复活等待中，暂不可操作
+  BallSplitCooldown = 1703;      // 分身弹射冷却中
+  BallSplitMassNotEnough = 1704; // 当前分身质量不足，无法分裂（需 >= 36）
+  BallSplitCellLimit = 1705;     // 分身数量已达上限（16 球），无法继续分裂
+  BallEjectCooldown = 1706;      // 吐孢子冷却中
+  BallEjectMassNotEnough = 1707; // 当前分身质量不足，无法吐孢子（需 >= 32）
+
+  // ==================== 通用邮件系统 (1800~1899) ====================
+  MailNotFound = 1800;              // 邮件不存在或已过期删除
+  MailAlreadyClaimed = 1801;        // 邮件附件已领取
+  MailNoReward = 1802;              // 该邮件无可领取附件或为纯展示附件
+  MailLockedCannotDelete = 1803;    // 已锁定邮件不可删除，请先解锁
+  MailUnclaimedCannotDelete = 1804; // 存在未领取附件的邮件不可删除
+  MailExpired = 1805;               // 邮件已过期失效
+  MailClaimBusy = 1806;             // 邮件领奖正在处理中，请稍候重试
+
+  // ==================== 通用道具背包系统 (1900~1999) ====================
+  ItemNotFound = 1900;               // 道具配置不存在或未拥有该道具
+  ItemNotEnough = 1901;              // 道具数量不足
+  ItemNotUsable = 1902;              // 该道具为收藏展示品，不可消耗使用
+  ItemBallBoostAlreadyActive = 1903; // 已激活下局球球质量加成，请先进入对局消耗后再使用
 }

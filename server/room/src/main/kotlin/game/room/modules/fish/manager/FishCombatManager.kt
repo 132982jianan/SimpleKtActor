@@ -24,7 +24,7 @@ import game.proto.FishSwitchCannonResp
 import game.room.modules.fish.model.FishBulletState
 import game.room.modules.fish.model.FishEntityState
 import game.room.modules.fish.model.FishPoint2D
-import game.room.modules.fish.model.FishSceneActorState
+import game.room.modules.fish.actor.FishSceneActorState
 import game.room.modules.fish.model.FishSeatState
 import game.rpc.proto.GameFishRewardBatchAsk
 import kotlin.math.cos

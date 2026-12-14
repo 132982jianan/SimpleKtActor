@@ -224,6 +224,44 @@ export function errorCodeText(code: number | null | undefined): string {
       return '操作过于频繁，请稍候'
     case E.MobaReplayUnavailable:
       return '该英雄峡谷回放已过期或不可查看'
+    case E.BallTierNotFound:
+      return '球球场次不存在或未开放'
+    case E.BallRoomNotFound:
+      return '球球房间不存在或已结束'
+    case E.BallPlayerDead:
+      return '当前正在安全复活倒计时中，请稍候'
+    case E.BallSplitCooldown:
+      return '分身冷却中'
+    case E.BallSplitMassNotEnough:
+      return '单球质量不足 36，无法分裂'
+    case E.BallSplitCellLimit:
+      return '分身数量已达 16 个上限'
+    case E.BallEjectCooldown:
+      return '吐孢子冷却中'
+    case E.BallEjectMassNotEnough:
+      return '单球质量不足 32，无法吐孢子'
+    case E.MailNotFound:
+      return '邮件不存在或已过期删除'
+    case E.MailAlreadyClaimed:
+      return '该邮件附件已领取'
+    case E.MailNoReward:
+      return '当前无可领取附件'
+    case E.MailLockedCannotDelete:
+      return '已锁定邮件不可删除，请先解锁'
+    case E.MailUnclaimedCannotDelete:
+      return '存在未领取附件的邮件不可删除'
+    case E.MailExpired:
+      return '该邮件已过期失效'
+    case E.MailClaimBusy:
+      return '邮件领奖处理中，请稍候'
+    case E.ItemNotFound:
+      return '道具不存在'
+    case E.ItemNotEnough:
+      return '道具数量不足'
+    case E.ItemNotUsable:
+      return '该道具不可手动使用'
+    case E.ItemBallBoostAlreadyActive:
+      return '已激活下局球球开局质量加成，请先进入对局消耗'
     default:
       return `操作失败 (code=${code ?? -1})`
   }

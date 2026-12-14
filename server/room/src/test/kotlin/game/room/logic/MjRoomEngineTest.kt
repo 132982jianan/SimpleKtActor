@@ -1,5 +1,6 @@
 package game.room.logic
 
+import game.room.modules.mj.actor.MjRoomActor
 import com.google.gson.JsonParser
 import game.common.actor.Actor
 import game.common.actor.ActorGroup
@@ -18,8 +19,8 @@ import game.room.modules.mj.manager.MjRoomPlayManager
 import game.room.modules.mj.manager.MjRoomTimerManager
 import game.room.modules.mj.manager.MjRuleManager
 import game.room.modules.mj.model.MjMeldRecord
-import game.room.modules.mj.model.MjRoomActorId
-import game.room.modules.mj.model.MjRoomActorState
+import game.room.modules.mj.actor.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorState
 import game.room.modules.mj.model.MjRoomPlayerState
 import game.room.modules.mj.model.MjSubmittedClaim
 import kotlin.test.BeforeTest
@@ -274,7 +275,7 @@ class MjRoomEngineTest {
         return state
     }
 
-    private fun createTestActor(state: MjRoomActorState): Actor<MjRoomActorId, MjRoomActorState> {
+    private fun createTestActor(state: MjRoomActorState): MjRoomActor {
         val actorGroup = ActorGroup<MjRoomActorId, MjRoomActorState>(ActorRegistry())
         val actor = Actor(MjRoomActorId(state.roomId), actorGroup)
         actor.state = state

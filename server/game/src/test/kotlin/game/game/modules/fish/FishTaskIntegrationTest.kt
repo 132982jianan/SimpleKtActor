@@ -50,7 +50,7 @@ class FishTaskIntegrationTest {
 
     @Test
     fun fishCaughtEventAdvancesDailyAndWeeklyFishingTasks() {
-        var profile = DbPlayer(10L, "fish_acc", 1, "深海渔夫", 1000, 1000L)
+        var profile = DbPlayer(10L, "fish_acc", 1, "深海渔夫", 1000, items = DbPlayer.defaultItems(1000L))
         val event = PlayerFishCaughtEventData(
             player = null,
             caughtCount = 12,

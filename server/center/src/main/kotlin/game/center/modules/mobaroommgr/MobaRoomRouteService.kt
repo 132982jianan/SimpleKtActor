@@ -1,9 +1,10 @@
 package game.center.modules.mobaroommgr
 
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActor
 import game.center.modules.mobaroommgr.manager.MobaCustomLobbyManager
 import game.center.modules.mobaroommgr.manager.MobaRoomMgrActorManager
-import game.center.modules.mobaroommgr.model.MobaRoomMgrActorId
-import game.center.modules.mobaroommgr.model.MobaRoomMgrActorState
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorId
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -141,7 +142,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内登记新建对局路由。
      */
     fun handleMobaRoomMgrRegister(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: MobaRoomMgrRegisterAsk,
         spawning: Boolean,
     ): MobaRoomMgrRegisterAnswer {
@@ -152,7 +153,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内查询玩家路由。
      */
     fun handleMobaRoomMgrQueryPlayer(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: MobaRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): MobaRoomMgrQueryPlayerAnswer {
@@ -163,7 +164,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内清理已结束对局路由。
      */
     fun handleMobaRoomMgrRoomFinished(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaRoomFinishedAsk,
         spawning: Boolean,
     ): CenterMobaRoomFinishedAnswer {
@@ -174,7 +175,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内处理快速人机秒开。
      */
     suspend fun handleMobaRoomMgrStartBotGame(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaStartBotAsk,
         spawning: Boolean,
     ): CenterMobaStartBotAnswer {
@@ -185,7 +186,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内创建约战备战厅。
      */
     suspend fun handleCustomCreate(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomCreateAsk,
         spawning: Boolean,
     ): CenterMobaCustomCreateAnswer {
@@ -196,7 +197,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内邀请在线好友。
      */
     suspend fun handleCustomInvite(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomInviteAsk,
         spawning: Boolean,
     ): CenterMobaCustomInviteAnswer {
@@ -207,7 +208,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内加入约战备战厅。
      */
     suspend fun handleCustomJoin(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomJoinAsk,
         spawning: Boolean,
     ): CenterMobaCustomJoinAnswer {
@@ -218,7 +219,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内退出约战备战厅。
      */
     fun handleCustomLeave(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomLeaveAsk,
         spawning: Boolean,
     ): CenterMobaCustomLeaveAnswer {
@@ -229,7 +230,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内切换蓝红阵营席位。
      */
     fun handleCustomSwitchSeat(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomSwitchSeatAsk,
         spawning: Boolean,
     ): CenterMobaCustomSwitchSeatAnswer {
@@ -240,7 +241,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内调整约战设置。
      */
     fun handleCustomSetting(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomSettingAsk,
         spawning: Boolean,
     ): CenterMobaCustomSettingAnswer {
@@ -251,7 +252,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内启动好友约战对局。
      */
     suspend fun handleCustomStart(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomStartAsk,
         spawning: Boolean,
     ): CenterMobaCustomStartAnswer {
@@ -262,7 +263,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内读取约战厅聊天历史。
      */
     fun handleCustomChatHistory(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatHistoryAsk,
         spawning: Boolean,
     ): CenterMobaCustomChatHistoryAnswer {
@@ -273,7 +274,7 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内发送约战厅全员聊天。
      */
     fun handleCustomChatSend(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatSendAsk,
         spawning: Boolean,
     ): CenterMobaCustomChatSendAnswer {

@@ -1,5 +1,6 @@
 package game.room.modules.gomoku.manager
 
+import game.room.modules.gomoku.actor.GomokuRoomActor
 import com.google.protobuf.Message
 import game.common.actor.Actor
 import game.common.db.DbGomokuReplay
@@ -38,8 +39,8 @@ import game.proto.GomokuReplayActionKind
 import game.proto.GomokuResignResp
 import game.proto.GomokuRoomSnapshotPush
 import game.proto.GomokuSettleDetail
-import game.room.modules.gomoku.model.GomokuRoomActorId
-import game.room.modules.gomoku.model.GomokuRoomActorState
+import game.room.modules.gomoku.actor.GomokuRoomActorId
+import game.room.modules.gomoku.actor.GomokuRoomActorState
 import game.room.modules.gomoku.model.GomokuRoomPlayerState
 import game.rpc.proto.CenterGomokuRoomFinishedAsk
 import game.rpc.proto.GameGomokuSettleAsk
@@ -71,7 +72,7 @@ object GomokuRoomGameManager : IService {
      功能：初始化新建五子棋对局房间并向双方下发首帧全量棋盘快照。
      */
     suspend fun handleCreate(
-        actor: Actor<GomokuRoomActorId, GomokuRoomActorState>,
+        actor: GomokuRoomActor,
         req: GomokuRoomCreateAsk,
     ): GomokuRoomCreateAnswer {
         if (req.playersList.size != 2) {
@@ -104,7 +105,7 @@ object GomokuRoomGameManager : IService {
      功能：处理五子棋房间内玩家重连，刷新新 Game 节点并推送全量快照与对手在线状态。
      */
     fun handleReconnect(
-        actor: Actor<GomokuRoomActorId, GomokuRoomActorState>,
+        actor: GomokuRoomActor,
         req: GomokuRoomPlayerReconnectAsk,
     ): GomokuRoomPlayerReconnectAnswer {
         if (!actor.hasState() || actor.state.finished) {
@@ -139,7 +140,7 @@ object GomokuRoomGameManager : IService {
      功能：处理五子棋房间内玩家离线（不判负、保留纯内存房间并通知对手状态）。
      */
     fun handleOffline(
-        actor: Actor<GomokuRoomActorId, GomokuRoomActorState>,
+        actor: GomokuRoomActor,
         req: GomokuRoomPlayerOfflineAsk,
     ): GomokuRoomPlayerOfflineAnswer {
         if (!actor.hasState() || actor.state.finished) {
@@ -169,7 +170,7 @@ object GomokuRoomGameManager : IService {
      功能：校验轮次和落子位置，更新棋盘并检查终局。
      */
     suspend fun handleGomokuMove(
-        actor: Actor<GomokuRoomActorId, GomokuRoomActorState>,
+        actor: GomokuRoomActor,
         playerId: Long,
         request: GomokuMoveReq,
     ): GomokuMoveResp {
@@ -233,7 +234,7 @@ object GomokuRoomGameManager : IService {
      功能：处理认输并按对手获胜结算对局。
      */
     suspend fun handleGomokuResign(
-        actor: Actor<GomokuRoomActorId, GomokuRoomActorState>,
+        actor: GomokuRoomActor,
         playerId: Long,
     ): GomokuResignResp {
         val state = actor.state
@@ -285,7 +286,7 @@ object GomokuRoomGameManager : IService {
      功能：处理对手的求和答复，同意时按和棋结算。
      */
     suspend fun handleGomokuDrawRespond(
-        actor: Actor<GomokuRoomActorId, GomokuRoomActorState>,
+        actor: GomokuRoomActor,
         playerId: Long,
         request: GomokuDrawRespondReq,
     ): GomokuDrawRespondResp {
@@ -383,7 +384,7 @@ object GomokuRoomGameManager : IService {
      功能：结束五子棋对局，通知双方结算并清理房间路由。
      */
     private suspend fun finishGame(
-        actor: Actor<GomokuRoomActorId, GomokuRoomActorState>,
+        actor: GomokuRoomActor,
         winner: GomokuRoomPlayerState?,
         reason: GomokuGameOverReason,
     ) {

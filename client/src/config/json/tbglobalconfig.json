@@ -48,6 +48,14 @@
     "mobaSuddenDeathSec": 900,
     "mobaMaxDurationSec": 1500,
     "mobaTaskMinDurationSec": 120,
-    "mobaReplayRetentionHours": 72
+    "mobaReplayRetentionHours": 72,
+    "ballBaseMass": 20,
+    "ballBaseSpeed": 340,
+    "ballMinSpeed": 115,
+    "ballMaxCells": 16,
+    "ballRespawnSec": 3,
+    "ballFreeDailyRewardLimit": 5,
+    "mailMaxInboxCount": 100,
+    "mailDefaultExpireDays": 30
   }
 ]

@@ -9,7 +9,7 @@ import game.game.modules.moba.manager.MobaMatchProxyManager
 import game.game.modules.moba.manager.MobaReplayManager
 import game.game.modules.moba.manager.MobaSettleManager
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatChannel
 import game.proto.ChatSendReq
 import game.proto.MobaCustomCreateReq
@@ -210,7 +210,7 @@ object MobaService : IService {
     /*
      功能：在 PlayerActor 邮箱内为玩家绑定匹配/人机/约战开局的英雄峡谷房间。
      */
-    fun applyMobaMatchAssignment(actor: Actor<PlayerActorId, Player>, ask: GameMobaMatchSuccessAsk) {
+    fun applyMobaMatchAssignment(actor: PlayerActor, ask: GameMobaMatchSuccessAsk) {
         mobaMatchProxyManager.applyMobaMatchAssignment(actor, ask)
     }
 
@@ -218,7 +218,7 @@ object MobaService : IService {
      功能：在 PlayerActor 邮箱内串行执行在线玩家的英雄峡谷终局结算。
      */
     suspend fun applyOnlineMobaSettlement(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameMobaSettleAsk,
     ): GameMobaSettleAnswer {
         return mobaSettleManager.applyOnlineMobaSettlement(actor, ask)
@@ -234,14 +234,14 @@ object MobaService : IService {
     /*
      功能：在 PlayerActor 邮箱内向目标好友推送 5v5 约战邀请弹窗。
      */
-    fun applyCustomInvitePush(actor: Actor<PlayerActorId, Player>, ask: GameMobaInvitePushAsk) {
+    fun applyCustomInvitePush(actor: PlayerActor, ask: GameMobaInvitePushAsk) {
         mobaCustomLobbyProxyManager.applyCustomInvitePush(actor, ask)
     }
 
     /*
      功能：在 PlayerActor 邮箱内处理被请出或约战房解散，清理本地约战状态。
      */
-    fun applyCustomLobbyLeft(actor: Actor<PlayerActorId, Player>, ask: GameMobaCustomLobbyLeftAsk) {
+    fun applyCustomLobbyLeft(actor: PlayerActor, ask: GameMobaCustomLobbyLeftAsk) {
         mobaCustomLobbyProxyManager.applyCustomLobbyLeft(actor, ask)
     }
 }

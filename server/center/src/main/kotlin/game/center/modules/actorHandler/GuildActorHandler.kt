@@ -1,8 +1,11 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.guild.actor.GuildActor
+import game.center.modules.guild.actor.GuildManagerActor
+import game.common.actor.Actor
 import game.center.modules.guild.GuildService
-import game.center.modules.guild.model.GuildActorId
-import game.center.modules.guild.model.GuildActorState
+import game.center.modules.guild.actor.GuildActorId
+import game.center.modules.guild.actor.GuildActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

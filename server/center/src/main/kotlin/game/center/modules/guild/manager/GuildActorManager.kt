@@ -1,8 +1,9 @@
 package game.center.modules.guild.manager
 
-import game.center.modules.guild.model.GuildActorId
-import game.center.modules.guild.model.GuildActorState
-import game.center.modules.guild.model.GuildManagerActorId
+import game.center.modules.guild.actor.GuildActor
+import game.center.modules.guild.actor.GuildActorId
+import game.center.modules.guild.actor.GuildActorState
+import game.center.modules.guild.actor.GuildManagerActorId
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -78,7 +79,7 @@ object GuildActorManager : IService {
      功能：从 MongoDB 加载目标公会文档并初始化公会 Actor。
      */
     suspend fun handleGuildInit(
-        actor: Actor<GuildActorId, GuildActorState>,
+        actor: GuildActor,
         request: GuildInitAsk,
     ): ActorAnswer {
         val loadedDbGuild = Db.dbGuild.findOne(request.guildId)
@@ -95,7 +96,7 @@ object GuildActorManager : IService {
      功能：移除已经失效的入会申请。
      */
     suspend fun handleGuildClearPendingApply(
-        actor: Actor<GuildActorId, GuildActorState>,
+        actor: GuildActor,
         request: GuildClearApplyAsk,
     ): GuildClearApplyAnswer {
         if (actor.hasState() && request.playerId in actor.state.dbGuild.applies) {
@@ -473,7 +474,7 @@ object GuildActorManager : IService {
      功能：校验会长权限，解散公会并同步成员归属。
      */
     suspend fun handleGuildDisband(
-        actor: Actor<GuildActorId, GuildActorState>,
+        actor: GuildActor,
         operatorId: Long,
     ): GuildDisbandResp {
         val state = actor.state

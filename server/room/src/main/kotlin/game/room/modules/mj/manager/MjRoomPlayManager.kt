@@ -1,5 +1,6 @@
 package game.room.modules.mj.manager
 
+import game.room.modules.mj.actor.MjRoomActor
 import game.common.actor.Actor
 import game.common.db.model.MjRecordedAction
 import game.common.service.IService
@@ -20,8 +21,8 @@ import game.proto.MjReplayActionKind
 import game.proto.MjTrusteeReq
 import game.proto.MjTrusteeResp
 import game.room.modules.mj.model.MjMeldRecord
-import game.room.modules.mj.model.MjRoomActorId
-import game.room.modules.mj.model.MjRoomActorState
+import game.room.modules.mj.actor.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorState
 import game.room.modules.mj.model.MjRoomPlayerState
 
 /*
@@ -62,7 +63,7 @@ object MjRoomPlayManager : IService {
      功能：处理玩家手动出牌请求。
      */
     fun handleDiscard(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
         request: MjDiscardReq,
     ): MjDiscardResp {
@@ -88,7 +89,7 @@ object MjRoomPlayManager : IService {
      功能：执行指定座位的出牌动作（手动或托管代打共用），并触发响应窗口检测或轮转下家摸牌。
      */
     fun executeDiscard(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         player: MjRoomPlayerState,
         tile: Int,
         autoTrustee: Boolean,
@@ -168,7 +169,7 @@ object MjRoomPlayManager : IService {
      功能：处理出牌期的暗杠或补杠请求（响应期的直杠由 MjRoomClaimManager 处理）。
      */
     fun handleSelfGang(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
         request: MjGangReq,
     ): MjGangResp {
@@ -220,7 +221,7 @@ object MjRoomPlayManager : IService {
      功能：执行暗杠并从牌尾补摸 1 张牌。
      */
     fun executeAnGang(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         player: MjRoomPlayerState,
         tile: Int,
     ) {
@@ -260,7 +261,7 @@ object MjRoomPlayManager : IService {
      功能：无人抢杠胡时确认补杠成立，升级明碰副露为补杠并从牌尾补摸 1 张牌。
      */
     fun completeBuGangAndDrawTail(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         player: MjRoomPlayerState,
         tile: Int,
     ) {
@@ -304,7 +305,7 @@ object MjRoomPlayManager : IService {
      功能：处理出牌期的自摸胡牌请求。
      */
     fun handleSelfHu(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         playerId: Long,
     ): MjHuResp {
         val state = actor.state
@@ -328,7 +329,7 @@ object MjRoomPlayManager : IService {
      功能：执行自摸胡牌结算（手动或托管自动自摸共用）。
      */
     fun executeSelfHu(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         player: MjRoomPlayerState,
         autoTrustee: Boolean,
     ) {
@@ -386,7 +387,7 @@ object MjRoomPlayManager : IService {
      功能：轮转至目标座位摸牌（正常从牌头摸，杠后从牌尾补摸）；若牌墙已空则立即触发荒庄流局。
      */
     fun advanceToDraw(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         targetSeat: Int,
         fromTail: Boolean,
     ) {

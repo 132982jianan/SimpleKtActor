@@ -1,8 +1,9 @@
 package game.center.modules.gomokumatch
 
+import game.center.modules.gomokumatch.actor.GomokuMatchActor
 import game.center.modules.gomokumatch.manager.GomokuMatchActorManager
-import game.center.modules.gomokumatch.model.GomokuMatchActorId
-import game.center.modules.gomokumatch.model.GomokuMatchActorState
+import game.center.modules.gomokumatch.actor.GomokuMatchActorId
+import game.center.modules.gomokumatch.actor.GomokuMatchActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -36,7 +37,7 @@ object GomokuMatchService : IService {
      功能：将玩家移出五子棋匹配队列，返回实际移除结果供 Game 判定退款。
      */
     fun handleGomokuMatchCancelQueue(
-        actor: Actor<GomokuMatchActorId, GomokuMatchActorState>,
+        actor: GomokuMatchActor,
         request: CenterCancelGomokuMatchAsk,
         spawning: Boolean,
     ): CenterCancelGomokuMatchAnswer {
@@ -47,7 +48,7 @@ object GomokuMatchService : IService {
      功能：将玩家加入五子棋全局匹配队列并尝试配对。
      */
     suspend fun handleGomokuMatchJoinQueue(
-        actor: Actor<GomokuMatchActorId, GomokuMatchActorState>,
+        actor: GomokuMatchActor,
         request: CenterJoinGomokuMatchAsk,
         spawning: Boolean,
     ): CenterJoinGomokuMatchAnswer {

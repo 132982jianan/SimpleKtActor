@@ -1,8 +1,10 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.gomokumatch.actor.GomokuMatchActor
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActor
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
-import game.center.modules.gomokuroommgr.model.GomokuRoomMgrActorId
-import game.center.modules.gomokuroommgr.model.GomokuRoomMgrActorState
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorId
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

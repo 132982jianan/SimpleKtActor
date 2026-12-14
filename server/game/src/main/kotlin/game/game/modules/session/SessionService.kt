@@ -1,5 +1,7 @@
 package game.game.modules.session
 
+import game.game.modules.account.actor.AccountActor
+import game.game.modules.session.actor.SessionActor
 import game.common.actor.Actor
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
@@ -7,8 +9,8 @@ import game.common.time.IGameTimeListener
 import game.game.modules.account.AccountService
 import game.game.modules.session.manager.SessionActorManager
 import game.game.modules.session.manager.SessionRouteManager
-import game.game.modules.session.model.SessionActorId
-import game.game.modules.session.model.SessionActorState
+import game.game.modules.session.actor.SessionActorId
+import game.game.modules.session.actor.SessionActorState
 import game.proto.AccountLoginReq
 import game.proto.ClientMsg
 import game.proto.GameTimeSyncPush
@@ -80,7 +82,7 @@ object SessionService : IGameTimeListener {
      功能：校验账号登录并建立当前 Game 会话的账号绑定。
      */
     suspend fun handleAccountLogin(
-        actor: Actor<SessionActorId, SessionActorState>,
+        actor: SessionActor,
         request: AccountLoginReq,
     ) {
         sessionRouteManager.handleAccountLogin(actor, request)
@@ -90,7 +92,7 @@ object SessionService : IGameTimeListener {
      功能：处理该连接收到的客户端消息，并将已登录请求转给本机账号。
      */
     suspend fun dispatchSessionRequest(
-        actor: Actor<SessionActorId, SessionActorState>,
+        actor: SessionActor,
         req: SessionClientMsgAsk,
     ) {
         sessionRouteManager.handleClientMsg(actor, req)
@@ -99,7 +101,7 @@ object SessionService : IGameTimeListener {
     /*
      功能：释放断开连接的会话，并通知账号完成下线。
      */
-    suspend fun closeDisconnectedSession(actor: Actor<SessionActorId, SessionActorState>) {
+    suspend fun closeDisconnectedSession(actor: SessionActor) {
         sessionRouteManager.handleDisconnected(actor)
     }
 
@@ -107,7 +109,7 @@ object SessionService : IGameTimeListener {
      功能：向被踢出的客户端发送登出原因并关闭连接。
      */
     fun kickConnectedClient(
-        actor: Actor<SessionActorId, SessionActorState>,
+        actor: SessionActor,
         reason: LogoutReason,
         message: String,
     ) {
@@ -126,7 +128,7 @@ object SessionService : IGameTimeListener {
     /*
      功能：回复客户端心跳和当前逻辑时间；已登录会话顺带通知 AccountActor 驱动玩家分钟级心跳检测。
      */
-    fun handleHeartBeat(actor: Actor<SessionActorId, SessionActorState>) {
+    fun handleHeartBeat(actor: SessionActor) {
         val state = actor.state
         val heartBeatResponse = HeartBeatResp.newBuilder()
             .setServerTime(GameClock.nowMillis())

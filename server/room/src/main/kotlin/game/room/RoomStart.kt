@@ -1,5 +1,6 @@
 package game.room
 
+import game.common.actor.Actor
 import game.common.CommonStart
 import game.common.constant.PackageConstant
 import game.common.lifecycle.IServerStart
@@ -10,11 +11,13 @@ import game.common.nacos.NodeId
 import game.common.nacos.NodeKind
 import game.common.rpc.RpcServer
 import game.common.service.SingletonFactory
+import game.room.modules.ball.BallRoomService
 import game.room.modules.ddz.DdzRoomService
 import game.room.modules.fish.FishSceneService
 import game.room.modules.gomoku.GomokuRoomService
 import game.room.modules.mj.MjRoomService
 import game.room.modules.moba.MobaRoomService
+import game.room.rpc.BallRoomRpcImpl
 import game.room.rpc.DdzRoomRpcImpl
 import game.room.rpc.FishSceneRpcImpl
 import game.room.rpc.GomokuRoomRpcImpl
@@ -42,6 +45,9 @@ object RoomStart : IServerStart {
     private val mobaRoomService: MobaRoomService
         get() = SingletonFactory.getInst(MobaRoomService::class.java)
 
+    private val ballRoomService: BallRoomService
+        get() = SingletonFactory.getInst(BallRoomService::class.java)
+
     private val gomokuRoomRpcImpl: GomokuRoomRpcImpl
         get() = SingletonFactory.getInst(GomokuRoomRpcImpl::class.java)
 
@@ -56,6 +62,9 @@ object RoomStart : IServerStart {
 
     private val mobaRoomRpcImpl: MobaRoomRpcImpl
         get() = SingletonFactory.getInst(MobaRoomRpcImpl::class.java)
+
+    private val ballRoomRpcImpl: BallRoomRpcImpl
+        get() = SingletonFactory.getInst(BallRoomRpcImpl::class.java)
 
     // 模块日志
     private val logger = KotlinLogging.logger {}
@@ -74,8 +83,8 @@ object RoomStart : IServerStart {
             PackageConstant.ROOM_SERVICES,
         )
 
-        // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主、经典大众麻将、多人在线捕鱼与 5v5 英雄峡谷独立服务）
-        val rpc = RpcServer(nodeInfo.privateRpcPort, gomokuRoomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl, fishSceneRpcImpl, mobaRoomRpcImpl)
+        // step2: 启动多玩法对局 gRPC 服务（同时挂载五子棋、斗地主、经典大众麻将、多人在线捕鱼、5v5 英雄峡谷与球球大作战 6 套独立服务）
+        val rpc = RpcServer(nodeInfo.privateRpcPort, gomokuRoomRpcImpl, ddzRoomRpcImpl, mjRoomRpcImpl, fishSceneRpcImpl, mobaRoomRpcImpl, ballRoomRpcImpl)
         rpc.start()
         rpcServer = rpc
 
@@ -116,6 +125,11 @@ object RoomStart : IServerStart {
                 }
                 try {
                     mobaRoomService.callAllMobaRoomActorShutdown()
+                } catch (_: IllegalStateException) {
+                    // 未完成装配时忽略关闭
+                }
+                try {
+                    ballRoomService.callAllBallRoomActorShutdown()
                 } catch (_: IllegalStateException) {
                     // 未完成装配时忽略关闭
                 }

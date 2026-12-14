@@ -1,11 +1,13 @@
 package game.room.modules.actorHandler
 
+import game.common.actor.Actor
+import game.room.modules.mj.actor.MjRoomActor
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.room.modules.mj.MjRoomService
-import game.room.modules.mj.model.MjRoomActorId
-import game.room.modules.mj.model.MjRoomActorState
+import game.room.modules.mj.actor.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorState
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.MjRoomChatHistoryAnswer
 import game.rpc.proto.MjRoomChatHistoryAsk

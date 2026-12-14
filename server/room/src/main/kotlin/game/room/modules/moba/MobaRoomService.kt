@@ -1,11 +1,12 @@
 package game.room.modules.moba
 
+import game.room.modules.moba.actor.MobaRoomActor
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.room.modules.moba.manager.MobaRoomActorManager
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.rpc.proto.MobaRoomChatHistoryAnswer
 import game.rpc.proto.MobaRoomChatHistoryAsk
 import game.rpc.proto.MobaRoomChatSendAnswer
@@ -135,7 +136,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内初始化新建英雄峡谷房间。
      */
     fun handleMobaRoomCreate(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomCreateAsk,
     ): MobaRoomCreateAnswer {
         return mobaRoomActorManager.handleMobaRoomCreate(actor, request)
@@ -145,7 +146,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理盲选英雄请求。
      */
     fun handleMobaRoomPickHero(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomPickHeroAsk,
     ): MobaRoomPickHeroAnswer {
         return mobaRoomActorManager.handleMobaRoomPickHero(actor, request)
@@ -155,7 +156,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理加载进度上报。
      */
     fun handleMobaRoomLoadProgress(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomLoadProgressAsk,
     ): MobaRoomLoadProgressAnswer {
         return mobaRoomActorManager.handleMobaRoomLoadProgress(actor, request)
@@ -165,7 +166,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理阶段超时调度。
      */
     fun handleMobaRoomPhaseTimeout(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         phaseSeq: Int,
     ) {
         mobaRoomActorManager.handleMobaRoomPhaseTimeout(actor, phaseSeq)
@@ -175,7 +176,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理局内帧指令提交。
      */
     fun handleMobaRoomFrameInput(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomFrameInputAsk,
     ): MobaRoomFrameInputAnswer {
         return mobaRoomActorManager.handleMobaRoomFrameInput(actor, request)
@@ -185,7 +186,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内执行 20Hz 封帧节拍。
      */
     suspend fun handleMobaRoomLockstepTick(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         tickSeq: Long,
     ) {
         mobaRoomActorManager.handleMobaRoomLockstepTick(actor, tickSeq)
@@ -195,7 +196,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理状态哈希抽检。
      */
     fun handleMobaRoomStateHash(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomStateHashAsk,
     ): MobaRoomStateHashAnswer {
         return mobaRoomActorManager.handleMobaRoomStateHash(actor, request)
@@ -205,7 +206,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理历史稀疏帧分页拉取。
      */
     fun handleMobaRoomSyncFrames(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomSyncFramesAsk,
     ): MobaRoomSyncFramesAnswer {
         return mobaRoomActorManager.handleMobaRoomSyncFrames(actor, request)
@@ -215,7 +216,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理投降或认输。
      */
     suspend fun handleMobaRoomSurrender(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomSurrenderAsk,
     ): MobaRoomSurrenderAnswer {
         return mobaRoomActorManager.handleMobaRoomSurrender(actor, request)
@@ -225,7 +226,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理客户端终局结果上报。
      */
     suspend fun handleMobaRoomReportResult(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomReportResultAsk,
     ): MobaRoomReportResultAnswer {
         return mobaRoomActorManager.handleMobaRoomReportResult(actor, request)
@@ -235,7 +236,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理终局结果汇总窗超时。
      */
     suspend fun handleMobaRoomResultWindowTimeout(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
     ) {
         mobaRoomActorManager.handleMobaRoomResultWindowTimeout(actor)
     }
@@ -244,7 +245,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理玩家断线重连。
      */
     fun handleMobaRoomPlayerReconnect(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomPlayerReconnectAsk,
     ): MobaRoomPlayerReconnectAnswer {
         return mobaRoomActorManager.handleMobaRoomPlayerReconnect(actor, request)
@@ -254,7 +255,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理玩家断线通知。
      */
     fun handleMobaRoomPlayerOffline(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomPlayerOfflineAsk,
     ): MobaRoomPlayerOfflineAnswer {
         return mobaRoomActorManager.handleMobaRoomPlayerOffline(actor, request)
@@ -264,7 +265,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理房间/队内聊天历史查询。
      */
     fun handleMobaRoomChatHistory(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomChatHistoryAsk,
     ): MobaRoomChatHistoryAnswer {
         return mobaRoomActorManager.handleMobaRoomChatHistory(actor, request)
@@ -274,7 +275,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理房间/队内聊天发送。
      */
     fun handleMobaRoomChatSend(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         request: MobaRoomChatSendAsk,
     ): MobaRoomChatSendAnswer {
         return mobaRoomActorManager.handleMobaRoomChatSend(actor, request)
@@ -284,7 +285,7 @@ object MobaRoomService : IService {
      功能：在 MobaRoomActor 邮箱内处理 Room 停服安全清理。
      */
     suspend fun handleMobaRoomShutdown(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         reason: String,
     ) {
         mobaRoomActorManager.handleMobaRoomShutdown(actor, reason)

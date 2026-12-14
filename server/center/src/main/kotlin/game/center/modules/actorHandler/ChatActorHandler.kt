@@ -1,8 +1,9 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.chat.actor.ChatActor
 import game.center.modules.chat.ChatService
-import game.center.modules.chat.model.ChatActorId
-import game.center.modules.chat.model.ChatActorState
+import game.center.modules.chat.actor.ChatActorId
+import game.center.modules.chat.actor.ChatActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

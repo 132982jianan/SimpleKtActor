@@ -18,8 +18,20 @@ object ShopProtoManager : IService {
     fun toShopShelfPush(playerShopShelf: ShopShelf): ShopShelfPush =
         ShopShelfPush.newBuilder().setShelf(playerShopShelf).build()
 
-    fun toShopBuyResponse(purchaseCode: ErrorCode, addedBeans: Long, playerShopShelf: ShopShelf): ShopBuyResp =
-        ShopBuyResp.newBuilder().setCode(purchaseCode).setAddedBeans(addedBeans).setShelf(playerShopShelf).build()
+    fun toShopBuyResponse(
+        purchaseCode: ErrorCode,
+        addedBeans: Long,
+        playerShopShelf: ShopShelf,
+        addedItemId: Int = 0,
+        addedItemCount: Long = 0L,
+    ): ShopBuyResp =
+        ShopBuyResp.newBuilder()
+            .setCode(purchaseCode)
+            .setAddedBeans(addedBeans)
+            .setAddedItemId(addedItemId)
+            .setAddedItemCount(addedItemCount)
+            .setShelf(playerShopShelf)
+            .build()
 
     fun toPlayerShopShelf(dbPlayer: DbPlayer, businessDay: String, shopConfigs: Collection<ShopConfig>): ShopShelf {
         val shopShelfBuilder = ShopShelf.newBuilder().setDay(businessDay)
@@ -33,6 +45,8 @@ object ShopProtoManager : IService {
                 .setBeans(shopConfig.beans)
                 .setDailyLimit(shopConfig.dailyLimit)
                 .setPurchased(shopId2PurchasedCountMap[shopConfig.shopId] ?: 0)
+                .setRewardItemId(shopConfig.rewardItemId)
+                .setRewardItemCount(shopConfig.rewardItemCount)
                 .build()
             shopShelfBuilder.addItems(shopItem)
         }

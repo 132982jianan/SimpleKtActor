@@ -9,7 +9,7 @@ import game.proto.MobaReconnectInitPush
 import game.proto.MobaSyncFramesReq
 import game.proto.MobaSyncFramesResp
 import game.proto.PlayerBrief
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.room.modules.moba.model.MobaRoomPhase
 
 /*

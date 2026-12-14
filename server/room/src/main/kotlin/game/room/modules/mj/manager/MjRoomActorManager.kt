@@ -4,7 +4,7 @@ import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.proto.ErrorCode
-import game.room.modules.mj.model.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorId
 import game.rpc.proto.MjRoomCreateAnswer
 import game.rpc.proto.MjRoomCreateAsk
 import game.rpc.proto.MjRoomPlayerOfflineAnswer

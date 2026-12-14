@@ -8,7 +8,7 @@ import game.game.modules.ddz.manager.DdzReplayManager
 import game.game.modules.ddz.manager.DdzRoomProxyManager
 import game.game.modules.ddz.manager.DdzSettleManager
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatSendReq
 import game.proto.DdzBidReq
 import game.proto.DdzMatchStartReq
@@ -60,7 +60,7 @@ object DdzService : IService {
      功能：将匹配成功的斗地主房间绑定到在线玩家并推送给客户端。
      */
     fun applyDdzMatchAssignment(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameDdzMatchSuccessAsk,
     ) {
         ddzMatchManager.applyDdzMatchAssignment(actor, req)
@@ -112,7 +112,7 @@ object DdzService : IService {
      功能：处理在线玩家的斗地主终局两阶段结算。
      */
     suspend fun applyOnlineDdzSettlement(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameDdzSettleAsk,
     ): GameDdzSettleAnswer {
         return ddzSettleManager.applyOnlineDdzSettlement(actor, req)

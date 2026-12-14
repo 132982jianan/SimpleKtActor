@@ -1,5 +1,6 @@
 package game.room.modules.moba.manager
 
+import game.room.modules.moba.actor.MobaRoomActor
 import game.common.actor.Actor
 import game.common.db.DbMobaReplay
 import game.common.db.model.MobaReplayPlayerSettle
@@ -15,8 +16,8 @@ import game.proto.MobaGameOverPush
 import game.proto.MobaModeType
 import game.proto.MobaPlayerBattleStats
 import game.proto.MobaPlayerSettleInfo
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.room.modules.moba.model.MobaRoomPhase
 import game.room.modules.moba.model.MobaSeatState
 import game.rpc.proto.CenterMobaRoomFinishedAsk
@@ -40,7 +41,7 @@ object MobaReplayArchiveManager : IService {
      功能：锁定终局胜负，依次完成 MVP 评定、各真人 Game 结算、稀疏帧 GZIP 落库 DbMobaReplay、广播终局面板与释放路由。
      */
     suspend fun finalizeAndArchive(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         winnerTeam: Int,
         endReason: MobaEndReason,
@@ -206,7 +207,7 @@ object MobaReplayArchiveManager : IService {
      功能：全员真人离线超 60 秒时回收销毁房间并通知 Center 清理路由。
      */
     suspend fun abortAllOffline(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         if (state.closed) {
@@ -224,7 +225,7 @@ object MobaReplayArchiveManager : IService {
      功能：Room 优雅停服时安全中止房间；若为 5v5 真人匹配未完局则退还入场豆。
      */
     suspend fun handleRoomShutdown(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         reason: String,
     ) {

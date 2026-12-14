@@ -7,7 +7,7 @@ import game.common.service.SingletonFactory
 import game.common.service.registry.ServiceRegistry
 import game.common.time.GameClock
 import game.game.modules.actorHandler.SessionActorHandler
-import game.game.modules.session.model.SessionActorId
+import game.game.modules.session.actor.SessionActorId
 import game.proto.ClientMsg
 import game.proto.GameTimeSyncPush
 import game.proto.MsgId

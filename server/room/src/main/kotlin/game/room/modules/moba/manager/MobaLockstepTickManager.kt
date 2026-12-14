@@ -1,5 +1,6 @@
 package game.room.modules.moba.manager
 
+import game.room.modules.moba.actor.MobaRoomActor
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.coroutine.Dispatcher
@@ -15,8 +16,8 @@ import game.proto.MobaFrameInputResp
 import game.proto.MobaFramePush
 import game.proto.MobaPlayerStatusPush
 import game.room.modules.moba.model.MobaRecordedFrame
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.room.modules.moba.model.MobaRoomPhase
 import game.rpc.proto.MobaLockstepTickAsk
 import kotlinx.coroutines.CoroutineScope
@@ -104,7 +105,7 @@ object MobaLockstepTickManager : IService {
      功能：安排下一拍防积压 50ms 逻辑帧 Tick。
      */
     fun scheduleNextTick(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         delayMs: Long,
     ) {
         if (!actor.hasState()) {
@@ -134,7 +135,7 @@ object MobaLockstepTickManager : IService {
      功能：在 MobaRoomActor 邮箱内执行单拍 50ms 封帧、断线托管注入、全员离线超时检测与聚包广播。
      */
     suspend fun handleTick(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         tickSeq: Long,
     ) {
         if (!actor.hasState()) {

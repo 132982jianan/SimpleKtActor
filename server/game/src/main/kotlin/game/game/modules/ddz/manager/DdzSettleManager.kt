@@ -13,7 +13,7 @@ import game.common.xls.EGameType
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
 import game.proto.GameType
@@ -44,13 +44,13 @@ object DdzSettleManager : IService {
      功能：在在线玩家 PlayerActor 邮箱内串行执行斗地主实扣/入账、积分与战绩更新。
      */
     suspend fun applyOnlineDdzSettlement(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         req: GameDdzSettleAsk,
     ): GameDdzSettleAnswer {
         if (!actor.hasState()) {
             return GameDdzSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = actor.state.player
         if (state.roomId == req.roomId && state.activeGameType == GameType.GameDdz) {
             state.roomId = null
             state.roomNodeId = null
@@ -142,8 +142,7 @@ object DdzSettleManager : IService {
         val newBeans = (currentBeans + actualDelta).coerceAtLeast(0L)
         val newScore = (playerBefore.score + req.scoreDelta).coerceAtLeast(0)
         val updatedStats = updateDdzStats(playerBefore.ddzStats, req)
-        val updatedProfile = playerBefore.copy(
-            beans = newBeans,
+        val updatedProfile = playerBefore.withBeans(newBeans).copy(
             score = newScore,
             ddzStats = updatedStats,
         )

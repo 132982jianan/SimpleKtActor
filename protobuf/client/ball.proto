@@ -1,0 +1,238 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 查询球球大作战场次列表与实时人数
+message BallTierListReq {}
+message BallTierListResp {
+  ErrorCode code = 1;                   // 错误码
+  repeated BallTierInfo tiers = 2;      // 已开放的球球场次列表
+  int32 freeRewardUsedToday = 3;        // 今日新手免费场已领奖次数
+  int32 freeRewardDailyLimit = 4;       // 今日新手免费场领奖次数上限
+  int32 pendingBallBoostMass = 5;       // 当前已激活待生效的球球开局质量加成
+  int64 boostVoucherCount = 6;          // 背包中当前持有的球球开局质量券数量
+}
+
+// 加入球球大作战匹配队列
+message BallMatchStartReq {
+  int32 tierId = 1;          // 目标场次 ID
+  bool useBoostVoucher = 2;  // 是否在入局时消耗 1 张质量加成券（或使用已激活的加成）
+}
+message BallMatchStartResp {
+  ErrorCode code = 1;        // 错误码
+  int32 tierId = 2;          // 成功排队的场次 ID
+  int32 queueCount = 3;      // 当前该场次排队人数
+  int32 waitRemainSec = 4;   // 预计开房剩余等待秒数
+}
+
+// 取消球球大作战匹配
+message BallMatchCancelReq {}
+message BallMatchCancelResp {
+  ErrorCode code = 1;        // 错误码
+  int64 refundedBeans = 2;   // 退还的赏金场预扣豆子数
+}
+
+// 上报球球移动目标方向向量（20Hz 节流）
+message BallMoveDirReq {
+  int64 roomId = 1;          // 当前球球房间 ID
+  float dirX = 2;            // 单位方向向量 X（-1~1）
+  float dirY = 3;            // 单位方向向量 Y（-1~1）
+  float speedRatio = 4;      // 速率比例（0~1，鼠标靠近质心时平滑减速）
+}
+message BallMoveDirResp {
+  ErrorCode code = 1;        // 错误码
+}
+
+// 触发 Space 分身弹射
+message BallSplitReq {
+  int64 roomId = 1;          // 当前球球房间 ID
+}
+message BallSplitResp {
+  ErrorCode code = 1;        // 错误码
+  int32 newCellCount = 2;    // 分裂后玩家当前分身总数
+}
+
+// 触发 W 吐孢子
+message BallEjectReq {
+  int64 roomId = 1;          // 当前球球房间 ID
+}
+message BallEjectResp {
+  ErrorCode code = 1;        // 错误码
+  int32 ejectedCount = 2;    // 本次吐出的孢子数量
+}
+
+// 主动退出球球房间
+message BallLeaveRoomReq {
+  int64 roomId = 1;          // 当前球球房间 ID
+}
+message BallLeaveRoomResp {
+  ErrorCode code = 1;        // 错误码
+}
+
+// 球球匹配成功进入房间推送
+message BallMatchSuccessPush {
+  int64 roomId = 1;          // 分配的球球房间 ID
+  int32 tierId = 2;          // 场次 ID
+  string tierName = 3;       // 场次名称
+  int32 mapSize = 4;         // 地图逻辑边长
+  int32 roundDurationSec = 5; // 本局总时长（秒）
+}
+
+// 进房或断线重连全量 AOI 视野与房间信息快照推送
+message BallRoomSnapshotPush {
+  int64 roomId = 1;                         // 房间 ID
+  int32 tierId = 2;                         // 场次 ID
+  string tierName = 3;                      // 场次名称
+  int32 mapSize = 4;                        // 地图逻辑边长
+  int64 serverTimeMs = 5;                   // 服务端时间戳（毫秒）
+  int32 tickSeq = 6;                        // 服务端物理拍序号
+  int32 remainSec = 7;                      // 本局剩余秒数
+  int64 myPlayerId = 8;                     // 当前玩家 ID
+  bool isDead = 9;                          // 当前是否处于全灭等待复活态
+  int32 respawnRemainMs = 10;               // 复活剩余毫秒数
+  int32 myKillCount = 11;                   // 本局累计击杀数
+  int32 myMaxMass = 12;                     // 本局历史最高总质量
+  repeated BallEntityView entities = 13;    // 当前 AOI 视野内全部可见实体
+  repeated BallRankEntry topRanks = 14;     // 当前 Top 10 质量排行榜
+  int32 myRank = 15;                        // 当前个人排名
+  int32 totalPlayers = 16;                  // 房内总玩家数（含 AI）
+  repeated BallMinimapDot virusDots = 17;   // 全图绿刺缩略坐标（供小地图展示）
+}
+
+// 10Hz AOI 视野差量同步推送（紧凑编码，仅下发当前真人视野内增量）
+message BallAoiSyncPush {
+  int64 roomId = 1;                          // 房间 ID
+  int64 serverTimeMs = 2;                    // 服务端时间戳（毫秒）
+  int32 tickSeq = 3;                         // 服务端物理拍序号
+  int32 remainSec = 4;                       // 本局剩余秒数
+  repeated BallEntityView enterEntities = 5; // 新进入视野的实体全量信息（食物/孢子/刺球/分身）
+  repeated BallCellDelta updateCells = 6;    // 视野内已存在动态球体的位置与半径差量
+  repeated int64 leaveEntityIds = 7;         // 离开视野或被销毁的实体 ID 列表
+  repeated BallEatEvent eatEvents = 8;       // 本拍视野内发生的吞噬与炸刺视觉表现事件
+}
+
+// 1Hz 局内 Top 10 质量排行榜与小地图关键点同步推送
+message BallRankSyncPush {
+  int64 roomId = 1;                        // 房间 ID
+  int32 remainSec = 2;                     // 本局剩余秒数
+  repeated BallRankEntry topRanks = 3;     // Top 10 玩家质量榜
+  int32 myRank = 4;                        // 当前个人实时排名
+  int32 myTotalMass = 5;                   // 当前个人总质量
+  int32 myKillCount = 6;                   // 当前个人总击杀数
+  int32 totalPlayers = 7;                  // 房内总玩家数
+  BallMinimapDot leaderDot = 8;            // 当前第 1 名主球缩略坐标（小地图皇冠点）
+  repeated BallMinimapDot virusDots = 9;   // 全图绿刺缩略坐标
+}
+
+// 玩家所有分身全灭与 3 秒安全复活倒计时推送
+message BallPlayerDeadPush {
+  int64 roomId = 1;          // 房间 ID
+  string killerName = 2;     // 终结击杀者昵称
+  int32 respawnDelayMs = 3;  // 安全区复活倒计时毫秒数（默认 3000）
+  int32 deathCount = 4;      // 本局累计死亡次数
+}
+
+// 球球大作战局终排名与奖励结算推送
+message BallGameOverPush {
+  int64 roomId = 1;                       // 房间 ID
+  int32 tierId = 2;                       // 场次 ID
+  string tierName = 3;                    // 场次名称
+  int32 myRank = 4;                       // 最终名次
+  int32 totalPlayers = 5;                 // 本局总玩家数
+  int32 finalMass = 6;                    // 局终总质量
+  int32 maxMass = 7;                      // 本局历史最高总质量
+  int32 killCount = 8;                    // 本局累计吞噬击杀数
+  int32 foodCount = 9;                    // 本局累计吞噬食物数
+  int64 rewardBeans = 10;                 // 本局赢得豆子数
+  int32 scoreDelta = 11;                  // 本局竞技积分变动
+  int32 rewardItemId = 12;                // 掉落宝箱道具 ID（无掉落为 0）
+  int64 rewardItemCount = 13;             // 掉落宝箱道具数量
+  int64 newBeans = 14;                    // 结算后玩家最新豆子余额
+  int32 newScore = 15;                    // 结算后玩家最新竞技积分
+  bool freeRewardLimitReached = 16;       // 新手免费场是否已达今日领奖上限
+  repeated BallRankEntry finalTopRanks = 17; // 终局前 10 名榜单
+}
+
+//////////下面是一些结构//////////
+
+// 球球实体类型枚举
+enum BallEntityType {
+  BallEntityUnknown = 0; // 未知实体
+  BallEntityCell = 1;    // 玩家/AI 分身球
+  BallEntityFood = 2;    // 地图多边形食物彩豆
+  BallEntitySpore = 3;   // 玩家 W 吐出的孢子
+  BallEntityVirus = 4;   // 绿色荆棘刺球
+}
+
+// 球球场次信息摘要
+message BallTierInfo {
+  int32 tierId = 1;              // 场次 ID
+  string tierName = 2;           // 场次名称
+  int64 entryBeans = 3;          // 入场预扣豆子（0 为免费）
+  int64 minBeans = 4;            // 最低豆子门槛
+  int32 roundDurationSec = 5;    // 单局时长（秒）
+  int32 targetPlayerCount = 6;   // 单房目标总人数（含 AI）
+  int32 mapSize = 7;             // 地图边长
+  int32 queueCount = 8;          // 当前排队人数
+  int32 playingCount = 9;        // 当前该场次在玩真人总数
+  string rewardDesc = 10;        // 场次奖励摘要说明
+}
+
+// 进入视野时的实体全量视图
+message BallEntityView {
+  int64 entityId = 1;       // 实体唯一 ID
+  BallEntityType type = 2;  // 实体类型
+  int64 ownerId = 3;        // 所属玩家 ID（食物/刺球为 0）
+  string ownerName = 4;     // 所属玩家昵称（仅 Cell 有效）
+  int32 colorIndex = 5;     // 配色/皮肤编号（0~15）
+  float x = 6;              // 当前逻辑坐标 X
+  float y = 7;              // 当前逻辑坐标 Y
+  float vx = 8;             // 当前速度 X
+  float vy = 9;             // 当前速度 Y
+  float radius = 10;        // 当前视觉与碰撞半径
+  int32 mass = 11;          // 当前质量
+  bool shielded = 12;       // 是否处于出生保护盾中
+  bool isBot = 13;          // 是否为房内 AI（仅 Cell 有效）
+}
+
+// 动态球体差量条目（高频最小化字节数）
+message BallCellDelta {
+  int64 entityId = 1; // 球体唯一实体 ID
+  float x = 2;        // 当前逻辑坐标 X
+  float y = 3;        // 当前逻辑坐标 Y
+  float vx = 4;       // 当前速度 X（供前端 60fps 外推插值）
+  float vy = 5;       // 当前速度 Y
+  float radius = 6;   // 当前半径
+  int32 mass = 7;     // 当前质量
+  bool shielded = 8;  // 是否处于出生无敌保护盾中
+}
+
+// 视野内吞噬与撞刺视觉事件
+message BallEatEvent {
+  int64 eaterEntityId = 1; // 吞噬者或撞刺球体 ID
+  float x = 2;             // 事件发生坐标 X
+  float y = 3;             // 事件发生坐标 Y
+  int32 gainedMass = 4;    // 获得质量增量
+  int32 eventType = 5;     // 事件类型（1=吃球 2=撞刺炸裂 3=喂刺分裂）
+}
+
+// 局内排行榜条目
+message BallRankEntry {
+  int32 rank = 1;        // 排名（从 1 开始）
+  int64 playerId = 2;    // 玩家 ID（AI 为负 ID）
+  string nickname = 3;   // 玩家昵称
+  int32 totalMass = 4;   // 当前总质量
+  int32 killCount = 5;   // 本局击杀数
+  bool isBot = 6;        // 是否为房内 AI
+}
+
+// 小地图缩略点坐标
+message BallMinimapDot {
+  float x = 1; // 逻辑坐标 X
+  float y = 2; // 逻辑坐标 Y
+}

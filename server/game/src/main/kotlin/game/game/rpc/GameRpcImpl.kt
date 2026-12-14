@@ -1,11 +1,16 @@
 package game.game.rpc
 
+import game.game.modules.player.actor.PlayerActor
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.account.AccountService
 import game.game.modules.player.PlayerService
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
+import game.rpc.proto.GameBallMatchSuccessAnswer
+import game.rpc.proto.GameBallMatchSuccessAsk
+import game.rpc.proto.GameBallSettleAnswer
+import game.rpc.proto.GameBallSettleAsk
 import game.rpc.proto.GameBatchPushAnswer
 import game.rpc.proto.GameBatchPushAsk
 import game.rpc.proto.GameBroadcastAnswer
@@ -176,5 +181,19 @@ class GameRpcImpl : GameRpcServiceGrpcKt.GameRpcServiceCoroutineImplBase(), ISer
      */
     override suspend fun notifyMobaCustomLobbyLeft(request: GameMobaCustomLobbyLeftAsk): GameMobaCustomLobbyLeftAnswer {
         return playerService.postPlayerActorMobaCustomLobbyLeft(request)
+    }
+
+    /*
+     功能：受理 Center 球球大作战匹配成功通知并绑定房间。
+     */
+    override suspend fun notifyBallMatchSuccess(request: GameBallMatchSuccessAsk): GameBallMatchSuccessAnswer {
+        return playerService.callPlayerActorBallMatchSuccess(request)
+    }
+
+    /*
+     功能：受理 Room 球球大作战终局结算通知（在线走 PlayerActor，不在线返回 online=false 交由 Room 邮寄补发）。
+     */
+    override suspend fun notifyBallGameSettle(request: GameBallSettleAsk): GameBallSettleAnswer {
+        return playerService.callPlayerActorBallGameSettle(request)
     }
 }

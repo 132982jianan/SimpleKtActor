@@ -1,5 +1,6 @@
 package game.common.log
 
+import game.common.actor.Actor
 import game.common.actor.ActorIdBase
 import game.common.context.NodeContext
 

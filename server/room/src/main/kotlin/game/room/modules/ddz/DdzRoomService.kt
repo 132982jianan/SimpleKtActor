@@ -1,5 +1,6 @@
 package game.room.modules.ddz
 
+import game.room.modules.ddz.actor.DdzRoomActor
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.service.IService
@@ -20,8 +21,8 @@ import game.room.modules.ddz.manager.DdzRoomActorManager
 import game.room.modules.ddz.manager.DdzRoomLifecycleManager
 import game.room.modules.ddz.manager.DdzRoomPlayManager
 import game.room.modules.ddz.manager.DdzRoomTimerManager
-import game.room.modules.ddz.model.DdzRoomActorId
-import game.room.modules.ddz.model.DdzRoomActorState
+import game.room.modules.ddz.actor.DdzRoomActorId
+import game.room.modules.ddz.actor.DdzRoomActorState
 import game.rpc.proto.DdzRoomBidAnswer
 import game.rpc.proto.DdzRoomBidAsk
 import game.rpc.proto.DdzRoomChatHistoryAnswer
@@ -156,7 +157,7 @@ object DdzRoomService : IService {
      功能：在 DdzRoomActor 邮箱内初始化三家座位、发牌并开启首轮叫分。
      */
     suspend fun handleDdzRoomCreate(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         request: DdzRoomCreateAsk,
     ): DdzRoomCreateAnswer {
         return ddzRoomLifecycleManager.handleCreate(actor, request)
@@ -166,7 +167,7 @@ object DdzRoomService : IService {
      功能：在 DdzRoomActor 邮箱内恢复重连玩家路由、解除托管并下发防透视全量快照。
      */
     fun handleDdzRoomPlayerReconnect(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         request: DdzRoomPlayerReconnectAsk,
     ): DdzRoomPlayerReconnectAnswer {
         return ddzRoomLifecycleManager.handleReconnect(actor, request)
@@ -176,7 +177,7 @@ object DdzRoomService : IService {
      功能：在 DdzRoomActor 邮箱内标记玩家离线并立即开启规则托管代打。
      */
     fun handleDdzRoomPlayerOffline(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         request: DdzRoomPlayerOfflineAsk,
     ): DdzRoomPlayerOfflineAnswer {
         return ddzRoomLifecycleManager.handleOffline(actor, request)
@@ -186,7 +187,7 @@ object DdzRoomService : IService {
      功能：在 DdzRoomActor 邮箱内校验并执行玩家叫分逻辑。
      */
     suspend fun handleDdzRoomBid(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         playerId: Long,
         request: DdzBidReq,
     ): DdzBidResp {
@@ -197,7 +198,7 @@ object DdzRoomService : IService {
      功能：在 DdzRoomActor 邮箱内校验并执行玩家出牌逻辑。
      */
     suspend fun handleDdzRoomPlay(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         playerId: Long,
         request: DdzPlayReq,
     ): DdzPlayResp {
@@ -208,7 +209,7 @@ object DdzRoomService : IService {
      功能：在 DdzRoomActor 邮箱内校验并执行玩家不出/过牌逻辑。
      */
     fun handleDdzRoomPass(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         playerId: Long,
     ): DdzPassResp {
         return ddzRoomPlayManager.handlePass(actor, playerId)
@@ -247,7 +248,7 @@ object DdzRoomService : IService {
      功能：在 DdzRoomActor 邮箱内处理轮次倒计时超时或托管代打消息。
      */
     suspend fun handleDdzRoomTurnTimeout(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         turnSeq: Int,
     ) {
         ddzRoomTimerManager.handleTurnTimeout(actor, turnSeq)
@@ -256,7 +257,7 @@ object DdzRoomService : IService {
     /*
      功能：在 DdzRoomActor 邮箱内取消倒计时任务并关闭当前房间 Actor。
      */
-    fun handleDdzRoomShutdown(actor: Actor<DdzRoomActorId, DdzRoomActorState>) {
+    fun handleDdzRoomShutdown(actor: DdzRoomActor) {
         if (actor.hasState()) {
             actor.state.cancelTurnTimer()
         }

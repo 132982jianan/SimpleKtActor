@@ -1,11 +1,12 @@
 package game.center.modules.mobaroommgr.manager
 
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActor
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
-import game.center.modules.mobaroommgr.model.MobaRoomMgrActorId
-import game.center.modules.mobaroommgr.model.MobaRoomMgrActorState
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorId
+import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorState
 import game.center.modules.mobaroommgr.model.MobaRoomRouteInfo
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -63,7 +64,7 @@ object MobaRoomMgrActorManager : IService {
         get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
 
     fun getOrCreateState(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         spawning: Boolean,
     ): MobaRoomMgrActorState {
         if (spawning || !actor.hasState()) {
@@ -138,7 +139,7 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内登记进行中的对局路由。
      */
     fun handleRegisterRoom(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: MobaRoomMgrRegisterAsk,
         spawning: Boolean,
     ): MobaRoomMgrRegisterAnswer {
@@ -179,7 +180,7 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内查询玩家当前活跃对局或约战备战厅路由。
      */
     fun handleQueryPlayerRoom(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: MobaRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): MobaRoomMgrQueryPlayerAnswer {
@@ -213,7 +214,7 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内注销已结束对局的玩家路由索引。
      */
     fun handleRoomFinished(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaRoomFinishedAsk,
         spawning: Boolean,
     ): CenterMobaRoomFinishedAnswer {
@@ -236,7 +237,7 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内执行快速人机 1v9 秒建房，选 Room 节点创建 MobaRoomActor 并推送开局。
      */
     suspend fun handleStartBotGame(
-        actor: Actor<MobaRoomMgrActorId, MobaRoomMgrActorState>,
+        actor: MobaRoomMgrActor,
         request: CenterMobaStartBotAsk,
         spawning: Boolean,
     ): CenterMobaStartBotAnswer {

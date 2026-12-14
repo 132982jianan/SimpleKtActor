@@ -7,11 +7,9 @@ import game.common.service.SingletonFactory
 import game.common.service.registry.ServiceRegistry
 import game.game.clientMessage.handler.AbsPlayerRequestHandler
 import game.game.clientMessage.registry.PlayerRequestRegistry
-import game.game.modules.account.model.AccountActorId
-import game.game.modules.account.model.AccountActorState
+import game.game.modules.account.actor.AccountActor
 import game.game.modules.player.model.Player
-import game.game.modules.session.model.SessionActorId
-import game.game.modules.session.model.SessionActorState
+import game.game.modules.session.actor.SessionActor
 import game.proto.*
 import game.rpc.proto.CenterChatHistoryAsk
 import game.rpc.proto.CenterGuildInfoAsk
@@ -35,10 +33,10 @@ class ClientMsgRoutingTest {
             for (id in requests) {
                 when (id) {
                     MsgId.MsgHeartBeatReq, MsgId.MsgAccountLoginReq -> {
-                        assertNotNull(registry.find<Actor<SessionActorId, SessionActorState>>(id))
+                        assertNotNull(registry.find<SessionActor>(id))
                     }
                     MsgId.MsgSectorListReq, MsgId.MsgPlayerLoginReq -> {
-                        assertNotNull(registry.find<Actor<AccountActorId, AccountActorState>>(id))
+                        assertNotNull(registry.find<AccountActor>(id))
                     }
                     else -> {
                         val handler = assertNotNull(registry.find<Player>(id))

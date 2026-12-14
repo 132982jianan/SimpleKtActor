@@ -1,0 +1,178 @@
+package game.game.modules.ball.manager
+
+import game.common.modules.ball.config.BallConfigModule
+import game.common.modules.event.EventService
+import game.common.modules.item.config.ItemConfigModule
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.common.time.GameClock
+import game.game.modules.event.model.PlayerBallStatsEventData
+import game.game.modules.event.model.PlayerGameSettledEventData
+import game.game.modules.item.ItemService
+import game.game.modules.player.PlayerService
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.rank.RankService
+import game.proto.BallGameOverPush
+import game.proto.GameType
+import game.rpc.proto.GameBallSettleAnswer
+import game.rpc.proto.GameBallSettleAsk
+import io.github.oshai.kotlinlogging.KotlinLogging
+
+/*
+ 功能：Game 侧球球大作战在线终局结算入账管理器（统一道具发放豆子与宝箱、刷新双榜、更新战绩、触发任务与停服退费）。
+ */
+object BallSettleManager : IService {
+    private val playerService: PlayerService
+        get() = SingletonFactory.getInst(PlayerService::class.java)
+
+    private val itemService: ItemService
+        get() = SingletonFactory.getInst(ItemService::class.java)
+
+    private val rankService: RankService
+        get() = SingletonFactory.getInst(RankService::class.java)
+
+    private val eventService: EventService
+        get() = SingletonFactory.getInst(EventService::class.java)
+
+    private val logger = KotlinLogging.logger {}
+
+    /*
+     功能：在 PlayerActor 邮箱内串行执行球球在线终局结算或异常停服退费，下发 BallGameOverPush。
+     */
+    suspend fun applyOnlineSettlement(actor: PlayerActor, ask: GameBallSettleAsk): GameBallSettleAnswer {
+        if (!actor.hasState()) {
+            return GameBallSettleAnswer.newBuilder().setOnline(false).setOk(false).build()
+        }
+        val player = actor.state.player
+        if (player.activeGameType == GameType.GameBall && player.roomId == ask.roomId) {
+            player.activeGameType = GameType.GameUnknown
+            player.roomId = null
+            player.roomNodeId = null
+        }
+
+        // 异常停服退费分支
+        if (ask.refundEntryFee) {
+            if (ask.refundBeans > 0L) {
+                itemService.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to ask.refundBeans))
+            }
+            if (ask.refundBoostMass > 0) {
+                itemService.restorePendingBallBoost(player, ask.refundBoostMass)
+            }
+            playerService.postPlayerInfoSync(player)
+            playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+            rankService.syncPlayerRank(player.dbPlayer)
+            return GameBallSettleAnswer.newBuilder()
+                .setOnline(true)
+                .setOk(true)
+                .setNewBeans(player.dbPlayer.beans)
+                .setNewScore(player.dbPlayer.score)
+                .build()
+        }
+
+        val tierConfig = BallConfigModule.getTierById(ask.tierId)
+        val today = GameClock.today()
+        var actualRewardBeans = ask.rewardBeans.coerceAtLeast(0L)
+        var actualRewardItemId = ask.rewardItemId
+        var actualRewardItemCount = ask.rewardItemCount.coerceAtLeast(0L)
+        var freeLimitReached = false
+        var updatedFreeDay = player.dbPlayer.ballFreeRewardDay
+        var updatedFreeCount = if (updatedFreeDay == today) player.dbPlayer.ballFreeRewardCount else 0
+
+        if (tierConfig != null && tierConfig.freeDailyReward) {
+            if (updatedFreeCount >= BallConfigModule.freeDailyRewardLimit) {
+                actualRewardBeans = 0L
+                actualRewardItemId = 0
+                actualRewardItemCount = 0L
+                freeLimitReached = true
+            } else if (actualRewardBeans > 0L || actualRewardItemId > 0) {
+                updatedFreeDay = today
+                updatedFreeCount++
+            }
+        }
+
+        // 通过统一道具系统发放本局全部奖励（欢乐豆 + 掉落宝箱）
+        val rewardMap = linkedMapOf<Int, Long>()
+        if (actualRewardBeans > 0L) {
+            rewardMap[ItemConfigModule.ITEM_BEANS] = actualRewardBeans
+        }
+        if (actualRewardItemId > 0 && actualRewardItemCount > 0L) {
+            rewardMap[actualRewardItemId] = (rewardMap[actualRewardItemId] ?: 0L) + actualRewardItemCount
+        }
+        if (rewardMap.isNotEmpty()) {
+            itemService.addItems(player, rewardMap)
+        }
+
+        val oldStats = player.dbPlayer.ballStats
+        val newScore = (player.dbPlayer.score + ask.scoreDelta).coerceAtLeast(0)
+        val newStats = oldStats.copy(
+            games = oldStats.games + 1,
+            firstPlaceCount = oldStats.firstPlaceCount + if (ask.rank == 1) 1 else 0,
+            top3Count = oldStats.top3Count + if (ask.rank in 1..3) 1 else 0,
+            totalKills = oldStats.totalKills + ask.killCount.coerceAtLeast(0),
+            bestMass = maxOf(oldStats.bestMass, ask.maxMass),
+            totalFoodsEaten = oldStats.totalFoodsEaten + ask.foodCount.coerceAtLeast(0).toLong(),
+        )
+
+        player.dbPlayer = player.dbPlayer.copy(
+            score = newScore,
+            ballStats = newStats,
+            ballFreeRewardDay = updatedFreeDay,
+            ballFreeRewardCount = updatedFreeCount,
+        )
+
+        // 触发统一跨玩法对局任务与球球专属战绩任务事件
+        val nowMillis = GameClock.nowMillis()
+        eventService.sendEventData(
+            PlayerGameSettledEventData.fromBall(player, ask, nowMillis),
+        ) { listenerClass, ex ->
+            logger.error(ex) { "球球结算触发通用任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+        }
+        val top3Increment = if (ask.rank in 1..3) 1 else 0
+        if (ask.killCount > 0 || top3Increment > 0) {
+            eventService.sendEventData(
+                PlayerBallStatsEventData(
+                    player = player,
+                    killCount = ask.killCount.coerceAtLeast(0),
+                    top3Count = top3Increment,
+                    eventTimeMillis = ask.endedAtMillis.takeIf { it > 0L } ?: nowMillis,
+                ),
+            ) { listenerClass, ex ->
+                logger.error(ex) { "球球战绩触发专属任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+            }
+        }
+
+        playerService.postPlayerInfoSync(player)
+        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+        rankService.syncPlayerRank(player.dbPlayer)
+
+        playerService.postToClient(
+            player,
+            BallGameOverPush.newBuilder()
+                .setRoomId(ask.roomId)
+                .setTierId(ask.tierId)
+                .setTierName(ask.tierName)
+                .setMyRank(ask.rank)
+                .setTotalPlayers(ask.totalPlayers)
+                .setFinalMass(ask.finalMass)
+                .setMaxMass(ask.maxMass)
+                .setKillCount(ask.killCount)
+                .setFoodCount(ask.foodCount)
+                .setRewardBeans(actualRewardBeans)
+                .setScoreDelta(ask.scoreDelta)
+                .setRewardItemId(actualRewardItemId)
+                .setRewardItemCount(actualRewardItemCount)
+                .setNewBeans(player.dbPlayer.beans)
+                .setNewScore(player.dbPlayer.score)
+                .setFreeRewardLimitReached(freeLimitReached)
+                .addAllFinalTopRanks(ask.finalTopRanksList)
+                .build(),
+        )
+
+        return GameBallSettleAnswer.newBuilder()
+            .setOnline(true)
+            .setOk(true)
+            .setNewBeans(player.dbPlayer.beans)
+            .setNewScore(player.dbPlayer.score)
+            .build()
+    }
+}

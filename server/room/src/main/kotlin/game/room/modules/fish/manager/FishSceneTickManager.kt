@@ -1,5 +1,6 @@
 package game.room.modules.fish.manager
 
+import game.room.modules.fish.actor.FishSceneActor
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.coroutine.Dispatcher
@@ -7,8 +8,8 @@ import game.common.modules.fish.config.FishConfigModule
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.proto.FishTimeSyncPush
-import game.room.modules.fish.model.FishSceneActorId
-import game.room.modules.fish.model.FishSceneActorState
+import game.room.modules.fish.actor.FishSceneActorId
+import game.room.modules.fish.actor.FishSceneActorState
 import game.rpc.proto.FishSceneTickAsk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -43,7 +44,7 @@ object FishSceneTickManager : IService {
      功能：安排下一拍防积压 50ms Tick（携带单调递增 tickSeq，房间关闭时自动中止）。
      */
     fun scheduleNextTick(
-        actor: Actor<FishSceneActorId, FishSceneActorState>,
+        actor: FishSceneActor,
         delayMs: Long,
     ) {
         if (!actor.hasState()) {
@@ -73,7 +74,7 @@ object FishSceneTickManager : IService {
      功能：在 FishSceneActor 邮箱内执行单拍 50ms 权威模拟并按真实耗时自校准下一拍延迟。
      */
     fun handleTick(
-        actor: Actor<FishSceneActorId, FishSceneActorState>,
+        actor: FishSceneActor,
         tickSeq: Long,
     ) {
         if (!actor.hasState()) {

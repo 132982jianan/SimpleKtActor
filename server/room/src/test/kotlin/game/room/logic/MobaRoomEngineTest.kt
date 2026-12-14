@@ -1,5 +1,6 @@
 package game.room.logic
 
+import game.room.modules.moba.actor.MobaRoomActor
 import com.google.gson.JsonParser
 import game.common.actor.Actor
 import game.common.actor.ActorGroup
@@ -31,8 +32,8 @@ import game.room.modules.moba.manager.MobaReplayArchiveManager
 import game.room.modules.moba.manager.MobaRoomActorManager
 import game.room.modules.moba.manager.MobaRoomBroadcastManager
 import game.room.modules.moba.manager.MobaRoomPhaseManager
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.room.modules.moba.model.MobaRoomPhase
 import game.rpc.proto.MobaRoomCreateAsk
 import game.rpc.proto.MobaRoomSeatInitAsk
@@ -79,7 +80,7 @@ class MobaRoomEngineTest {
         roomId: Long,
         modeType: MobaModeType,
         humanPlayerIds: Map<Int, Long>,
-    ): Actor<MobaRoomActorId, MobaRoomActorState> {
+    ): MobaRoomActor {
         val group = ActorGroup<MobaRoomActorId, MobaRoomActorState>(ActorRegistry())
         val actor = Actor(MobaRoomActorId(roomId), group)
         val seats = (0..9).map { seatIndex ->

@@ -9,8 +9,8 @@ import game.common.log.CallOriginContext
 import game.common.mongo.Db
 import game.common.service.IService
 import game.common.service.SingletonFactory
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
 import game.rpc.proto.PlayerSaveProfileAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.time.Duration
@@ -34,7 +34,7 @@ class PlayerSaveManager : IService {
     /*
      功能：从玩家上线开始每五分钟投递一次存盘检查，Actor 关闭时取消定时任务。
      */
-    fun scheduleProfileSave(actor: Actor<PlayerActorId, Player>) {
+    fun scheduleProfileSave(actor: PlayerActor) {
         val playerId = actor.actorId
         val timer = CoroutineScope(Dispatcher.Scheduler).launch(
             CallOriginContext(CallOrigin.formatComponent("PlayerSaveManager")),

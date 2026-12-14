@@ -1,8 +1,9 @@
 package game.center.modules.actorHandler
 
+import game.center.modules.ddzmatch.actor.DdzMatchActor
 import game.center.modules.ddzmatch.DdzMatchService
-import game.center.modules.ddzmatch.model.DdzMatchActorId
-import game.center.modules.ddzmatch.model.DdzMatchActorState
+import game.center.modules.ddzmatch.actor.DdzMatchActorId
+import game.center.modules.ddzmatch.actor.DdzMatchActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory

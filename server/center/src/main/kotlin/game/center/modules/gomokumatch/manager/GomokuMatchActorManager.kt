@@ -1,9 +1,11 @@
 package game.center.modules.gomokumatch.manager
 
+import game.center.modules.gomokumatch.actor.GomokuMatchActor
+import game.center.modules.ballroommgr.BallRoomRouteService
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.fishroommgr.FishRoomRouteService
-import game.center.modules.gomokumatch.model.GomokuMatchActorId
-import game.center.modules.gomokumatch.model.GomokuMatchActorState
+import game.center.modules.gomokumatch.actor.GomokuMatchActorId
+import game.center.modules.gomokumatch.actor.GomokuMatchActorState
 import game.center.modules.gomokumatch.model.GomokuMatchEntry
 import game.center.modules.gomokuroommgr.GomokuRoomRouteService
 import game.center.modules.mjroommgr.MjRoomRouteService
@@ -20,6 +22,7 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.proto.ErrorCode
 import game.proto.GomokuPieceColor
+import game.rpc.proto.BallRoomMgrQueryPlayerAsk
 import game.rpc.proto.CenterCancelGomokuMatchAnswer
 import game.rpc.proto.CenterCancelGomokuMatchAsk
 import game.rpc.proto.CenterJoinGomokuMatchAnswer
@@ -64,10 +67,13 @@ object GomokuMatchActorManager : IService {
     private val mobaRoomRouteService: MobaRoomRouteService
         get() = SingletonFactory.getInst(MobaRoomRouteService::class.java)
 
+    private val ballRoomRouteService: BallRoomRouteService
+        get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
+
     /*
      功能：取得 Actor 的当前状态，首次投递时初始化状态。
      */
-    private fun getOrCreateState(actor: Actor<GomokuMatchActorId, GomokuMatchActorState>, spawning: Boolean): GomokuMatchActorState {
+    private fun getOrCreateState(actor: GomokuMatchActor, spawning: Boolean): GomokuMatchActorState {
         if (spawning || !actor.hasState()) {
             actor.state = GomokuMatchActorState()
         }
@@ -78,7 +84,7 @@ object GomokuMatchActorManager : IService {
      功能：将玩家加入五子棋全局匹配队列并尝试配对。
      */
     suspend fun handleGomokuMatchJoinQueue(
-        actor: Actor<GomokuMatchActorId, GomokuMatchActorState>,
+        actor: GomokuMatchActor,
         request: CenterJoinGomokuMatchAsk,
         spawning: Boolean,
     ): CenterJoinGomokuMatchAnswer {
@@ -90,7 +96,7 @@ object GomokuMatchActorManager : IService {
      功能：将玩家移出五子棋匹配队列，返回实际移除结果供 Game 判定退款。
      */
     fun handleGomokuMatchCancelQueue(
-        actor: Actor<GomokuMatchActorId, GomokuMatchActorState>,
+        actor: GomokuMatchActor,
         request: CenterCancelGomokuMatchAsk,
         spawning: Boolean,
     ): CenterCancelGomokuMatchAnswer {
@@ -164,6 +170,15 @@ object GomokuMatchActorManager : IService {
             MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
         if (mobaRoomQuery.inRoom || mobaRoomQuery.inCustomLobby) {
+            return CenterJoinGomokuMatchAnswer.newBuilder()
+                .setCode(ErrorCode.MatchAlreadyInRoom)
+                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .build()
+        }
+        val ballRoomQuery = ballRoomRouteService.callBallRoomMgrActorQueryPlayerRoom(
+            BallRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
+        )
+        if (ballRoomQuery.inRoom) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
                 .setQueueSize(state.playerId2MatchEntryMap.size)

@@ -1,5 +1,6 @@
 package game.room.modules.mj.manager
 
+import game.room.modules.mj.actor.MjRoomActor
 import game.common.actor.Actor
 import game.common.coroutine.Dispatcher
 import game.common.modules.mj.config.MjConfigModule
@@ -8,8 +9,8 @@ import game.common.service.SingletonFactory
 import game.proto.MjPhase
 import game.proto.MjTrusteePush
 import game.room.modules.mj.model.MjClaimWindowState
-import game.room.modules.mj.model.MjRoomActorId
-import game.room.modules.mj.model.MjRoomActorState
+import game.room.modules.mj.actor.MjRoomActorId
+import game.room.modules.mj.actor.MjRoomActorState
 import game.room.modules.mj.model.MjRoomPlayerState
 import game.room.modules.mj.model.MjSubmittedClaim
 import kotlinx.coroutines.CoroutineScope
@@ -107,7 +108,7 @@ object MjRoomTimerManager : IService {
      功能：处理 MjRoomTurnTimeoutAsk；核对 turnSeq 防止压哨竞态，区分出牌超时切托管与响应窗口超时仅自动过牌。
      */
     fun handleTurnTimeout(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         expectedTurnSeq: Int,
     ) {
         if (!actor.hasState()) {
@@ -178,7 +179,7 @@ object MjRoomTimerManager : IService {
     }
 
     private fun executeTrusteeDiscardTurn(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         currentPlayer: MjRoomPlayerState,
     ) {
         val state = actor.state
@@ -196,7 +197,7 @@ object MjRoomTimerManager : IService {
     }
 
     private fun handleClaimWindowTimeout(
-        actor: Actor<MjRoomActorId, MjRoomActorState>,
+        actor: MjRoomActor,
         window: MjClaimWindowState,
     ) {
         val state = actor.state

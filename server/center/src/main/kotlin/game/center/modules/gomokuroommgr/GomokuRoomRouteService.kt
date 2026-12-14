@@ -1,8 +1,9 @@
 package game.center.modules.gomokuroommgr
 
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActor
 import game.center.modules.gomokuroommgr.manager.GomokuRoomMgrActorManager
-import game.center.modules.gomokuroommgr.model.GomokuRoomMgrActorId
-import game.center.modules.gomokuroommgr.model.GomokuRoomMgrActorState
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorId
+import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -45,7 +46,7 @@ object GomokuRoomRouteService : IService {
      功能：登记五子棋房间与参赛玩家的路由，用于断线重连。
      */
     fun handleGomokuRoomRouteRegister(
-        actor: Actor<GomokuRoomMgrActorId, GomokuRoomMgrActorState>,
+        actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrRegisterAsk,
         spawning: Boolean,
     ): GomokuRoomMgrRegisterAnswer {
@@ -56,7 +57,7 @@ object GomokuRoomRouteService : IService {
      功能：按玩家 ID 查询未结束五子棋对局的房间及 Room 节点。
      */
     fun handleGomokuRoomRouteQueryPlayer(
-        actor: Actor<GomokuRoomMgrActorId, GomokuRoomMgrActorState>,
+        actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): GomokuRoomMgrQueryPlayerAnswer {
@@ -67,7 +68,7 @@ object GomokuRoomRouteService : IService {
      功能：清除已结束五子棋房间的玩家路由。
      */
     fun handleGomokuRoomRouteRemove(
-        actor: Actor<GomokuRoomMgrActorId, GomokuRoomMgrActorState>,
+        actor: GomokuRoomMgrActor,
         request: CenterGomokuRoomFinishedAsk,
         spawning: Boolean,
     ): CenterGomokuRoomFinishedAnswer {

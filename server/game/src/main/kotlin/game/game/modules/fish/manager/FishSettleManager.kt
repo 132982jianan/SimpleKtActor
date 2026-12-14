@@ -12,7 +12,7 @@ import game.common.time.GameClock
 import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
-import game.game.modules.player.model.PlayerActorId
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
 import game.proto.FishSeatChangeReason
@@ -48,13 +48,13 @@ object FishSettleManager : IService {
      功能：在在线玩家 PlayerActor 邮箱内串行入账 Room 周期回写的捕获豆子与战绩，刷新豆子榜并派发捕鱼任务事件。
      */
     suspend fun applyOnlineRewardBatch(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameFishRewardBatchAsk,
     ): GameFishRewardBatchAnswer {
         if (!actor.hasState()) {
             return GameFishRewardBatchAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = actor.state.player
         state.dbPlayer = applyRewardStatsToProfile(
             profile = state.dbPlayer,
             returnedBullets = 0L,
@@ -132,13 +132,13 @@ object FishSettleManager : IService {
      功能：在在线玩家 PlayerActor 邮箱内处理挂机起立、断线超时或停服离座通知，归还托管剩余子弹与未结清收益并推送战报。
      */
     suspend fun applyOnlineSeatLeaveSettle(
-        actor: Actor<PlayerActorId, Player>,
+        actor: PlayerActor,
         ask: GameFishSeatLeaveSettleAsk,
     ): GameFishSeatLeaveSettleAnswer {
         if (!actor.hasState()) {
             return GameFishSeatLeaveSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = actor.state.player
         if (state.activeGameType == GameType.GameFishing && state.roomId == ask.roomId) {
             state.fishSeat = -1
             state.fishEscrowBullets = 0L
@@ -303,10 +303,11 @@ object FishSettleManager : IService {
             totalBeansEarned = oldStats.totalBeansEarned + safeBeans,
             maxSingleReward = maxOf(oldStats.maxSingleReward, maxSingleReward.coerceAtLeast(0L)),
         )
-        return profile.copy(
-            beans = (profile.beans + safeBeans).coerceAtLeast(0L),
-            fishBullets = (profile.fishBullets + safeReturned).coerceAtLeast(0L),
-            fishStats = updatedStats,
-        )
+        return profile
+            .withBeans((profile.beans + safeBeans).coerceAtLeast(0L))
+            .withFishBullets((profile.fishBullets + safeReturned).coerceAtLeast(0L))
+            .copy(
+                fishStats = updatedStats,
+            )
     }
 }

@@ -1,11 +1,13 @@
 package game.room.modules.actorHandler
 
+import game.common.actor.Actor
+import game.room.modules.fish.actor.FishSceneActor
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
 import game.room.modules.fish.FishSceneService
-import game.room.modules.fish.model.FishSceneActorId
-import game.room.modules.fish.model.FishSceneActorState
+import game.room.modules.fish.actor.FishSceneActorId
+import game.room.modules.fish.actor.FishSceneActorState
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.FishRoomAddSeatBulletsAnswer
 import game.rpc.proto.FishRoomAddSeatBulletsAsk

@@ -3,6 +3,7 @@ package game.game.modules.task
 import game.common.xls.ETaskType
 import game.game.modules.event.model.IPlayerEventData
 import game.game.modules.event.model.PlayerAuctionTradedEventData
+import game.game.modules.event.model.PlayerBallStatsEventData
 import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.PlayerMobaStatsEventData
@@ -119,6 +120,30 @@ enum class EnumTaskTimesCenter(
         processor = { eventData ->
             val mobaEvent = eventData as PlayerMobaStatsEventData
             mobaEvent.towersDestroyed.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计在球球大作战吞噬击败 X 名对手。
+    BALL_KILL_NUM(
+        eTaskType = ETaskType.ball_kill_num,
+        eventClass = PlayerBallStatsEventData::class.java,
+        processor = { eventData ->
+            val ballEvent = eventData as PlayerBallStatsEventData
+            ballEvent.killCount.toLong()
+        },
+        updateRule = EnumTaskProgressUpdate.ADD,
+        enumOperator = EnumOperator.GE,
+    ),
+
+    // 累计在球球大作战局终获得 X 次前 3 名。
+    BALL_TOP3_NUM(
+        eTaskType = ETaskType.ball_top3_num,
+        eventClass = PlayerBallStatsEventData::class.java,
+        processor = { eventData ->
+            val ballEvent = eventData as PlayerBallStatsEventData
+            ballEvent.top3Count.toLong()
         },
         updateRule = EnumTaskProgressUpdate.ADD,
         enumOperator = EnumOperator.GE,

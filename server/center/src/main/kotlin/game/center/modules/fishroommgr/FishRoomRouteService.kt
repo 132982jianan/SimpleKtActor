@@ -1,8 +1,9 @@
 package game.center.modules.fishroommgr
 
+import game.center.modules.fishroommgr.actor.FishRoomMgrActor
 import game.center.modules.fishroommgr.manager.FishRoomMgrActorManager
-import game.center.modules.fishroommgr.model.FishRoomMgrActorId
-import game.center.modules.fishroommgr.model.FishRoomMgrActorState
+import game.center.modules.fishroommgr.actor.FishRoomMgrActorId
+import game.center.modules.fishroommgr.actor.FishRoomMgrActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -74,7 +75,7 @@ object FishRoomRouteService : IService {
      功能：在 FishRoomMgrActor 邮箱内统计各场次房间数与人数。
      */
     fun handleFishRoomTierStats(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         spawning: Boolean,
     ): CenterFishTierStatsAnswer {
         return fishRoomMgrActorManager.handleFishRoomTierStats(actor, spawning)
@@ -84,7 +85,7 @@ object FishRoomRouteService : IService {
      功能：在 FishRoomMgrActor 邮箱内查询指定场次房间列表。
      */
     fun handleFishRoomList(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterFishRoomListAsk,
         spawning: Boolean,
     ): CenterFishRoomListAnswer {
@@ -95,7 +96,7 @@ object FishRoomRouteService : IService {
      功能：在 FishRoomMgrActor 邮箱内分配或校验捕鱼房间并登记玩家路由。
      */
     suspend fun handleFishRoomEnter(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterEnterFishRoomAsk,
         spawning: Boolean,
     ): CenterEnterFishRoomAnswer {
@@ -106,7 +107,7 @@ object FishRoomRouteService : IService {
      功能：在 FishRoomMgrActor 邮箱内更新房间人数并清理离房玩家路由。
      */
     fun handleFishRoomSyncStats(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterSyncFishRoomStatsAsk,
         spawning: Boolean,
     ): CenterSyncFishRoomStatsAnswer {
@@ -117,7 +118,7 @@ object FishRoomRouteService : IService {
      功能：在 FishRoomMgrActor 邮箱内注销已关闭的捕鱼房间路由。
      */
     fun handleFishRoomClosed(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: CenterFishRoomClosedAsk,
         spawning: Boolean,
     ): CenterFishRoomClosedAnswer {
@@ -128,7 +129,7 @@ object FishRoomRouteService : IService {
      功能：在 FishRoomMgrActor 邮箱内只读查询玩家捕鱼房间路由。
      */
     fun handleFishRoomQueryPlayer(
-        actor: Actor<FishRoomMgrActorId, FishRoomMgrActorState>,
+        actor: FishRoomMgrActor,
         request: FishRoomMgrQueryPlayerAsk,
         spawning: Boolean,
     ): FishRoomMgrQueryPlayerAnswer {

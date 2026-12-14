@@ -1,5 +1,6 @@
 package game.common.coroutine
 
+import game.common.actor.Actor
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import java.util.concurrent.LinkedBlockingQueue

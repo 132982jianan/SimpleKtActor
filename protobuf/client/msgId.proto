@@ -310,4 +310,54 @@ enum MsgId {
   MsgMobaSurrenderPush = 1668;     // 本队投降投票进度与结果推送
   MsgMobaDesyncWarnPush = 1670;    // 状态哈希抽检不一致诊断警告推送
   MsgMobaGameOverPush = 1672;      // 终局共识结算推送（胜方、MVP、10 人 KDA 出装、豆子积分与 replayId）
+
+  // ==================== 球球大作战多人实时 AOI 玩法 (1700~1799) ====================
+  MsgBallTierListReq = 1701;    // 查询球球大作战场次列表与实时人数请求
+  MsgBallTierListResp = 1702;   // 球球大作战场次列表响应
+  MsgBallMatchStartReq = 1703;  // 加入球球大作战匹配队列请求
+  MsgBallMatchStartResp = 1704; // 加入球球大作战匹配队列响应
+  MsgBallMatchCancelReq = 1705; // 取消球球大作战匹配请求
+  MsgBallMatchCancelResp = 1706; // 取消球球大作战匹配响应
+  MsgBallMoveDirReq = 1707;     // 上报球球移动目标方向向量请求（20Hz 节流）
+  MsgBallMoveDirResp = 1708;    // 球球移动方向确认响应
+  MsgBallSplitReq = 1709;       // 触发 Space 分身弹射请求
+  MsgBallSplitResp = 1710;      // Space 分身弹射响应
+  MsgBallEjectReq = 1711;       // 触发 W 吐孢子请求
+  MsgBallEjectResp = 1712;      // W 吐孢子响应
+  MsgBallLeaveRoomReq = 1713;   // 主动退出当前球球房间请求
+  MsgBallLeaveRoomResp = 1714;  // 主动退出当前球球房间响应
+
+  MsgBallMatchSuccessPush = 1750; // 球球匹配成功并开房进入通知推送
+  MsgBallRoomSnapshotPush = 1752; // 进房或断线重连全量 AOI 视野与房间信息快照推送
+  MsgBallAoiSyncPush = 1754;      // 10Hz 动态网格 AOI 视野差量同步推送
+  MsgBallRankSyncPush = 1756;     // 1Hz 局内 Top 10 质量排行榜与倒计时推送
+  MsgBallPlayerDeadPush = 1758;   // 玩家分身全灭与 3 秒安全复活倒计时推送
+  MsgBallGameOverPush = 1760;     // 球球大作战局终排名与奖励结算推送
+
+  // ==================== 通用邮件系统 (1800~1899) ====================
+  MsgMailListReq = 1801;   // 拉取个人收件箱邮件列表请求（含自动合并新全服邮件）
+  MsgMailListResp = 1802;  // 个人收件箱邮件列表响应
+  MsgMailReadReq = 1803;   // 标记指定邮件已读请求
+  MsgMailReadResp = 1804;  // 标记已读响应
+  MsgMailLockReq = 1805;   // 切换指定邮件锁定/解锁状态请求
+  MsgMailLockResp = 1806;  // 切换锁定状态响应
+  MsgMailMarkReq = 1807;   // 切换指定邮件收藏/取消收藏状态请求
+  MsgMailMarkResp = 1808;  // 切换收藏状态响应
+  MsgMailClaimReq = 1809;  // 领取单封或一键领取全部邮件附件请求
+  MsgMailClaimResp = 1810; // 领取邮件附件响应
+  MsgMailDeleteReq = 1811; // 删除单封或一键删除已读已领未锁定邮件请求
+  MsgMailDeleteResp = 1812; // 删除邮件响应
+
+  MsgMailUpdatePush = 1850;  // 新邮件到达或邮件状态变更实时推送
+  MsgMailDeletePush = 1852;  // 邮件过期或被自动淘汰删除推送
+  MsgMailSummaryPush = 1854; // 登录与新邮件红点摘要推送
+
+  // ==================== 通用道具背包系统 (1900~1999) ====================
+  MsgItemListReq = 1901;  // 查询个人背包道具列表请求
+  MsgItemListResp = 1902; // 个人背包道具列表响应
+  MsgItemUseReq = 1903;   // 使用指定道具请求
+  MsgItemUseResp = 1904;  // 使用道具结果响应
+
+  MsgItemUpdatePush = 1950; // 道具增减增量推送
+  MsgItemListPush = 1952;   // 登录同步全量背包数据推送
 }

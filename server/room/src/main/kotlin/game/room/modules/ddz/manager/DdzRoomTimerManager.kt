@@ -1,5 +1,6 @@
 package game.room.modules.ddz.manager
 
+import game.room.modules.ddz.actor.DdzRoomActor
 import game.common.actor.Actor
 import game.common.coroutine.Dispatcher
 import game.common.modules.ddz.config.DdzConfigModule
@@ -7,8 +8,8 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.proto.DdzPhase
 import game.proto.DdzTrusteePush
-import game.room.modules.ddz.model.DdzRoomActorId
-import game.room.modules.ddz.model.DdzRoomActorState
+import game.room.modules.ddz.actor.DdzRoomActorId
+import game.room.modules.ddz.actor.DdzRoomActorState
 import game.room.modules.ddz.model.DdzRoomPlayerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -69,7 +70,7 @@ object DdzRoomTimerManager : IService {
      功能：处理 DdzRoomTurnTimeoutAsk；严格校验 turnSeq 防止与玩家压哨操作竞态。
      */
     suspend fun handleTurnTimeout(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         expectedTurnSeq: Int,
     ) {
         if (!actor.hasState()) {
@@ -114,7 +115,7 @@ object DdzRoomTimerManager : IService {
      功能：执行当前行动座位的智能托管代打动作（结合牌力叫分、胜率最优首出/跟牌、队友配合与炸弹时机）。
      */
     private suspend fun executeAutoAction(
-        actor: Actor<DdzRoomActorId, DdzRoomActorState>,
+        actor: DdzRoomActor,
         currentPlayer: DdzRoomPlayerState,
     ) {
         val state = actor.state

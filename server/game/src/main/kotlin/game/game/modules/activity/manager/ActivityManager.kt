@@ -210,8 +210,7 @@ object ActivityManager : IService {
 
         val nextActivityMap = LinkedHashMap<Int, BaseActivityData>(refreshedProfile.activities.openActivityMap)
         nextActivityMap[request.activityId] = updatedSignData
-        val updatedProfile = refreshedProfile.copy(
-            beans = refreshedProfile.beans + addedBeans,
+        val updatedProfile = refreshedProfile.withBeans(refreshedProfile.beans + addedBeans).copy(
             activities = refreshedProfile.activities.copy(openActivityMap = nextActivityMap.toMap()),
         )
         return ErrorCode.ErrOk to updatedProfile
@@ -241,8 +240,7 @@ object ActivityManager : IService {
 
         val nextActivityMap = LinkedHashMap<Int, BaseActivityData>(refreshedProfile.activities.openActivityMap)
         nextActivityMap[request.activityId] = updatedGiftData
-        val updatedProfile = refreshedProfile.copy(
-            beans = refreshedProfile.beans + addedBeans,
+        val updatedProfile = refreshedProfile.withBeans(refreshedProfile.beans + addedBeans).copy(
             activities = refreshedProfile.activities.copy(openActivityMap = nextActivityMap.toMap()),
         )
         return ErrorCode.ErrOk to updatedProfile

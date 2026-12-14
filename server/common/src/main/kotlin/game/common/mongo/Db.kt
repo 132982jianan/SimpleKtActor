@@ -6,11 +6,13 @@ import game.common.db.DbAuctionItem
 import game.common.db.DbAuctionRecord
 import game.common.db.DbFriend
 import game.common.db.DbGlobal
+import game.common.db.DbGlobalMail
 import game.common.db.DbGuild
 import game.common.db.DbGuildName
 import com.mongodb.client.model.Indexes
 import game.common.db.DbDdzReplay
 import game.common.db.DbGomokuReplay
+import game.common.db.DbMail
 import game.common.db.DbMjReplay
 import game.common.db.DbMobaReplay
 import game.common.db.DbPlayer
@@ -43,6 +45,10 @@ object Db {
         private set
     lateinit var dbAuctionRecord: DbCollection<Long, DbAuctionRecord>
         private set
+    lateinit var dbMail: DbCollection<Long, DbMail>
+        private set
+    lateinit var dbGlobalMail: DbCollection<Long, DbGlobalMail>
+        private set
 
     suspend fun start() {
         start(Mongo.getDatabase())
@@ -70,6 +76,13 @@ object Db {
         dbGuildName = DbCollection.create(database)
         dbAuctionItem = DbCollection.create(database)
         dbAuctionRecord = DbCollection.create(database)
+        dbMail = DbCollection.create(database)
+        dbGlobalMail = DbCollection.create(database)
+
+        // 创建邮件集合索引（支撑个人收件箱高效拉取与全服过期清理）。
+        dbMail.createIndex(Indexes.compoundIndex(Indexes.ascending("playerId"), Indexes.descending("createdAt", "_id")))
+        dbMail.createIndex(DbMail::expireAt)
+        dbGlobalMail.createIndex(DbGlobalMail::expireAt)
 
         // 创建拍卖行商品与公共成交记录索引。
         dbAuctionItem.createIndex(DbAuctionItem::sellerPlayerId)

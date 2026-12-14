@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 class PlayerProfileSaveTest {
     private fun playerState(): Player {
         val now = Instant.fromEpochMilliseconds(0)
-        return Player(DbPlayer(1L, "test", 1, "test", 1000, 1000L,
+        return Player(DbPlayer(1L, "test", 1, "test", 1000, items = DbPlayer.defaultItems(1000L),
             createdAt = now, lastLoginAt = now), sessionId = 2L)
     }
 
@@ -21,8 +21,8 @@ class PlayerProfileSaveTest {
         val writes = mutableListOf<DbPlayer>()
         val persist: suspend (DbPlayer) -> Boolean = { writes.add(it) }
         state.saveIfChanged(persist)
-        state.dbPlayer = state.dbPlayer.copy(beans = 980)
-        state.dbPlayer = state.dbPlayer.copy(beans = 960, guildId = 9L)
+        state.dbPlayer = state.dbPlayer.withBeans(980)
+        state.dbPlayer = state.dbPlayer.withBeans(960).copy(guildId = 9L)
         state.saveIfChanged(persist)
         state.saveIfChanged(persist)
         state.saveProfile(persist)

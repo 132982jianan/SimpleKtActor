@@ -1,5 +1,6 @@
 package game.game.modules.event.model
 
+import game.game.modules.player.actor.PlayerActor
 import game.common.modules.event.model.IEventData
 import game.game.modules.player.model.Player
 

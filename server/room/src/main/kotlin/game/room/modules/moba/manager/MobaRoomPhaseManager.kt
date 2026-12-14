@@ -1,5 +1,6 @@
 package game.room.modules.moba.manager
 
+import game.room.modules.moba.actor.MobaRoomActor
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.coroutine.Dispatcher
@@ -15,8 +16,8 @@ import game.proto.MobaLoadProgressResp
 import game.proto.MobaLoadingPush
 import game.proto.MobaPickHeroReq
 import game.proto.MobaPickHeroResp
-import game.room.modules.moba.model.MobaRoomActorId
-import game.room.modules.moba.model.MobaRoomActorState
+import game.room.modules.moba.actor.MobaRoomActorId
+import game.room.modules.moba.actor.MobaRoomActorState
 import game.room.modules.moba.model.MobaRoomPhase
 import game.room.modules.moba.model.MobaSeatState
 import game.rpc.proto.MobaPhaseTimeoutAsk
@@ -46,7 +47,7 @@ object MobaRoomPhaseManager : IService {
      功能：启动 25 秒盲选阶段，自动为两队 AI 席位按五路互补预选英雄并向两队推送各自盲选快照。
      */
     fun enterHeroSelect(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         val selectSec = MobaConfigModule.heroSelectSec
@@ -65,7 +66,7 @@ object MobaRoomPhaseManager : IService {
      功能：处理盲选阶段玩家选英雄、切换召唤师技能或确认锁定请求。
      */
     fun handlePickHero(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
         request: MobaPickHeroReq,
@@ -138,7 +139,7 @@ object MobaRoomPhaseManager : IService {
      功能：自动补齐未选英雄的席位并进入最长 15 秒的 3D 场景加载同步屏障。
      */
     fun enterLoading(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         if (state.phase != MobaRoomPhase.HERO_SELECT) {
@@ -181,7 +182,7 @@ object MobaRoomPhaseManager : IService {
      功能：处理客户端 3D 场景加载进度上报；全员就绪后即刻从第 0 帧开战。
      */
     fun handleLoadProgress(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
         request: MobaLoadProgressReq,
@@ -214,7 +215,7 @@ object MobaRoomPhaseManager : IService {
      功能：处理盲选阶段或加载屏障阶段超时，自动推进至下一阶段。
      */
     fun handlePhaseTimeout(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         phaseSeq: Int,
     ) {
@@ -238,7 +239,7 @@ object MobaRoomPhaseManager : IService {
      功能：正式进入 20Hz 确定性帧同步运行阶段，下发 MobaBattleStartPush 并启动第 0 帧时钟。
      */
     fun startBattle(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         if (state.phase != MobaRoomPhase.LOADING) {
@@ -355,7 +356,7 @@ object MobaRoomPhaseManager : IService {
     }
 
     private fun schedulePhaseTimeout(
-        actor: Actor<MobaRoomActorId, MobaRoomActorState>,
+        actor: MobaRoomActor,
         state: MobaRoomActorState,
         delayMs: Long,
     ) {

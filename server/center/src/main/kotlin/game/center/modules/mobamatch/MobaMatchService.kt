@@ -1,8 +1,9 @@
 package game.center.modules.mobamatch
 
+import game.center.modules.mobamatch.actor.MobaMatchActor
 import game.center.modules.mobamatch.manager.MobaMatchActorManager
-import game.center.modules.mobamatch.model.MobaMatchActorId
-import game.center.modules.mobamatch.model.MobaMatchActorState
+import game.center.modules.mobamatch.actor.MobaMatchActorId
+import game.center.modules.mobamatch.actor.MobaMatchActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -46,7 +47,7 @@ object MobaMatchService : IService {
      功能：在 MobaMatchActor 邮箱内查询当前排队人数。
      */
     fun handleMobaMatchModeStats(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         spawning: Boolean,
     ): CenterMobaModeStatsAnswer {
         return mobaMatchActorManager.handleModeStats(actor, spawning)
@@ -56,7 +57,7 @@ object MobaMatchService : IService {
      功能：在 MobaMatchActor 邮箱内执行入队与成局分房。
      */
     suspend fun handleMobaMatchStart(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         request: CenterMobaMatchStartAsk,
         spawning: Boolean,
     ): CenterMobaMatchStartAnswer {
@@ -67,7 +68,7 @@ object MobaMatchService : IService {
      功能：在 MobaMatchActor 邮箱内执行退队取消匹配。
      */
     fun handleMobaMatchCancel(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         request: CenterMobaMatchCancelAsk,
         spawning: Boolean,
     ): CenterMobaMatchCancelAnswer {
@@ -78,7 +79,7 @@ object MobaMatchService : IService {
      功能：在 MobaMatchActor 邮箱内执行配置化超时补 AI 检测。
      */
     suspend fun handleMobaMatchFillCheck(
-        actor: Actor<MobaMatchActorId, MobaMatchActorState>,
+        actor: MobaMatchActor,
         checkSeq: Long,
         spawning: Boolean,
     ) {

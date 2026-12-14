@@ -1,5 +1,6 @@
 package game.room.modules.fish
 
+import game.room.modules.fish.actor.FishSceneActor
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -15,8 +16,8 @@ import game.room.modules.fish.manager.FishSceneActorManager
 import game.room.modules.fish.manager.FishSceneBroadcastManager
 import game.room.modules.fish.manager.FishSceneLifecycleManager
 import game.room.modules.fish.manager.FishSceneTickManager
-import game.room.modules.fish.model.FishSceneActorId
-import game.room.modules.fish.model.FishSceneActorState
+import game.room.modules.fish.actor.FishSceneActorId
+import game.room.modules.fish.actor.FishSceneActorState
 import game.rpc.proto.FishRoomAddSeatBulletsAnswer
 import game.rpc.proto.FishRoomAddSeatBulletsAsk
 import game.rpc.proto.FishRoomChatHistoryAnswer
@@ -160,7 +161,7 @@ object FishSceneService : IService {
      功能：在 FishSceneActor 邮箱内创建房间并启动 20Hz Tick。
      */
     fun handleFishSceneCreate(
-        actor: Actor<FishSceneActorId, FishSceneActorState>,
+        actor: FishSceneActor,
         request: FishRoomCreateAsk,
     ): FishRoomCreateAnswer {
         return fishSceneLifecycleManager.handleCreate(actor, request)
@@ -262,7 +263,7 @@ object FishSceneService : IService {
      功能：在 FishSceneActor 邮箱内执行单拍 20Hz 权威模拟与回收巡检。
      */
     fun handleFishSceneTick(
-        actor: Actor<FishSceneActorId, FishSceneActorState>,
+        actor: FishSceneActor,
         tickSeq: Long,
     ) {
         fishSceneTickManager.handleTick(actor, tickSeq)
@@ -289,7 +290,7 @@ object FishSceneService : IService {
     /*
      功能：在 FishSceneActor 邮箱内执行停服全量结清并销毁 Actor。
      */
-    suspend fun handleFishSceneShutdown(actor: Actor<FishSceneActorId, FishSceneActorState>) {
+    suspend fun handleFishSceneShutdown(actor: FishSceneActor) {
         fishSceneLifecycleManager.handleShutdown(actor)
     }
 }

@@ -31,5 +31,8 @@ data class DbGlobal(
         FishRoom,
         MobaRoom,
         MobaReplay,
+        BallRoom,
+        Mail,
+        GlobalMail,
     }
 }
