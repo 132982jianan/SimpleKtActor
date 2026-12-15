@@ -44,17 +44,17 @@
 
         <section class="panel-box">
           <div class="box-head">
-            <h4>预设携兵配比（当前城内闲置兵力）</h4>
+            <h4>预设携兵配比（统帅带兵上限 {{ maxLeadCapacity.toLocaleString() }}）</h4>
             <button class="mini-fill" @click="fillMax">一键满编</button>
           </div>
           <div class="unit-grid">
             <div v-for="u in unitRows" :key="u.unitId" class="unit-row">
-              <span>{{ u.label }}（库存 {{ u.idle }}）</span>
+              <span>{{ u.label }}<small class="idle-hint">（城内闲置 {{ u.idle.toLocaleString() }}）</small></span>
               <input
                 v-model.number="unitCounts[u.unitId]"
                 type="number"
                 min="0"
-                :max="u.idle"
+                :max="maxLeadCapacity"
                 class="slg-input num"
               />
             </div>
@@ -62,7 +62,9 @@
         </section>
 
         <footer class="modal-foot">
-          <span class="total-tip">本编队预设兵力合计：<b>{{ totalSelectedUnits.toLocaleString() }}</b></span>
+          <span class="total-tip">
+            本编队预设兵力：<b>{{ totalSelectedUnits.toLocaleString() }}</b> / {{ maxLeadCapacity.toLocaleString() }}
+          </span>
           <button class="gold-btn" @click="savePreset">💾 保存编队 {{ slotIndex }}</button>
         </footer>
       </div>
@@ -71,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useSlgStore } from '../../stores/slgStore'
 
 const emit = defineEmits<{ close: [] }>()
@@ -118,6 +120,25 @@ const totalSelectedUnits = computed(() =>
   Object.values(unitCounts).reduce((acc, v) => acc + Math.max(0, Number(v || 0)), 0),
 )
 
+const maxLeadCapacity = computed(() => {
+  const lead = heroList.value.find(h => h.heroId === leadHeroId.value)
+  const vice = viceHeroId.value ? heroList.value.find(h => h.heroId === viceHeroId.value) : null
+  const leadCap = Number(lead?.leadCapacity ?? 3000)
+  const viceCap = vice ? Math.floor(Number(vice.leadCapacity ?? 0) * 0.5) : 0
+  return Math.max(1000, leadCap + viceCap)
+})
+
+const heroPreferredUnitId: Record<number, number> = {
+  1001: 11, // 亚瑟 -> 步兵
+  1002: 41, // 伊格尼斯 -> 法师
+  1003: 21, // 兰斯洛特 -> 骑兵
+  1004: 31, // 希尔薇 -> 弓兵
+}
+
+onMounted(() => {
+  slg.requestCityInfo()
+})
+
 function heroName(heroId: number): string {
   return heroNames[heroId] ?? `统帅#${heroId}`
 }
@@ -143,8 +164,31 @@ watch(
 )
 
 function fillMax() {
+  let remain = maxLeadCapacity.value
+  const totalIdle = unitRows.value.reduce((acc, u) => acc + u.idle, 0)
+  if (totalIdle > 0) {
+    // 有城内闲置兵力时，优先按主将专精兵种再到其余兵种填满至带兵上限
+    const pref = heroPreferredUnitId[leadHeroId.value] ?? 11
+    const ordered = [...unitRows.value].sort((a, b) => (a.unitId === pref ? -1 : b.unitId === pref ? 1 : 0))
+    for (const u of ordered) {
+      const take = Math.min(u.idle, remain)
+      unitCounts[u.unitId] = take
+      remain -= take
+    }
+    return
+  }
+  // 部队全员在外或伤兵尚未回城时，仍按统帅带兵上限生成标准满编预设（优先主/副将专精兵种，不再清零）
+  const pref1 = heroPreferredUnitId[leadHeroId.value] ?? 11
+  const pref2 = viceHeroId.value ? (heroPreferredUnitId[viceHeroId.value] ?? 0) : 0
   for (const u of unitRows.value) {
-    unitCounts[u.unitId] = Math.min(u.idle, 1000)
+    unitCounts[u.unitId] = 0
+  }
+  if (pref2 && pref2 !== pref1) {
+    const primaryCnt = Math.floor(remain * 0.6)
+    unitCounts[pref1] = primaryCnt
+    unitCounts[pref2] = remain - primaryCnt
+  } else {
+    unitCounts[pref1] = remain
   }
 }
 
@@ -273,6 +317,11 @@ function savePreset() {
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
+}
+.idle-hint {
+  color: #94a3b8;
+  font-size: 11.5px;
+  margin-left: 4px;
 }
 .slg-input {
   background: #111827;

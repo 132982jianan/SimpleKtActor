@@ -12,8 +12,8 @@
 [![Vue 3](https://img.shields.io/badge/Vue-3%20%2B%20TypeScript-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![Docker Compose](https://img.shields.io/badge/Docker%20Compose-One--Click-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-一款可直接在本机一键拉起 **10 容器微服务集群** 的生产级游戏服务端架构实战项目。<br/>
-完整涵盖 **经典五子棋**、**三人欢乐斗地主**、**四人 3D 经典大众麻将**、**四人多人在线捕鱼（+10 人观战）**、**5v5 英雄峡谷（3D 写实 MOBA · 20Hz 确定性帧同步）** 与 **球球大作战（30~50 人实时 AOI 吞噬混战）** 六大实时玩法，以及 **全大厅统一道具背包、双层邮件系统、拍卖行、活动中心、任务系统、商城、双维度排行榜、公会、好友、多频道聊天、72 小时复盘、分布式逻辑时钟运维台与独立加密压测机器人 CLI** 等商业化全栈系统。
+一款可直接在本机一键拉起 **14 容器微服务集群** 的生产级游戏服务端架构实战项目。<br/>
+完整涵盖 **经典五子棋**、**三人欢乐斗地主**、**四人 3D 经典大众麻将**、**四人多人在线捕鱼（+10 人观战）**、**5v5 英雄峡谷（3D 写实 MOBA · 20Hz 确定性帧同步）**、**球球大作战（30~50 人实时 AOI 吞噬混战）** 与 **王国远征 SLG（600×600 分块自由行军 · 实时战斗 · 停起服无损恢复 · 永久迁服与跨服 KvK）** 七大实时玩法，以及 **全大厅统一道具背包、双层邮件系统、拍卖行、活动中心、任务系统、商城、双维度排行榜、公会、好友、多频道聊天、72 小时复盘、分布式逻辑时钟运维台与独立加密压测机器人 CLI** 等商业化全栈系统。
 
 </div>
 
@@ -28,9 +28,9 @@
 > - **作者 QQ**：**`1072772483`**（欢迎交流游戏服务端架构、Actor 模型设计与本地部署问题）
 
 <div align="center">
-  <img src="imgs/02_lobby_wide.png" alt="松间游艺六大玩法大厅全景" width="96%" />
+  <img src="imgs/02_lobby_wide.png" alt="松间游艺七大玩法大厅全景" width="96%" />
   <br/>
-  <sub>松间游艺多玩法全景大厅：一屏直达经典五子棋 / 欢乐斗地主 / 经典大众麻将 / 深海多人捕鱼 / 5v5 英雄峡谷 / 球球大作战六大玩法，底部集成 11 大商业化与社交系统（含邮箱红点与统一道具背包）</sub>
+  <sub>松间游艺多玩法全景大厅：一屏直达经典五子棋 / 欢乐斗地主 / 经典大众麻将 / 深海多人捕鱼 / 5v5 英雄峡谷 / 球球大作战 / 王国远征 SLG 七大玩法，底部集成 11 大商业化与社交系统（含邮箱红点与统一道具背包）</sub>
 </div>
 
 ---
@@ -49,9 +49,10 @@
   - [5. 多人在线深海捕鱼（Canvas 2D 60fps 实时同步）](#5-多人在线深海捕鱼canvas-2d-60fps-实时同步)
   - [6. 5v5 英雄峡谷（3D 写实 MOBA · 20Hz 确定性帧同步）](#6-5v5-英雄峡谷3d-写实-moba--20hz-确定性帧同步)
   - [7. 球球大作战、统一道具背包与双层邮件系统](#7-球球大作战统一道具背包与双层邮件系统)
-  - [8. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）](#8-经济与商业化系统拍卖行--商城--活动--任务--排行榜)
-  - [9. 社交系统全家桶（公会 · 好友 · 多频道聊天室）](#9-社交系统全家桶公会--好友--多频道聊天室)
-- [系统架构与五类节点设计](#系统架构与五类节点设计)
+  - [8. 王国远征 SLG（2.5D 万国觉醒风内城与 600×600 大地图实时战斗）](#8-王国远征-slg25d-万国觉醒风内城与-600600-大地图实时战斗)
+  - [9. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）](#9-经济与商业化系统拍卖行--商城--活动--任务--排行榜)
+  - [10. 社交系统全家桶（公会 · 好友 · 多频道聊天室）](#10-社交系统全家桶公会--好友--多频道聊天室)
+- [系统架构与六类节点设计](#系统架构与六类节点设计)
 - [5 分钟本地跑通全集群](#5-分钟本地跑通全集群)
 - [独立加密 WebSocket 压测机器人 CLI](#独立加密-websocket-压测机器人-cli)
 - [二次开发与修改指南](#二次开发与修改指南)
@@ -61,9 +62,9 @@
 ## 核心技术亮点
 
 - **纯 Kotlin 协程组合式 Actor 并发架构与三文件 `actor/` 包规范**：玩家资产、匹配队列、房间牌局、好友关系、公会审批、双层邮件、拍卖撮合全部基于 Actor 邮箱串行仲裁（每个 Actor 统一归口于 `modules/<领域>/actor/` 下的 `XxxActor.kt` / `XxxActorId.kt` / `XxxActorState.kt`），**业务层零 Redis 分布式锁**，彻底消除并发超卖、重复领奖、重复入会与负豆扣款等竞态问题。
-- **五类节点微服务集群与端口自增**：`Portal`、`Game (×N)`、`Center`、`Room (×N)`、`Insight` 单一代码仓聚合打包，通过 `--kind` 与 `--id` 启动并自动递增对外/内部 RPC 端口，依托 **Nacos 3.1** 实现服务发现与水平扩展。
+- **六类节点微服务集群与端口自增**：`Portal`、`Game (×N)`、`Center`、`Room (×N)`、`SLG (×N，一服一图 + 跨服 KvK 战场图)`、`Insight` 单一代码仓聚合打包，通过 `--kind`、`--id` 与 `--map-id` 启动并自动递增对外/内部 RPC 端口，依托 **Nacos 3.1** 实现服务发现与水平扩展。
 - **全链路 Protobuf + 显式 gRPC 通信**：客户端基于 Netty WebSocket（varint32 分帧 + **RSA 密钥交换 + 128-bit AES 全帧加密** + Protobuf）；服务端进程间通过 `Cluster.call / post` 封装 gRPC 连接池，Actor 邮箱原生支持 Protobuf 零 Bean 转换透传。
-- **六玩法平行可扩展房间服（涵盖回合、实时、帧同步与 AOI 大乱斗）**：单 `Room` 节点同时承载五子棋、三人斗地主、四人经典大众麻将、**20Hz 实时多人捕鱼**、**20Hz 确定性帧同步 5v5 MOBA 英雄峡谷** 与 **20Hz 物理 + 10Hz 动态空间网格 AOI 球球大作战**，按 `modules/<玩法>/` 垂直隔离；进行中对局与场景纯内存运行，支持任意玩家断线重连无缝恢复快照或高速追帧。
+- **七玩法平行可扩展服务端（覆盖回合、实时、帧同步、AOI 混战与大地图 SLG）**：`Room` 节点承载五子棋、三人斗地主、四人经典大众麻将、**20Hz 实时多人捕鱼**、**20Hz 确定性帧同步 5v5 MOBA** 与 **20Hz 动态 AOI 球球大作战**；独立 `SLG` 节点通过 **36 个 100×100 `SlgRegionActor` + 单写者 `SlgWorldCoordActor`（不可变只读投影）+ 三段式 A* 寻路 + 1Hz 三层技能实时战斗引擎** 承载 600×600 自由行军大地图，并内置 **停服五步优雅刷盘与起服时间补偿无损恢复**、**多服（S1/S2/S3）隔离永久迁服** 与 **跨服 KvK 失落王国战场**。
 - **统一道具背包与双层邮件系统**：全大厅资产统一收口至 `DbPlayer.items`（`itemId = 1` 为欢乐豆、`itemId = 2` 为捕鱼子弹、`10001+` 为宝箱/弹药包/开局加成券/徽章）；邮件采用 `MailManagerActor` + `MailActor(playerId)` 双层 Actor 架构，支持全服邮件 Pull-on-Open 增量派生、位掩码状态、满 100 封安全淘汰、两阶段无锁幂等附件领奖及 Insight GM 发信接口。
 - **数据驱动的策划表与热重载**：内置自包含 **Luban 4.11** 导出管线（无需外部绝对路径），配置玩法场次、道具背包、邮件模板、商城货架、日常/周常任务、三层活动体系与排行榜规则，支持通过 `Insight` 运维台一键全集群热重载。
 - **分布式逻辑时钟（`GameClock`）与独立压测 CLI**：全服统一逻辑时钟并持久化至 Redis，支持运维台一键快进时间测试跨日/跨周逻辑与邮件/棋谱过期；附带不打入生产部署包的 `server/robot` 独立加密 WebSocket 压测工具，一键发起百人级并发登录、领邮件与球球实时 AOI 压测。
@@ -76,12 +77,12 @@
 
 | 目录 | 定位 | 核心功能与包含内容 |
 | --- | --- | --- |
-| **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含六大玩法 UI（含 **Three.js 3D 英雄峡谷** / 3D 麻将 / Canvas 2D 60fps 深海捕鱼与**球球大作战**渲染）、统一**道具背包与邮箱**弹窗、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及静态导出的 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
-| **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 10 容器集群编排文件 `docker-compose.yml`、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
-| **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼/MOBA/球球场次、统一道具表 `ItemConfig.xlsx`、邮件模板 `MailTemplateConfig.xlsx`、商城、任务、活动、排行榜等 20+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
-| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 10 容器服务端集群运行总览（`server.png`）以及客户端登录大厅、核心玩法实战、复盘、经济商业化与社交系统全套界面图。 |
-| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 20 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，六大玩法对应 `gomoku` / `ddz` / `mj` / `fish` / `moba` / `ball` 及 `mail` / `item`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 10 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
-| **`server/`** | 分布式服务端、运维后台与压测 CLI | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动五类微服务节点（`portal` / `game` / `center` / `room` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、独立加密 WebSocket 压测 CLI（`robot/`，不打入生产部署包）、Gradle 构建约定（`buildSrc/`）及 6 份玩法架构设计文档（`biz/01_~06_`）。 |
+| **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含七大玩法 UI（含 **Three.js 3D 英雄峡谷** / 3D 麻将 / Canvas 2D 60fps 深海捕鱼与**球球大作战**、**2.5D 万国觉醒风 SLG 内城与无闪烁 60fps 自由行军大地图**渲染）、统一**道具背包与邮箱**弹窗、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及静态导出的 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
+| **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 **14 容器**集群编排文件 `docker-compose.yml`（含 `slg1~slg4`）、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
+| **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼/MOBA/球球场次、**9 张 SLG 建筑/科技/兵种/统帅/技能/Buff/地貌/KvK 配置表**、统一道具表 `ItemConfig.xlsx`、邮件模板 `MailTemplateConfig.xlsx`、商城、任务、活动、排行榜等 30+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
+| **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 服务端集群运行总览（`server.png`）以及客户端七玩法大厅、全玩法核心实战、SLG 2.5D 内城/大地图/战斗/统帅/迁服/KvK、复盘、经济商业化与社交系统全套界面图。 |
+| **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 23 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，七大玩法对应 `gomoku` / `ddz` / `mj` / `fish` / `moba` / `ball` / `slg_city` / `slg_map` / `slg_cross` 及 `mail` / `item`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 11 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
+| **`server/`** | 分布式服务端、运维后台与压测 CLI | 基于 **Kotlin 2.3.0 + Gradle 9.2.0 + JDK 21** 的多模块后端主工程，聚合打包为统一发行包后按 `--kind` / `--id` 启动六类微服务节点（`portal` / `game` / `center` / `room` / `slg` / `insight`）。同时包含公共框架与 Actor 引擎（`common/`、`bson-kotlinx/`）、统一启动入口（`server/`）、独立的 Vue 3 分布式运维前端（`insight_web/`）、独立加密 WebSocket 压测 CLI（`robot/`，不打入生产部署包）、Gradle 构建约定（`buildSrc/`）及 7 份玩法架构设计文档（`biz/01_~07_`）。 |
 
 ### 详细目录树
 
@@ -89,15 +90,16 @@
 SimpleKtActor/
 ├── client/                 # Vue 3 + Vite + TypeScript + Pinia 游戏客户端
 │   └── src/
-│       ├── components/     # 大厅、五子棋(gomoku/)、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、5v5英雄峡谷(moba/)、球球大作战(ball/)、邮箱、背包、拍卖行、活动、任务、社交面板
+│       ├── components/     # 大厅、五子棋(gomoku/)、斗地主(ddz/)、3D麻将(mj/)、多人捕鱼(fish/)、5v5英雄峡谷(moba/)、球球大作战(ball/)、王国远征SLG(slg/)、邮箱、背包、拍卖行、活动、任务、社交面板
 │       ├── moba/           # 5v5 英雄峡谷纯整数确定性逻辑核(sim/)与 Three.js 写实 3D 峡谷渲染引擎(render/)
+│       ├── slg/            # 王国远征 SLG 2.5D 等距无闪烁大地图渲染器（60fps 行军插值、3D 菲涅尔护盾、方向尖箭头、战略沙盘）
 │       ├── net/            # WebSocket 客户端、RSA/AES 加解密、Protobuf 编解码与 Portal 寻址
-│       ├── stores/         # Pinia 状态管理（game / ddz / mj / fish / moba / ball / mail / item / replayHistory）
+│       ├── stores/         # Pinia 状态管理（game / ddz / mj / fish / moba / ball / slg / mail / item / replayHistory）
 │       ├── utils/          # 斗地主/麻将规则、捕鱼路径与 Canvas 2D 60fps 渲染引擎（含 ballCanvasRenderer.ts）
 │       ├── proto/          # 由 protobuf/ 静态导出的 Protobuf TypeScript/JS 协议代码
 │       └── config/         # 由 excel/ 导出的前端 Luban 配置表 JSON 与 TypeScript 代码
-├── deploy/                 # Docker Compose 10 容器集群编排与一键部署
-│   ├── docker-compose.yml  # nacos / mongodb / redis / portal / game1-2 / center / room1-2 / insight 编排
+├── deploy/                 # Docker Compose 14 容器集群编排与一键部署
+│   ├── docker-compose.yml  # nacos / mongodb / redis / portal / game1-2 / center / room1-2 / slg1-4 / insight 编排
 │   ├── run.bat             # 一键打包服务端、同步产物与配置并重启全集群
 │   ├── .env.example        # 环境变量与端口偏移模板
 │   ├── etc/redis/          # Redis 配置文件（redis.conf）
@@ -117,14 +119,15 @@ SimpleKtActor/
 │   ├── common/             # Actor 框架、Cluster(call/post)、GameClock、Mongo/Redis、Luban 配置模块、Protobuf/gRPC 生成代码
 │   ├── bson-kotlinx/       # MongoDB kotlinx.serialization BSON 序列化适配模块
 │   ├── portal/             # Portal 入口服（轮询分配健康 Game 节点）
-│   ├── game/               # Game 逻辑服（会话、账号、玩家、统一背包、邮件领奖、任务、活动、商城、排行与六玩法接入）
+│   ├── game/               # Game 逻辑服（会话、账号、玩家、统一背包、SLG内城与三维属性、邮件领奖、任务、活动、商城、排行与七玩法接入）
 │   ├── center/             # Center 中心服（多玩法匹配队列、纯内存房间路由、捕鱼房池、双层邮件、聊天、好友、公会、拍卖行）
 │   ├── room/               # Room 对局/场景服（五子棋 / 斗地主 / 经典麻将 / 20Hz 捕鱼 / 5v5 MOBA / 20Hz AOI 球球大作战）
-│   ├── insight/            # Insight 运维服（分布式调时、节点巡检、全服配置热重载与 GM 个人/全服邮件 HTTP API）
+│   ├── slg/                # SLG 大地图独立进程（一服一图 + 跨服 KvK 战场图：36 分块 RegionActor、单写 WorldCoordActor、3 层实时战斗与停起服恢复）
+│   ├── insight/            # Insight 运维服（分布式调时、节点巡检、全服配置热重载、GM 邮件与 SLG/KvK 运维 HTTP API）
 │   ├── server/             # 聚合打包与统一启动入口（game.ApplicationKt）
 │   ├── robot/              # 独立加密 WebSocket 压测机器人 CLI（不打入生产部署包）
 │   ├── insight_web/        # 独立的 Vue 3 集群运维前端
-│   ├── biz/                # 六大玩法与邮件背包架构设计文档（01_五子棋 ~ 06_球球大作战与邮件背包）
+│   ├── biz/                # 七大玩法架构设计文档（01_五子棋 ~ 07_SLG大地图行军实时战斗与跨服迁服）
 │   └── buildSrc/           # Gradle 公共构建约定插件
 ├── AGENTS.md               # 完整项目架构设计、协议约定与编码规范文档
 └── README.md               # 项目说明文档
@@ -170,21 +173,21 @@ SimpleKtActor/
 
 | 分类 | 技术 / 组件 | 版本 | 用途与工程实践 |
 | --- | --- | :---: | --- |
-| **服务注册与发现** | Nacos（Server + `nacos-client` `pure`） | `3.1.0` | 五类节点 `NodeKind + NodeId` 自动注册发现与健康剔除；支持内置 YAML + 环境变量 + Nacos 配置优先覆盖 |
+| **服务注册与发现** | Nacos（Server + `nacos-client` `pure`） | `3.1.0` | 六类节点 `NodeKind + NodeId` 自动注册发现与健康剔除；支持内置 YAML + 环境变量 + Nacos 配置优先覆盖 |
 | **文档数据库** | MongoDB + `mongodb-driver-kotlin-coroutine` + `:bson-kotlinx` | `5.0.14` / `5.5.1` | 账号原子占位、玩家主档存盘、72 小时棋谱归档，以及好友、公会、拍卖行数据持久化 |
 | **内存缓存与榜单** | Redis + Lettuce（协程客户端）+ Commons Pool2 | `7.0.15` / `6.4.0` | 积分榜 / 豆子榜 ZSet 保序排名、在线快照与分布式逻辑时钟偏移持久化；统一由 `RedisKeyEnum` 管理，无 Lua 脚本 |
-| **容器编排与部署** | Docker Compose + 华为云 SWR 公共加速镜像 | Compose v2 | 不自建业务镜像，通过 `deploy/run.bat` 打包并挂载至 `eclipse-temurin:21-jdk-jammy`，一键拉起 10 容器完整微服务集群 |
+| **容器编排与部署** | Docker Compose + 华为云 SWR 公共加速镜像 | Compose v2 | 不自建业务镜像，通过 `deploy/run.bat` 打包并挂载至 `eclipse-temurin:21-jdk-jammy`，一键拉起 14 容器完整微服务集群 |
 
 ---
 
 ## 服务端集群运行效果
 
-一条命令（`.\deploy\run.bat`）即可通过 Docker Compose 在本机拉起 **10 个容器**（`nacos`、`mongodb`、`redis`、`portal`、`game1`、`game2`、`center`、`room1`、`room2`、`insight`），无需自建业务镜像，挂载构建产物即刻启动：
+一条命令（`.\deploy\run.bat`）即可通过 Docker Compose 在本机拉起 **14 个容器**（`nacos`、`mongodb`、`redis`、`portal`、`game1`、`game2`、`center`、`room1`、`room2`、`slg1`、`slg2`、`slg3`、`slg4`、`insight`），无需自建业务镜像，挂载构建产物即刻启动：
 
 <div align="center">
-  <img src="imgs/server.png" alt="Docker Compose 10容器服务端集群运行总览" width="96%" />
+  <img src="imgs/server.png" alt="Docker Compose 服务端集群运行总览" width="96%" />
   <br/>
-  <sub>Docker 10 容器完整微服务集群稳定运行总览（双 Game + 双 Room + Portal + Center + Insight + Nacos + MongoDB + Redis）</sub>
+  <sub>Docker 微服务集群稳定运行总览（双 Game + 双 Room + 4×SLG + Portal + Center + Insight + Nacos + MongoDB + Redis）</sub>
 </div>
 
 ---
@@ -194,7 +197,7 @@ SimpleKtActor/
 ### 1. 登录选服、多玩法大厅与个人战绩
 
 - **登录与账号互踢**：客户端向 Portal 轮询获取健康 Game 节点并建立 RSA/AES 加密 WebSocket；同账号重复登录通过 MongoDB 原子占位触发跨服互踢，保障全局单会话一致。
-- **多玩法游艺大厅**：国风松间美学 UI，一屏直达经典五子棋、欢乐斗地主、经典大众麻将、深海多人捕鱼与 **5v5 英雄峡谷（3D 写实 MOBA）** 五大玩法，跨玩法匹配/进房由服务端无锁互斥保护；顶部展示通用积分与豆子，底部集成 9 大系统入口与红点提示。
+- **多玩法游艺大厅**：国风松间美学 UI，一屏直达经典五子棋、欢乐斗地主、经典大众麻将、深海多人捕鱼、**5v5 英雄峡谷（3D 写实 MOBA）**、**球球大作战** 与 **王国远征 SLG** 七大玩法，跨玩法匹配/进房由服务端无锁互斥保护；顶部展示通用积分与豆子，底部集成 11 大系统入口与红点提示。
 - **五玩法独立战绩档案**：点击左上角头像可查看玩家 ID、所属公会以及五子棋胜负平、斗地主地主/农民胜率与春天/最高倍数、麻将自摸/接炮/最高番数、捕鱼子弹库存/Boss 击杀与赢豆以及 5v5 英雄峡谷人机/排位胜负、总击杀/推塔/MVP 等独立数据统计。
 
 <table>
@@ -415,7 +418,62 @@ SimpleKtActor/
 
 ---
 
-### 8. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）
+### 8. 王国远征 SLG（2.5D 万国觉醒风内城与 600×600 大地图实时战斗）
+
+- **第六类独立进程 `NodeKind.slg`（默认 4 节点：S1 / S2 / S3 本服 + `mapId=10001` 跨服 KvK 战场）**：启动时自动幂等初始化 3 个常规王国（`DbSector`，MongoDB 唯一索引 + Redis 互斥防并发）；每账号最多 1 角色，首登选服绑定 `DbAccount.sectorId`，支持无断线热切永久迁服与全服隔离的世界聊天/公会/排行榜。
+- **600×600 分块空间并发 + 单写者 Actor 仲裁**：整图切分为 **6×6 = 36 个 100×100 `SlgRegionActor`**（独立占格矩阵、5×5=25 个 20×20 AOI 桶网格、+10 格滞后防抖与 DDA 穿格行军线同步），跨分块移动采用单向异步 `SlgTroopHandoverAsk`（`handoverSeq` 单调防重）；全局协调层采用 **`SlgWorldCoordActor` 单写仲裁 + 不可变快照 `ConcurrentHashMap` 无锁只读投影**，兼顾零并发竞态与 O(1) 高频路由。
+- **三段式 A* 寻路 + 60fps 丝滑行军 + 兵种射程停靠与三层实时战斗**：
+  - 确定性 `SlgTerrainMap` 生成双环蜿蜒河流、石桥、山脉与森林；`SlgAStarPathfinder` 执行 Bresenham LOS → 8 向 A* → String-Pulling；前端结合服务端时钟偏移与折线弧长外推实现 **60fps 丝滑行军插值** 与流动方向尖箭头（`>>>>` / `<<<<`）。
+  - 部队按自身物理半径与攻击射程停靠开打（近战步/骑停在 `1.8~3.0` 格外缘、远程弓兵 `4.2` 格、法师 `4.7` 格远程施法），彻底告别重合穿模；`SlgBattleActor` 双频驱动 500ms 空间拉扯追击 + 1000ms 四阶段战斗结算（DOT/HOT → 6 类技能触发时机 → 9 种原子效果与 4 种 Buff 叠层 → +15% 兵种克制、多队夹击与 PVE 零阵亡/PVP 三段战损），战毕归档结构化战报至邮箱。
+- **停服五步保护与起服无损时间补偿恢复（`SlgShutdownRecoveryManager`）**：停服依次拒绝新派兵 → 解散待发集结 → 活跃战斗无损休战回写残兵 → 36 个 Region 停拍同步全量落库 → Nacos 注销；重启按停服时长精确补偿在途行军插值与跨分块重算、目标消失安全返城、离线采矿补算与满载返城、到期返城直接入账（含离线直写 `DbPlayer` 绝不丢兵丢资源）及 `kill -9` 崩溃残战自愈返城。
+- **万国觉醒风 2.5D 全套美术与交互**：AI 生成并去背 14 座 2.5D 内城建筑、4 大兵种行军编队（步/骑/弓/法）、野怪营地、暗焰龙巢、失落王座、森林/山脉集群；大地图支持无极缩放（平滑过渡战略沙盘零闪烁）、6 层 **3D 立体菲涅尔和平护盾穹顶**、蓝金光泽圆钮 HUD、独立 **统帅殿堂单体养成** 与 **预设编队** 界面，且支持在统一道具背包中直接开启 8h/24h 和平护盾与使用体力药水。
+
+<div align="center">
+  <img src="imgs/37_slg_world_march.png" alt="王国远征 SLG 600x600 大地图、3D 菲涅尔护盾与 60fps 自由行军" width="94%" />
+  <br/>
+  <sub>王国远征 SLG 2.5D 大地图实战：3D 立体菲涅尔能量护盾完整包裹主城、60fps 丝滑步兵团沿绿色流动方向箭头（&lt;&lt;&lt;&lt;）奔赴丰饶农田、无闪烁暖橄榄草坪与万国觉醒风蓝金圆钮 HUD</sub>
+</div>
+
+<br/>
+
+<div align="center">
+  <img src="imgs/36_slg_city.png" alt="王国远征 SLG 2.5D 万国觉醒风日光内城" width="94%" />
+  <br/>
+  <sub>2.5D 日光内城全景：初始全开 14 座独立 2.5D 建筑（市政厅城堡、兵营、皇家学院、奥术法师塔、圣光医院、战争大厅、联盟大使馆与四类资源田），支持漂浮气泡一键收获与滚轮无极缩放</sub>
+</div>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/38_slg_battle.png" alt="SLG 大地图实时远程射程战斗" /><br/>
+      <b>大地图 1Hz 实时战斗与兵种射程停靠</b><br/>
+      <sub>法术团精准停在 4.7 格射程外远程施法打击荒野蛮族，实时展示弹道、血条怒气与飘字伤害（绝不穿模重合）</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/39_slg_commander.png" alt="统帅殿堂单体养成界面" /><br/>
+      <b>统帅殿堂（单体养成）与独立预设编队</b><br/>
+      <sub>左侧统帅名册切换、右侧聚焦单体星级/经验/带兵上限/主被动技能养成，并拆分专用「编队」配置界面</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="imgs/40_slg_migrate.png" alt="王国永久迁服零断线热切" /><br/>
+      <b>多服隔离与零断线永久迁服</b><br/>
+      <sub>S1 / S2 / S3 独立王国世界，四项前置条件原子预检、实时冷却倒计时与在线热切主城/榜单/聊天归属</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="imgs/41_slg_kvk.png" alt="跨服 KvK 失落王国战场" /><br/>
+      <b>跨服 KvK 失落王国战场</b><br/>
+      <sub>五阶段赛季状态机、三域王国阵营积分榜，传送进入跨服战场时原服主城自动开启保护虚影</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+### 9. 经济与商业化系统（拍卖行 · 商城 · 活动 · 任务 · 排行榜）
 
 - **松间拍卖行**：玩家可将富余积分自由上架为商品（1:1 兑豆无手续费），支持按时间/价格排序浏览市场、管理个人挂单、随时下架退分及查询历史成交记录；全流程经 Center `AuctionActor` 与 Game `PlayerActor` 无锁串行协调，保障跨玩家资产守恒。
 - **活动中心**：采用三层 Luban 配置表（时间控制策略 × 页签聚合 × 模板实例）+ 多态活动存档架构，支持创角偏移、固定日期、开服偏移、常驻 4 种时间策略与互斥组；已落地「新人七日棋礼」逐日解锁签到与 3/5/7 天累签里程碑宝箱，依托心跳分钟级检测实现无定时器自动启停与推送。
@@ -475,7 +533,7 @@ SimpleKtActor/
 
 ---
 
-### 9. 社交系统全家桶（公会 · 好友 · 多频道聊天室）
+### 10. 社交系统全家桶（公会 · 好友 · 多频道聊天室）
 
 - **公会系统（双层 Actor 无环架构）**：由 `GuildManagerActor` + `GuildActor` 协同，通过 `CommitJoin` 单协程原子裁决消除并发多入会竞态；支持创建公会、列表/搜索、自动加入开关、入会审批、公告编辑、副会长职级管理、会长转让、踢人与解散。
 - **好友与送礼系统**：由 `FriendManagerActor` + 玩家独立 `FriendActor` 串行维护，支持精准搜索、推荐好友、申请审批、在线状态展示、单人/一键送礼与领礼（离线礼物跨日逐份保留，每日额度按逻辑时钟 0 点刷新）。
@@ -503,7 +561,7 @@ SimpleKtActor/
 
 ---
 
-## 系统架构与五类节点设计
+## 系统架构与六类节点设计
 
 ### 分布式拓扑与请求链路
 
@@ -514,8 +572,9 @@ flowchart LR
 
     Portal["Portal 节点<br/>(Ktor HTTP 20000)"]
     Game["Game 节点 ×N<br/>(Netty WS 20100+ / gRPC 21200+)<br/>SessionActor / AccountActor / PlayerActor"]
-    Center["Center 节点<br/>(gRPC 21300)<br/>Match / RoomMgr / BallMatch / MailManager+Mail / Chat / Friend / Guild / Auction"]
+    Center["Center 节点<br/>(gRPC 21300)<br/>Match / RoomMgr / SlgMapRoute / SlgKvk / Mail / Chat / Friend / Guild / Auction"]
     Room["Room 节点 ×N<br/>(gRPC 21400+)<br/>Gomoku / Ddz / Mj / FishScene / MobaRoom / BallRoom Actor"]
+    Slg["SLG 大地图节点 ×N<br/>(gRPC 21600+, S1~S3 + KvK 10001)<br/>SlgWorldCoordActor + 36×SlgRegionActor + SlgBattleActor + SlgRallyActor"]
     Insight["Insight 运维节点<br/>(Ktor HTTP 20900 / gRPC 21500)"]
 
     Infra[("Nacos 3.1 服务发现<br/>MongoDB 5.0 持久化<br/>Redis 7.0 排行榜/时钟/快照")]
@@ -524,29 +583,34 @@ flowchart LR
     Client -- "2. 加密 WebSocket 长连接" --> Game
     Game <-- "Cluster.call / post (gRPC)" --> Center
     Game <-- "Cluster.call / post (gRPC)" --> Room
+    Game <-- "大地图/行军/迁服/KvK (gRPC)" --> Slg
     Center <-- "房间创建与路由调度 (gRPC)" --> Room
+    Center <-- "SLG 地图路由与赛程清场 (gRPC)" --> Slg
     OpsWeb -- "HTTP API" --> Insight
     Insight -- "DaemonRpc 广播<br/>调时 / 巡检 / 热重载" --> Game
     Insight -- "DaemonRpc 广播" --> Center
     Insight -- "DaemonRpc 广播" --> Room
+    Insight -- "DaemonRpc / SLG 巡检" --> Slg
     Game --- Infra
     Center --- Infra
     Room --- Infra
+    Slg --- Infra
     Portal --- Infra
     Insight --- Infra
 ```
 
-### 五类节点职责与端口自增规则
+### 六类节点职责与端口自增规则
 
 同类型节点只需传入 `--id=<N>`（默认 `1`），即可自动递增监听端口（`basePort + id - 1`），支持平滑横向扩容：
 
 | 节点类型 | 默认实例数 | 对外入口端口 | 内部 gRPC 端口 | 核心职责与承载 Actor |
 | --- | :---: | --- | --- | --- |
-| **`portal`** | 1 | HTTP `20000` | `21000` | 检查 `game` / `center` / `room` 健康状态，按节点编号轮询分配 Game WebSocket 地址 |
-| **`game`** | 2（可扩展） | WS `20100+` | `21200+` | RSA/AES 加密握手、账号原子占位与跨服互踢、玩家主档与统一道具背包串行管理、邮件领奖、任务/活动/商城/排行榜、六玩法上下行路由（`SessionActor` / `AccountActor` / `PlayerActor`） |
-| **`center`** | 1 | — | `21300` | 多玩法全局匹配队列、纯内存房间路由表、捕鱼动态房池、双层邮件系统、世界/私聊聊天中心、好友、公会、拍卖行（`Gomoku/Ddz/Mj/Moba/BallMatchActor` / `XxxRoomMgrActor` / `MailManagerActor` / `MailActor` / `ChatActor` / `FriendActor` / `GuildActor` / `AuctionActor`） |
-| **`room`** | 2（可扩展） | — | `21400+` | 六玩法纯内存实时对局与场景服：同时挂载五子棋（`GomokuRoomActor`）、三人斗地主（`DdzRoomActor`）、四人经典麻将（`MjRoomActor`）、20Hz 多人捕鱼（`FishSceneActor`）、20Hz 帧同步 5v5 MOBA（`MobaRoomActor`）与 **20Hz 动态 AOI 球球大作战（`BallRoomActor`）** |
-| **`insight`** | 1 | HTTP `20900` | `21500` | 全集群节点健康巡检（逻辑时钟与 JVM 堆内存）、全服推进/重置分布式逻辑时间、一键 Luban 配置热重载、GM 个人/全服邮件发放与管理 HTTP API |
+| **`portal`** | 1 | HTTP `20000` | `21000` | 检查 `game` / `center` / `room` / `slg` 健康状态，按节点编号轮询分配 Game WebSocket 地址 |
+| **`game`** | 2（可扩展） | WS `20100+` | `21200+` | RSA/AES 加密握手、账号原子占位与跨服互踢、玩家主档与统一道具背包串行管理、SLG 内城与三维属性引擎、邮件领奖、任务/活动/商城/排行榜、七玩法上下行路由（`SessionActor` / `AccountActor` / `PlayerActor`） |
+| **`center`** | 1 | — | `21300` | 多玩法全局匹配队列、纯内存房间路由表、SLG 地图路由与 KvK 赛季总控、捕鱼动态房池、双层邮件系统、分服隔离世界/公会/跨服聊天中心、好友、公会、拍卖行（`XxxMatchActor` / `XxxRoomMgrActor` / `SlgMapRouteActor` / `SlgKvkSupervisorActor` / `MailManagerActor` / `MailActor` / `ChatActor` / `FriendActor` / `GuildActor` / `AuctionActor`） |
+| **`room`** | 2（可扩展） | — | `21400+` | 六类对局与场景服：同时挂载五子棋（`GomokuRoomActor`）、三人斗地主（`DdzRoomActor`）、四人经典麻将（`MjRoomActor`）、20Hz 多人捕鱼（`FishSceneActor`）、20Hz 帧同步 5v5 MOBA（`MobaRoomActor`）与 **20Hz 动态 AOI 球球大作战（`BallRoomActor`）** |
+| **`slg`** | 4（可扩展） | — | `21600+` | 独立 SLG 大地图物理与实时战斗服（通过 `--map-id` 承载 `S1/S2/S3` 本服图及 `10001` 跨服 KvK 战场图）：**单写者 `SlgWorldCoordActor`（不可变只读投影）+ 36 个 100×100 `SlgRegionActor` + 1Hz 三层技能 `SlgBattleActor` + `SlgRallyActor`**，内置停服五步全量刷盘与起服时间补偿恢复 |
+| **`insight`** | 1 | HTTP `20900` | `21500` | 全集群节点健康巡检（逻辑时钟与 JVM 堆内存）、全服推进/重置分布式逻辑时间、一键 Luban 配置热重载、GM 个人/全服邮件与 SLG/KvK 运维监控 HTTP API |
 
 ### 核心工程实践
 
@@ -565,9 +629,9 @@ flowchart LR
 >
 > **前置环境**：JDK 21、Node.js（建议 22 LTS）与 npm、支持 Linux 容器的 Docker Desktop / Docker Compose（仓库已自带 Gradle Wrapper；仅重新导出策划 Excel 表时需要额外安装 .NET 8）。
 
-### 第一步：一键启动 10 容器服务端集群
+### 第一步：一键启动 14 容器服务端集群
 
-在仓库根目录执行以下命令，脚本将自动调用 Gradle 聚合打包并启动 Nacos、MongoDB、Redis 及全部五类游戏节点（首次启动会拉取基础镜像与依赖）：
+在仓库根目录执行以下命令，脚本将自动调用 Gradle 聚合打包并启动 Nacos、MongoDB、Redis 及全部六类游戏节点（含 `slg1~slg4`，首次启动会拉取基础镜像与依赖）：
 
 ```powershell
 if (!(Test-Path .\deploy\.env)) { Copy-Item .\deploy\.env.example .\deploy\.env }
@@ -599,7 +663,8 @@ npm run dev
   - 开 **4 个标签页** → 同选「新手场」匹配体验 **经典大众麻将** 3D 牌桌吃碰杠胡；
   - 开 **1~14 个标签页** → 进入 **深海多人捕鱼** 同一房间体验 4 座联机开火、换座、观战、特技鱼、鱼潮与 Boss 集火分红；
   - 开 **1~10 个标签页** → 进入 **5v5 英雄峡谷** 体验单人秒开人机局（1v9 智能 AI）、好友自定义约战开黑或 5v5 真人匹配、3D 写实峡谷技能激战与 72 小时全屏 3D 帧同步回放；
-  - 开 **1~50 个标签页** → 进入 **球球大作战**（4 秒自动补 AI 即刻开战），移动鼠标或按方向键控制走位、`Space` 分身冲刺、`W` 吐孢子喂绿刺，争夺前 10 赢取豆子与宝箱道具。
+  - 开 **1~50 个标签页** → 进入 **球球大作战**（4 秒自动补 AI 即刻开战），移动鼠标或按方向键控制走位、`Space` 分身冲刺、`W` 吐孢子喂绿刺，争夺前 10 赢取豆子与宝箱道具；
+  - 开 **1~N 个标签页** → 进入 **王国远征 SLG**（初始全功能即开），体验 2.5D 日光内城建造征兵、600×600 无闪烁大地图 60fps 自由行军、3D 菲涅尔和平护盾、兵种射程停靠实时战斗、单体统帅养成、独立预设编队、S1/S2/S3 零断线永久迁服与跨服 KvK 失落王国战场。
 
 ### 第四步：按需启动分布式运维台（Insight）
 
