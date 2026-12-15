@@ -7,8 +7,10 @@ import game.common.lifecycle.IServerStart
 import game.common.log.CallOrigin
 import game.common.log.CallOriginContext
 import game.common.nacos.NacosClient
+import game.common.nacos.NacosServiceDiscovery
 import game.common.nacos.NodeId
 import game.common.nacos.NodeKind
+import java.util.concurrent.atomic.AtomicReference
 import game.common.rpc.Cluster
 import game.common.rpc.RpcServer
 import game.common.service.SingletonFactory
@@ -37,7 +39,10 @@ object SlgStart : IServerStart {
     private var configuredMapId: Int = 0
 
     private var rpcServer: RpcServer? = null
-    private var registerHeartbeatJob: Job? = null
+    private var registerJob: Job? = null
+    private var registeredMapId: Int = 0
+    private var registeredSlgNodeId: Int = 0
+    private val lastRegisteredCenterStartRef = AtomicReference<Long?>(null)
 
     private val slgWorldService: SlgWorldService
         get() = SingletonFactory.getInst(SlgWorldService::class.java)
@@ -80,8 +85,17 @@ object SlgStart : IServerStart {
         rpc.markReady()
         NacosClient.registerCurrentNode(nodeInfo)
 
-        // Step 5: 向 Center 注册 mapId -> slgNodeId 权威路由映射并保活重连
-        registerToCenterWithRetry(targetMapId, nodeId.id)
+        // Step 5: 启动时向 Center 注册一次 mapId -> slgNodeId，并仅在 Center 重启（Nacos startInstant 变化）时自动补注册
+        registeredMapId = targetMapId
+        registeredSlgNodeId = nodeId.id
+        lastRegisteredCenterStartRef.set(null)
+        triggerRegisterToCenter(targetMapId, nodeId.id)
+        NacosServiceDiscovery.subscribe(NodeKind.center) {
+            val centerStart = NacosServiceDiscovery.chooseSingle(NodeKind.center)?.startInstant
+            if (centerStart != null && lastRegisteredCenterStartRef.get() != centerStart) {
+                triggerRegisterToCenter(targetMapId, nodeId.id)
+            }
+        }
 
         logger.info {
             "SLG 大地图节点启动完成: process=${nodeInfo.processName}, mapId=$targetMapId, rpcPort=${nodeInfo.privateRpcPort}"
@@ -90,10 +104,23 @@ object SlgStart : IServerStart {
 
     override suspend fun stop() {
         try {
-            registerHeartbeatJob?.cancel()
-            registerHeartbeatJob = null
+            registerJob?.cancel()
+            registerJob = null
 
-            // Step 1: 从 Nacos 注销，停止新流量进入
+            // Step 1: 通知 Center 注销路由并从 Nacos 注销，停止新流量进入
+            if (registeredMapId > 0 && registeredSlgNodeId > 0) {
+                runCatching {
+                    Cluster.callCenter { centerStub ->
+                        centerStub.slgRegisterMapNode(
+                            CenterSlgRegisterMapNodeAsk.newBuilder()
+                                .setMapId(registeredMapId)
+                                .setSlgNodeId(registeredSlgNodeId)
+                                .setUnregister(true)
+                                .build(),
+                        )
+                    }
+                }
+            }
             NacosClient.deregisterCurrentNode()
 
             // Step 2: 执行五步优雅停服保护（禁派兵 -> 解散集结 -> 战斗休战 -> 36 Region 全量刷盘 MongoDB）
@@ -114,10 +141,11 @@ object SlgStart : IServerStart {
         }
     }
 
-    private fun registerToCenterWithRetry(mapId: Int, slgNodeId: Int) {
-        registerHeartbeatJob?.cancel()
-        registerHeartbeatJob = heartbeatScope.launch {
+    private fun triggerRegisterToCenter(mapId: Int, slgNodeId: Int) {
+        registerJob?.cancel()
+        registerJob = heartbeatScope.launch {
             while (isActive) {
+                val centerStart = NacosServiceDiscovery.chooseSingle(NodeKind.center)?.startInstant
                 val resp = runCatching {
                     Cluster.callCenter { centerStub ->
                         centerStub.slgRegisterMapNode(
@@ -130,10 +158,11 @@ object SlgStart : IServerStart {
                     }
                 }.getOrNull()
                 if (resp != null && resp.ok) {
-                    delay(15_000L)
-                } else {
-                    delay(2_000L)
+                    lastRegisteredCenterStartRef.set(centerStart)
+                    logger.info { "SLG 地图路由已注册至 Center: mapId=$mapId -> slgNodeId=$slgNodeId" }
+                    break
                 }
+                delay(2_000L)
             }
         }
     }

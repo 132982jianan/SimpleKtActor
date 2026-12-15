@@ -61,6 +61,7 @@ export interface SlgRenderInput {
   mapSize: number
   camera: SlgCameraState
   nowMs: number
+  serverTimeOffsetMs?: number
   myPlayerId: string
   myGuildId: string
   selectedObjId: string | null
@@ -72,6 +73,18 @@ export interface SlgRenderInput {
   macro: ProtoView<proto.ISlgMacroMapPush> | null
   sprites: SlgSpriteAtlas
 }
+
+interface SmoothTroopPose {
+  wx: number
+  wy: number
+  segIdx: number
+  headingWorldDx: number
+  headingWorldDy: number
+  hasPath: boolean
+}
+
+const troopVisualPosMap = new Map<string, { wx: number; wy: number; lastSeenMs: number }>()
+let lastRenderFrameMs = 0
 
 const TILE_W = 54
 const TILE_H = 32
@@ -162,12 +175,13 @@ export function renderSlgWorldFrame(input: SlgRenderInput) {
   if (tacticalAlpha > 0.01) {
     ctx.save()
     ctx.globalAlpha = tacticalAlpha
+    const smoothPoses = resolveSmoothTroopPoses(input)
     renderSmoothMeadowGround(input)
     renderSmoothRiversAndRoads(input)
     renderTerritoryLayer(input)
     renderWorldSceneryAndObjectsLayer(input)
-    renderMarchLinesLayer(input)
-    renderTroopsLayer(input)
+    renderMarchLinesLayer(input, smoothPoses)
+    renderTroopsLayer(input, smoothPoses)
     renderBattleVfxLayer(input)
     ctx.restore()
   }
@@ -613,6 +627,12 @@ function drawMapObject(
     ctx.restore()
   }
 
+  // 主城和平护盾：先绘制底座地面光环（位于城堡背后，形成前后遮挡的真 3D 空间包裹感）
+  const hasPeaceShield = objType === 1 && Number(obj.shieldEndTimeMs || 0) > nowMs
+  if (hasPeaceShield) {
+    drawPeaceShieldBackRing(ctx, sx, sy, scale, nowMs)
+  }
+
   // 2) 实体 2.5D 高清透明精灵
   ctx.save()
   if (obj.crossShadow) ctx.globalAlpha = 0.54
@@ -630,21 +650,9 @@ function drawMapObject(
     ctx.fill()
   }
 
-  // 主城和平护盾青色琉璃罩
-  if (objType === 1 && Number(obj.shieldEndTimeMs || 0) > nowMs) {
-    const pulse = 0.18 + Math.sin(nowMs * 0.004) * 0.05
-    const r = 42 * scale
-    const dome = ctx.createRadialGradient(sx - r * 0.25, sy - r * 0.5, r * 0.1, sx, sy - r * 0.2, r)
-    dome.addColorStop(0, `rgba(224, 242, 254, ${pulse + 0.18})`)
-    dome.addColorStop(0.72, `rgba(56, 189, 248, ${pulse})`)
-    dome.addColorStop(1, 'rgba(14, 165, 233, 0.48)')
-    ctx.fillStyle = dome
-    ctx.beginPath()
-    ctx.arc(sx, sy - 12 * scale, r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)'
-    ctx.lineWidth = 1.6
-    ctx.stroke()
+  // 主城 3D 立体菲涅尔能量穹顶护盾（完整包裹城堡尖顶与城墙 + 六边形蜂窝扫光 + 玻璃弧面高光 + 上升护盾粒子）
+  if (hasPeaceShield) {
+    drawPeaceShieldFrontDome(ctx, sx, sy, scale, nowMs)
   }
 
   // 主城燃烧火焰粒子
@@ -672,7 +680,7 @@ function drawMapObject(
     const ribbonW = Math.max(54, textW + 22)
     const ribbonH = fontSize + 7
     const tip = ribbonH * 0.42
-    const ry = sy + 9 * scale
+    const ry = sy + (hasPeaceShield ? 21 : 9) * scale
 
     // 尖角六边形飘带底板（对标用户放大截图 media_1797313146247_4bfb6988.png）
     ctx.beginPath()
@@ -745,6 +753,183 @@ function drawMapObject(
   }
 }
 
+/**
+ * 3D 和平护盾底层：贴地等距能量基座环（画在城堡精灵之后，后半弧自然被城墙遮挡，形成真实 3D 环绕透视）
+ */
+function drawPeaceShieldBackRing(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  scale: number,
+  nowMs: number,
+) {
+  const baseCy = sy - 2 * scale
+  const rx = 56 * scale
+  const ry = 25 * scale
+  const breathe = 0.85 + Math.sin(nowMs * 0.003) * 0.15
+
+  ctx.save()
+  // 贴地外扩散柔和青色能量光晕
+  ctx.translate(sx, baseCy)
+  ctx.scale(1, ry / rx)
+  const aura = ctx.createRadialGradient(0, 0, rx * 0.55, 0, 0, rx * 1.18)
+  aura.addColorStop(0, 'rgba(56, 189, 248, 0.02)')
+  aura.addColorStop(0.74, `rgba(34, 211, 238, ${0.22 * breathe})`)
+  aura.addColorStop(0.90, `rgba(125, 211, 252, ${0.42 * breathe})`)
+  aura.addColorStop(1, 'rgba(14, 165, 233, 0)')
+  ctx.fillStyle = aura
+  ctx.beginPath()
+  ctx.arc(0, 0, rx * 1.18, 0, Math.PI * 2)
+  ctx.fill()
+
+  // 贴地缓慢旋转符文能量虚线环
+  ctx.rotate((nowMs * 0.00045) % (Math.PI * 2))
+  ctx.strokeStyle = `rgba(186, 230, 253, ${0.52 * breathe})`
+  ctx.lineWidth = Math.max(1.2, 2.2 * scale)
+  ctx.setLineDash([10 * scale, 8 * scale])
+  ctx.beginPath()
+  ctx.arc(0, 0, rx * 0.96, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/**
+ * 3D 和平护盾前层：完整罩住城堡尖顶的半球能量穹顶 + 菲涅尔边缘反光 + 六边形蜂窝扫光波 + 弧面玻璃高光 + 上升粒子
+ */
+function drawPeaceShieldFrontDome(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  scale: number,
+  nowMs: number,
+) {
+  const baseCy = sy - 2 * scale
+  const rx = 56 * scale
+  const baseRy = 25 * scale
+  const archRy = 74 * scale // 顶部高达 sy - 76*scale，完整罩住主城最高尖塔与旗帜
+  const breathe = 0.9 + Math.sin(nowMs * 0.0032) * 0.1
+
+  const traceDomePath = () => {
+    ctx.beginPath()
+    // 上半球穹顶弧（左 -> 顶 -> 右）
+    ctx.ellipse(sx, baseCy, rx, archRy, 0, Math.PI, Math.PI * 2, false)
+    // 下方等距贴地前缘（右 -> 前 -> 左）
+    ctx.ellipse(sx, baseCy, rx, baseRy, 0, 0, Math.PI, false)
+    ctx.closePath()
+  }
+
+  ctx.save()
+  // 1) 裁剪到 3D 穹顶轮廓内部
+  traceDomePath()
+  ctx.clip()
+
+  // 2) 菲涅尔（Fresnel）3D 透明玻璃边缘发光：中心极清透让城堡清晰明亮，四周弧面呈立体冰青反光
+  const domeCenterY = baseCy - archRy * 0.34
+  const fresnel = ctx.createRadialGradient(
+    sx + rx * 0.06,
+    domeCenterY - archRy * 0.05,
+    rx * 0.15,
+    sx,
+    domeCenterY,
+    archRy * 1.05,
+  )
+  fresnel.addColorStop(0, 'rgba(224, 242, 254, 0.02)')
+  fresnel.addColorStop(0.52, 'rgba(56, 189, 248, 0.07)')
+  fresnel.addColorStop(0.78, `rgba(34, 211, 238, ${0.24 * breathe})`)
+  fresnel.addColorStop(0.93, `rgba(125, 211, 252, ${0.46 * breathe})`)
+  fresnel.addColorStop(1, `rgba(224, 242, 254, ${0.65 * breathe})`)
+  ctx.fillStyle = fresnel
+  ctx.fillRect(sx - rx - 4, baseCy - archRy - 4, (rx + 4) * 2, archRy + baseRy + 8)
+
+  // 3) 3D 曲面能量网格（六边形蜂窝感纬线 + 经线，赋予能量盾真实立体曲率）
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.16)'
+  ctx.lineWidth = Math.max(0.7, 1.0 * scale)
+  // 3 道水平曲面纬环
+  const latRatios = [0.28, 0.56, 0.80]
+  for (const lr of latRatios) {
+    const ly = baseCy - archRy * lr
+    const lrx = rx * Math.sqrt(Math.max(0.05, 1 - lr * lr))
+    const lry = baseRy * (1 - lr * 0.45) * 0.55
+    ctx.beginPath()
+    ctx.ellipse(sx, ly, lrx, lry, 0, 0, Math.PI, false)
+    ctx.stroke()
+  }
+  // 3 道纵向曲面经弧
+  for (const mRatio of [-0.48, 0, 0.48]) {
+    ctx.beginPath()
+    ctx.moveTo(sx + rx * mRatio, baseCy + baseRy * Math.sqrt(1 - mRatio * mRatio))
+    ctx.quadraticCurveTo(sx + rx * mRatio * 1.12, baseCy - archRy * 0.55, sx, baseCy - archRy)
+    ctx.stroke()
+  }
+
+  // 4) 由下而上周期性扫过的护盾能量波纹（每 3.2 秒自基座升腾至穹顶）
+  const waveT = (nowMs % 3200) / 3200
+  const waveY = baseCy + baseRy * 0.6 - waveT * (archRy + baseRy * 0.9)
+  const waveH = 22 * scale
+  const waveGrad = ctx.createLinearGradient(sx, waveY - waveH, sx, waveY + waveH)
+  const waveAlpha = Math.sin(waveT * Math.PI) * 0.38
+  waveGrad.addColorStop(0, 'rgba(186, 230, 253, 0)')
+  waveGrad.addColorStop(0.5, `rgba(224, 242, 254, ${waveAlpha})`)
+  waveGrad.addColorStop(1, 'rgba(56, 189, 248, 0)')
+  ctx.fillStyle = waveGrad
+  ctx.fillRect(sx - rx, waveY - waveH, rx * 2, waveH * 2)
+
+  // 5) 弧面玻璃镜面高光月牙（右上日光主高光 + 小反光点，立刻拉出饱满 3D 球面质感！）
+  ctx.save()
+  ctx.translate(sx + rx * 0.34, baseCy - archRy * 0.54)
+  ctx.rotate(0.52)
+  const specGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, 22 * scale)
+  specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.58)')
+  specGrad.addColorStop(0.55, 'rgba(224, 242, 254, 0.22)')
+  specGrad.addColorStop(1, 'rgba(224, 242, 254, 0)')
+  ctx.fillStyle = specGrad
+  ctx.beginPath()
+  ctx.ellipse(0, 0, 18 * scale, 7 * scale, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)'
+  ctx.beginPath()
+  ctx.ellipse(sx + rx * 0.54, baseCy - archRy * 0.32, 3.8 * scale, 2.2 * scale, 0.7, 0, Math.PI * 2)
+  ctx.fill()
+
+  // 6) 穹顶内部缓缓上升的 7 颗护盾微光粒子
+  for (let i = 0; i < 7; i++) {
+    const pT = ((nowMs * 0.00028 + i * 0.143) % 1)
+    const angle = i * 1.9 + nowMs * 0.0006
+    const pY = baseCy + baseRy * 0.4 - pT * (archRy * 0.92)
+    const heightRatio = Math.max(0, Math.min(0.95, (baseCy - pY) / archRy))
+    const maxR = rx * Math.sqrt(Math.max(0.08, 1 - heightRatio * heightRatio)) * 0.85
+    const pX = sx + Math.cos(angle) * maxR
+    const pAlpha = Math.sin(pT * Math.PI) * 0.85
+    ctx.fillStyle = `rgba(224, 242, 254, ${pAlpha})`
+    ctx.beginPath()
+    ctx.arc(pX, pY, (1.4 + (i % 2) * 0.8) * scale, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+
+  // 7) 穹顶外轮廓双层发光描边（外层青光晕 + 内层冰白锐边）
+  ctx.save()
+  traceDomePath()
+  ctx.strokeStyle = `rgba(56, 189, 248, ${0.42 * breathe})`
+  ctx.lineWidth = Math.max(3.2, 5.2 * scale)
+  ctx.stroke()
+
+  traceDomePath()
+  ctx.strokeStyle = `rgba(224, 242, 254, ${0.88 * breathe})`
+  ctx.lineWidth = Math.max(1.2, 1.9 * scale)
+  ctx.stroke()
+
+  // 前方贴地接触亮弧（从右到左绕过城堡大门台阶前方，强化“罩在城堡外面”的前后立体层次）
+  ctx.beginPath()
+  ctx.ellipse(sx, baseCy, rx * 0.99, baseRy * 0.99, 0, 0.08 * Math.PI, 0.92 * Math.PI, false)
+  ctx.strokeStyle = `rgba(186, 230, 253, ${0.92 * breathe})`
+  ctx.lineWidth = Math.max(1.6, 2.6 * scale)
+  ctx.stroke()
+  ctx.restore()
+}
+
 function resolveObjSprite(
   objType: number,
   sprites: SlgSpriteAtlas,
@@ -786,9 +971,152 @@ function defaultObjName(objType: number): string {
 }
 
 /**
- * Layer 4: 流动方向尖箭头行军线（>>>> / <<<<，严格沿行军方向滚动，一眼看清去向！）
+ * 60fps 丝滑行军插值器：
+ * 后端 Region 以 2Hz (500ms) 推权威坐标，前端利用折线路径 waypoints + departTimeMs/arriveTimeMs + 服务端时钟偏移做连续弧长外推，
+ * 再叠加指数平滑阻尼（dt 自适应），行军、加速、中途改道与撤军全程 60fps 丝滑推进，彻底消除 500ms 一顿一顿的卡顿感。
  */
-function renderMarchLinesLayer(input: SlgRenderInput) {
+/** 计算客户端 60fps 插值的目标停靠半径（与服务端 SlgRegionManager.resolveMarchStopDistX100 对齐，杜绝贴脸穿模） */
+function computeClientStopDistTiles(t: ProtoView<proto.ISlgTroopBrief>): number {
+  const state = Number(t.state || 0)
+  const marchType = Number(t.marchType || 0)
+  // 返城(6) 或 野外扎营(1) 直达落点
+  if (state === 6 || marchType === 1) return 0
+  // 战斗类出征：远程按射程内缘(4.2/4.7格)，近战按1.8格
+  if (marchType === 3 || marchType === 4 || marchType === 5 || marchType === 6 || marchType === 7 || marchType === 9) {
+    const rangeX100 = Number(t.attackRangeX100 || 150)
+    return rangeX100 > 200 ? Math.max(2.2, (rangeX100 - 30) / 100) : Math.max(1.5, rangeX100 / 100) + 0.3
+  }
+  // 采集(2) / 探索(10) / 侦查(11)
+  if (marchType === 2 || marchType === 10 || marchType === 11) {
+    return 1.4
+  }
+  return 0
+}
+
+function samplePolylineAtProgress(
+  wps: ProtoView<proto.ISlgTilePos>[],
+  progress: number,
+  stopDistTiles = 0,
+): { wx: number; wy: number; segIdx: number; dx: number; dy: number } {
+  let totalLen = 0
+  const segLens: number[] = []
+  for (let i = 0; i < wps.length - 1; i++) {
+    const len = Math.hypot(Number(wps[i + 1].x) - Number(wps[i].x), Number(wps[i + 1].y) - Number(wps[i].y))
+    segLens.push(len)
+    totalLen += len
+  }
+  if (totalLen <= 0.0001) {
+    return { wx: Number(wps[0].x), wy: Number(wps[0].y), segIdx: 0, dx: 1, dy: 0 }
+  }
+  const effectiveLen = Math.max(0.2, totalLen - stopDistTiles)
+  const targetDist = Math.max(0, Math.min(1, progress)) * effectiveLen
+  let acc = 0
+  for (let i = 0; i < segLens.length; i++) {
+    const len = segLens[i]
+    const x0 = Number(wps[i].x)
+    const y0 = Number(wps[i].y)
+    const x1 = Number(wps[i + 1].x)
+    const y1 = Number(wps[i + 1].y)
+    if (acc + len >= targetDist || i === segLens.length - 1) {
+      const localT = len > 0.0001 ? Math.max(0, Math.min(1, (targetDist - acc) / len)) : 1
+      return {
+        wx: x0 + (x1 - x0) * localT,
+        wy: y0 + (y1 - y0) * localT,
+        segIdx: i,
+        dx: x1 - x0,
+        dy: y1 - y0,
+      }
+    }
+    acc += len
+  }
+  const last = wps[wps.length - 1]
+  const prev = wps[wps.length - 2]
+  return {
+    wx: Number(last.x),
+    wy: Number(last.y),
+    segIdx: wps.length - 2,
+    dx: Number(last.x) - Number(prev.x),
+    dy: Number(last.y) - Number(prev.y),
+  }
+}
+
+function resolveSmoothTroopPoses(input: SlgRenderInput): Map<string, SmoothTroopPose> {
+  const { troops, lines, nowMs } = input
+  const serverOffsetMs = input.serverTimeOffsetMs ?? 0
+  const estServerNow = nowMs + serverOffsetMs
+  const dtSec = lastRenderFrameMs > 0 ? Math.min(0.1, Math.max(0.001, (nowMs - lastRenderFrameMs) / 1000)) : 0.016
+  lastRenderFrameMs = nowMs
+
+  const lineByTroopId = new Map<string, ProtoView<proto.ISlgMarchLine>>()
+  for (const l of lines) {
+    lineByTroopId.set(String(l.troopId), l)
+  }
+
+  const result = new Map<string, SmoothTroopPose>()
+  const activeIds = new Set<string>()
+  const smoothFactor = 1 - Math.exp(-dtSec * 15)
+
+  for (const t of troops) {
+    const tid = String(t.troopId)
+    activeIds.add(tid)
+    const rawWx = Number(t.curX ?? 0) / 100
+    const rawWy = Number(t.curY ?? 0) / 100
+    const state = Number(t.state || 0)
+    const isMoving = state === 1 || state === 6
+
+    const line = lineByTroopId.get(tid)
+    const wps = (t.waypoints && t.waypoints.length >= 2)
+      ? t.waypoints
+      : (line?.waypoints && line.waypoints.length >= 2 ? line.waypoints : null)
+    const departMs = Number(t.departTimeMs || line?.departTimeMs || 0)
+    const arriveMs = Number(t.arriveTimeMs || line?.arriveTimeMs || 0)
+
+    let targetWx = rawWx
+    let targetWy = rawWy
+    let segIdx = 0
+    let headingWorldDx = Number(t.targetX ?? rawWx) - rawWx
+    let headingWorldDy = Number(t.targetY ?? rawWy) - rawWy
+    let hasPath = false
+
+    if (isMoving && wps && arriveMs > departMs && departMs > 0) {
+      const progress = Math.max(0, Math.min(1, (estServerNow - departMs) / (arriveMs - departMs)))
+      const stopDistTiles = computeClientStopDistTiles(t)
+      const sampled = samplePolylineAtProgress(wps, progress, stopDistTiles)
+      // 若预测点与服务端最近 2Hz 坐标偏差在合理范围，则完全信任 60fps 连续弧长位置；否则平滑锚回
+      if (Math.hypot(sampled.wx - rawWx, sampled.wy - rawWy) <= 8.5) {
+        targetWx = sampled.wx
+        targetWy = sampled.wy
+      }
+      segIdx = sampled.segIdx
+      headingWorldDx = sampled.dx
+      headingWorldDy = sampled.dy
+      hasPath = true
+    }
+
+    const prev = troopVisualPosMap.get(tid)
+    let visWx = targetWx
+    let visWy = targetWy
+    if (prev && Math.hypot(targetWx - prev.wx, targetWy - prev.wy) <= 14) {
+      visWx = prev.wx + (targetWx - prev.wx) * smoothFactor
+      visWy = prev.wy + (targetWy - prev.wy) * smoothFactor
+    }
+    troopVisualPosMap.set(tid, { wx: visWx, wy: visWy, lastSeenMs: nowMs })
+    result.set(tid, { wx: visWx, wy: visWy, segIdx, headingWorldDx, headingWorldDy, hasPath })
+  }
+
+  // 清理已离场部队的插值缓存
+  for (const [tid, entry] of troopVisualPosMap) {
+    if (!activeIds.has(tid) && nowMs - entry.lastSeenMs > 5000) {
+      troopVisualPosMap.delete(tid)
+    }
+  }
+  return result
+}
+
+/**
+ * Layer 4: 流动方向尖箭头行军线（>>>> / <<<<，严格沿行军方向滚动，并从部队实时插值脚下往前延伸！）
+ */
+function renderMarchLinesLayer(input: SlgRenderInput, smoothPoses: Map<string, SmoothTroopPose>) {
   const { ctx, width, height, camera, lines, nowMs, myPlayerId, myGuildId } = input
   const z = camera.zoom
 
@@ -818,7 +1146,17 @@ function renderMarchLinesLayer(input: SlgRenderInput) {
       glow = 'rgba(14, 165, 233, 0.34)'
     }
 
-    const screenPts = wps.map(wp => worldToScreen(Number(wp.x), Number(wp.y), camera, width, height))
+    // 若部队当前在视野内，行军箭头从部队 60fps 实时位置出发指向前方终点（身后的轨迹自然消退，更像万国觉醒！）
+    const pose = smoothPoses.get(String(line.troopId))
+    const activeWorldPts: Array<{ x: number; y: number }> = pose && pose.hasPath
+      ? [
+          { x: pose.wx, y: pose.wy },
+          ...wps.slice(Math.min(pose.segIdx + 1, wps.length - 1)).map(wp => ({ x: Number(wp.x), y: Number(wp.y) })),
+        ]
+      : wps.map(wp => ({ x: Number(wp.x), y: Number(wp.y) }))
+    if (activeWorldPts.length < 2) continue
+
+    const screenPts = activeWorldPts.map(wp => worldToScreen(wp.x, wp.y, camera, width, height))
 
     ctx.save()
     // 1) 柔和发光底轨（在阳光草坪上清晰醒目，不突兀）
@@ -899,44 +1237,39 @@ function renderMarchLinesLayer(input: SlgRenderInput) {
 }
 
 /**
- * Layer 5: 真实 2.5D 兵种行军编队（步兵/骑兵/弓兵/法师独立 3D 精灵 + 自动朝向翻转 + 行军律动 + 兵力标牌）
+ * Layer 5: 真实 2.5D 兵种行军编队（60fps 丝滑插值位置 + 步/骑/弓/法 3D 精灵 + 自动朝向翻转 + 行军律动 + 兵力标牌）
  */
-function renderTroopsLayer(input: SlgRenderInput) {
-  const { ctx, width, height, camera, troops, lines, selectedTroopId, myPlayerId, myGuildId, sprites, nowMs } = input
+function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, SmoothTroopPose>) {
+  const { ctx, width, height, camera, troops, selectedTroopId, myPlayerId, myGuildId, sprites, nowMs } = input
   const unitNames = ['', '步兵团', '骑兵团', '弓兵团', '法术团']
 
-  // 建立 troopId -> 屏幕行军方向映射，使兵种精灵严格面向前进方向！
-  const headingByTroop = new Map<string, { dx: number; dy: number }>()
-  for (const l of lines) {
-    const wps = l.waypoints ?? []
-    if (wps.length >= 2) {
-      const p0 = worldToScreen(Number(wps[0].x), Number(wps[0].y), camera, width, height)
-      const p1 = worldToScreen(Number(wps[wps.length - 1].x), Number(wps[wps.length - 1].y), camera, width, height)
-      headingByTroop.set(String(l.troopId), { dx: p1.sx - p0.sx, dy: p1.sy - p0.sy })
-    }
-  }
-
-  // 按深度排序绘制部队
-  const sortedTroops = [...troops].sort(
-    (a, b) => (Number(a.curX ?? 0) + Number(a.curY ?? 0)) - (Number(b.curX ?? 0) + Number(b.curY ?? 0)),
-  )
+  // 按实时插值深度排序绘制部队
+  const sortedTroops = [...troops].sort((a, b) => {
+    const pa = smoothPoses.get(String(a.troopId))
+    const pb = smoothPoses.get(String(b.troopId))
+    const da = pa ? pa.wx + pa.wy : (Number(a.curX ?? 0) + Number(a.curY ?? 0)) / 100
+    const db = pb ? pb.wx + pb.wy : (Number(b.curX ?? 0) + Number(b.curY ?? 0)) / 100
+    return da - db
+  })
 
   for (const t of sortedTroops) {
-    const wx = Number(t.curX ?? 0) / 100
-    const wy = Number(t.curY ?? 0) / 100
+    const troopId = String(t.troopId)
+    const pose = smoothPoses.get(troopId)
+    const wx = pose ? pose.wx : Number(t.curX ?? 0) / 100
+    const wy = pose ? pose.wy : Number(t.curY ?? 0) / 100
     const { sx, sy } = worldToScreen(wx, wy, camera, width, height)
     if (sx < -110 || sx > width + 110 || sy < -110 || sy > height + 110) continue
 
-    const troopId = String(t.troopId)
     const isMine = String(t.ownerPlayerId) === myPlayerId
     const isAlly = !isMine && myGuildId && String(t.guildId) === myGuildId
     const isSelected = selectedTroopId === troopId
     const scale = Math.max(0.55, camera.zoom)
 
-    const heading = headingByTroop.get(troopId)
-    const facingLeft = heading ? heading.dx < -1 : false
+    // 按当前段世界方向转成等距屏幕 X 方向（dx - dy < 0 即朝左走）
+    const screenHeadingDx = pose ? (pose.headingWorldDx - pose.headingWorldDy) : 0
+    const facingLeft = screenHeadingDx < -0.05
     const isMoving = Number(t.state || 0) === 1 || Number(t.state || 0) === 6
-    const bob = isMoving ? Math.abs(Math.sin(nowMs * 0.011 + Number(t.troopId) % 7)) * 3.2 * scale : 0
+    const bob = isMoving ? Math.abs(Math.sin(nowMs * 0.011 + Number(t.troopId) % 7)) * 3.0 * scale : 0
 
     // 1) 脚下斜向投影 + 己方/盟友/敌方脚底阵营光环
     ctx.save()

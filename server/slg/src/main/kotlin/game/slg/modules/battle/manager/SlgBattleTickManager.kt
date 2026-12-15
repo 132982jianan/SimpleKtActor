@@ -297,11 +297,15 @@ class SlgBattleTickManager : IService {
                 continue
             }
 
-            // 3) 锁定最近敌军并自动追击至攻击射程内
+            // 3) 锁定最近敌军并自动追击至攻击射程外缘（绝不步入目标半径重合）
             val target = acquireTargetIfNeeded(state, unit) ?: continue
             val dist = distanceX100(unit, target)
-            if (dist > unit.attackRangeX100) {
-                moveTowards(unit, target.x100, target.y100, stepDistX100)
+            val stopRadiusX100 = unit.attackRangeX100.coerceAtLeast(170).toDouble()
+            if (dist > stopRadiusX100 + 15.0) {
+                val moveDist = minOf(stepDistX100.toDouble(), (dist - stopRadiusX100).coerceAtLeast(1.0)).roundToInt()
+                if (moveDist > 0) {
+                    moveTowards(unit, target.x100, target.y100, moveDist)
+                }
             }
 
             // 4) 野怪脱战半径检测（超过 leashRadiusX100 时立刻脱战重置血量）
@@ -400,7 +404,7 @@ class SlgBattleTickManager : IService {
             }
             val target = acquireTargetIfNeeded(state, unit) ?: continue
             val dist = distanceX100(unit, target)
-            if (dist > unit.attackRangeX100) {
+            if (dist > unit.attackRangeX100 + 110) {
                 continue
             }
             val (dmg, crit) = effectExecutorManager.applyDamage(

@@ -760,6 +760,7 @@ function renderLoop() {
       mapSize: slg.mapSize,
       camera,
       nowMs: Date.now(),
+      serverTimeOffsetMs: slg.serverTimeOffsetMs,
       myPlayerId: game.myPlayerId,
       myGuildId: String(game.myGuild?.guildId ?? ''),
       selectedObjId: selectedObjId.value,

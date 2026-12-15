@@ -47,11 +47,15 @@ object SlgMapRouteManager : IService {
         if (ask.unregister) {
             if (state.mapId2SlgNodeIdMap[ask.mapId] == ask.slgNodeId) {
                 state.mapId2SlgNodeIdMap.remove(ask.mapId)
+                logger.info { "注销 SLG 地图路由: mapId=${ask.mapId}, slgNodeId=${ask.slgNodeId}" }
             }
-            logger.info { "注销 SLG 地图路由: mapId=${ask.mapId}, slgNodeId=${ask.slgNodeId}" }
         } else {
-            state.mapId2SlgNodeIdMap[ask.mapId] = ask.slgNodeId
-            logger.info { "注册 SLG 地图路由: mapId=${ask.mapId} -> slgNodeId=${ask.slgNodeId}" }
+            val prev = state.mapId2SlgNodeIdMap.put(ask.mapId, ask.slgNodeId)
+            if (prev != ask.slgNodeId) {
+                logger.info { "注册 SLG 地图路由: mapId=${ask.mapId} -> slgNodeId=${ask.slgNodeId}" }
+            } else {
+                logger.debug { "幂等刷新 SLG 地图路由: mapId=${ask.mapId} -> slgNodeId=${ask.slgNodeId}" }
+            }
         }
         return CenterSlgRegisterMapNodeAnswer.newBuilder().setOk(true).build()
     }

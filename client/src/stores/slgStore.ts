@@ -30,6 +30,7 @@ export const useSlgStore = defineStore('slg', () => {
   const currentMapId = ref(1)
   const mapSize = ref(600)
   const serverTimeMs = ref(Date.now())
+  const serverTimeOffsetMs = ref(0)
 
   // ==================== 大地图 AOI 状态 ====================
   const mapObjs = ref<Record<string, ProtoView<proto.ISlgMapObjBrief>>>({})
@@ -480,7 +481,9 @@ export const useSlgStore = defineStore('slg', () => {
         const mapChanged = nextMapId !== currentMapId.value
         currentMapId.value = nextMapId
         mapSize.value = Number(snap.mapSize || 600)
-        serverTimeMs.value = Number(snap.serverTimeMs || Date.now())
+        const srvMs = Number(snap.serverTimeMs || Date.now())
+        serverTimeMs.value = srvMs
+        serverTimeOffsetMs.value = srvMs - Date.now()
 
         // 平滑合并视口快照，避免无极缩放途中瞬间清空屏幕实体引起闪烁；切图时直接全量替换
         const nextObjs: Record<string, ProtoView<proto.ISlgMapObjBrief>> = mapChanged ? {} : { ...mapObjs.value }
@@ -507,7 +510,9 @@ export const useSlgStore = defineStore('slg', () => {
       }
       case M.MsgSlgMapDeltaPush: {
         const delta = decodeView(proto.SlgMapDeltaPush, body)
-        serverTimeMs.value = Number(delta.serverTimeMs || Date.now())
+        const srvMs = Number(delta.serverTimeMs || Date.now())
+        serverTimeMs.value = srvMs
+        serverTimeOffsetMs.value = srvMs - Date.now()
         const objs = { ...mapObjs.value }
         for (const id of delta.leaveObjIds ?? []) delete objs[String(id)]
         for (const o of delta.enterObjs ?? []) objs[String(o.objId)] = o
@@ -793,6 +798,7 @@ export const useSlgStore = defineStore('slg', () => {
     currentMapId,
     mapSize,
     serverTimeMs,
+    serverTimeOffsetMs,
     mapObjs,
     mapTroops,
     marchLines,

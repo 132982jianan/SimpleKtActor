@@ -467,8 +467,16 @@ class SlgRegionManager : IService {
             isScout = isScout,
         )
         val distance = SlgAStarPathfinder.totalDistance(waypoints).coerceAtLeast(1.0)
+        val targetFootprint = if (req.targetObjId > 0L) (state.objId2EntityMap[req.targetObjId]?.footprint ?: 1) else 1
+        val stopDistTiles = resolveMarchStopDistX100(
+            marchType = req.marchTypeValue,
+            attackRangeX100 = rangeX100,
+            targetFootprint = targetFootprint,
+            isReturning = false,
+        ) / 100.0
+        val effectiveDist = (distance - stopDistTiles).coerceAtLeast(0.4)
         val speedTilesPerSec = (speedX10 / 10.0) * (10000 + ask.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
-        val travelMs = ((distance / speedTilesPerSec.coerceAtLeast(0.8)) * 1000.0).toLong().coerceAtLeast(1500L)
+        val travelMs = ((effectiveDist / speedTilesPerSec.coerceAtLeast(0.8)) * 1000.0).toLong().coerceAtLeast(1200L)
         val now = GameClock.nowMillis()
         val troopId = idService.newSlgTroopId()
         val troop = DbSlgTroop(
@@ -863,6 +871,43 @@ class SlgRegionManager : IService {
         }
     }
 
+    /**
+     * 计算各类行军在目标外缘应停下的物理半径 / 射程距离（x100 格），避免部队与野怪/资源田/城池重合重叠：
+     * - 返城 / 野外扎营：0（直达落点）；
+     * - 远程攻击（弓450/法500）：停在自身射程内缘（4.2 / 4.7 格）远程施法或齐射；
+     * - 近战攻击（步/骑150）：停在目标建筑外缘（1.8 格起，随 footprint 递增），贴身对峙不穿模；
+     * - 采集/探索/侦查：停在资源点外侧 1.4 格处。
+     */
+    private fun resolveMarchStopDistX100(
+        marchType: Int,
+        attackRangeX100: Int,
+        targetFootprint: Int,
+        isReturning: Boolean,
+    ): Double {
+        if (isReturning || marchType == SlgMarchType.SlgMarchMoveAndCamp_VALUE) {
+            return 0.0
+        }
+        return when (marchType) {
+            SlgMarchType.SlgMarchAttackMonster_VALUE,
+            SlgMarchType.SlgMarchAttackTroop_VALUE,
+            SlgMarchType.SlgMarchAttackCity_VALUE,
+            SlgMarchType.SlgMarchAttackBuilding_VALUE,
+            SlgMarchType.SlgMarchRallyStart_VALUE,
+            SlgMarchType.SlgMarchRallyIntercept_VALUE -> {
+                val bodyPadding = (targetFootprint.coerceAtLeast(1) - 1) * 40.0
+                if (attackRangeX100 > 200) {
+                    (attackRangeX100 - 30.0 + bodyPadding * 0.5).coerceAtLeast(220.0)
+                } else {
+                    attackRangeX100.coerceAtLeast(150).toDouble() + 30.0 + bodyPadding
+                }
+            }
+            SlgMarchType.SlgMarchGatherResource_VALUE,
+            SlgMarchType.SlgMarchExploreDiscovery_VALUE,
+            SlgMarchType.SlgMarchScout_VALUE -> 140.0
+            else -> 0.0
+        }
+    }
+
     private suspend fun advanceMarchingTroop(
         state: SlgRegionActorState,
         troop: DbSlgTroop,
@@ -876,13 +921,31 @@ class SlgRegionManager : IService {
         var cx = troop.curX100.toDouble()
         var cy = troop.curY100.toDouble()
         var wpIdx = troop.waypointIndex.coerceIn(0, maxOf(0, troop.waypoints.size - 1))
+
+        val isReturning = troop.state == SlgTroopState.SlgTroopReturning_VALUE
+        val targetObj = if (!isReturning && troop.targetObjId > 0L) state.objId2EntityMap[troop.targetObjId] else null
+        val stopDistX100 = resolveMarchStopDistX100(
+            marchType = troop.marchType,
+            attackRangeX100 = troop.attackRangeX100,
+            targetFootprint = targetObj?.footprint ?: 1,
+            isReturning = isReturning,
+        )
+        val endPt = troop.waypoints.lastOrNull()
+        val finalX = (endPt?.x ?: troop.targetX) * 100.0
+        val finalY = (endPt?.y ?: troop.targetY) * 100.0
+
         var arrived = troop.waypoints.isEmpty() || now >= troop.arriveTimeMs
+        if (!arrived && stopDistX100 > 0.0 && hypot(finalX - cx, finalY - cy) <= stopDistX100) {
+            arrived = true
+        }
 
         if (!arrived) {
             while (stepX100 > 0.0 && wpIdx < troop.waypoints.size) {
                 val wp = troop.waypoints[wpIdx]
                 val tx = wp.x * 100.0
                 val ty = wp.y * 100.0
+                val prevX = cx
+                val prevY = cy
                 val dist = hypot(tx - cx, ty - cy)
                 if (dist <= stepX100) {
                     cx = tx
@@ -894,15 +957,44 @@ class SlgRegionManager : IService {
                     cy += (ty - cy) / dist * stepX100
                     stepX100 = 0.0
                 }
+                if (stopDistX100 > 0.0) {
+                    val distToFinal = hypot(finalX - cx, finalY - cy)
+                    if (distToFinal <= stopDistX100) {
+                        // 刚好停在射程/物理半径外缘，不与目标重叠
+                        val vx = prevX - finalX
+                        val vy = prevY - finalY
+                        val vLen = hypot(vx, vy)
+                        if (vLen > 1.0) {
+                            cx = finalX + (vx / vLen) * stopDistX100
+                            cy = finalY + (vy / vLen) * stopDistX100
+                        }
+                        arrived = true
+                        break
+                    }
+                }
             }
             if (wpIdx >= troop.waypoints.size) {
                 arrived = true
             }
         }
         if (arrived && troop.waypoints.isNotEmpty()) {
-            val endPt = troop.waypoints.last()
-            cx = endPt.x * 100.0
-            cy = endPt.y * 100.0
+            if (stopDistX100 > 0.0) {
+                val distToFinal = hypot(finalX - cx, finalY - cy)
+                if (distToFinal > stopDistX100 || distToFinal < stopDistX100 * 0.75) {
+                    val refX = if (hypot(cx - finalX, cy - finalY) > 1.0) cx else troop.originX * 100.0
+                    val refY = if (hypot(cx - finalX, cy - finalY) > 1.0) cy else troop.originY * 100.0
+                    val vx = refX - finalX
+                    val vy = refY - finalY
+                    val vLen = hypot(vx, vy)
+                    if (vLen > 1.0) {
+                        cx = finalX + (vx / vLen) * stopDistX100
+                        cy = finalY + (vy / vLen) * stopDistX100
+                    }
+                }
+            } else {
+                cx = finalX
+                cy = finalY
+            }
         }
 
         val newX100 = cx.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
@@ -1239,8 +1331,8 @@ class SlgRegionManager : IService {
             guildId = targetObj.guildId,
             homeSectorId = targetObj.homeSectorId,
             unitClass = ESlgUnitClass.infantry,
-            attackRangeX100 = 150,
-            moveSpeedX10 = 10,
+            attackRangeX100 = if (battleKind == 3 || battleKind == 4) 520 else 190,
+            moveSpeedX10 = if (battleKind == 3 || battleKind == 4) 0 else 10,
             originX100 = targetObj.x * 100,
             originY100 = targetObj.y * 100,
             x100 = targetObj.x * 100,
