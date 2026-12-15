@@ -7,6 +7,7 @@ import game.common.xls.EItemType
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
 import game.game.modules.rank.RankService
+import game.game.modules.slg.SlgService
 import game.proto.ErrorCode
 import game.proto.ItemEntry
 import game.proto.ItemUseReq
@@ -25,6 +26,9 @@ object ItemUseManager : IService {
 
     private val rankService: RankService
         get() = SingletonFactory.getInst(RankService::class.java)
+
+    private val slgService: SlgService
+        get() = SingletonFactory.getInst(SlgService::class.java)
 
     /*
      功能：在 PlayerActor 邮箱内串行校验并执行道具使用逻辑，返回结果响应。
@@ -114,7 +118,12 @@ object ItemUseManager : IService {
                     itemInventoryManager.addItems(player, rewardMap, pushClient = syncRemote)
                 }
             }
+            EItemType.slg_stamina -> {
+                val gain = (itemConfig.effectParam1 * useCount).toInt()
+                slgService.useStaminaPotion(player, gain)
+            }
             else -> {
+                itemInventoryManager.addItems(player, mapOf(itemId to useCount), pushClient = syncRemote)
                 return failResp(itemId, ErrorCode.ItemNotUsable, player)
             }
         }

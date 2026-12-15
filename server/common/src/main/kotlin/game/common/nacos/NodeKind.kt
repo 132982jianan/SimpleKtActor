@@ -3,7 +3,7 @@ package game.common.nacos
 import kotlinx.serialization.Serializable
 
 /**
- * 服务端节点类型枚举（五类节点：四类业务节点和 Insight 运维节点）。
+ * 服务端节点类型枚举（六类节点：五类业务节点和 Insight 运维节点）。
  */
 @Serializable
 enum class NodeKind {
@@ -11,6 +11,7 @@ enum class NodeKind {
     game,
     center,
     room,
+    slg,
     insight;
 
     companion object {

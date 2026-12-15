@@ -17,6 +17,7 @@ import game.common.context.NodeContext
 import game.game.modules.player.manager.PlayerSyncManager
 import game.game.modules.item.ItemService
 import game.game.modules.mail.MailService
+import game.game.modules.slg.SlgService
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.actor.PlayerActorId
 import game.game.modules.player.actor.PlayerActorState
@@ -72,6 +73,18 @@ import game.rpc.proto.GameMobaSettleAnswer
 import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
+import game.rpc.proto.GameAdminGrantSlgItemsAnswer
+import game.rpc.proto.GameAdminGrantSlgItemsAsk
+import game.rpc.proto.GameSlgBattleSettleAnswer
+import game.rpc.proto.GameSlgBattleSettleAsk
+import game.rpc.proto.GameSlgCityPlunderedAnswer
+import game.rpc.proto.GameSlgCityPlunderedAsk
+import game.rpc.proto.GameSlgGuildHelpAppliedAnswer
+import game.rpc.proto.GameSlgGuildHelpAppliedAsk
+import game.rpc.proto.GameSlgKvkForceReturnAnswer
+import game.rpc.proto.GameSlgKvkForceReturnAsk
+import game.rpc.proto.GameSlgTroopReturnAnswer
+import game.rpc.proto.GameSlgTroopReturnAsk
 import game.rpc.proto.GomokuRoomPlayerOfflineAsk
 import game.rpc.proto.GomokuRoomPlayerReconnectAsk
 import game.rpc.proto.MjRoomPlayerOfflineAsk
@@ -111,6 +124,9 @@ object PlayerActorManager : IService {
 
     private val itemService: ItemService
         get() = SingletonFactory.getInst(ItemService::class.java)
+
+    private val slgService: SlgService
+        get() = SingletonFactory.getInst(SlgService::class.java)
 
     // 模块日志
     private val logger = KotlinLogging.logger {}
@@ -304,6 +320,48 @@ object PlayerActorManager : IService {
     }
 
     /*
+     功能：尝试向在线 PlayerActor 投递 SLG 部队归城回写（不在线返回 null 由离线兜底落库）。
+     */
+    suspend fun callPlayerActorSlgTroopReturn(request: GameSlgTroopReturnAsk): GameSlgTroopReturnAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递 SLG 实时战斗结算（不在线返回 null 由离线兜底落库）。
+     */
+    suspend fun callPlayerActorSlgBattleSettle(request: GameSlgBattleSettleAsk): GameSlgBattleSettleAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递 SLG 主城被掠夺与燃烧通知。
+     */
+    suspend fun callPlayerActorSlgCityPlundered(request: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.defenderPlayerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递 SLG 盟友帮助减时通知。
+     */
+    suspend fun callPlayerActorSlgGuildHelpApplied(request: GameSlgGuildHelpAppliedAsk): GameSlgGuildHelpAppliedAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递 SLG 跨服 KvK 结算强制返乡通知。
+     */
+    suspend fun callPlayerActorSlgKvkForceReturn(request: GameSlgKvkForceReturnAsk): GameSlgKvkForceReturnAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
+     功能：尝试向在线 PlayerActor 投递运维发放 SLG 道具请求。
+     */
+    suspend fun callPlayerActorAdminGrantSlgItems(request: GameAdminGrantSlgItemsAsk): GameAdminGrantSlgItemsAnswer? {
+        return actorManagerService.callProto(PlayerActorId(request.playerId), request)
+    }
+
+    /*
      功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
      */
     suspend fun handleLogin(
@@ -319,6 +377,7 @@ object PlayerActorManager : IService {
                 _id = playerId,
                 accountId = req.accountId,
                 sectorId = req.sectorId,
+                currentMapId = req.sectorId,
                 nickname = req.loginName,
                 score = PlayerConfigModule.initScore,
                 items = DbPlayer.defaultItems(PlayerConfigModule.initBeans),
@@ -386,7 +445,7 @@ object PlayerActorManager : IService {
             PlayerLoginResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setPlayer(brief)
-                .setSectorId(AccountConfigModule.defaultSector.sectorId)
+                .setSectorId(state.dbPlayer.sectorId)
                 .setServerTime(GameClock.nowMillis())
                 .build(),
         )
@@ -611,6 +670,9 @@ object PlayerActorManager : IService {
                 }
             }
         }
+
+        // 注销 SLG 大地图视口订阅（部队仍在 SLG 节点持续持久化运行）
+        slgService.onPlayerLogout(state)
 
         //db落库
         val saved = playerSaveManager.saveProfileOnLogout(state)

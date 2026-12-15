@@ -142,9 +142,10 @@ message GuildBrief {
   int32 memberCount = 4; // 当前成员人数
   int32 maxMembers = 5;  // 公会人数上限
   bool autoJoin = 6;     // 是否开启申请自动加入
-  int64 leaderId = 7;   // 会长玩家 ID
+  int64 leaderId = 7;    // 会长玩家 ID
   string leaderName = 8; // 会长玩家昵称
   bool applied = 9;      // 当前请求玩家是否已向该公会提交待审申请
+  int32 sectorId = 10;   // 所属区服 ID（按服严格隔离）
 }
 
 // 公会成员信息
@@ -170,4 +171,5 @@ message GuildDetail {
   int64 createdAt = 6;                 // 公会创建时间戳（毫秒）
   repeated GuildMemberInfo members = 7; // 全体成员列表
   repeated GuildApplyInfo applies = 8;  // 待审批入会申请列表
+  int32 sectorId = 9;                   // 所属区服 ID（按服严格隔离）
 }

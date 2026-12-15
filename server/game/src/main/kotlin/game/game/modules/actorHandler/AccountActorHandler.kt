@@ -9,6 +9,8 @@ import game.common.service.SingletonFactory
 import game.game.modules.account.AccountService
 import game.game.modules.account.actor.AccountActorId
 import game.game.modules.account.actor.AccountActorState
+import game.rpc.proto.AccountCommitMigrateAnswer
+import game.rpc.proto.AccountCommitMigrateAsk
 import game.rpc.proto.AccountHeartbeatAsk
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAccountLoginAnswer
@@ -64,6 +66,11 @@ class AccountActorHandler : IActorHandler {
             protoRequest<GameKickAccountAsk, GameKickAccountAnswer> { actor ->
                 accountService.performAccountLogout(actor, reason, message, kickClient = true)
                 GameKickAccountAnswer.newBuilder().setOk(true).build()
+            }
+
+            //功能：（Game.PlayerActor -> Game.AccountActor）永久迁服成功后原子改写账号当前归属区服 ID。
+            protoRequest<AccountCommitMigrateAsk, AccountCommitMigrateAnswer> { actor ->
+                accountService.handleAccountCommitMigrate(actor, this)
             }
         }
     }

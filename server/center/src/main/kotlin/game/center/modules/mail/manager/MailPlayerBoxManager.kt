@@ -157,6 +157,8 @@ object MailPlayerBoxManager : IService {
             content = ask.content,
             flag = ask.flag,
             rewards = rewardList,
+            mailCategory = ask.mailCategory,
+            extraJson = ask.extraJson,
             createdAt = Instant.fromEpochMilliseconds(ask.createdAtMs),
             expireAt = Instant.fromEpochMilliseconds(ask.expireAtMs),
         )

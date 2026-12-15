@@ -237,6 +237,32 @@
             <button class="rule-link" @click="open('ballRules')">球球规则</button>
           </div>
         </article>
+
+        <!-- 卡片 7：王国远征 SLG -->
+        <article class="hall-card slg-card">
+          <div class="card-top">
+            <span class="game-seal slg">王</span>
+            <div>
+              <small>600×600 无缝沙盘 · 实时战斗 · 跨服 KvK</small>
+              <h2>王国远征 SLG</h2>
+            </div>
+          </div>
+          <p class="card-desc">欧陆奇幻 2.5D 大地图自由行军与无极穿云缩放！内城 14 座建筑全开放，三层技能战斗引擎、联盟集结、三服互迁与跨服王座争霸。</p>
+          <div class="card-tags">
+            <span>自由行军 / A* 绕障</span>
+            <span>三服迁服 / KvK</span>
+            <span>全功能即开</span>
+          </div>
+          <div class="card-actions">
+            <button
+              class="gold-action compact"
+              :disabled="anyMatching"
+              @click="slg.enterSlgWorld()"
+            >
+              进入王国 <small>›</small>
+            </button>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -466,6 +492,7 @@ import { useMjStore } from '../stores/mjStore'
 import { useFishStore } from '../stores/fishStore'
 import { useMobaStore } from '../stores/mobaStore'
 import { useBallStore } from '../stores/ballStore'
+import { useSlgStore } from '../stores/slgStore'
 import { useMailStore } from '../stores/mailStore'
 import { useItemStore } from '../stores/itemStore'
 import GameDialog from './GameDialog.vue'
@@ -523,6 +550,7 @@ const mj = useMjStore()
 const fish = useFishStore()
 const moba = useMobaStore()
 const ball = useBallStore()
+const slg = useSlgStore()
 const mailStore = useMailStore()
 const itemStore = useItemStore()
 

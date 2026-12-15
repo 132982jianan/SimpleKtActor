@@ -256,5 +256,57 @@ public final class TbGlobalConfig {
      * 邮件默认有效天数（天）
      */
      public int getMailDefaultExpireDays() { return _data.mailDefaultExpireDays; }
+    /**
+     * SLG单张大地图逻辑边长（格）
+     */
+     public int getSlgMapSize() { return _data.slgMapSize; }
+    /**
+     * SLG大地图每边分块Actor数（6x6=36）
+     */
+     public int getSlgRegionGridCount() { return _data.slgRegionGridCount; }
+    /**
+     * SLG AOI视野桶边长（格）
+     */
+     public int getSlgAoiCellSize() { return _data.slgAoiCellSize; }
+    /**
+     * SLG永久迁服冷却时长（秒）
+     */
+     public int getSlgMigrateCooldownSec() { return _data.slgMigrateCooldownSec; }
+    /**
+     * SLG永久迁服消耗的移民令道具ID
+     */
+     public int getSlgMigrateItemId() { return _data.slgMigrateItemId; }
+    /**
+     * SLG进入跨服KvK战场消耗的跨服传送令道具ID
+     */
+     public int getSlgKvkTeleportItemId() { return _data.slgKvkTeleportItemId; }
+    /**
+     * SLG玩家打野体力上限
+     */
+     public int getSlgStaminaMax() { return _data.slgStaminaMax; }
+    /**
+     * SLG体力每恢复1点所需秒数
+     */
+     public int getSlgStaminaRecoverSec() { return _data.slgStaminaRecoverSec; }
+    /**
+     * SLG新角色初始粮食
+     */
+     public long getSlgInitFood() { return _data.slgInitFood; }
+    /**
+     * SLG新角色初始木材
+     */
+     public long getSlgInitWood() { return _data.slgInitWood; }
+    /**
+     * SLG新角色初始石料
+     */
+     public long getSlgInitStone() { return _data.slgInitStone; }
+    /**
+     * SLG新角色初始金币
+     */
+     public long getSlgInitGold() { return _data.slgInitGold; }
+    /**
+     * 起服默认初始化的常规区服数量（至少3服支撑跨服）
+     */
+     public int getSlgDefaultSectorCount() { return _data.slgDefaultSectorCount; }
 
 }

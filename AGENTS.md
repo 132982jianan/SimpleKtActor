@@ -322,3 +322,14 @@ Game 在 PlayerActor 邮箱内依次发布 `PlayerLoginEventData`（初始化）
   - 配置表 `BallTierConfig.xlsx`（新手免费场每日 5 次领奖 / 赏金进阶场 / 巅峰王座场）由 `game.common.modules.ball.config.BallConfigModule` 加载；前端 `BallRoomView.vue` + `ballCanvasRenderer.ts` 提供 60fps 速度外推插值渲染、动态相机缩放、实时 Top 10 榜、缩略小地图与房内聊天。
 - **独立加密 WebSocket 压测机器人 CLI（`server/robot`）**：
   - 独立 Gradle 子模块（不加入 `:server` 生产依赖，绝不打入 Docker 镜像），完整实现客户端侧 `CryptClientCodec`（RSA/AES 握手字节级对齐 `CryptServerCodec`），复刻 MoonDemo `robot.lua` 执行 Portal 寻址 -> 登录 -> 邮件查领删 -> 球球匹配 -> 持续游走/分身/吐孢子并发压测，实时输出在线数、登录 P50/P95/P99 耗时、AOI 帧数与错误码分布。
+
+## 王国远征 SLG（第 7 玩法，大地图自由行军、实时战斗与跨服迁服）
+
+- **第六类独立进程 `NodeKind.slg`（RPC 基准端口 `21600+`）**：新增 `server/slg` 子模块（根目录唯一 `SlgStart.kt`，通过 `--kind=slg --id=N --map-id=M` 启动）。默认部署 4 个 SLG 进程：`slg1`（1服 `mapId=1`）、`slg2`（2服 `mapId=2`）、`slg3`（3服 `mapId=3`）与 `slg4`（跨服 KvK 战场 `mapId=10001`）。启动时自动幂等初始化 3 个常规服（`DbSector`，Redis `SET NX EX` + MongoDB `_id` 唯一索引防多进程并发）；每账号最多 1 角色，首登选服绑定 `DbAccount.sectorId`，后续自动入服并随永久迁服同步改写。
+- **内城全功能即开与三维属性引擎（`Game` 节点，`MsgId 2001~2252`）**：玩家初始即开放全部 14 座内城建筑（Lv.1）、4 大兵种 T1 初始兵力、4 名初始英雄、充沛资源、加速/护盾/迁城/移民令与跨服传送令；内城存档内嵌 `DbPlayer.slgData`，`SlgAttrTable` 按 `BUILDING / TECH / HERO / GUILD / BUFF` 五维来源精准增量聚合，杜绝属性残留；35 个客户端协议严格遵循一请求一 `AbsPlayerRequestHandler`。
+- **600×600 分块空间并发与双维 AOI（`server/slg`）**：
+  - 6×6 = 36 个 100×100 `SlgRegionActor`（各自持占格矩阵、5×5=25 个 20×20 AOI 桶网格、+10 格滞后防抖与 DDA 穿格行军线光栅化）+ 确定性 `SlgTerrainMap` + 三段式 `SlgAStarPathfinder`（Bresenham LOS -> 8 向网格 A* -> String-Pulling）。跨分块移动采用单向异步 `SlgTroopHandoverAsk`（`handoverSeq` 单调递增防重），严禁 Region 间双向 `call`。
+  - **三层实时战斗引擎（`SlgBattleActor`）**：双频 500ms 空间追击/远程风筝/野怪脱战 + 1000ms 四阶段战斗结算（DOT/HOT/过期 -> 6 类触发时机与 5 类空间目标选择器 -> 9 种原子效果与 4 种 Buff 叠层规则 -> 普攻与仅近战反击、+15% 兵种克制、+5%~+25% 多队夹击、PVE 80/20/0 严格零阵亡与 PVP/攻城三段战损分流）；战毕归档结构化 JSON 战报至 `Center.MailService`（`mailCategory=1` + `extraJson`）。
+  - **停服保护与起服恢复（`SlgShutdownRecoveryManager`）**：停服执行五步优雅流程（拒绝新派兵 -> 解散待发集结 -> 全部活跃战斗无损休战回写残兵 -> 36 个 Region 停拍刷新 `lastTickAtMs` 并强制全量同步落库 -> Nacos 注销）；起服按 `GameClock.nowMillis() - lastTickAtMs` 精确补偿在途行军插值与跨分块重算、目标消失自动安全返城、离线采矿产量补算与满载返城、到期返城立即入账（含离线直写 `DbPlayer` 兜底绝不丢兵丢资源）以及 `kill -9` 崩溃残留战斗部队无损自愈返城。
+- **多服隔离、永久迁服与跨服 KvK（`Center` & `Insight`）**：世界聊天与公会按 `sectorId` 严格隔离，新增跨服域频道 `ChatCrossBlock=6`；`Center` 新增 `SlgMapRouteActor`（`mapId -> slgNodeId` 动态路由）与 `SlgKvkSupervisorActor`（5 阶段赛程状态机、三域积分排行与赛终分批清场返乡）；永久迁服采用先校验 -> 原服原子摘城 -> 目标服落城 -> 同步切换账号区服、榜单与聊天上下文；`Insight` 提供 `GET /api/slg/status`、`POST /api/slg/kvk/phase`、`POST /api/slg/grant`。
+- **2.5D 欧陆奇幻前端（`client/`）**：`slgStore.ts` + 7 层等距 Canvas 渲染器 `slgWorldRenderer.ts`（AI 生成去背 2.5D 城堡/帝国王座/火山龙巢/风车农田 PNG 精灵、0.14x~2.35x 无极指数缩放、穿云云海视差、战略宏观沙盘、六色流光行军线与 1Hz 技能 AoE/弹道/护盾怒气/飘字），配齐内城、英雄编队、出征、集结/王座、永久迁服、跨服 KvK 与邮件结构化战报组件。

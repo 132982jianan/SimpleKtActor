@@ -360,4 +360,93 @@ enum MsgId {
 
   MsgItemUpdatePush = 1950; // 道具增减增量推送
   MsgItemListPush = 1952;   // 登录同步全量背包数据推送
+
+  // ==================== SLG 内城养成系统 (2000~2099) ====================
+  MsgSlgCityInfoReq = 2001;        // 拉取 SLG 内城全量快照请求
+  MsgSlgCityInfoResp = 2002;       // SLG 内城全量快照响应
+  MsgSlgResourceCollectReq = 2003; // 收取内城资源田累计产出请求
+  MsgSlgResourceCollectResp = 2004; // 收取内城资源田累计产出响应
+  MsgSlgBuildUpgradeReq = 2005;    // 升级指定内城建筑请求
+  MsgSlgBuildUpgradeResp = 2006;   // 升级指定内城建筑响应
+  MsgSlgQueueSpeedupReq = 2007;    // 使用加速道具缩短队列剩余时间请求
+  MsgSlgQueueSpeedupResp = 2008;   // 队列加速响应
+  MsgSlgTechResearchReq = 2009;    // 开始研究学院科技请求
+  MsgSlgTechResearchResp = 2010;   // 开始研究学院科技响应
+  MsgSlgTrainTroopReq = 2011;      // 兵营训练士兵请求
+  MsgSlgTrainTroopResp = 2012;     // 兵营训练士兵响应
+  MsgSlgHealWoundedReq = 2013;     // 医院治疗重伤兵请求
+  MsgSlgHealWoundedResp = 2014;    // 医院治疗重伤兵响应
+  MsgSlgHeroUpgradeReq = 2015;     // 英雄使用经验书升级请求
+  MsgSlgHeroUpgradeResp = 2016;    // 英雄升级响应
+  MsgSlgHeroStarUpReq = 2017;      // 英雄使用信物升星或招募请求
+  MsgSlgHeroStarUpResp = 2018;     // 英雄升星或招募响应
+  MsgSlgHeroSkillUpReq = 2019;     // 英雄技能升级请求
+  MsgSlgHeroSkillUpResp = 2020;    // 英雄技能升级响应
+  MsgSlgFormationSaveReq = 2021;   // 保存英雄带兵预设编队请求
+  MsgSlgFormationSaveResp = 2022;  // 保存英雄带兵预设编队响应
+
+  MsgSlgCityUpdatePush = 2050;  // 内城资源/建筑/兵力/伤兵状态更新推送
+  MsgSlgQueueFinishPush = 2052; // 内城建筑/科技/造兵/治疗队列完工推送
+  MsgSlgAttrUpdatePush = 2054;  // 分来源属性聚合与综合战力变化推送
+
+  // ==================== SLG 大地图与实时战斗系统 (2100~2199) ====================
+  MsgSlgViewportSubscribeReq = 2101; // 订阅或更新大地图视口与缩放LOD请求
+  MsgSlgViewportSubscribeResp = 2102; // 订阅大地图视口响应
+  MsgSlgObjDetailReq = 2103;         // 按需查询单个大地图实体详情请求
+  MsgSlgObjDetailResp = 2104;        // 大地图实体详情响应
+  MsgSlgMapSearchReq = 2105;         // 雷达一键搜索指定类型与等级野怪/矿点请求
+  MsgSlgMapSearchResp = 2106;        // 雷达搜索结果响应
+  MsgSlgMarchCreateReq = 2107;       // 英雄带兵编队出征请求（支持全套14种行军指令）
+  MsgSlgMarchCreateResp = 2108;      // 出征响应
+  MsgSlgMarchRedirectReq = 2109;     // 自由行军中途改目标、走位拉扯、切集火或野外扎营请求
+  MsgSlgMarchRedirectResp = 2110;    // 改道与战术操控响应
+  MsgSlgMarchSpeedupReq = 2111;      // 使用行军加速道具缩短行军时间请求
+  MsgSlgMarchSpeedupResp = 2112;     // 行军加速响应
+  MsgSlgMarchRecallReq = 2113;       // 撤军或战中脱离战斗返城请求
+  MsgSlgMarchRecallResp = 2114;      // 撤军响应
+  MsgSlgScoutReq = 2115;             // 派出高速斥候侦查目标请求
+  MsgSlgScoutResp = 2116;            // 斥候侦查响应
+  MsgSlgCityRelocateReq = 2117;      // 随机或定点迁城请求
+  MsgSlgCityRelocateResp = 2118;     // 迁城响应
+  MsgSlgPeaceShieldReq = 2119;       // 开启主城和平护盾请求
+  MsgSlgPeaceShieldResp = 2120;      // 开启和平护盾响应
+  MsgSlgBookmarkOpReq = 2121;        // 坐标书签增删查请求
+  MsgSlgBookmarkOpResp = 2122;       // 坐标书签操作响应
+
+  MsgSlgViewportSnapshotPush = 2150; // 视口全量实体/行军线/领地快照推送
+  MsgSlgMapDeltaPush = 2152;         // 2Hz 大地图实体/行军/穿格行军线差量增量推送
+  MsgSlgBattleFramePush = 2154;      // 1Hz 实时战斗血条/怒气/弹道/技能/Buff/飘字帧推送
+  MsgSlgAttackWarnPush = 2156;       // 敌袭攻城/抢矿/兽潮红光告警推送
+  MsgSlgMacroMapPush = 2158;         // 远景穿云战略沙盘宏观摘要推送
+
+  // ==================== SLG 联盟战争、永久迁服与跨服 KvK (2200~2299) ====================
+  MsgSlgGuildHelpListReq = 2201;   // 查询联盟待帮助队列列表请求
+  MsgSlgGuildHelpListResp = 2202;  // 联盟待帮助队列列表响应
+  MsgSlgGuildHelpClickReq = 2203;  // 发起联盟求助或一键帮助全部盟友请求
+  MsgSlgGuildHelpClickResp = 2204; // 联盟帮助操作响应
+  MsgSlgGuildTechDonateReq = 2205; // 联盟科技捐献请求
+  MsgSlgGuildTechDonateResp = 2206; // 联盟科技捐献响应
+  MsgSlgGuildFlagBuildReq = 2207;  // 放置联盟领地旗帜或要塞请求
+  MsgSlgGuildFlagBuildResp = 2208; // 放置联盟旗帜响应
+  MsgSlgRallyListReq = 2209;       // 查询本联盟活跃集结列表请求
+  MsgSlgRallyListResp = 2210;      // 活跃集结列表响应
+  MsgSlgRallyCreateReq = 2211;     // 发起联盟集结请求（打Boss/攻城/夺关隘/夺王座/反集结）
+  MsgSlgRallyCreateResp = 2212;    // 发起联盟集结响应
+  MsgSlgRallyJoinReq = 2213;       // 派兵加入指定联盟集结请求
+  MsgSlgRallyJoinResp = 2214;      // 加入集结响应
+  MsgSlgWonderInfoReq = 2215;      // 查询本服或跨服王座与关隘归属信息请求
+  MsgSlgWonderInfoResp = 2216;     // 王座与关隘信息响应
+  MsgSlgMigratePreviewReq = 2217;  // 永久迁服前置条件与可选目标服预检请求
+  MsgSlgMigratePreviewResp = 2218; // 永久迁服预检响应
+  MsgSlgMigrateServerReq = 2219;   // 执行永久迁服（1服/2服/3服互迁）请求
+  MsgSlgMigrateServerResp = 2220;  // 永久迁服结果响应
+  MsgSlgKvkInfoReq = 2221;         // 查询跨服 KvK 赛程阶段与三域阵营积分请求
+  MsgSlgKvkInfoResp = 2222;        // 跨服 KvK 赛程信息响应
+  MsgSlgKvkEnterReq = 2223;        // 传送进入跨服 KvK 战场请求
+  MsgSlgKvkEnterResp = 2224;       // 进入跨服战场响应
+  MsgSlgKvkExitReq = 2225;         // 主动离开跨服战场返回本服请求
+  MsgSlgKvkExitResp = 2226;        // 离开跨服战场响应
+
+  MsgSlgMigrateSuccessPush = 2250; // 永久迁服成功零断线热切通知推送
+  MsgSlgKvkStatePush = 2252;       // 跨服 KvK 阶段变更与实时战报推送
 }

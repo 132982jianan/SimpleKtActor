@@ -16,6 +16,27 @@
         >
           豆子排行榜
         </button>
+        <button
+          class="btn"
+          :class="{ primary: store.rankType === proto.RankType.RankSlgPower }"
+          @click="store.requestRankList(proto.RankType.RankSlgPower)"
+        >
+          SLG战力榜
+        </button>
+        <button
+          class="btn"
+          :class="{ primary: store.rankType === proto.RankType.RankSlgKill }"
+          @click="store.requestRankList(proto.RankType.RankSlgKill)"
+        >
+          SLG击杀榜
+        </button>
+        <button
+          class="btn"
+          :class="{ primary: store.rankType === proto.RankType.RankSlgKvkScore }"
+          @click="store.requestRankList(proto.RankType.RankSlgKvkScore)"
+        >
+          跨服KvK榜
+        </button>
       </div>
       <div class="my-rank">
         我的排名：<strong>{{ store.myRank > 0 ? `第 ${store.myRank} 名` : '未上榜' }}</strong> ·
@@ -55,7 +76,13 @@ import { useGameStore } from '../stores/gameStore'
 
 const store = useGameStore()
 const isBeans = computed(() => store.rankType === proto.RankType.RankBeans)
-const metric = computed(() => isBeans.value ? '豆子' : '积分')
+const metric = computed(() => {
+  if (store.rankType === proto.RankType.RankBeans) return '豆子'
+  if (store.rankType === proto.RankType.RankSlgPower) return 'SLG战力'
+  if (store.rankType === proto.RankType.RankSlgKill) return '击杀数'
+  if (store.rankType === proto.RankType.RankSlgKvkScore) return 'KvK积分'
+  return '积分'
+})
 
 function rankMedalClass(rank?: number | null): string {
   if (rank === 1) return 'top1'

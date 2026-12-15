@@ -1,0 +1,389 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+import "slg_map.proto";
+import "slg_cross.proto";
+
+// SLG 大地图独立进程（NodeKind.slg）内部 gRPC 服务
+service SlgMapRpcService {
+  // ==================== 主城生命周期与迁服/跨服 ====================
+  // 幂等创建或恢复玩家主城（按 playerId 唯一防重）
+  rpc SpawnCity(SlgSpawnCityAsk) returns (SlgSpawnCityAnswer);
+  // 永久迁服前置二次校验并原子摘除原服主城
+  rpc RemoveCityForMigrate(SlgRemoveCityForMigrateAsk) returns (SlgRemoveCityForMigrateAnswer);
+  // 切换主城跨服保护虚影态（进入/离开 KvK 时调用）
+  rpc ToggleCrossShadow(SlgToggleCrossShadowAsk) returns (SlgToggleCrossShadowAnswer);
+  // 随机/定点/新手迁城
+  rpc RelocateCity(SlgRelocateCityAsk) returns (SlgRelocateCityAnswer);
+  // 同步主城和平护盾与外观等级/战力变化
+  rpc SyncCityState(SlgSyncCityStateAsk) returns (SlgSyncCityStateAnswer);
+  // 校验玩家在本图是否存在活跃在外部队或集结
+  rpc CheckPlayerBusy(SlgCheckPlayerBusyAsk) returns (SlgCheckPlayerBusyAnswer);
+
+  // ==================== 视口 AOI 与雷达查询 ====================
+  // 订阅或更新视口与无极缩放 LOD
+  rpc SubscribeViewport(SlgSubscribeViewportAsk) returns (SlgSubscribeViewportAnswer);
+  // 玩家离线或切图时注销视口订阅
+  rpc UnsubscribeViewport(SlgUnsubscribeViewportAsk) returns (SlgUnsubscribeViewportAnswer);
+  // 按需查询大地图实体详情
+  rpc GetObjDetail(SlgGetObjDetailAsk) returns (SlgGetObjDetailAnswer);
+  // 雷达搜索最近匹配目标
+  rpc SearchMapObj(SlgSearchMapObjAsk) returns (SlgSearchMapObjAnswer);
+
+  // ==================== 行军、实时战斗与集结 ====================
+  // 创建英雄带兵出征部队（全套 14 种行军类型）
+  rpc CreateMarch(SlgCreateMarchAsk) returns (SlgCreateMarchAnswer);
+  // 自由行军中途改目标、战中拉扯、切集火或扎营
+  rpc RedirectMarch(SlgRedirectMarchAsk) returns (SlgRedirectMarchAnswer);
+  // 行军加速
+  rpc SpeedupMarch(SlgSpeedupMarchAsk) returns (SlgSpeedupMarchAnswer);
+  // 撤军或脱战返城
+  rpc RecallMarch(SlgRecallMarchAsk) returns (SlgRecallMarchAnswer);
+  // 派出高速斥候侦查
+  rpc CreateScout(SlgCreateScoutAsk) returns (SlgCreateScoutAnswer);
+  // 放置联盟旗帜或要塞
+  rpc BuildGuildFlag(SlgBuildGuildFlagAsk) returns (SlgBuildGuildFlagAnswer);
+  // 查询本联盟活跃集结列表
+  rpc ListRallies(SlgListRalliesAsk) returns (SlgListRalliesAnswer);
+  // 发起联盟集结
+  rpc CreateRally(SlgCreateRallyAsk) returns (SlgCreateRallyAnswer);
+  // 派兵加入指定集结
+  rpc JoinRally(SlgJoinRallyAsk) returns (SlgJoinRallyAnswer);
+
+  // ==================== 王座奇观与运维控制 ====================
+  // 查询本图王座、关隘与圣坛归属
+  rpc GetWonderInfo(SlgGetWonderInfoAsk) returns (SlgGetWonderInfoAnswer);
+  // 运维或 KvK 结算：查询节点负载/刷新野怪/强制召回清场
+  rpc AdminMapControl(SlgAdminMapControlAsk) returns (SlgAdminMapControlAnswer);
+}
+
+// ==================== 主城生命周期 ====================
+
+// 冻结的部队/主城战斗属性快照
+message SlgBattleAttrProto {
+  int64 atk = 1;           // 攻击力
+  int64 def = 2;           // 防御力
+  int64 hp = 3;            // 生命值
+  int32 marchSpeedPct = 4; // 行军速度万分比加成
+  int32 gatherSpeedPct = 5; // 采集速度万分比加成
+  int32 loadCapPct = 6;    // 负重万分比加成
+  int32 dmgUpPct = 7;      // 伤害提升万分比
+  int32 dmgDownPct = 8;    // 伤害减免万分比
+  int32 rageGainPct = 9;   // 怒气回复万分比
+  int32 critRatePct = 10;  // 暴击率万分比
+  int32 critDmgPct = 11;   // 暴击伤害万分比
+}
+
+// 英雄战前技能快照
+message SlgHeroBattleProto {
+  int32 heroId = 1;         // 英雄 ID
+  int32 level = 2;          // 英雄等级
+  int32 star = 3;           // 英雄星级
+  int32 activeSkillLv = 4;  // 主动大招等级
+  int32 passiveSkillLv = 5; // 被动技等级
+}
+
+// 幂等创建或恢复主城
+message SlgSpawnCityAsk {
+  int32 mapId = 1;            // 目标地图 ID
+  int64 playerId = 2;         // 玩家 ID
+  string nickname = 3;        // 玩家昵称
+  int32 castleLevel = 4;      // 主城等级
+  int64 power = 5;            // 综合战力
+  int64 guildId = 6;          // 所属联盟 ID
+  string guildName = 7;       // 所属联盟名
+  int32 homeSectorId = 8;     // 归属本服 ID（KvK 决定阵营出生区）
+  int32 spawnZoneMode = 9;    // 0=外环安全区 1=KvK按服分阵营区
+  int64 shieldEndTimeMs = 10; // 当前护盾截止时间
+  int32 wallHp = 11;          // 当前城墙耐久
+  int32 maxWallHp = 12;       // 最大城墙耐久
+}
+message SlgSpawnCityAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int64 cityObjId = 2;      // 主城实体 ID
+  int32 x = 3;              // 落点 X 坐标
+  int32 y = 4;              // 落点 Y 坐标
+}
+
+// 永久迁服原子摘城
+message SlgRemoveCityForMigrateAsk {
+  int32 mapId = 1;    // 原服大地图 ID
+  int64 playerId = 2; // 玩家 ID
+  bool forceRemove = 3; // KvK 退场或结算强制摘除临时城
+}
+message SlgRemoveCityForMigrateAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int32 oldX = 2;           // 原主城 X 坐标
+  int32 oldY = 3;           // 原主城 Y 坐标
+}
+
+// 切换原服主城跨服虚影保护态
+message SlgToggleCrossShadowAsk {
+  int32 mapId = 1;    // 原服大地图 ID
+  int64 playerId = 2; // 玩家 ID
+  bool shadowOn = 3;  // true=开启虚影保护 false=解除虚影保护
+}
+message SlgToggleCrossShadowAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int32 homeX = 2;          // 原服主城 X 坐标
+  int32 homeY = 3;          // 原服主城 Y 坐标
+}
+
+// 随机/定点/新手迁城
+message SlgRelocateCityAsk {
+  int32 mapId = 1;        // 地图 ID
+  int64 playerId = 2;     // 玩家 ID
+  int32 relocateMode = 3; // 1随机 2定点 3新手
+  int32 targetX = 4;      // 目标 X
+  int32 targetY = 5;      // 目标 Y
+}
+message SlgRelocateCityAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int32 newX = 2;           // 新 X
+  int32 newY = 3;           // 新 Y
+}
+
+// 同步主城护盾/等级/联盟/战力
+message SlgSyncCityStateAsk {
+  int32 mapId = 1;           // 地图 ID
+  int64 playerId = 2;        // 玩家 ID
+  int32 castleLevel = 3;     // 主城等级
+  int64 power = 4;           // 综合战力
+  int64 guildId = 5;         // 联盟 ID
+  string guildName = 6;      // 联盟名
+  int64 shieldEndTimeMs = 7; // 护盾截止时间
+  int32 wallHp = 8;          // 城墙耐久
+  int32 maxWallHp = 9;       // 最大城墙耐久
+}
+message SlgSyncCityStateAnswer {
+  bool ok = 1; // 是否同步成功
+}
+
+// 校验玩家是否在本图有活跃部队或集结
+message SlgCheckPlayerBusyAsk {
+  int32 mapId = 1;    // 地图 ID
+  int64 playerId = 2; // 玩家 ID
+}
+message SlgCheckPlayerBusyAnswer {
+  int32 activeTroopCount = 1; // 当前在外部队数
+  int32 activeRallyCount = 2; // 当前参与集结数
+}
+
+// ==================== 视口与搜索 ====================
+
+// 订阅大地图视口
+message SlgSubscribeViewportAsk {
+  int32 mapId = 1;       // 地图 ID
+  int64 playerId = 2;    // 玩家 ID
+  int32 gameNodeId = 3;  // 玩家所在 Game 节点 ID
+  int32 minX = 4;        // 最小 X
+  int32 minY = 5;        // 最小 Y
+  int32 maxX = 6;        // 最大 X
+  int32 maxY = 7;        // 最大 Y
+  int32 zoomLod = 8;     // 0近景 1中景 2远景
+}
+message SlgSubscribeViewportAnswer {
+  proto.ErrorCode code = 1;            // 错误码
+  proto.SlgViewportSnapshotPush snapshot = 2; // 初始全量视口快照
+  proto.SlgMacroMapPush macro = 3;     // 远景宏观摘要（zoomLod=2 时填充）
+}
+
+// 注销视口订阅
+message SlgUnsubscribeViewportAsk {
+  int32 mapId = 1;    // 地图 ID
+  int64 playerId = 2; // 玩家 ID
+}
+message SlgUnsubscribeViewportAnswer {
+  bool ok = 1; // 是否注销成功
+}
+
+// 查询实体详情
+message SlgGetObjDetailAsk {
+  int32 mapId = 1; // 地图 ID
+  int64 objId = 2; // 实体 ID
+}
+message SlgGetObjDetailAnswer {
+  proto.ErrorCode code = 1;        // 错误码
+  proto.SlgMapObjDetail detail = 2; // 实体详情
+}
+
+// 雷达搜索目标
+message SlgSearchMapObjAsk {
+  int32 mapId = 1;   // 地图 ID
+  int32 originX = 2; // 搜索中心 X
+  int32 originY = 3; // 搜索中心 Y
+  int32 objType = 4; // 实体类型
+  int32 level = 5;   // 目标等级
+}
+message SlgSearchMapObjAnswer {
+  proto.ErrorCode code = 1;        // 错误码
+  bool found = 2;                  // 是否找到
+  proto.SlgMapObjBrief target = 3; // 最近目标摘要
+}
+
+// ==================== 行军与集结 ====================
+
+// 创建出征部队
+message SlgCreateMarchAsk {
+  int32 mapId = 1;                        // 地图 ID
+  int64 playerId = 2;                     // 玩家 ID
+  string nickname = 3;                    // 玩家昵称
+  int32 gameNodeId = 4;                   // 所在 Game 节点 ID
+  int64 guildId = 5;                      // 所属联盟 ID
+  string guildName = 6;                   // 所属联盟名
+  int32 homeSectorId = 7;                 // 所属本服 ID
+  int32 fromX = 8;                        // 出发点 X（主城坐标）
+  int32 fromY = 9;                        // 出发点 Y
+  proto.SlgMarchCreateReq request = 10;   // 客户端出征参数
+  SlgBattleAttrProto attrSnapshot = 11;   // 冻结战斗属性快照
+  repeated SlgHeroBattleProto heroes = 12; // 参战英雄技能快照
+}
+message SlgCreateMarchAnswer {
+  proto.ErrorCode code = 1;       // 错误码
+  proto.SlgTroopBrief troop = 2;  // 新建部队摘要
+}
+
+// 改道与战中拉扯/切目标
+message SlgRedirectMarchAsk {
+  int32 mapId = 1;                        // 地图 ID
+  int64 playerId = 2;                     // 玩家 ID
+  proto.SlgMarchRedirectReq request = 3;  // 改道参数
+}
+message SlgRedirectMarchAnswer {
+  proto.ErrorCode code = 1;      // 错误码
+  proto.SlgTroopBrief troop = 2; // 更新后的部队摘要
+}
+
+// 行军加速
+message SlgSpeedupMarchAsk {
+  int32 mapId = 1;          // 地图 ID
+  int64 playerId = 2;       // 玩家 ID
+  int64 troopId = 3;        // 部队 ID
+  int32 reduceRatioBp = 4;  // 缩短剩余时间万分比（如 2500=25%）
+}
+message SlgSpeedupMarchAnswer {
+  proto.ErrorCode code = 1;      // 错误码
+  proto.SlgTroopBrief troop = 2; // 加速后的部队摘要
+}
+
+// 撤军或脱战
+message SlgRecallMarchAsk {
+  int32 mapId = 1;    // 地图 ID
+  int64 playerId = 2; // 玩家 ID
+  int64 troopId = 3;  // 部队 ID
+}
+message SlgRecallMarchAnswer {
+  proto.ErrorCode code = 1;      // 错误码
+  proto.SlgTroopBrief troop = 2; // 返程中的部队摘要
+}
+
+// 高速斥候侦查
+message SlgCreateScoutAsk {
+  int32 mapId = 1;                 // 地图 ID
+  int64 playerId = 2;              // 玩家 ID
+  string nickname = 3;             // 玩家昵称
+  int32 gameNodeId = 4;            // 所在 Game 节点 ID
+  int64 guildId = 5;               // 联盟 ID
+  int32 fromX = 6;                 // 主城 X
+  int32 fromY = 7;                 // 主城 Y
+  proto.SlgScoutReq request = 8;   // 侦查目标参数
+}
+message SlgCreateScoutAnswer {
+  proto.ErrorCode code = 1;      // 错误码
+  proto.SlgTroopBrief troop = 2; // 斥候部队摘要
+}
+
+// 放置联盟旗帜/要塞
+message SlgBuildGuildFlagAsk {
+  int32 mapId = 1;    // 地图 ID
+  int64 playerId = 2; // 放置者玩家 ID
+  int64 guildId = 3;  // 所属联盟 ID
+  string guildName = 4; // 所属联盟名
+  int32 objType = 5;  // 8=旗帜 9=要塞
+  int32 x = 6;        // X 坐标
+  int32 y = 7;        // Y 坐标
+}
+message SlgBuildGuildFlagAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int64 objId = 2;          // 实体 ID
+}
+
+// 查询活跃集结列表
+message SlgListRalliesAsk {
+  int32 mapId = 1;   // 地图 ID
+  int64 guildId = 2; // 联盟 ID
+}
+message SlgListRalliesAnswer {
+  proto.ErrorCode code = 1;              // 错误码
+  repeated proto.SlgRallyInfo rallies = 2; // 活跃集结列表
+}
+
+// 发起集结
+message SlgCreateRallyAsk {
+  int32 mapId = 1;                        // 地图 ID
+  int64 playerId = 2;                     // 队长 ID
+  string nickname = 3;                    // 队长昵称
+  int32 gameNodeId = 4;                   // Game 节点 ID
+  int64 guildId = 5;                      // 联盟 ID
+  string guildName = 6;                   // 联盟名
+  int32 homeSectorId = 7;                 // 本服 ID
+  int32 fromX = 8;                        // 队长主城 X
+  int32 fromY = 9;                        // 队长主城 Y
+  int32 maxTroops = 10;                   // 战争大厅集结容量上限
+  proto.SlgRallyCreateReq request = 11;   // 客户端请求
+  SlgBattleAttrProto attrSnapshot = 12;   // 队长战斗属性快照
+  repeated SlgHeroBattleProto heroes = 13; // 队长英雄快照
+}
+message SlgCreateRallyAnswer {
+  proto.ErrorCode code = 1;      // 错误码
+  proto.SlgRallyInfo rally = 2;  // 新建集结详情
+}
+
+// 加入集结
+message SlgJoinRallyAsk {
+  int32 mapId = 1;                        // 地图 ID
+  int64 playerId = 2;                     // 成员 ID
+  string nickname = 3;                    // 成员昵称
+  int32 gameNodeId = 4;                   // Game 节点 ID
+  int64 guildId = 5;                      // 联盟 ID
+  int32 homeSectorId = 6;                 // 本服 ID
+  int32 fromX = 7;                        // 成员主城 X
+  int32 fromY = 8;                        // 成员主城 Y
+  proto.SlgRallyJoinReq request = 9;      // 客户端请求
+  SlgBattleAttrProto attrSnapshot = 10;   // 成员战斗属性快照
+  repeated SlgHeroBattleProto heroes = 11; // 成员英雄快照
+}
+message SlgJoinRallyAnswer {
+  proto.ErrorCode code = 1;     // 错误码
+  proto.SlgRallyInfo rally = 2; // 更新后的集结详情
+}
+
+// 查询王座与关隘信息
+message SlgGetWonderInfoAsk {
+  int32 mapId = 1; // 地图 ID
+}
+message SlgGetWonderInfoAnswer {
+  proto.SlgWonderInfoResp response = 1; // 王座与关隘信息响应
+}
+
+// 运维与 KvK 地图控制
+message SlgAdminMapControlAsk {
+  int32 mapId = 1;      // 地图 ID
+  int32 action = 2;     // 1=查询地图负载统计 2=强制刷新缺口野怪与矿点 3=KvK结算强制清场退兵返城
+  int32 batchLimit = 3; // 清场分批限流数量
+}
+message SlgAdminMapControlAnswer {
+  bool ok = 1;              // 是否执行成功
+  int32 cityCount = 2;      // 当前地图主城总数
+  int32 troopCount = 3;     // 当前活跃部队总数
+  int32 battleCount = 4;    // 当前进行中实时战斗场次
+  int32 rallyCount = 5;     // 当前活跃集结数
+  int32 watcherCount = 6;   // 当前在线视口订阅数
+  repeated int64 evacuatedPlayerIds = 7; // 本批清场返乡的玩家 ID 列表
+  string message = 8;       // 说明文案
+}

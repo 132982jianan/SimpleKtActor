@@ -86,6 +86,20 @@ object CenterPlayerService : IService {
     }
 
     /*
+     功能：向指定区服的全部在线玩家广播 Protobuf 下行消息。
+     */
+    fun postSectorBroadcastOnline(sectorId: Int, message: Message) {
+        centerPlayerManager.postSectorBroadcastOnline(sectorId, message)
+    }
+
+    /*
+     功能：永久迁服后更新玩家在 Center 缓存中的区服归属。
+     */
+    fun updatePlayerSector(playerId: Long, newSectorId: Int) {
+        centerPlayerManager.updatePlayerSector(playerId, newSectorId)
+    }
+
+    /*
      功能：同步玩家公会归属变更。
      */
     suspend fun postGameGuildChanged(playerId: Long, guildId: Long, guildName: String) {

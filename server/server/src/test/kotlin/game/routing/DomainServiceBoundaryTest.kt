@@ -36,7 +36,7 @@ class DomainServiceBoundaryTest {
     fun `domain managers are dependencies only of their own service and managers`() {
         val managerPackage = Regex("""^(game\.\w+\.modules\.\w+)\.manager(?:\.|$)""")
         val violations = mutableListOf<String>()
-        for (node in listOf("common", "portal", "game", "center", "room", "insight")) {
+        for (node in listOf("common", "portal", "game", "center", "room", "slg", "insight")) {
             for (component in ServiceRegistry.scan("game.$node")) {
                 val owner = component.javaClass
                 // Kotlin 的 get() 延迟依赖没有字段；同时检查 getter 和普通字段。

@@ -61,6 +61,20 @@ service GameRpcService {
   rpc NotifyBallMatchSuccess(GameBallMatchSuccessAsk) returns (GameBallMatchSuccessAnswer);
   // Room 通知玩家球球大作战局终结算（在线直接入账，离线返回 online=false 由 Room 走系统邮件补发）
   rpc NotifyBallGameSettle(GameBallSettleAsk) returns (GameBallSettleAnswer);
+
+  // ==================== SLG 部队回城、战损、掠夺与跨服回调 ====================
+  // SLG 通知玩家部队凯旋归城，返还剩余兵力、英雄、采集资源与战利品
+  rpc NotifySlgTroopReturn(GameSlgTroopReturnAsk) returns (GameSlgTroopReturnAnswer);
+  // SLG 战斗结算通知（重伤兵入医院、累计击杀、英雄实战经验与任务推进）
+  rpc NotifySlgBattleSettle(GameSlgBattleSettleAsk) returns (GameSlgBattleSettleAnswer);
+  // SLG 攻城战败被掠夺资源与城墙燃烧状态同步
+  rpc NotifySlgCityPlundered(GameSlgCityPlunderedAsk) returns (GameSlgCityPlunderedAnswer);
+  // Center 通知盟友帮助减时生效（缩短指定内城队列剩余时间）
+  rpc NotifySlgGuildHelpApplied(GameSlgGuildHelpAppliedAsk) returns (GameSlgGuildHelpAppliedAnswer);
+  // Center 通知玩家跨服 KvK 赛终强制返乡并恢复本服大地图状态
+  rpc NotifySlgKvkForceReturn(GameSlgKvkForceReturnAsk) returns (GameSlgKvkForceReturnAnswer);
+  // Insight 运维向在线/离线玩家发放 SLG 道具或资源
+  rpc AdminGrantSlgItems(GameAdminGrantSlgItemsAsk) returns (GameAdminGrantSlgItemsAnswer);
 }
 
 // ==================== 账号与会话 ====================
@@ -406,6 +420,80 @@ message GameBallSettleAnswer {
   bool ok = 2;       // 入账是否成功
   int64 newBeans = 3; // 结算后最新豆子余额
   int32 newScore = 4; // 结算后最新竞技积分
+}
+
+// ==================== SLG 部队回城、战损与跨服回调 ====================
+
+// SLG 部队归城返还兵力、英雄、采集资源与打野掉落
+message GameSlgTroopReturnAsk {
+  int64 playerId = 1;                    // 玩家 ID
+  int64 troopId = 2;                     // 归城部队 ID
+  repeated int32 heroIds = 3;            // 释放的出征英雄 ID 列表
+  map<int32, int32> remainTroops = 4;    // 存活与轻伤自动治愈后归队的兵力（unitId -> count）
+  map<int32, int64> gainedItems = 5;     // 采集资源与战利品道具（itemId -> count）
+  int32 heroExpGain = 6;                 // 参战英雄共享实战经验
+}
+message GameSlgTroopReturnAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// SLG 实时战斗结算通知（重伤入医院、击杀统计与经验）
+message GameSlgBattleSettleAsk {
+  int64 playerId = 1;                   // 玩家 ID
+  int64 battleId = 2;                   // 战斗 ID
+  bool won = 3;                         // 是否胜利
+  map<int32, int32> woundedTroops = 4;  // 本战新增重伤兵（超医院容量自动转阵亡）
+  int64 killsDelta = 5;                 // 本战击杀敌兵数
+  int32 heroExpGain = 6;                // 参战英雄获得实战经验
+  repeated int32 heroIds = 7;           // 参战英雄 ID 列表
+  map<int32, int64> rewardItems = 8;    // 即时战利品道具（itemId -> count）
+}
+message GameSlgBattleSettleAnswer {
+  bool ok = 1;           // 是否处理成功
+  int32 overflowDead = 2; // 超医院容量转为阵亡的重伤兵总数
+}
+
+// SLG 主城被攻破掠夺资源与城墙燃烧同步
+message GameSlgCityPlunderedAsk {
+  int64 defenderPlayerId = 1; // 守城玩家 ID
+  int64 attackerPlayerId = 2; // 攻城玩家 ID
+  int32 wallDamage = 3;       // 城墙耐久扣除值
+  int64 burnEndTimeMs = 4;    // 城墙燃烧截止时间戳
+  int64 plunderCap = 5;       // 攻方总负重上限
+}
+message GameSlgCityPlunderedAnswer {
+  bool ok = 1;                      // 是否处理成功
+  map<int32, int64> plundered = 2;  // 实际被掠夺的非保护资源（itemId -> count）
+  bool wallZeroed = 3;              // 城墙耐久是否归零（触发随机飞城）
+}
+
+// 盟友帮助减时生效通知
+message GameSlgGuildHelpAppliedAsk {
+  int64 playerId = 1;  // 受助玩家 ID
+  string queueId = 2;  // 受助队列 ID
+  int32 helpCount = 3; // 本次新增帮助次数
+}
+message GameSlgGuildHelpAppliedAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// 跨服 KvK 赛终强制返乡通知
+message GameSlgKvkForceReturnAsk {
+  int64 playerId = 1; // 玩家 ID
+  int32 homeMapId = 2; // 本服地图 ID
+}
+message GameSlgKvkForceReturnAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// 运维给指定玩家发放 SLG 道具/资源
+message GameAdminGrantSlgItemsAsk {
+  int64 playerId = 1;              // 目标玩家 ID
+  map<int32, int64> items = 2;     // 发放道具（itemId -> count）
+}
+message GameAdminGrantSlgItemsAnswer {
+  bool ok = 1;        // 是否发放成功
+  string message = 2; // 结果说明
 }
 
 //////////下面是一些结构//////////

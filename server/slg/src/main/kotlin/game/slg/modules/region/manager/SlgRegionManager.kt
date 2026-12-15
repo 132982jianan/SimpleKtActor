@@ -1,0 +1,1670 @@
+package game.slg.modules.region.manager
+
+import game.common.actor.ActorManagerService
+import game.common.time.GameClock
+import game.common.coroutine.Dispatcher
+import game.common.mongo.Db
+import game.common.db.DbSlgMapObj
+import game.common.db.DbSlgTroop
+import game.common.db.model.slg.SlgBattleAttrSnapshot
+import game.common.db.model.slg.SlgHeroData
+import game.common.db.model.slg.SlgTilePoint
+import game.common.modules.id.IdService
+import game.common.modules.slg.config.SlgConfigModule
+import game.common.modules.slg.config.SlgMapConfigModule
+import game.common.modules.slg.config.SlgUnitConfigModule
+import game.common.nacos.NodeId
+import game.common.rpc.Cluster
+import game.common.service.IService
+import game.common.service.SingletonFactory
+import game.common.xls.ESlgMapObjType
+import game.common.xls.ESlgUnitClass
+import game.proto.ErrorCode
+import game.proto.SlgMapObjBrief
+import game.proto.SlgMarchType
+import game.proto.SlgTroopState
+import game.rpc.proto.CenterMailSendPlayerAsk
+import game.rpc.proto.CenterSlgKvkReportScoreAsk
+import game.rpc.proto.GameSlgCityPlunderedAsk
+import game.rpc.proto.SlgBuildGuildFlagAnswer
+import game.rpc.proto.SlgBuildGuildFlagAsk
+import game.rpc.proto.SlgCreateMarchAnswer
+import game.rpc.proto.SlgCreateMarchAsk
+import game.rpc.proto.SlgCreateScoutAnswer
+import game.rpc.proto.SlgCreateScoutAsk
+import game.rpc.proto.SlgGetObjDetailAnswer
+import game.rpc.proto.SlgGetObjDetailAsk
+import game.rpc.proto.SlgLineSegmentSyncAsk
+import game.rpc.proto.SlgRecallMarchAnswer
+import game.rpc.proto.SlgRecallMarchAsk
+import game.rpc.proto.SlgRedirectMarchAnswer
+import game.rpc.proto.SlgRedirectMarchAsk
+import game.rpc.proto.SlgRegionBattleUpdateAsk
+import game.rpc.proto.SlgRegionShutdownAsk
+import game.rpc.proto.SlgRegionTickAsk
+import game.rpc.proto.SlgRelocateCityAnswer
+import game.rpc.proto.SlgRelocateCityAsk
+import game.rpc.proto.SlgRemoveCityForMigrateAnswer
+import game.rpc.proto.SlgRemoveCityForMigrateAsk
+import game.rpc.proto.SlgSearchMapObjAnswer
+import game.rpc.proto.SlgSearchMapObjAsk
+import game.rpc.proto.SlgSpawnCityAnswer
+import game.rpc.proto.SlgSpawnCityAsk
+import game.rpc.proto.SlgSpeedupMarchAnswer
+import game.rpc.proto.SlgSpeedupMarchAsk
+import game.rpc.proto.SlgSubscribeViewportAnswer
+import game.rpc.proto.SlgSubscribeViewportAsk
+import game.rpc.proto.SlgSyncCityStateAnswer
+import game.rpc.proto.SlgSyncCityStateAsk
+import game.rpc.proto.SlgToggleCrossShadowAnswer
+import game.rpc.proto.SlgToggleCrossShadowAsk
+import game.rpc.proto.SlgTroopHandoverAsk
+import game.rpc.proto.SlgUnsubscribeViewportAnswer
+import game.rpc.proto.SlgUnsubscribeViewportAsk
+import game.slg.modules.battle.SlgBattleService
+import game.slg.modules.battle.model.SlgBattleUnit
+import game.slg.modules.rally.SlgRallyService
+import game.slg.modules.region.actor.SlgRegionActor
+import game.slg.modules.region.actor.SlgRegionActorId
+import game.slg.modules.region.actor.SlgRegionActorState
+import game.slg.modules.region.model.SlgBattleSettleSummary
+import game.slg.modules.world.SlgWorldService
+import game.slg.modules.world.model.SlgAStarPathfinder
+import game.slg.modules.world.model.SlgTerrainMap
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+/*
+ 功能：SLG 100×100 大地图分块权威管理器，承载占格矩阵、2Hz 部队行军与无锁跨区交接、14 种行军到达结算、资源采集、野怪配额刷新与 30s/停服刷盘。
+ */
+class SlgRegionManager : IService {
+    private val logger = KotlinLogging.logger {}
+    private val tickScope = CoroutineScope(SupervisorJob() + Dispatcher.Actor)
+    private val pendingRegionId2StateMap = java.util.concurrent.ConcurrentHashMap<SlgRegionActorId, SlgRegionActorState>()
+    private val json = Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
+
+    private val actorManagerService: ActorManagerService
+        get() = SingletonFactory.getInst(ActorManagerService::class.java)
+
+    private val idService: IdService
+        get() = SingletonFactory.getInst(IdService::class.java)
+
+    private val aoiManager: SlgAoiManager
+        get() = SingletonFactory.getInst(SlgAoiManager::class.java)
+
+    private val slgBattleService: SlgBattleService
+        get() = SingletonFactory.getInst(SlgBattleService::class.java)
+
+    private val slgRallyService: SlgRallyService
+        get() = SingletonFactory.getInst(SlgRallyService::class.java)
+
+    private val slgWorldService: SlgWorldService
+        get() = SingletonFactory.getInst(SlgWorldService::class.java)
+
+    /*
+     功能：初始化单个 100×100 分块 SlgRegionActor，装载恢复的静态实体与部队，补齐野怪/资源田配额并启动 2Hz 节拍。
+     */
+    suspend fun initRegion(
+        mapId: Int,
+        regionX: Int,
+        regionY: Int,
+        loadedObjs: List<DbSlgMapObj>,
+        loadedTroops: List<DbSlgTroop>,
+        terrain: SlgTerrainMap,
+    ) {
+        val state = SlgRegionActorState(
+            mapId = mapId,
+            regionX = regionX,
+            regionY = regionY,
+        )
+        for (obj in loadedObjs) {
+            placeObjInState(state, obj, markDirty = false)
+        }
+        for (troop in loadedTroops) {
+            placeTroopInState(state, troop, markDirty = false)
+        }
+        refillSpawnQuota(state, terrain)
+        val actorId = SlgRegionActorId(mapId, regionX, regionY)
+        pendingRegionId2StateMap[actorId] = state
+        actorManagerService.postProto(
+            actorId,
+            SlgRegionTickAsk.newBuilder()
+                .setMapId(mapId)
+                .setRegionX(regionX)
+                .setRegionY(regionY)
+                .setTickSeq(0L)
+                .build(),
+        )
+    }
+
+    /*
+     功能：执行 2Hz Region 主节拍（推进在途行军/返城、执行无锁跨区交接、推进资源采集、每 30 秒异步刷盘与补怪）。
+     */
+    suspend fun handleRegionTick(actor: SlgRegionActor, ask: SlgRegionTickAsk) {
+        if (!actor.hasState()) {
+            val initState = pendingRegionId2StateMap.remove(actor.actorId) ?: return
+            actor.state = initState
+        }
+        val state = actor.state
+        if (state.stopped || ask.tickSeq != state.tickSeq) {
+            return
+        }
+        state.tickJob = null
+        val now = GameClock.nowMillis()
+        val terrain = slgWorldService.getTerrainMap()
+
+        val troopIds = state.troopId2EntityMap.keys.toList()
+        for (troopId in troopIds) {
+            val troop = state.troopId2EntityMap[troopId] ?: continue
+            when (troop.state) {
+                SlgTroopState.SlgTroopMarching_VALUE,
+                SlgTroopState.SlgTroopReturning_VALUE -> {
+                    advanceMarchingTroop(state, troop, now, terrain)
+                }
+                SlgTroopState.SlgTroopGathering_VALUE -> {
+                    advanceGatheringTroop(state, troop, now, terrain)
+                }
+            }
+        }
+
+        state.tickCounter += 1
+        // 每 60 个 500ms 拍（30 秒）执行增量脏标刷盘并补齐缺失野怪与矿点配额
+        if (state.tickCounter >= 60) {
+            state.tickCounter = 0
+            flushDirtyEntities(state, forceAll = false)
+            refillSpawnQuota(state, terrain)
+        }
+
+        state.tickSeq += 1L
+        scheduleNextTick(actor.actorId, state)
+    }
+
+    /*
+     功能：处理停服通知：立即取消 2Hz 节拍，刷新全量在途部队时间戳并强制同步刷盘至 MongoDB。
+     */
+    suspend fun handleRegionShutdown(actor: SlgRegionActor, ask: SlgRegionShutdownAsk) {
+        val state = actor.state
+        state.stopped = true
+        state.tickJob?.cancel()
+        state.tickJob = null
+        val now = GameClock.nowMillis()
+        for ((troopId, troop) in state.troopId2EntityMap) {
+            state.troopId2EntityMap[troopId] = troop.copy(lastTickAtMs = now)
+        }
+        flushDirtyEntities(state, forceAll = true)
+        logger.debug {
+            "Region(${state.regionX},${state.regionY}) 停服刷盘完成: objs=${state.objId2EntityMap.size}, troops=${state.troopId2EntityMap.size}, reason=${ask.reason}"
+        }
+    }
+
+    /*
+     功能：处理其他 Region 单向异步投递的无锁跨区部队交接（凭 handoverSeq 幂等防重）。
+     */
+    fun handleTroopHandover(actor: SlgRegionActor, ask: SlgTroopHandoverAsk) {
+        val state = actor.state
+        val lastSeq = state.troopId2LastHandoverSeqMap[ask.troopId] ?: 0
+        if (ask.handoverSeq <= lastSeq) {
+            return
+        }
+        val incoming = runCatching { json.decodeFromString(DbSlgTroop.serializer(), ask.troopJson) }.getOrNull() ?: return
+        state.troopId2LastHandoverSeqMap[ask.troopId] = ask.handoverSeq
+        val localized = incoming.copy(regionX = state.regionX, regionY = state.regionY)
+        placeTroopInState(state, localized, markDirty = true)
+        val cellIdx = state.aoiGrid.cellIndexForWorld(localized.curX100 / 100, localized.curY100 / 100)
+        aoiManager.broadcastTroopUpdate(state, localized, -1, cellIdx)
+        slgWorldService.updateTroopRegionIndex(localized._id, localized.ownerPlayerId, state.regionX, state.regionY)
+    }
+
+    /*
+     功能：处理跨区穿格行军线登记或注销（维度二 AOI）。
+     */
+    fun handleLineSegmentSync(actor: SlgRegionActor, ask: SlgLineSegmentSyncAsk) {
+        aoiManager.handleLineSegmentSync(actor.state, ask)
+    }
+
+    /*
+     功能：处理视口订阅，返回本 Region 视口初始全量快照。
+     */
+    fun handleSubscribeViewport(actor: SlgRegionActor, ask: SlgSubscribeViewportAsk): SlgSubscribeViewportAnswer {
+        val snapshot = aoiManager.subscribeViewport(actor.state, ask)
+        return SlgSubscribeViewportAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setSnapshot(snapshot)
+            .build()
+    }
+
+    /*
+     功能：处理视口退订。
+     */
+    fun handleUnsubscribeViewport(actor: SlgRegionActor, ask: SlgUnsubscribeViewportAsk): SlgUnsubscribeViewportAnswer {
+        aoiManager.unsubscribeViewport(actor.state, ask.playerId)
+        return SlgUnsubscribeViewportAnswer.newBuilder().setOk(true).build()
+    }
+
+    /*
+     功能：查询本 Region 内单个静态实体详情。
+     */
+    fun handleGetObjDetail(actor: SlgRegionActor, ask: SlgGetObjDetailAsk): SlgGetObjDetailAnswer {
+        val obj = actor.state.objId2EntityMap[ask.objId]
+            ?: return SlgGetObjDetailAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+        return SlgGetObjDetailAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setDetail(aoiManager.toObjDetail(obj))
+            .build()
+    }
+
+    /*
+     功能：在本 Region 内搜索距离指定坐标最近的匹配目标（雷达搜索子步骤）。
+     */
+    fun handleSearchInRegion(actor: SlgRegionActor, ask: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
+        val best = actor.state.objId2EntityMap.values
+            .filter { obj ->
+                obj.objType == ask.objType && (ask.level <= 0 || obj.level == ask.level) && !obj.crossShadow
+            }
+            .minByOrNull { obj ->
+                hypot((obj.x - ask.originX).toDouble(), (obj.y - ask.originY).toDouble())
+            }
+        if (best == null) {
+            return SlgSearchMapObjAnswer.newBuilder().setCode(ErrorCode.ErrOk).setFound(false).build()
+        }
+        return SlgSearchMapObjAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setFound(true)
+            .setTarget(aoiManager.toObjBrief(best))
+            .build()
+    }
+
+    /*
+     功能：在本 Region 幂等创建玩家主城（寻找空闲 2×2 可建造坐标，落库并广播进入视野）。
+     */
+    suspend fun handleSpawnCity(actor: SlgRegionActor, ask: SlgSpawnCityAsk): SlgSpawnCityAnswer {
+        val state = actor.state
+        val existing = state.objId2EntityMap.values.firstOrNull {
+            it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
+        }
+        if (existing != null) {
+            return SlgSpawnCityAnswer.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setCityObjId(existing._id)
+                .setX(existing.x)
+                .setY(existing.y)
+                .build()
+        }
+        val terrain = slgWorldService.getTerrainMap()
+        val slot = findFreeSlotInRegion(state, terrain, footprint = 2)
+            ?: return SlgSpawnCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
+        val cityObjId = idService.newSlgMapObjId()
+        val city = DbSlgMapObj(
+            _id = cityObjId,
+            mapId = state.mapId,
+            regionX = state.regionX,
+            regionY = state.regionY,
+            objType = ESlgMapObjType.city,
+            configId = 1,
+            x = slot.x,
+            y = slot.y,
+            footprint = 2,
+            level = ask.castleLevel.coerceAtLeast(1),
+            name = "${ask.nickname}的城堡",
+            ownerPlayerId = ask.playerId,
+            ownerName = ask.nickname,
+            guildId = ask.guildId,
+            guildName = ask.guildName,
+            homeSectorId = ask.homeSectorId,
+            power = ask.power,
+            shieldEndTimeMs = ask.shieldEndTimeMs,
+            wallHp = ask.wallHp.coerceAtLeast(1000),
+            maxWallHp = ask.maxWallHp.coerceAtLeast(1000),
+        )
+        placeObjInState(state, city, markDirty = true)
+        Db.dbSlgMapObj.replace(city)
+        aoiManager.broadcastObjUpdate(state, city)
+        return SlgSpawnCityAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setCityObjId(city._id)
+            .setX(city.x)
+            .setY(city.y)
+            .build()
+    }
+
+    /*
+     功能：永久迁服或 KvK 退场时原子摘除本 Region 内的玩家主城。
+     */
+    suspend fun handleRemoveCity(actor: SlgRegionActor, ask: SlgRemoveCityForMigrateAsk): SlgRemoveCityForMigrateAnswer {
+        val state = actor.state
+        val city = state.objId2EntityMap.values.firstOrNull {
+            it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
+        }
+        if (city == null) {
+            return SlgRemoveCityForMigrateAnswer.newBuilder().setCode(ErrorCode.ErrOk).build()
+        }
+        if (!ask.forceRemove) {
+            val hasBusyTroop = state.troopId2EntityMap.values.any { it.ownerPlayerId == ask.playerId }
+            if (hasBusyTroop) {
+                return SlgRemoveCityForMigrateAnswer.newBuilder().setCode(ErrorCode.SlgMigrateHasMarch).build()
+            }
+        }
+        removeObjFromState(state, city)
+        Db.dbSlgMapObj.delete(city._id)
+        aoiManager.broadcastObjRemoved(state, city._id, city.x, city.y)
+        return SlgRemoveCityForMigrateAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setOldX(city.x)
+            .setOldY(city.y)
+            .build()
+    }
+
+    /*
+     功能：切换原服主城的跨服保护虚影态。
+     */
+    suspend fun handleToggleCrossShadow(actor: SlgRegionActor, ask: SlgToggleCrossShadowAsk): SlgToggleCrossShadowAnswer {
+        val state = actor.state
+        val city = state.objId2EntityMap.values.firstOrNull {
+            it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
+        } ?: return SlgToggleCrossShadowAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+        val updated = city.copy(crossShadow = ask.shadowOn)
+        state.objId2EntityMap[city._id] = updated
+        state.dirtyObjIdSet.add(city._id)
+        Db.dbSlgMapObj.replace(updated)
+        aoiManager.broadcastObjUpdate(state, updated)
+        return SlgToggleCrossShadowAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setHomeX(updated.x)
+            .setHomeY(updated.y)
+            .build()
+    }
+
+    /*
+     功能：在同 Region 内执行随机或定点迁城（跨 Region 迁城由 SlgWorldCoordManager 组合摘城+建城完成）。
+     */
+    suspend fun handleRelocateCityInRegion(actor: SlgRegionActor, ask: SlgRelocateCityAsk): SlgRelocateCityAnswer {
+        val state = actor.state
+        val city = state.objId2EntityMap.values.firstOrNull {
+            it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
+        } ?: return SlgRelocateCityAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+        val terrain = slgWorldService.getTerrainMap()
+        val newSlot = if (ask.relocateMode == 2) {
+            if (!isSlotFreeInRegion(state, terrain, ask.targetX, ask.targetY, 2, ignoreObjId = city._id)) {
+                return SlgRelocateCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
+            }
+            SlgTilePoint(ask.targetX, ask.targetY)
+        } else {
+            findFreeSlotInRegion(state, terrain, footprint = 2)
+                ?: return SlgRelocateCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
+        }
+        val oldX = city.x
+        val oldY = city.y
+        removeObjFromState(state, city)
+        val moved = city.copy(x = newSlot.x, y = newSlot.y)
+        placeObjInState(state, moved, markDirty = true)
+        Db.dbSlgMapObj.replace(moved)
+        aoiManager.broadcastObjRemoved(state, city._id, oldX, oldY)
+        aoiManager.broadcastObjUpdate(state, moved)
+        return SlgRelocateCityAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setNewX(moved.x)
+            .setNewY(moved.y)
+            .build()
+    }
+
+    /*
+     功能：同步主城等级、战力、护盾与联盟归属变更。
+     */
+    fun handleSyncCityState(actor: SlgRegionActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
+        val state = actor.state
+        val city = state.objId2EntityMap.values.firstOrNull {
+            it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
+        } ?: return SlgSyncCityStateAnswer.newBuilder().setOk(false).build()
+        val updated = city.copy(
+            level = ask.castleLevel.coerceAtLeast(1),
+            power = ask.power,
+            guildId = ask.guildId,
+            guildName = ask.guildName,
+            shieldEndTimeMs = ask.shieldEndTimeMs,
+            wallHp = ask.wallHp.coerceAtLeast(0),
+            maxWallHp = ask.maxWallHp.coerceAtLeast(1000),
+        )
+        state.objId2EntityMap[city._id] = updated
+        state.dirtyObjIdSet.add(city._id)
+        aoiManager.broadcastObjUpdate(state, updated)
+        return SlgSyncCityStateAnswer.newBuilder().setOk(true).build()
+    }
+
+    /*
+     功能：在出发 Region 内创建一条出征行军部队（三段式 A* 寻路 + 穿格行军线同步 + 敌袭红光告警）。
+     */
+    suspend fun handleCreateMarch(actor: SlgRegionActor, ask: SlgCreateMarchAsk): SlgCreateMarchAnswer {
+        val state = actor.state
+        val req = ask.request
+        val totalTroops = req.unitId2CountMapMap.values.sum()
+        if (totalTroops <= 0 && req.marchType != SlgMarchType.SlgMarchScout && req.marchType != SlgMarchType.SlgMarchAllianceTrade) {
+            return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotEnough).build()
+        }
+        val terrain = slgWorldService.getTerrainMap()
+        val isScout = req.marchType == SlgMarchType.SlgMarchScout
+        val waypoints = SlgAStarPathfinder.findPath(
+            terrain = terrain,
+            startX = ask.fromX,
+            startY = ask.fromY,
+            goalX = req.targetX,
+            goalY = req.targetY,
+            ignoreTerrain = isScout,
+        )
+        val (primaryClass, rangeX100, speedX10, totalLoad) = computeTroopDerivedStats(
+            unitId2CountMap = req.unitId2CountMapMap,
+            attrLoadPct = ask.attrSnapshot.loadCapPct,
+            isScout = isScout,
+        )
+        val distance = SlgAStarPathfinder.totalDistance(waypoints).coerceAtLeast(1.0)
+        val speedTilesPerSec = (speedX10 / 10.0) * (10000 + ask.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
+        val travelMs = ((distance / speedTilesPerSec.coerceAtLeast(0.8)) * 1000.0).toLong().coerceAtLeast(1500L)
+        val now = GameClock.nowMillis()
+        val troopId = idService.newSlgTroopId()
+        val troop = DbSlgTroop(
+            _id = troopId,
+            mapId = state.mapId,
+            regionX = state.regionX,
+            regionY = state.regionY,
+            ownerPlayerId = ask.playerId,
+            ownerName = ask.nickname,
+            gameNodeId = ask.gameNodeId,
+            guildId = ask.guildId,
+            guildName = ask.guildName,
+            homeSectorId = ask.homeSectorId,
+            marchType = req.marchTypeValue,
+            state = SlgTroopState.SlgTroopMarching_VALUE,
+            primaryUnitClass = primaryClass,
+            leadHeroId = ask.heroesList.firstOrNull()?.heroId ?: req.heroIdsList.firstOrNull() ?: 0,
+            heroSnapshots = ask.heroesList.map { h ->
+                SlgHeroData(
+                    heroId = h.heroId,
+                    level = h.level,
+                    star = h.star,
+                    activeSkillLv = h.activeSkillLv,
+                    passiveSkillLv = h.passiveSkillLv,
+                )
+            },
+            unitId2CountMap = req.unitId2CountMapMap.toMap(),
+            initTotalTroops = totalTroops,
+            attackRangeX100 = rangeX100,
+            moveSpeedX10 = speedX10,
+            loadCap = totalLoad,
+            curX100 = ask.fromX * 100,
+            curY100 = ask.fromY * 100,
+            originX = ask.fromX,
+            originY = ask.fromY,
+            targetX = req.targetX,
+            targetY = req.targetY,
+            targetObjId = req.targetObjId,
+            targetTroopId = req.targetTroopId,
+            rallyId = req.rallyId,
+            waypoints = waypoints,
+            waypointIndex = if (waypoints.size > 1) 1 else 0,
+            departTimeMs = now,
+            arriveTimeMs = now + travelMs,
+            lastTickAtMs = now,
+            carriedItems = req.tradeResMapMap.toMap(),
+            attrSnapshot = SlgBattleAttrSnapshot(
+                atk = ask.attrSnapshot.atk,
+                def = ask.attrSnapshot.def,
+                hp = ask.attrSnapshot.hp,
+                marchSpeedPct = ask.attrSnapshot.marchSpeedPct,
+                gatherSpeedPct = ask.attrSnapshot.gatherSpeedPct,
+                loadCapPct = ask.attrSnapshot.loadCapPct,
+                dmgUpPct = ask.attrSnapshot.dmgUpPct,
+                dmgDownPct = ask.attrSnapshot.dmgDownPct,
+                rageGainPct = ask.attrSnapshot.rageGainPct,
+                critRatePct = ask.attrSnapshot.critRatePct,
+                critDmgPct = ask.attrSnapshot.critDmgPct,
+            ),
+            campOnArrive = req.marchType == SlgMarchType.SlgMarchMoveAndCamp,
+        )
+        placeTroopInState(state, troop, markDirty = true)
+        val cellIdx = state.aoiGrid.cellIndexForWorld(ask.fromX, ask.fromY)
+        aoiManager.broadcastTroopUpdate(state, troop, -1, cellIdx)
+        syncPassingLinesForTroop(troop, remove = false)
+        slgWorldService.updateTroopRegionIndex(troop._id, troop.ownerPlayerId, state.regionX, state.regionY)
+
+        // 若目标为敌方主城，立即发送红光攻城预警
+        if (req.marchType == SlgMarchType.SlgMarchAttackCity && req.targetObjId > 0L) {
+            val targetCity = state.objId2EntityMap[req.targetObjId]
+            if (targetCity != null && targetCity.ownerPlayerId > 0L && targetCity.ownerPlayerId != ask.playerId) {
+                aoiManager.pushAttackWarn(state.mapId, targetCity.ownerPlayerId, ask.gameNodeId, troop, active = true)
+            }
+        }
+
+        return SlgCreateMarchAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setTroop(aoiManager.toTroopBrief(troop))
+            .build()
+    }
+
+    /*
+     功能：派出高速无视地形斥候侦查部队。
+     */
+    suspend fun handleCreateScout(actor: SlgRegionActor, ask: SlgCreateScoutAsk): SlgCreateScoutAnswer {
+        val marchReq = game.proto.SlgMarchCreateReq.newBuilder()
+            .setMarchType(SlgMarchType.SlgMarchScout)
+            .setTargetX(ask.request.targetX)
+            .setTargetY(ask.request.targetY)
+            .setTargetObjId(ask.request.targetObjId)
+            .build()
+        val answer = handleCreateMarch(
+            actor,
+            SlgCreateMarchAsk.newBuilder()
+                .setMapId(ask.mapId)
+                .setPlayerId(ask.playerId)
+                .setNickname(ask.nickname)
+                .setGameNodeId(ask.gameNodeId)
+                .setGuildId(ask.guildId)
+                .setFromX(ask.fromX)
+                .setFromY(ask.fromY)
+                .setRequest(marchReq)
+                .build(),
+        )
+        return SlgCreateScoutAnswer.newBuilder()
+            .setCode(answer.code)
+            .setTroop(answer.troop)
+            .build()
+    }
+
+    /*
+     功能：处理自由行军中途改目标、战中拉扯走位、切换集火目标或野外扎营。
+     */
+    fun handleRedirectMarch(actor: SlgRegionActor, ask: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
+        val state = actor.state
+        val troop = state.troopId2EntityMap[ask.request.troopId]
+            ?: return SlgRedirectMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
+        if (troop.ownerPlayerId != ask.playerId) {
+            return SlgRedirectMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
+        }
+        // 战斗中支持动态切换集火目标或风筝拉扯走位
+        if (troop.state == SlgTroopState.SlgTroopFighting_VALUE && troop.battleId > 0L) {
+            if (ask.request.targetTroopId > 0L) {
+                slgBattleService.postBattleCommand(
+                    battleId = troop.battleId,
+                    unitEntityId = troop._id,
+                    commandType = 1,
+                    targetEntityId = ask.request.targetTroopId,
+                )
+            } else {
+                slgBattleService.postBattleCommand(
+                    battleId = troop.battleId,
+                    unitEntityId = troop._id,
+                    commandType = 2,
+                    moveX100 = ask.request.targetX * 100,
+                    moveY100 = ask.request.targetY * 100,
+                )
+            }
+            return SlgRedirectMarchAnswer.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setTroop(aoiManager.toTroopBrief(troop))
+                .build()
+        }
+        val terrain = slgWorldService.getTerrainMap()
+        val curTileX = troop.curX100 / 100
+        val curTileY = troop.curY100 / 100
+        val waypoints = SlgAStarPathfinder.findPath(
+            terrain = terrain,
+            startX = curTileX,
+            startY = curTileY,
+            goalX = ask.request.targetX,
+            goalY = ask.request.targetY,
+            ignoreTerrain = troop.marchType == SlgMarchType.SlgMarchScout_VALUE,
+        )
+        val distance = SlgAStarPathfinder.totalDistance(waypoints).coerceAtLeast(1.0)
+        val speedTilesPerSec = (troop.moveSpeedX10 / 10.0) *
+            (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
+        val travelMs = ((distance / speedTilesPerSec.coerceAtLeast(0.8)) * 1000.0).toLong().coerceAtLeast(1000L)
+        val now = GameClock.nowMillis()
+        val updated = troop.copy(
+            state = SlgTroopState.SlgTroopMarching_VALUE,
+            targetX = ask.request.targetX,
+            targetY = ask.request.targetY,
+            targetObjId = ask.request.targetObjId,
+            targetTroopId = ask.request.targetTroopId,
+            waypoints = waypoints,
+            waypointIndex = if (waypoints.size > 1) 1 else 0,
+            departTimeMs = now,
+            arriveTimeMs = now + travelMs,
+            lastTickAtMs = now,
+            campOnArrive = ask.request.campOnArrive,
+        )
+        state.troopId2EntityMap[troop._id] = updated
+        state.dirtyTroopIdSet.add(troop._id)
+        val cellIdx = state.aoiGrid.cellIndexForWorld(curTileX, curTileY)
+        aoiManager.broadcastTroopUpdate(state, updated, cellIdx, cellIdx)
+        syncPassingLinesForTroop(updated, remove = false)
+        return SlgRedirectMarchAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setTroop(aoiManager.toTroopBrief(updated))
+            .build()
+    }
+
+    /*
+     功能：执行行军加速，按万分比缩短剩余行军时间。
+     */
+    fun handleSpeedupMarch(actor: SlgRegionActor, ask: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
+        val state = actor.state
+        val troop = state.troopId2EntityMap[ask.troopId]
+            ?: return SlgSpeedupMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
+        if (troop.ownerPlayerId != ask.playerId) {
+            return SlgSpeedupMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
+        }
+        val now = GameClock.nowMillis()
+        val remainMs = (troop.arriveTimeMs - now).coerceAtLeast(0L)
+        val cutMs = (remainMs * ask.reduceRatioBp.coerceIn(500, 9000)) / 10000L
+        val newSpeedX10 = (troop.moveSpeedX10 * 10000 / (10000 - ask.reduceRatioBp.coerceIn(500, 8000))).coerceAtMost(120)
+        val updated = troop.copy(
+            arriveTimeMs = maxOf(now + 500L, troop.arriveTimeMs - cutMs),
+            moveSpeedX10 = newSpeedX10,
+            lastTickAtMs = now,
+        )
+        state.troopId2EntityMap[troop._id] = updated
+        state.dirtyTroopIdSet.add(troop._id)
+        val cellIdx = state.aoiGrid.cellIndexForWorld(updated.curX100 / 100, updated.curY100 / 100)
+        aoiManager.broadcastTroopUpdate(state, updated, cellIdx, cellIdx)
+        return SlgSpeedupMarchAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setTroop(aoiManager.toTroopBrief(updated))
+            .build()
+    }
+
+    /*
+     功能：处理撤军返城或战中主动脱战撤离。
+     */
+    fun handleRecallMarch(actor: SlgRegionActor, ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
+        val state = actor.state
+        val troop = state.troopId2EntityMap[ask.troopId]
+            ?: return SlgRecallMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
+        if (ask.playerId > 0L && troop.ownerPlayerId != ask.playerId) {
+            return SlgRecallMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
+        }
+        if (troop.state == SlgTroopState.SlgTroopFighting_VALUE && troop.battleId > 0L) {
+            slgBattleService.postBattleCommand(
+                battleId = troop.battleId,
+                unitEntityId = troop._id,
+                commandType = 3,
+            )
+            return SlgRecallMarchAnswer.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setTroop(aoiManager.toTroopBrief(troop))
+                .build()
+        }
+        val returning = switchTroopToReturning(state, troop, slgWorldService.getTerrainMap())
+        return SlgRecallMarchAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setTroop(aoiManager.toTroopBrief(returning))
+            .build()
+    }
+
+    /*
+     功能：在本 Region 放置联盟领地旗帜或中心要塞。
+     */
+    suspend fun handleBuildGuildFlag(actor: SlgRegionActor, ask: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
+        val state = actor.state
+        val terrain = slgWorldService.getTerrainMap()
+        val footprint = if (ask.objType == ESlgMapObjType.alliance_fort) 2 else 1
+        if (!isSlotFreeInRegion(state, terrain, ask.x, ask.y, footprint)) {
+            return SlgBuildGuildFlagAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
+        }
+        val objId = idService.newSlgMapObjId()
+        val flag = DbSlgMapObj(
+            _id = objId,
+            mapId = state.mapId,
+            regionX = state.regionX,
+            regionY = state.regionY,
+            objType = ask.objType,
+            configId = if (ask.objType == ESlgMapObjType.alliance_fort) 901 else 801,
+            x = ask.x,
+            y = ask.y,
+            footprint = footprint,
+            level = 1,
+            name = if (ask.objType == ESlgMapObjType.alliance_fort) "${ask.guildName}要塞" else "${ask.guildName}领地旗帜",
+            ownerPlayerId = ask.playerId,
+            guildId = ask.guildId,
+            guildName = ask.guildName,
+            garrisonTroops = 1000,
+            maxGarrisonTroops = 5000,
+            buildProgressPermille = 500,
+        )
+        placeObjInState(state, flag, markDirty = true)
+        Db.dbSlgMapObj.replace(flag)
+        aoiManager.broadcastObjUpdate(state, flag)
+        return SlgBuildGuildFlagAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setObjId(objId)
+            .build()
+    }
+
+    /*
+     功能：接收 SlgBattleActor 推送的 1Hz 战斗帧广播与战毕结算回写。
+     */
+    suspend fun handleBattleUpdate(actor: SlgRegionActor, ask: SlgRegionBattleUpdateAsk) {
+        val state = actor.state
+        aoiManager.broadcastBattleFrame(state, ask.centerX, ask.centerY, ask.frameBytes.toByteArray())
+        if (!ask.finished || ask.settleJson.isBlank()) {
+            return
+        }
+        val settle = runCatching {
+            json.decodeFromString(SlgBattleSettleSummary.serializer(), ask.settleJson)
+        }.getOrNull() ?: return
+
+        val terrain = slgWorldService.getTerrainMap()
+        // 1) 更新目标静态实体（打怪胜利删除野怪、攻城掠夺触发烧墙与资源掠夺、据点/王座易主并上报 KvK 积分）
+        val targetObj = if (settle.targetObjId > 0L) state.objId2EntityMap[settle.targetObjId] else null
+        var plunderItems: Map<Int, Long> = emptyMap()
+        if (targetObj != null) {
+            when {
+                settle.targetObjDestroyed && (targetObj.objType == ESlgMapObjType.monster || targetObj.objType == ESlgMapObjType.elite_boss) -> {
+                    removeObjFromState(state, targetObj)
+                    aoiManager.broadcastObjRemoved(state, targetObj._id, targetObj.x, targetObj.y)
+                }
+                targetObj.objType == ESlgMapObjType.city && settle.attackerWon -> {
+                    val now = GameClock.nowMillis()
+                    val burnEnd = now + 30 * 60_000L
+                    val plunderResp = Cluster.callGame(NodeId(1)) { gameStub ->
+                        gameStub.notifySlgCityPlundered(
+                            GameSlgCityPlunderedAsk.newBuilder()
+                                .setDefenderPlayerId(targetObj.ownerPlayerId)
+                                .setAttackerPlayerId(settle.newOwnerPlayerId)
+                                .setWallDamage(1200)
+                                .setBurnEndTimeMs(burnEnd)
+                                .setPlunderCap(50000L)
+                                .build(),
+                        )
+                    }
+                    if (plunderResp != null) {
+                        plunderItems = plunderResp.plunderedMap
+                    }
+                    val newWallHp = (targetObj.wallHp - 1200).coerceAtLeast(0)
+                    val updatedCity = targetObj.copy(wallHp = newWallHp, burnEndTimeMs = burnEnd)
+                    state.objId2EntityMap[targetObj._id] = updatedCity
+                    state.dirtyObjIdSet.add(targetObj._id)
+                    aoiManager.broadcastObjUpdate(state, updatedCity)
+                }
+                targetObj.objType in listOf(
+                    ESlgMapObjType.pass_gate,
+                    ESlgMapObjType.altar,
+                    ESlgMapObjType.wonder,
+                    ESlgMapObjType.alliance_flag,
+                    ESlgMapObjType.alliance_fort,
+                ) -> {
+                    if (settle.attackerWon && settle.newOwnerGuildId > 0L) {
+                        val captured = targetObj.copy(
+                            guildId = settle.newOwnerGuildId,
+                            guildName = settle.newOwnerGuildName.ifBlank { "联盟#${settle.newOwnerGuildId}" },
+                            ownerPlayerId = settle.newOwnerPlayerId,
+                            ownerName = settle.newOwnerPlayerName,
+                            garrisonTroops = 1000,
+                            occupyStartMs = GameClock.nowMillis(),
+                        )
+                        state.objId2EntityMap[targetObj._id] = captured
+                        state.dirtyObjIdSet.add(targetObj._id)
+                        aoiManager.broadcastObjUpdate(state, captured)
+                        if (state.mapId >= 10000) {
+                            Cluster.postCenter { centerStub ->
+                                centerStub.slgKvkReportScore(
+                                    CenterSlgKvkReportScoreAsk.newBuilder()
+                                        .setPlayerId(settle.newOwnerPlayerId)
+                                        .setSectorId(1)
+                                        .setScoreDelta(if (targetObj.objType == ESlgMapObjType.wonder) 5000L else 1000L)
+                                        .setKillDelta(0L)
+                                        .build(),
+                                )
+                            }
+                        }
+                    } else {
+                        val updatedNode = targetObj.copy(garrisonTroops = settle.targetRemainTroops.coerceAtLeast(0))
+                        state.objId2EntityMap[targetObj._id] = updatedNode
+                        state.dirtyObjIdSet.add(targetObj._id)
+                        aoiManager.broadcastObjUpdate(state, updatedNode)
+                    }
+                }
+            }
+        }
+
+        // 2) 更新所有参战玩家部队状态并遣返城池
+        for ((troopId, remainUnits) in settle.troopId2RemainUnitMap) {
+            val troop = state.troopId2EntityMap[troopId] ?: continue
+            val rewardItems = LinkedHashMap<Int, Long>(troop.carriedItems)
+            for ((itemId, count) in settle.troopId2RewardItemsMap[troopId].orEmpty()) {
+                rewardItems[itemId] = (rewardItems[itemId] ?: 0L) + count
+            }
+            if (settle.attackerWon && troop.ownerPlayerId == settle.newOwnerPlayerId) {
+                for ((itemId, count) in plunderItems) {
+                    rewardItems[itemId] = (rewardItems[itemId] ?: 0L) + count
+                }
+            }
+            val updatedTroop = troop.copy(
+                battleId = 0L,
+                unitId2CountMap = remainUnits,
+                carriedItems = rewardItems,
+                heroExpPending = troop.heroExpPending + (settle.troopId2HeroExpMap[troopId] ?: 0),
+            )
+            state.troopId2EntityMap[troopId] = updatedTroop
+            if (remainUnits.values.sum() <= 0) {
+                // 全军重伤/溃败：直接走回城结算释放英雄
+                finishTroopReturn(state, updatedTroop)
+            } else {
+                switchTroopToReturning(state, updatedTroop, terrain)
+            }
+        }
+    }
+
+    private suspend fun advanceMarchingTroop(
+        state: SlgRegionActorState,
+        troop: DbSlgTroop,
+        now: Long,
+        terrain: SlgTerrainMap,
+    ) {
+        val dtSec = ((now - troop.lastTickAtMs).coerceIn(100L, 5000L)) / 1000.0
+        val speedTilesPerSec = (troop.moveSpeedX10 / 10.0) *
+            (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
+        var stepX100 = (speedTilesPerSec * dtSec * 100.0).coerceAtLeast(15.0)
+        var cx = troop.curX100.toDouble()
+        var cy = troop.curY100.toDouble()
+        var wpIdx = troop.waypointIndex.coerceIn(0, maxOf(0, troop.waypoints.size - 1))
+        var arrived = troop.waypoints.isEmpty() || now >= troop.arriveTimeMs
+
+        if (!arrived) {
+            while (stepX100 > 0.0 && wpIdx < troop.waypoints.size) {
+                val wp = troop.waypoints[wpIdx]
+                val tx = wp.x * 100.0
+                val ty = wp.y * 100.0
+                val dist = hypot(tx - cx, ty - cy)
+                if (dist <= stepX100) {
+                    cx = tx
+                    cy = ty
+                    stepX100 -= dist
+                    wpIdx += 1
+                } else {
+                    cx += (tx - cx) / dist * stepX100
+                    cy += (ty - cy) / dist * stepX100
+                    stepX100 = 0.0
+                }
+            }
+            if (wpIdx >= troop.waypoints.size) {
+                arrived = true
+            }
+        }
+        if (arrived && troop.waypoints.isNotEmpty()) {
+            val endPt = troop.waypoints.last()
+            cx = endPt.x * 100.0
+            cy = endPt.y * 100.0
+        }
+
+        val newX100 = cx.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
+        val newY100 = cy.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
+        val newTileX = newX100 / 100
+        val newTileY = newY100 / 100
+        val oldTileX = troop.curX100 / 100
+        val oldTileY = troop.curY100 / 100
+
+        val regionSize = SlgConfigModule.regionSize
+        val newRx = (newTileX / regionSize).coerceIn(0, SlgConfigModule.regionGridCount - 1)
+        val newRy = (newTileY / regionSize).coerceIn(0, SlgConfigModule.regionGridCount - 1)
+
+        val movedTroop = troop.copy(
+            curX100 = newX100,
+            curY100 = newY100,
+            waypointIndex = wpIdx,
+            lastTickAtMs = now,
+        )
+
+        // 跨越 100×100 分块边界：执行无锁单向异步 Handover（严禁 Region <-> Region 双向 call）
+        if (newRx != state.regionX || newRy != state.regionY) {
+            removeTroopFromState(state, troop)
+            aoiManager.broadcastTroopRemoved(state, troop._id, oldTileX, oldTileY)
+            val nextSeq = movedTroop.handoverSeq + 1
+            val handedTroop = movedTroop.copy(regionX = newRx, regionY = newRy, handoverSeq = nextSeq)
+            actorManagerService.postProto(
+                SlgRegionActorId(state.mapId, newRx, newRy),
+                SlgTroopHandoverAsk.newBuilder()
+                    .setMapId(state.mapId)
+                    .setTroopId(handedTroop._id)
+                    .setHandoverSeq(nextSeq)
+                    .setTroopJson(json.encodeToString(handedTroop))
+                    .build(),
+            )
+            return
+        }
+
+        val oldCellIdx = state.aoiGrid.cellIndexForWorld(oldTileX, oldTileY)
+        val newCellIdx = state.aoiGrid.cellIndexForWorld(newTileX, newTileY)
+        if (oldCellIdx != newCellIdx) {
+            state.aoiGrid.getCell(oldCellIdx).troopIds.remove(troop._id)
+            state.aoiGrid.getCell(newCellIdx).troopIds.add(troop._id)
+        }
+        state.troopId2EntityMap[troop._id] = movedTroop
+        state.dirtyTroopIdSet.add(troop._id)
+        aoiManager.broadcastTroopUpdate(state, movedTroop, oldCellIdx, newCellIdx)
+
+        if (arrived) {
+            if (movedTroop.state == SlgTroopState.SlgTroopReturning_VALUE) {
+                finishTroopReturn(state, movedTroop)
+            } else {
+                handleMarchArrival(state, movedTroop, terrain)
+            }
+        }
+    }
+
+    private suspend fun handleMarchArrival(
+        state: SlgRegionActorState,
+        troop: DbSlgTroop,
+        terrain: SlgTerrainMap,
+    ) {
+        syncPassingLinesForTroop(troop, remove = true)
+        when (troop.marchType) {
+            SlgMarchType.SlgMarchMoveAndCamp_VALUE -> {
+                val camped = troop.copy(state = SlgTroopState.SlgTroopCamping_VALUE)
+                state.troopId2EntityMap[troop._id] = camped
+                state.dirtyTroopIdSet.add(troop._id)
+                val cellIdx = state.aoiGrid.cellIndexForWorld(camped.curX100 / 100, camped.curY100 / 100)
+                aoiManager.broadcastTroopUpdate(state, camped, cellIdx, cellIdx)
+            }
+            SlgMarchType.SlgMarchGatherResource_VALUE -> {
+                val node = state.objId2EntityMap[troop.targetObjId]
+                if (node == null || node.remainResource <= 0L) {
+                    switchTroopToReturning(state, troop, terrain)
+                    return
+                }
+                val occupier = if (node.gatheringTroopId > 0L) state.troopId2EntityMap[node.gatheringTroopId] else null
+                if (occupier != null && occupier.ownerPlayerId != troop.ownerPlayerId &&
+                    (occupier.guildId == 0L || occupier.guildId != troop.guildId)
+                ) {
+                    // 抢矿野外 PVP 战斗
+                    startPvpBattle(state, troop, occupier, battleKind = 2, targetObjId = node._id)
+                    return
+                }
+                val updatedNode = node.copy(gatheringTroopId = troop._id)
+                val gathering = troop.copy(
+                    state = SlgTroopState.SlgTroopGathering_VALUE,
+                    lastTickAtMs = GameClock.nowMillis(),
+                )
+                state.objId2EntityMap[node._id] = updatedNode
+                state.troopId2EntityMap[troop._id] = gathering
+                state.dirtyObjIdSet.add(node._id)
+                state.dirtyTroopIdSet.add(troop._id)
+                aoiManager.broadcastObjUpdate(state, updatedNode)
+                val cellIdx = state.aoiGrid.cellIndexForWorld(gathering.curX100 / 100, gathering.curY100 / 100)
+                aoiManager.broadcastTroopUpdate(state, gathering, cellIdx, cellIdx)
+            }
+            SlgMarchType.SlgMarchAttackMonster_VALUE -> {
+                val monster = state.objId2EntityMap[troop.targetObjId]
+                if (monster == null) {
+                    switchTroopToReturning(state, troop, terrain)
+                    return
+                }
+                startPveOrBuildingBattle(state, troop, monster, battleKind = 1)
+            }
+            SlgMarchType.SlgMarchAttackTroop_VALUE,
+            SlgMarchType.SlgMarchRallyIntercept_VALUE -> {
+                val enemy = state.troopId2EntityMap[troop.targetTroopId]
+                if (enemy == null) {
+                    switchTroopToReturning(state, troop, terrain)
+                    return
+                }
+                if (enemy.battleId > 0L) {
+                    // 动态中途加入进行中的战斗（多队围殴！）
+                    val joinUnit = buildPlayerBattleUnit(troop, side = 1)
+                    slgBattleService.postJoinBattle(enemy.battleId, joinUnit)
+                    val fighting = troop.copy(
+                        state = SlgTroopState.SlgTroopFighting_VALUE,
+                        battleId = enemy.battleId,
+                    )
+                    state.troopId2EntityMap[troop._id] = fighting
+                    state.dirtyTroopIdSet.add(troop._id)
+                } else {
+                    startPvpBattle(state, troop, enemy, battleKind = 2, targetObjId = 0L)
+                }
+            }
+            SlgMarchType.SlgMarchAttackCity_VALUE,
+            SlgMarchType.SlgMarchRallyStart_VALUE -> {
+                val targetObj = state.objId2EntityMap[troop.targetObjId]
+                if (targetObj == null) {
+                    switchTroopToReturning(state, troop, terrain)
+                    return
+                }
+                val now = GameClock.nowMillis()
+                if (targetObj.objType == ESlgMapObjType.city && (targetObj.shieldEndTimeMs > now || targetObj.crossShadow)) {
+                    // 目标开启和平护盾或跨服虚影保护，无损返城
+                    switchTroopToReturning(state, troop, terrain)
+                    return
+                }
+                val kind = if (targetObj.objType == ESlgMapObjType.city) 3 else 4
+                startPveOrBuildingBattle(state, troop, targetObj, battleKind = kind)
+            }
+            SlgMarchType.SlgMarchAttackBuilding_VALUE -> {
+                val building = state.objId2EntityMap[troop.targetObjId]
+                if (building == null) {
+                    switchTroopToReturning(state, troop, terrain)
+                    return
+                }
+                startPveOrBuildingBattle(state, troop, building, battleKind = 4)
+            }
+            SlgMarchType.SlgMarchScout_VALUE -> {
+                val target = state.objId2EntityMap[troop.targetObjId]
+                val title = "【侦查报告】${target?.name ?: "坐标(${troop.targetX},${troop.targetY})"}"
+                val content = if (target != null) {
+                    "目标：${target.name}（Lv.${target.level}），坐标(${target.x},${target.y})，" +
+                        "所属领主：${target.ownerName.ifBlank { "无主" }}，守军兵力：${target.garrisonTroops}，剩余储量：${target.remainResource}。"
+                } else {
+                    "侦查坐标(${troop.targetX},${troop.targetY}) 暂无静态目标。"
+                }
+                Cluster.postCenter { centerStub ->
+                    centerStub.mailSendPlayer(
+                        CenterMailSendPlayerAsk.newBuilder()
+                            .addTargetPlayerIds(troop.ownerPlayerId)
+                            .setTemplateKey("slg_scout_report")
+                            .setTitle(title)
+                            .setContent(content)
+                            .setExpireDays(7)
+                            .setShowOnly(true)
+                            .setMailCategory(2)
+                            .build(),
+                    )
+                }
+                switchTroopToReturning(state, troop, terrain)
+            }
+            SlgMarchType.SlgMarchRallyJoin_VALUE -> {
+                val garrisoned = troop.copy(state = SlgTroopState.SlgTroopGarrisoned_VALUE)
+                state.troopId2EntityMap[troop._id] = garrisoned
+                state.dirtyTroopIdSet.add(troop._id)
+                slgRallyService.postMemberArrived(troop.rallyId, troop.ownerPlayerId, troop._id)
+            }
+            SlgMarchType.SlgMarchReinforceGarrison_VALUE -> {
+                val target = state.objId2EntityMap[troop.targetObjId]
+                if (target != null) {
+                    val reinforced = target.copy(
+                        garrisonTroops = target.garrisonTroops + troop.unitId2CountMap.values.sum(),
+                    )
+                    state.objId2EntityMap[target._id] = reinforced
+                    state.dirtyObjIdSet.add(target._id)
+                    aoiManager.broadcastObjUpdate(state, reinforced)
+                }
+                val garrisoned = troop.copy(state = SlgTroopState.SlgTroopGarrisoned_VALUE)
+                state.troopId2EntityMap[troop._id] = garrisoned
+                state.dirtyTroopIdSet.add(troop._id)
+            }
+            SlgMarchType.SlgMarchBuildTerritory_VALUE -> {
+                val target = state.objId2EntityMap[troop.targetObjId]
+                if (target != null) {
+                    val built = target.copy(buildProgressPermille = 1000)
+                    state.objId2EntityMap[target._id] = built
+                    state.dirtyObjIdSet.add(target._id)
+                    aoiManager.broadcastObjUpdate(state, built)
+                }
+                switchTroopToReturning(state, troop, terrain)
+            }
+            SlgMarchType.SlgMarchAllianceTrade_VALUE -> {
+                val targetCity = state.objId2EntityMap[troop.targetObjId]
+                if (targetCity != null && targetCity.ownerPlayerId > 0L && troop.carriedItems.isNotEmpty()) {
+                    val rewards = troop.carriedItems.map { (itemId, count) ->
+                        game.proto.MailRewardItem.newBuilder()
+                            .setItemId(itemId)
+                            .setCount(count)
+                            .build()
+                    }
+                    Cluster.postCenter { centerStub ->
+                        centerStub.mailSendPlayer(
+                            CenterMailSendPlayerAsk.newBuilder()
+                                .addTargetPlayerIds(targetCity.ownerPlayerId)
+                                .setTitle("【联盟商队援助】来自 ${troop.ownerName}")
+                                .setContent("盟友 ${troop.ownerName} 的商队已抵达您的城堡，请查收支援资源！")
+                                .addAllRewards(rewards)
+                                .setExpireDays(14)
+                                .setMailCategory(0)
+                                .build(),
+                        )
+                    }
+                }
+                val emptyCaravan = troop.copy(carriedItems = emptyMap())
+                state.troopId2EntityMap[troop._id] = emptyCaravan
+                switchTroopToReturning(state, emptyCaravan, terrain)
+            }
+            SlgMarchType.SlgMarchExploreDiscovery_VALUE -> {
+                val discovery = state.objId2EntityMap[troop.targetObjId]
+                val bonusItems = LinkedHashMap<Int, Long>(troop.carriedItems)
+                bonusItems[50001] = (bonusItems[50001] ?: 0L) + 10000L
+                bonusItems[50010] = (bonusItems[50010] ?: 0L) + 2L
+                if (discovery != null && discovery.objType == ESlgMapObjType.discovery) {
+                    removeObjFromState(state, discovery)
+                    aoiManager.broadcastObjRemoved(state, discovery._id, discovery.x, discovery.y)
+                }
+                val enriched = troop.copy(carriedItems = bonusItems, heroExpPending = troop.heroExpPending + 300)
+                state.troopId2EntityMap[troop._id] = enriched
+                switchTroopToReturning(state, enriched, terrain)
+            }
+            else -> {
+                switchTroopToReturning(state, troop, terrain)
+            }
+        }
+    }
+
+    private suspend fun advanceGatheringTroop(
+        state: SlgRegionActorState,
+        troop: DbSlgTroop,
+        now: Long,
+        terrain: SlgTerrainMap,
+    ) {
+        val node = state.objId2EntityMap[troop.targetObjId]
+        if (node == null || node.remainResource <= 0L) {
+            switchTroopToReturning(state, troop, terrain)
+            return
+        }
+        val cfg = SlgMapConfigModule.getConfig(node.configId)
+        val ratePerMin = (cfg?.gatherRatePerMin ?: 300).toDouble()
+        val speedMult = (10000 + troop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
+        val elapsedSec = ((now - troop.lastTickAtMs).coerceIn(100L, 60_000L)) / 1000.0
+        val alreadyCarried = troop.carriedItems.values.sum()
+        val remainCap = (troop.loadCap - alreadyCarried).coerceAtLeast(0L)
+        val delta = ((ratePerMin * speedMult / 60.0) * elapsedSec).toLong().coerceAtLeast(1L)
+        val taken = minOf(delta, remainCap, node.remainResource)
+        val resItemId = cfg?.resourceItemId ?: 50001
+
+        val newCarried = LinkedHashMap<Int, Long>(troop.carriedItems)
+        if (taken > 0L) {
+            newCarried[resItemId] = (newCarried[resItemId] ?: 0L) + taken
+        }
+        val newNodeRemain = (node.remainResource - taken).coerceAtLeast(0L)
+        val updatedTroop = troop.copy(carriedItems = newCarried, lastTickAtMs = now)
+        state.troopId2EntityMap[troop._id] = updatedTroop
+        state.dirtyTroopIdSet.add(troop._id)
+
+        if (newNodeRemain <= 0L || (alreadyCarried + taken) >= troop.loadCap) {
+            if (newNodeRemain <= 0L) {
+                removeObjFromState(state, node)
+                aoiManager.broadcastObjRemoved(state, node._id, node.x, node.y)
+            } else {
+                val updatedNode = node.copy(remainResource = newNodeRemain, gatheringTroopId = 0L)
+                state.objId2EntityMap[node._id] = updatedNode
+                state.dirtyObjIdSet.add(node._id)
+                aoiManager.broadcastObjUpdate(state, updatedNode)
+            }
+            // 发送采集战报邮件（mailCategory=3）
+            Cluster.postCenter { centerStub ->
+                centerStub.mailSendPlayer(
+                    CenterMailSendPlayerAsk.newBuilder()
+                        .addTargetPlayerIds(troop.ownerPlayerId)
+                        .setTemplateKey("slg_gather_report")
+                        .setTitle("【采集报告】${node.name}")
+                        .setContent("您的部队已在 (${node.x},${node.y}) 采集完成，满载 ${newCarried.values.sum()} 资源启程凯旋！")
+                        .setExpireDays(7)
+                        .setShowOnly(true)
+                        .setMailCategory(3)
+                        .build(),
+                )
+            }
+            switchTroopToReturning(state, updatedTroop, terrain)
+        } else {
+            val updatedNode = node.copy(remainResource = newNodeRemain)
+            state.objId2EntityMap[node._id] = updatedNode
+            state.dirtyObjIdSet.add(node._id)
+        }
+    }
+
+    private suspend fun startPveOrBuildingBattle(
+        state: SlgRegionActorState,
+        attackerTroop: DbSlgTroop,
+        targetObj: DbSlgMapObj,
+        battleKind: Int,
+    ) {
+        val battleId = idService.newSlgBattleId()
+        val atkUnit = buildPlayerBattleUnit(attackerTroop, side = 1)
+        val cfg = SlgMapConfigModule.getConfig(targetObj.configId)
+        val defTroops = when {
+            targetObj.garrisonTroops > 0 -> targetObj.garrisonTroops
+            cfg != null && cfg.monsterTroops > 0 -> cfg.monsterTroops
+            else -> 1200
+        }
+        val defUnit = SlgBattleUnit(
+            entityId = targetObj._id,
+            isPlayerTroop = false,
+            side = 2,
+            ownerPlayerId = targetObj.ownerPlayerId,
+            ownerName = targetObj.name.ifBlank { "守军" },
+            gameNodeId = 1,
+            guildId = targetObj.guildId,
+            homeSectorId = targetObj.homeSectorId,
+            unitClass = ESlgUnitClass.infantry,
+            attackRangeX100 = 150,
+            moveSpeedX10 = 10,
+            originX100 = targetObj.x * 100,
+            originY100 = targetObj.y * 100,
+            x100 = targetObj.x * 100,
+            y100 = targetObj.y * 100,
+            initTroops = defTroops,
+            unitId2CountMap = linkedMapOf(11 to defTroops),
+            heroSnapshots = emptyList(),
+            baseAttr = SlgBattleAttrSnapshot(
+                atk = (cfg?.monsterAtk ?: 120).toLong().coerceAtLeast(80L),
+                def = (cfg?.monsterDef ?: 100).toLong().coerceAtLeast(80L),
+                hp = 150L,
+            ),
+            monsterConfigId = targetObj.configId,
+            monsterRewardExp = cfg?.rewardExp ?: 200,
+            monsterRewardItemId = cfg?.rewardItemId ?: 50001,
+            monsterRewardItemCount = cfg?.rewardItemCount ?: 5000,
+        )
+        val fighting = attackerTroop.copy(
+            state = SlgTroopState.SlgTroopFighting_VALUE,
+            battleId = battleId,
+            lastTickAtMs = GameClock.nowMillis(),
+        )
+        state.troopId2EntityMap[attackerTroop._id] = fighting
+        state.dirtyTroopIdSet.add(attackerTroop._id)
+        aoiManager.broadcastObjUpdate(state, targetObj, battleId)
+        val cellIdx = state.aoiGrid.cellIndexForWorld(fighting.curX100 / 100, fighting.curY100 / 100)
+        aoiManager.broadcastTroopUpdate(state, fighting, cellIdx, cellIdx)
+
+        slgBattleService.startBattle(
+            battleId = battleId,
+            mapId = state.mapId,
+            regionX = state.regionX,
+            regionY = state.regionY,
+            battleKind = battleKind,
+            targetObjId = targetObj._id,
+            centerX = targetObj.x,
+            centerY = targetObj.y,
+            initialUnits = listOf(atkUnit, defUnit),
+        )
+    }
+
+    private suspend fun startPvpBattle(
+        state: SlgRegionActorState,
+        attackerTroop: DbSlgTroop,
+        defenderTroop: DbSlgTroop,
+        battleKind: Int,
+        targetObjId: Long,
+    ) {
+        val battleId = idService.newSlgBattleId()
+        val atkUnit = buildPlayerBattleUnit(attackerTroop, side = 1)
+        val defUnit = buildPlayerBattleUnit(defenderTroop, side = 2)
+        val now = GameClock.nowMillis()
+        val atkFighting = attackerTroop.copy(state = SlgTroopState.SlgTroopFighting_VALUE, battleId = battleId, lastTickAtMs = now)
+        val defFighting = defenderTroop.copy(state = SlgTroopState.SlgTroopFighting_VALUE, battleId = battleId, lastTickAtMs = now)
+        state.troopId2EntityMap[attackerTroop._id] = atkFighting
+        state.troopId2EntityMap[defenderTroop._id] = defFighting
+        state.dirtyTroopIdSet.add(attackerTroop._id)
+        state.dirtyTroopIdSet.add(defenderTroop._id)
+
+        slgBattleService.startBattle(
+            battleId = battleId,
+            mapId = state.mapId,
+            regionX = state.regionX,
+            regionY = state.regionY,
+            battleKind = battleKind,
+            targetObjId = targetObjId,
+            centerX = defenderTroop.curX100 / 100,
+            centerY = defenderTroop.curY100 / 100,
+            initialUnits = listOf(atkUnit, defUnit),
+        )
+    }
+
+    private fun buildPlayerBattleUnit(troop: DbSlgTroop, side: Int): SlgBattleUnit {
+        return SlgBattleUnit(
+            entityId = troop._id,
+            isPlayerTroop = true,
+            side = side,
+            ownerPlayerId = troop.ownerPlayerId,
+            ownerName = troop.ownerName,
+            gameNodeId = troop.gameNodeId,
+            guildId = troop.guildId,
+            homeSectorId = troop.homeSectorId,
+            unitClass = troop.primaryUnitClass,
+            attackRangeX100 = troop.attackRangeX100,
+            moveSpeedX10 = troop.moveSpeedX10,
+            originX100 = troop.originX * 100,
+            originY100 = troop.originY * 100,
+            x100 = troop.curX100,
+            y100 = troop.curY100,
+            initTroops = troop.unitId2CountMap.values.sum().coerceAtLeast(1),
+            unitId2CountMap = troop.unitId2CountMap.toMutableMap(),
+            heroSnapshots = troop.heroSnapshots,
+            baseAttr = troop.attrSnapshot,
+        )
+    }
+
+    private fun switchTroopToReturning(
+        state: SlgRegionActorState,
+        troop: DbSlgTroop,
+        terrain: SlgTerrainMap,
+    ): DbSlgTroop {
+        val curX = troop.curX100 / 100
+        val curY = troop.curY100 / 100
+        val waypoints = SlgAStarPathfinder.findPath(
+            terrain = terrain,
+            startX = curX,
+            startY = curY,
+            goalX = troop.originX,
+            goalY = troop.originY,
+            ignoreTerrain = troop.marchType == SlgMarchType.SlgMarchScout_VALUE,
+        )
+        val distance = SlgAStarPathfinder.totalDistance(waypoints).coerceAtLeast(1.0)
+        val speedTilesPerSec = (troop.moveSpeedX10 / 10.0) *
+            (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
+        val travelMs = ((distance / speedTilesPerSec.coerceAtLeast(1.0)) * 1000.0).toLong().coerceAtLeast(1000L)
+        val now = GameClock.nowMillis()
+        val returning = troop.copy(
+            state = SlgTroopState.SlgTroopReturning_VALUE,
+            targetX = troop.originX,
+            targetY = troop.originY,
+            targetObjId = 0L,
+            battleId = 0L,
+            waypoints = waypoints,
+            waypointIndex = if (waypoints.size > 1) 1 else 0,
+            departTimeMs = now,
+            arriveTimeMs = now + travelMs,
+            lastTickAtMs = now,
+        )
+        state.troopId2EntityMap[troop._id] = returning
+        state.dirtyTroopIdSet.add(troop._id)
+        val cellIdx = state.aoiGrid.cellIndexForWorld(curX, curY)
+        aoiManager.broadcastTroopUpdate(state, returning, cellIdx, cellIdx)
+        syncPassingLinesForTroop(returning, remove = false)
+        return returning
+    }
+
+    private suspend fun finishTroopReturn(state: SlgRegionActorState, troop: DbSlgTroop) {
+        val tileX = troop.curX100 / 100
+        val tileY = troop.curY100 / 100
+        removeTroopFromState(state, troop)
+        aoiManager.broadcastTroopRemoved(state, troop._id, tileX, tileY)
+        syncPassingLinesForTroop(troop, remove = true)
+        slgWorldService.removeTroopRegionIndex(troop._id, troop.ownerPlayerId)
+        Db.dbSlgTroop.delete(troop._id)
+        // 统一走支持离线 DB 兜底的部队归城回调，绝不因玩家掉线或重启丢兵丢资源
+        slgWorldService.deliverTroopReturnWithOfflineFallback(troop)
+    }
+
+    private fun syncPassingLinesForTroop(troop: DbSlgTroop, remove: Boolean) {
+        if (troop.waypoints.size < 2 && !remove) {
+            return
+        }
+        val regionSize = SlgConfigModule.regionSize
+        val gridCount = SlgConfigModule.regionGridCount
+        val touchedRegions = LinkedHashSet<Pair<Int, Int>>()
+        for (wp in troop.waypoints) {
+            val rx = (wp.x / regionSize).coerceIn(0, gridCount - 1)
+            val ry = (wp.y / regionSize).coerceIn(0, gridCount - 1)
+            touchedRegions.add(rx to ry)
+        }
+        if (touchedRegions.isEmpty()) {
+            touchedRegions.add(troop.regionX to troop.regionY)
+        }
+        val lineJson = if (remove) "" else json.encodeToString(aoiManager.buildLineOverlay(troop))
+        for ((rx, ry) in touchedRegions) {
+            actorManagerService.postProto(
+                SlgRegionActorId(troop.mapId, rx, ry),
+                SlgLineSegmentSyncAsk.newBuilder()
+                    .setMapId(troop.mapId)
+                    .setTroopId(troop._id)
+                    .setRemove(remove)
+                    .setLineJson(lineJson)
+                    .build(),
+            )
+        }
+    }
+
+    private suspend fun refillSpawnQuota(state: SlgRegionActorState, terrain: SlgTerrainMap) {
+        val regionSize = SlgConfigModule.regionSize
+        val centerX = state.regionX * regionSize + regionSize / 2
+        val centerY = state.regionY * regionSize + regionSize / 2
+        val regionZone = terrain.getZone(centerX, centerY)
+        val countByConfig = HashMap<Int, Int>()
+        for (obj in state.objId2EntityMap.values) {
+            countByConfig[obj.configId] = (countByConfig[obj.configId] ?: 0) + 1
+        }
+        for (cfg in SlgMapConfigModule.spawnableConfigList) {
+            if (regionZone !in cfg.zoneMin..cfg.zoneMax) {
+                continue
+            }
+            val current = countByConfig[cfg.configId] ?: 0
+            val need = cfg.spawnQuotaPerRegion - current
+            if (need <= 0) {
+                continue
+            }
+            for (i in 0 until need) {
+                val slot = findFreeSlotInRegion(state, terrain, cfg.footprint) ?: break
+                val objId = idService.newSlgMapObjId()
+                val spawned = DbSlgMapObj(
+                    _id = objId,
+                    mapId = state.mapId,
+                    regionX = state.regionX,
+                    regionY = state.regionY,
+                    objType = cfg.objType,
+                    configId = cfg.configId,
+                    x = slot.x,
+                    y = slot.y,
+                    footprint = cfg.footprint,
+                    level = cfg.level,
+                    name = cfg.name,
+                    remainResource = cfg.resourceAmount,
+                    totalResource = cfg.resourceAmount,
+                    garrisonTroops = cfg.monsterTroops,
+                    maxGarrisonTroops = cfg.monsterTroops,
+                )
+                placeObjInState(state, spawned, markDirty = true)
+            }
+        }
+    }
+
+    private suspend fun flushDirtyEntities(state: SlgRegionActorState, forceAll: Boolean) {
+        if (forceAll) {
+            for (obj in state.objId2EntityMap.values) {
+                runCatching { Db.dbSlgMapObj.replace(obj) }
+            }
+            for (troop in state.troopId2EntityMap.values) {
+                runCatching { Db.dbSlgTroop.replace(troop) }
+            }
+        } else {
+            for (objId in state.dirtyObjIdSet) {
+                val obj = state.objId2EntityMap[objId]
+                if (obj != null) {
+                    runCatching { Db.dbSlgMapObj.replace(obj) }
+                }
+            }
+            for (troopId in state.dirtyTroopIdSet) {
+                val troop = state.troopId2EntityMap[troopId]
+                if (troop != null) {
+                    runCatching { Db.dbSlgTroop.replace(troop) }
+                }
+            }
+        }
+        for (deletedObjId in state.deletedObjIdSet) {
+            runCatching { Db.dbSlgMapObj.delete(deletedObjId) }
+        }
+        for (deletedTroopId in state.deletedTroopIdSet) {
+            runCatching { Db.dbSlgTroop.delete(deletedTroopId) }
+        }
+        state.dirtyObjIdSet.clear()
+        state.dirtyTroopIdSet.clear()
+        state.deletedObjIdSet.clear()
+        state.deletedTroopIdSet.clear()
+    }
+
+    private fun placeObjInState(state: SlgRegionActorState, obj: DbSlgMapObj, markDirty: Boolean) {
+        state.objId2EntityMap[obj._id] = obj
+        val regionSize = state.aoiGrid.regionSize
+        val baseX = state.regionX * regionSize
+        val baseY = state.regionY * regionSize
+        for (dy in 0 until obj.footprint) {
+            for (dx in 0 until obj.footprint) {
+                val lx = (obj.x + dx) - baseX
+                val ly = (obj.y + dy) - baseY
+                if (lx in 0 until regionSize && ly in 0 until regionSize) {
+                    state.occupancyGrid[ly * regionSize + lx] = obj._id
+                }
+            }
+        }
+        state.aoiGrid.getCellForWorld(obj.x, obj.y).objectIds.add(obj._id)
+        if (markDirty) {
+            state.dirtyObjIdSet.add(obj._id)
+            state.deletedObjIdSet.remove(obj._id)
+        }
+    }
+
+    private fun removeObjFromState(state: SlgRegionActorState, obj: DbSlgMapObj) {
+        state.objId2EntityMap.remove(obj._id)
+        val regionSize = state.aoiGrid.regionSize
+        val baseX = state.regionX * regionSize
+        val baseY = state.regionY * regionSize
+        for (dy in 0 until obj.footprint) {
+            for (dx in 0 until obj.footprint) {
+                val lx = (obj.x + dx) - baseX
+                val ly = (obj.y + dy) - baseY
+                if (lx in 0 until regionSize && ly in 0 until regionSize) {
+                    if (state.occupancyGrid[ly * regionSize + lx] == obj._id) {
+                        state.occupancyGrid[ly * regionSize + lx] = 0L
+                    }
+                }
+            }
+        }
+        state.aoiGrid.getCellForWorld(obj.x, obj.y).objectIds.remove(obj._id)
+        state.dirtyObjIdSet.remove(obj._id)
+        state.deletedObjIdSet.add(obj._id)
+    }
+
+    private fun placeTroopInState(state: SlgRegionActorState, troop: DbSlgTroop, markDirty: Boolean) {
+        state.troopId2EntityMap[troop._id] = troop
+        state.aoiGrid.getCellForWorld(troop.curX100 / 100, troop.curY100 / 100).troopIds.add(troop._id)
+        if (markDirty) {
+            state.dirtyTroopIdSet.add(troop._id)
+            state.deletedTroopIdSet.remove(troop._id)
+        }
+    }
+
+    private fun removeTroopFromState(state: SlgRegionActorState, troop: DbSlgTroop) {
+        state.troopId2EntityMap.remove(troop._id)
+        state.aoiGrid.getCellForWorld(troop.curX100 / 100, troop.curY100 / 100).troopIds.remove(troop._id)
+        state.dirtyTroopIdSet.remove(troop._id)
+        state.deletedTroopIdSet.add(troop._id)
+    }
+
+    private fun isSlotFreeInRegion(
+        state: SlgRegionActorState,
+        terrain: SlgTerrainMap,
+        worldX: Int,
+        worldY: Int,
+        footprint: Int,
+        ignoreObjId: Long = 0L,
+    ): Boolean {
+        if (!terrain.isAreaBuildable(worldX, worldY, footprint)) {
+            return false
+        }
+        val regionSize = state.aoiGrid.regionSize
+        val baseX = state.regionX * regionSize
+        val baseY = state.regionY * regionSize
+        for (dy in 0 until footprint) {
+            for (dx in 0 until footprint) {
+                val lx = (worldX + dx) - baseX
+                val ly = (worldY + dy) - baseY
+                if (lx !in 0 until regionSize || ly !in 0 until regionSize) {
+                    return false
+                }
+                val occ = state.occupancyGrid[ly * regionSize + lx]
+                if (occ != 0L && occ != ignoreObjId) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
+    private fun findFreeSlotInRegion(
+        state: SlgRegionActorState,
+        terrain: SlgTerrainMap,
+        footprint: Int,
+    ): SlgTilePoint? {
+        val regionSize = state.aoiGrid.regionSize
+        val baseX = state.regionX * regionSize
+        val baseY = state.regionY * regionSize
+        val rand = Random.Default
+        for (attempt in 0 until 80) {
+            val wx = baseX + rand.nextInt(2, regionSize - footprint - 2)
+            val wy = baseY + rand.nextInt(2, regionSize - footprint - 2)
+            if (isSlotFreeInRegion(state, terrain, wx, wy, footprint)) {
+                return SlgTilePoint(wx, wy)
+            }
+        }
+        return null
+    }
+
+    private fun computeTroopDerivedStats(
+        unitId2CountMap: Map<Int, Int>,
+        attrLoadPct: Int,
+        isScout: Boolean,
+    ): QuadrupleStats {
+        if (isScout) {
+            return QuadrupleStats(ESlgUnitClass.cavalry, 150, 48, 0L)
+        }
+        var maxClass = ESlgUnitClass.infantry
+        var maxClassCount = -1
+        var minSpeed = 999
+        var baseLoad = 0L
+        val classCountMap = HashMap<Int, Int>()
+        for ((uid, cnt) in unitId2CountMap) {
+            if (cnt <= 0) {
+                continue
+            }
+            val cfg = SlgUnitConfigModule.getConfig(uid)
+            val uClass = cfg?.unitClass ?: ESlgUnitClass.infantry
+            classCountMap[uClass] = (classCountMap[uClass] ?: 0) + cnt
+            val sp = cfg?.moveSpeedX10 ?: 14
+            if (sp < minSpeed) {
+                minSpeed = sp
+            }
+            baseLoad += (cfg?.loadCap ?: 20).toLong() * cnt
+        }
+        for ((cls, cnt) in classCountMap) {
+            if (cnt > maxClassCount) {
+                maxClassCount = cnt
+                maxClass = cls
+            }
+        }
+        val range = when (maxClass) {
+            ESlgUnitClass.archer -> 450
+            ESlgUnitClass.mage -> 500
+            else -> 150
+        }
+        val finalSpeed = if (minSpeed == 999) 14 else minSpeed
+        val finalLoad = (baseLoad * (10000L + attrLoadPct) / 10000L).coerceAtLeast(1000L)
+        return QuadrupleStats(maxClass, range, finalSpeed, finalLoad)
+    }
+
+    private fun scheduleNextTick(actorId: SlgRegionActorId, state: SlgRegionActorState) {
+        val nextSeq = state.tickSeq
+        state.tickJob?.cancel()
+        state.tickJob = tickScope.launch {
+            delay(500L)
+            actorManagerService.postProto(
+                actorId,
+                SlgRegionTickAsk.newBuilder()
+                    .setMapId(state.mapId)
+                    .setRegionX(state.regionX)
+                    .setRegionY(state.regionY)
+                    .setTickSeq(nextSeq)
+                    .build(),
+            )
+        }
+    }
+
+    private data class QuadrupleStats(
+        val primaryClass: Int,
+        val rangeX100: Int,
+        val speedX10: Int,
+        val totalLoad: Long,
+    )
+}

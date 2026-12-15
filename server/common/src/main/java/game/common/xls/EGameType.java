@@ -41,5 +41,9 @@ public final class EGameType {
      * 球球大作战（多人实时AOI大乱斗）
      */
     public static final int ball = 6;
+    /**
+     * 中世纪奇幻SLG大地图行军实时战斗与跨服迁服
+     */
+    public static final int slg = 7;
 }
 

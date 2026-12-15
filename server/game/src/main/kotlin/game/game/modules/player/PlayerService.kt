@@ -16,6 +16,7 @@ import game.game.modules.fish.FishService
 import game.game.modules.gomoku.GomokuService
 import game.game.modules.mj.MjService
 import game.game.modules.moba.MobaService
+import game.game.modules.slg.SlgService
 import game.game.modules.player.manager.PlayerActorManager
 import game.game.modules.player.manager.PlayerDailyResetManager
 import game.game.modules.player.manager.PlayerOfflineManager
@@ -63,6 +64,18 @@ import game.rpc.proto.GameMobaSettleAnswer
 import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
+import game.rpc.proto.GameAdminGrantSlgItemsAnswer
+import game.rpc.proto.GameAdminGrantSlgItemsAsk
+import game.rpc.proto.GameSlgBattleSettleAnswer
+import game.rpc.proto.GameSlgBattleSettleAsk
+import game.rpc.proto.GameSlgCityPlunderedAnswer
+import game.rpc.proto.GameSlgCityPlunderedAsk
+import game.rpc.proto.GameSlgGuildHelpAppliedAnswer
+import game.rpc.proto.GameSlgGuildHelpAppliedAsk
+import game.rpc.proto.GameSlgKvkForceReturnAnswer
+import game.rpc.proto.GameSlgKvkForceReturnAsk
+import game.rpc.proto.GameSlgTroopReturnAnswer
+import game.rpc.proto.GameSlgTroopReturnAsk
 import game.rpc.proto.PlayerClientMsgAsk
 import game.rpc.proto.PlayerLoginAsk
 import game.rpc.proto.PlayerLogoutAsk
@@ -113,6 +126,9 @@ object PlayerService : IService {
 
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
+
+    private val slgService: SlgService
+        get() = SingletonFactory.getInst(SlgService::class.java)
 
     /*
      功能：受理玩家上线登录请求。
@@ -395,5 +411,53 @@ object PlayerService : IService {
      */
     suspend fun saveChangedProfile(player: Player) {
         playerSaveManager.saveChangedProfile(player)
+    }
+
+    /*
+     功能：受理 SLG 部队归城回写（在线走 PlayerActor，离线直接安全落库兜底）。
+     */
+    suspend fun callPlayerActorOrOfflineSlgTroopReturn(request: GameSlgTroopReturnAsk): GameSlgTroopReturnAnswer {
+        return playerActorManager.callPlayerActorSlgTroopReturn(request)
+            ?: slgService.applyOfflineTroopReturn(request)
+    }
+
+    /*
+     功能：受理 SLG 实时战斗结算（在线走 PlayerActor，离线直接安全落库兜底）。
+     */
+    suspend fun callPlayerActorOrOfflineSlgBattleSettle(request: GameSlgBattleSettleAsk): GameSlgBattleSettleAnswer {
+        return playerActorManager.callPlayerActorSlgBattleSettle(request)
+            ?: slgService.applyOfflineBattleSettle(request)
+    }
+
+    /*
+     功能：受理 SLG 主城被攻破掠夺通知。
+     */
+    suspend fun callPlayerActorSlgCityPlundered(request: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
+        return playerActorManager.callPlayerActorSlgCityPlundered(request)
+            ?: GameSlgCityPlunderedAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：受理 SLG 盟友帮助减时通知。
+     */
+    suspend fun callPlayerActorSlgGuildHelpApplied(request: GameSlgGuildHelpAppliedAsk): GameSlgGuildHelpAppliedAnswer {
+        return playerActorManager.callPlayerActorSlgGuildHelpApplied(request)
+            ?: GameSlgGuildHelpAppliedAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：受理 SLG 跨服 KvK 结算强制返乡通知。
+     */
+    suspend fun callPlayerActorSlgKvkForceReturn(request: GameSlgKvkForceReturnAsk): GameSlgKvkForceReturnAnswer {
+        return playerActorManager.callPlayerActorSlgKvkForceReturn(request)
+            ?: GameSlgKvkForceReturnAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：受理 Insight 运维发放 SLG 资源/道具请求。
+     */
+    suspend fun callPlayerActorAdminGrantSlgItems(request: GameAdminGrantSlgItemsAsk): GameAdminGrantSlgItemsAnswer {
+        return playerActorManager.callPlayerActorAdminGrantSlgItems(request)
+            ?: GameAdminGrantSlgItemsAnswer.newBuilder().setOk(false).setMessage("玩家当前未在本节点在线").build()
     }
 }

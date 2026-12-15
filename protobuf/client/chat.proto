@@ -43,21 +43,23 @@ message WorldChatHistoryPush {
 
 // 聊天频道枚举
 enum ChatChannel {
-  ChatUnknown = 0; // 未知频道
-  ChatWorld = 1;   // 世界大厅聊天频道
-  ChatRoom = 2;    // 对局房间全员频道
-  ChatGuild = 3;   // 公会内部频道
-  ChatPrivate = 4; // 好友一对一私聊频道
-  ChatTeam = 5;    // 对局队内聊天频道（仅本队可见）
+  ChatUnknown = 0;    // 未知频道
+  ChatWorld = 1;      // 本服世界聊天频道
+  ChatRoom = 2;       // 对局房间全员频道
+  ChatGuild = 3;      // 公会内部频道
+  ChatPrivate = 4;    // 好友一对一私聊频道
+  ChatTeam = 5;       // 对局队内聊天频道（仅本队可见）
+  ChatCrossBlock = 6; // 同战区跨服世界聊天频道（1/2/3服互通）
 }
 
 // 聊天消息实体
 message ChatMessage {
-  int64 msgUid = 1;       // 消息唯一标识 ID
+  int64 msgUid = 1;        // 消息唯一标识 ID
   ChatChannel channel = 2; // 所属聊天频道
-  int64 senderId = 3;     // 发送方玩家 ID
+  int64 senderId = 3;      // 发送方玩家 ID
   string senderName = 4;   // 发送方玩家昵称
-  int64 targetId = 5;     // 目标标识（私聊为对方 playerId，房间为 roomId，公会为 guildId）
+  int64 targetId = 5;      // 目标标识（私聊为对方 playerId，房间为 roomId，公会为 guildId）
   string content = 6;      // 聊天文本内容
   int64 timestamp = 7;     // 发送时间服务端时间戳（毫秒）
+  int32 sectorId = 8;      // 发送方所属区服 ID
 }

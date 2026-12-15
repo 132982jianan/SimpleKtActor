@@ -19,6 +19,8 @@ data class DbMail(
     val content: String,
     val flag: Int = 0,
     val rewards: List<MailRewardEntry> = emptyList(),
+    val mailCategory: Int = 0,
+    val extraJson: String = "",
     @Contextual val createdAt: Instant,
     @Contextual val expireAt: Instant,
     @Contextual val claimedAt: Instant? = null,

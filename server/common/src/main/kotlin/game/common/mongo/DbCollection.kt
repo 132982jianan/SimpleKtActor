@@ -109,6 +109,10 @@ class DbCollection<Id : Any, Data : DbDocument<Id>>(
         mongoCollection.createIndex(indexKeys)
     }
 
+    suspend fun createIndex(indexKeys: Bson, options: IndexOptions) {
+        mongoCollection.createIndex(indexKeys, options)
+    }
+
     suspend fun findAll(): List<Data> {
         return mongoCollection.find().toList()
     }

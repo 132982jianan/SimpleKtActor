@@ -37,7 +37,8 @@ object RankService : IService {
         val nowMillis = rankRedisService.currentRankTimeMillis()
         for (rankConfig in RankConfigModule.allRankConfigs) {
             val rankValue = extractPlayerRankValue(rankConfig.rankId, player) ?: continue
-            rankRedisService.updateRankScore(rankConfig.redisKey, player._id, rankValue, nowMillis)
+            val actualKey = resolveRedisKey(rankConfig.rankId, rankConfig.redisKey, player.sectorId)
+            rankRedisService.updateRankScore(actualKey, player._id, rankValue, nowMillis)
         }
         rankRedisService.updateRankPlayerMeta(
             RankPlayerMeta(
@@ -68,7 +69,8 @@ object RankService : IService {
             topN.coerceIn(1, rankConfig.maxLimit)
         }
 
-        val rankedEntries = rankRedisService.getTopRank(rankConfig.redisKey, entryLimit)
+        val actualKey = resolveRedisKey(rankTypeToQuery.number, rankConfig.redisKey, player.sectorId)
+        val rankedEntries = rankRedisService.getTopRank(actualKey, entryLimit)
         val rankedPlayerIds = rankedEntries.map { it.playerId }
         val playerId2RankPlayerMetaMap = rankRedisService.getRankMetas(rankedPlayerIds)
 
@@ -83,13 +85,14 @@ object RankService : IService {
         val myRank = if (displayedPosition >= 0) {
             displayedPosition + 1
         } else {
-            rankRedisService.getPlayerRank(rankConfig.redisKey, player._id)
+            rankRedisService.getPlayerRank(actualKey, player._id)
         }
+        val myScore = extractPlayerRankValue(rankTypeToQuery.number, player) ?: 0L
         val rankListResponse = RankListResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setRankType(rankTypeToQuery)
             .setMyRank(myRank)
-            .setMyScore(requireNotNull(extractPlayerRankValue(rankTypeToQuery.number, player)))
+            .setMyScore(myScore)
 
         var rank = 1
         for (rankedEntry in rankedEntries) {
@@ -108,10 +111,22 @@ object RankService : IService {
         return rankListResponse.build()
     }
 
+    private fun resolveRedisKey(rankId: Int, baseKey: String, sectorId: Int): String {
+        return when (rankId) {
+            RankType.RankSlgPower.number,
+            RankType.RankSlgKill.number,
+            RankType.RankSlgGuildPower.number,
+            -> "$baseKey:$sectorId"
+            else -> baseKey
+        }
+    }
+
     private fun extractPlayerRankValue(rankId: Int, player: DbPlayer): Long? {
         return when (rankId) {
             RankType.RankScore.number -> player.score.toLong()
             RankType.RankBeans.number -> player.beans
+            RankType.RankSlgPower.number -> player.slgData.totalPower
+            RankType.RankSlgKill.number -> player.slgData.totalKills
             else -> null
         }
     }

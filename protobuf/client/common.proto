@@ -45,6 +45,9 @@ message PlayerBrief {
   MobaStatsBrief mobaStats = 14;    // 5v5 英雄峡谷战绩摘要
   BallStatsBrief ballStats = 15;    // 球球大作战战绩摘要
   int32 pendingBallBoostMass = 16;  // 已激活待生效的球球开局质量加成
+  int32 sectorId = 17;              // 当前归属区服 ID
+  int64 slgPower = 18;              // SLG 综合战力
+  int32 slgCastleLevel = 19;        // SLG 主城等级
 }
 
 // 游戏玩法类型
@@ -56,6 +59,7 @@ enum GameType {
   GameFishing = 4; // 多人在线捕鱼（4座+10观战）
   GameMoba = 5;    // 5v5 英雄峡谷（高仿 LOL 帧同步）
   GameBall = 6;    // 球球大作战（多人实时 AOI 大乱斗）
+  GameSlg = 7;     // SLG 策略王国（大地图行军实时战斗与跨服迁服）
 }
 
 // 经典五子棋个人战绩摘要
@@ -125,7 +129,13 @@ message BallStatsBrief {
 
 // 区服信息
 message SectorInfo {
-  int32 sectorId = 1;    // 区服 ID
-  string sectorName = 2; // 区服名称
-  int32 status = 3;      // 区服状态（1=流畅 2=拥挤 3=维护）
+  int32 sectorId = 1;       // 区服 ID
+  string sectorName = 2;    // 区服名称
+  int32 status = 3;         // 区服状态（1=流畅 2=拥挤 3=维护）
+  bool hasRole = 4;         // 当前账号是否已在此区服拥有角色
+  string roleNickname = 5;  // 已有角色昵称（无角色为空）
+  int32 castleLevel = 6;    // 已有角色 SLG 主城等级
+  int64 power = 7;          // 已有角色 SLG 战力
+  bool allowMigrateIn = 8;  // 是否允许跨服迁入
+  int32 crossBlockId = 9;   // 所属跨服战区 ID
 }

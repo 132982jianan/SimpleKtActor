@@ -34,5 +34,9 @@ data class DbGlobal(
         BallRoom,
         Mail,
         GlobalMail,
+        SlgMapObj,
+        SlgTroop,
+        SlgBattle,
+        SlgRally,
     }
 }

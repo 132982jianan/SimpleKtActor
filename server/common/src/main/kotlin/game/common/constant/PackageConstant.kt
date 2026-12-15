@@ -19,6 +19,9 @@ object PackageConstant {
     // Room 房间服单例生命周期组件扫描包
     const val ROOM_SERVICES = "game.room"
 
+    // SLG 大地图服单例生命周期组件扫描包
+    const val SLG_SERVICES = "game.slg"
+
     // Insight 运维服单例生命周期组件扫描包
     const val INSIGHT_SERVICES = "game.insight"
 }

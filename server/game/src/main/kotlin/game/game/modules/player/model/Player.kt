@@ -17,6 +17,7 @@ class Player(
     var roomNodeId: NodeId? = null,
     var fishSeat: Int = -1,
     var fishEscrowBullets: Long = 0L,
+    var slgMigrating: Boolean = false,
 ) {
     val playerId: Long
         get() = dbPlayer._id

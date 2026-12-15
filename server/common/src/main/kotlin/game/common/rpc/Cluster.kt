@@ -17,6 +17,7 @@ import game.rpc.proto.GameRpcServiceGrpcKt
 import game.rpc.proto.GomokuRoomRpcServiceGrpcKt
 import game.rpc.proto.MjRoomRpcServiceGrpcKt
 import game.rpc.proto.MobaRoomRpcServiceGrpcKt
+import game.rpc.proto.SlgMapRpcServiceGrpcKt
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -222,6 +223,11 @@ object Cluster {
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
+    private fun slgMapStub(client: RpcClient): SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub {
+        return SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub(client.channel)
+            .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
+    }
+
     private fun daemonStub(client: RpcClient): DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub {
         return DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub(client.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
@@ -343,6 +349,20 @@ object Cluster {
         block: suspend (BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub) -> Unit,
     ) {
         post(NodeKind.room, roomNodeId, ::ballRoomStub, block)
+    }
+
+    suspend fun <R> callSlgMap(
+        slgNodeId: NodeId,
+        block: suspend (SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub) -> R,
+    ): R? {
+        return call(NodeKind.slg, slgNodeId, ::slgMapStub, block)
+    }
+
+    fun postSlgMap(
+        slgNodeId: NodeId,
+        block: suspend (SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub) -> Unit,
+    ) {
+        post(NodeKind.slg, slgNodeId, ::slgMapStub, block)
     }
 
     suspend fun <R> callAllDaemon(

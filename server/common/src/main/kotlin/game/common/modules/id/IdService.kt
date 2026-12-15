@@ -135,4 +135,32 @@ class IdService : IService {
     suspend fun newGlobalMailId(): Long {
         return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.GlobalMail, 1)
     }
+
+    /*
+     功能：原子递增 SLG 大地图静态实体序列，返回新实体唯一 ID。
+     */
+    suspend fun newSlgMapObjId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.SlgMapObj, 1)
+    }
+
+    /*
+     功能：原子递增 SLG 大地图部队序列，返回新部队唯一 ID。
+     */
+    suspend fun newSlgTroopId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.SlgTroop, 1)
+    }
+
+    /*
+     功能：原子递增 SLG 实时战斗序列，返回新战斗唯一 ID。
+     */
+    suspend fun newSlgBattleId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.SlgBattle, 1)
+    }
+
+    /*
+     功能：原子递增 SLG 联盟集结序列，返回新集结唯一 ID。
+     */
+    suspend fun newSlgRallyId(): Long {
+        return Db.dbGlobal.inc(DbGlobal.ID, DbGlobal::seq, DbGlobal.SeqType.SlgRally, 1)
+    }
 }

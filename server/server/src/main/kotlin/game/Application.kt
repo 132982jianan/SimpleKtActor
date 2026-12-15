@@ -8,6 +8,7 @@ import game.insight.InsightStart
 import game.game.GameStart
 import game.portal.PortalStart
 import game.room.RoomStart
+import game.slg.SlgStart
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.cli.ArgParser
 import kotlinx.cli.ArgType
@@ -39,16 +40,29 @@ fun main(args: Array<String>) = runBlocking {
         fullName = "id",
         description = "同类型节点编号（从 1 开始自增，决定端口偏移）",
     ).default(1)
+    val mapIdArg by parser.option(
+        ArgType.Int,
+        fullName = "map-id",
+        description = "SLG 节点承载的大地图 ID（默认与 --id 相同，跨服 KvK 战场传 10001）",
+    ).default(0)
 
     parser.parse(args)
 
     // step2: 根据节点类型选择对应的节点启动器
     val nodeId = NodeId(idArg)
+    if (kind == NodeKind.slg) {
+        val resolvedMapId = when {
+            mapIdArg > 0 -> mapIdArg
+            else -> System.getenv("SLG_MAP_ID")?.toIntOrNull()?.takeIf { it > 0 } ?: idArg
+        }
+        SlgStart.configureMapId(resolvedMapId)
+    }
     val starter: IServerStart = when (kind) {
         NodeKind.portal -> PortalStart
         NodeKind.game -> GameStart
         NodeKind.center -> CenterStart
         NodeKind.room -> RoomStart
+        NodeKind.slg -> SlgStart
         NodeKind.insight -> InsightStart
     }
 

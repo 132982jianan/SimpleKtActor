@@ -14,6 +14,7 @@ import game.game.modules.gomoku.GomokuService
 import game.game.modules.guild.GuildService
 import game.game.modules.mj.MjService
 import game.game.modules.moba.MobaService
+import game.game.modules.slg.SlgService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.actor.PlayerActorId
 import game.game.modules.player.actor.PlayerActorState
@@ -52,6 +53,18 @@ import game.rpc.proto.GameMobaSettleAnswer
 import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
+import game.rpc.proto.GameAdminGrantSlgItemsAnswer
+import game.rpc.proto.GameAdminGrantSlgItemsAsk
+import game.rpc.proto.GameSlgBattleSettleAnswer
+import game.rpc.proto.GameSlgBattleSettleAsk
+import game.rpc.proto.GameSlgCityPlunderedAnswer
+import game.rpc.proto.GameSlgCityPlunderedAsk
+import game.rpc.proto.GameSlgGuildHelpAppliedAnswer
+import game.rpc.proto.GameSlgGuildHelpAppliedAsk
+import game.rpc.proto.GameSlgKvkForceReturnAnswer
+import game.rpc.proto.GameSlgKvkForceReturnAsk
+import game.rpc.proto.GameSlgTroopReturnAnswer
+import game.rpc.proto.GameSlgTroopReturnAsk
 import game.rpc.proto.PlayerCheckDayAsk
 import game.rpc.proto.PlayerClientMsgAsk
 import game.rpc.proto.PlayerHeartbeatAsk
@@ -89,6 +102,9 @@ class PlayerActorHandler : IActorHandler {
 
     private val ballService: BallService
         get() = SingletonFactory.getInst(BallService::class.java)
+
+    private val slgService: SlgService
+        get() = SingletonFactory.getInst(SlgService::class.java)
 
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
@@ -234,6 +250,36 @@ class PlayerActorHandler : IActorHandler {
             //功能：（Room.BallRoomActor -> Game.PlayerActor）执行球球大作战在线终局结算或异常停服退费。
             protoRequest<GameBallSettleAsk, GameBallSettleAnswer> { actor ->
                 ballService.applyOnlineBallSettlement(actor, this)
+            }
+
+            //功能：（Slg.SlgRegionActor -> Game.PlayerActor）SLG 部队凯旋归城，返还剩余兵力、释放英雄并入账采集资源与掉落。
+            protoRequest<GameSlgTroopReturnAsk, GameSlgTroopReturnAnswer> { actor ->
+                slgService.applyOnlineTroopReturn(actor, this)
+            }
+
+            //功能：（Slg.SlgBattleActor -> Game.PlayerActor）SLG 实时战斗结算，将重伤兵按医院容量入库并累计击杀与经验。
+            protoRequest<GameSlgBattleSettleAsk, GameSlgBattleSettleAnswer> { actor ->
+                slgService.applyOnlineBattleSettle(actor, this)
+            }
+
+            //功能：（Slg.SlgBattleActor -> Game.PlayerActor）SLG 主城被敌军攻破掠夺非保护资源并同步城墙耐久与燃烧状态。
+            protoRequest<GameSlgCityPlunderedAsk, GameSlgCityPlunderedAnswer> { actor ->
+                slgService.applyCityPlundered(actor, this)
+            }
+
+            //功能：（Center.GuildActor -> Game.PlayerActor）SLG 盟友帮助点击生效，缩短指定内城队列剩余时间。
+            protoRequest<GameSlgGuildHelpAppliedAsk, GameSlgGuildHelpAppliedAnswer> { actor ->
+                slgService.applyGuildHelp(actor, this)
+            }
+
+            //功能：（Center.SlgKvkSupervisorActor -> Game.PlayerActor）SLG 跨服 KvK 结算期强制返乡恢复本服主城状态。
+            protoRequest<GameSlgKvkForceReturnAsk, GameSlgKvkForceReturnAnswer> { actor ->
+                slgService.applyKvkForceReturn(actor, this)
+            }
+
+            //功能：（Insight.SlgGmGrantController -> Game.PlayerActor）运维向在线玩家直接发放 SLG 资源或道具。
+            protoRequest<GameAdminGrantSlgItemsAsk, GameAdminGrantSlgItemsAnswer> { actor ->
+                slgService.applyAdminGrantItems(actor, this)
             }
         }
     }

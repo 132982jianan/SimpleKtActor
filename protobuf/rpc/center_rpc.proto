@@ -15,6 +15,7 @@ import "fish.proto";
 import "moba.proto";
 import "ball.proto";
 import "mail.proto";
+import "slg_cross.proto";
 
 // Center 节点内部 gRPC 服务（唯一节点，承载匹配/房间路由/好友/公会/聊天 Actor）
 service CenterRpcService {
@@ -207,6 +208,24 @@ service CenterRpcService {
   rpc AuctionClaimPendingPayout(CenterAuctionClaimPendingAsk) returns (CenterAuctionClaimPendingAnswer);
   // Game 确认离线收益已写入 PlayerActor 后通知 Center 标记已结算
   rpc AuctionConfirmPendingPayout(CenterAuctionConfirmPendingAsk) returns (CenterAuctionConfirmPendingAnswer);
+
+  // ==================== SLG 地图路由、联盟战争与跨服 KvK ====================
+  // SLG 地图节点启动时向 Center 注册 mapId -> slgNodeId 权威映射
+  rpc SlgRegisterMapNode(CenterSlgRegisterMapNodeAsk) returns (CenterSlgRegisterMapNodeAnswer);
+  // 按 mapId 解析当前承载该地图的 SLG 节点 ID
+  rpc SlgResolveMapNode(CenterSlgResolveMapNodeAsk) returns (CenterSlgResolveMapNodeAnswer);
+  // 查询跨服 KvK 赛程阶段与三域阵营积分
+  rpc SlgKvkGetInfo(CenterSlgKvkGetInfoAsk) returns (CenterSlgKvkGetInfoAnswer);
+  // 上报跨服 KvK 击杀/占领积分
+  rpc SlgKvkReportScore(CenterSlgKvkReportScoreAsk) returns (CenterSlgKvkReportScoreAnswer);
+  // Insight 运维手动推进或重置跨服 KvK 阶段
+  rpc SlgKvkAdminAdvancePhase(CenterSlgKvkAdminAdvanceAsk) returns (CenterSlgKvkAdminAdvanceAnswer);
+  // SLG 联盟帮助列表/发起求助/一键帮助盟友
+  rpc SlgGuildHelpOp(CenterSlgGuildHelpOpAsk) returns (CenterSlgGuildHelpOpAnswer);
+  // SLG 联盟科技捐献与等级同步
+  rpc SlgGuildTechDonate(CenterSlgGuildTechDonateAsk) returns (CenterSlgGuildTechDonateAnswer);
+  // SLG 永久迁服完成后同步摘旧写新榜单与切换聊天上下文
+  rpc SlgMigrateSyncRankAndChat(CenterSlgMigrateSyncAsk) returns (CenterSlgMigrateSyncAnswer);
 }
 
 // ==================== 玩家在线与档案同步 ====================
@@ -981,6 +1000,8 @@ message CenterMailSendPlayerAsk {
   repeated proto.MailRewardItem rewards = 5; // 附件奖励列表
   int32 expireDays = 6;                     // 有效天数（<=0 则取模板或全局默认 30 天）
   bool showOnly = 7;                        // 是否为纯展示附件（不可领取）
+  int32 mailCategory = 8;                   // 邮件分类（0系统 1战斗战报 2侦查报告 3采集报告）
+  string extraJson = 9;                     // 结构化扩展 JSON（战报明细）
 }
 message CenterMailSendPlayerAnswer {
   bool ok = 1;             // 是否发送成功
@@ -1036,6 +1057,104 @@ message CenterMailCleanExpiredAsk {
 message CenterMailCleanExpiredAnswer {
   int64 deletedPersonalCount = 1; // 清理的过期个人邮件数
   int64 deletedGlobalCount = 2;   // 清理的过期全服邮件数
+}
+
+// ==================== SLG 地图路由、联盟战争与跨服 KvK ====================
+
+// SLG 节点启动注册 mapId -> slgNodeId
+message CenterSlgRegisterMapNodeAsk {
+  int32 mapId = 1;     // 大地图 ID（1/2/3 本服或 10001 KvK）
+  int32 slgNodeId = 2; // 承载该地图的 NodeKind.slg 节点 ID
+  bool unregister = 3; // true 表示停服注销
+}
+message CenterSlgRegisterMapNodeAnswer {
+  bool ok = 1; // 是否注册成功
+}
+
+// 解析 mapId 对应的 SLG 节点 ID
+message CenterSlgResolveMapNodeAsk {
+  int32 mapId = 1; // 目标地图 ID（0 表示返回全部已注册映射）
+}
+message CenterSlgResolveMapNodeAnswer {
+  bool found = 1;                         // 是否已找到目标节点
+  int32 slgNodeId = 2;                    // 目标 SLG 节点 ID
+  map<int32, int32> mapId2NodeIdMap = 3;  // 全量 mapId -> slgNodeId 映射表
+}
+
+// 查询跨服 KvK 赛程与积分
+message CenterSlgKvkGetInfoAsk {
+  int64 playerId = 1; // 玩家 ID
+  int32 sectorId = 2; // 玩家所属本服 ID
+}
+message CenterSlgKvkGetInfoAnswer {
+  int32 seasonId = 1;                               // 当前赛季编号
+  string seasonName = 2;                            // 赛季名称
+  int32 phase = 3;                                  // 当前阶段（0~4）
+  int64 phaseEndTimeMs = 4;                         // 阶段结束时间
+  int32 kvkMapId = 5;                               // 跨服战场地图 ID
+  int64 myKvkScore = 6;                             // 玩家个人积分
+  repeated proto.SlgKvkSectorScore sectorScores = 7; // 各服阵营总分
+}
+
+// 上报 KvK 击杀/占领积分
+message CenterSlgKvkReportScoreAsk {
+  int64 playerId = 1;   // 玩家 ID
+  int32 sectorId = 2;   // 玩家所属本服 ID
+  int64 scoreDelta = 3; // 本次新增积分
+  int64 killDelta = 4;  // 本次新增击杀数
+}
+message CenterSlgKvkReportScoreAnswer {
+  bool ok = 1; // 是否记录成功
+}
+
+// 运维推进 KvK 阶段
+message CenterSlgKvkAdminAdvanceAsk {
+  int32 targetPhase = 1; // 指定目标阶段（-1 表示顺序推进至下一阶段）
+  string operator = 2;   // 操作人标识
+}
+message CenterSlgKvkAdminAdvanceAnswer {
+  bool ok = 1;         // 是否切换成功
+  int32 newPhase = 2;  // 切换后的阶段
+  string message = 3;  // 说明信息
+}
+
+// SLG 联盟帮助列表/求助/一键帮助
+message CenterSlgGuildHelpOpAsk {
+  int64 playerId = 1;   // 操作玩家 ID
+  string nickname = 2;  // 操作玩家昵称
+  int32 opType = 3;     // 0=查询列表 1=发起队列求助 2=一键帮助全部盟友
+  string queueId = 4;   // 求助队列 ID
+  int32 queueType = 5;  // 队列类型
+  int32 maxHelpCount = 6; // 最大受助次数
+}
+message CenterSlgGuildHelpOpAnswer {
+  proto.ErrorCode code = 1;                // 错误码
+  repeated proto.SlgGuildHelpItem items = 2; // 待帮助列表
+  int32 helpedCount = 3;                   // 本次帮助次数
+}
+
+// SLG 联盟科技捐献
+message CenterSlgGuildTechDonateAsk {
+  int64 playerId = 1; // 捐献玩家 ID
+  int32 techId = 2;   // 联盟科技 ID
+  int64 expGain = 3;  // 本次增加经验
+}
+message CenterSlgGuildTechDonateAnswer {
+  proto.ErrorCode code = 1;              // 错误码
+  map<int32, int32> guildTechLevels = 2; // 最新联盟科技等级
+  map<int32, int64> guildTechExp = 3;    // 最新联盟科技经验
+}
+
+// 永久迁服后同步切换排行榜与聊天上下文
+message CenterSlgMigrateSyncAsk {
+  int64 playerId = 1;   // 玩家 ID
+  int32 fromSector = 2; // 原区服 ID
+  int32 toSector = 3;   // 新区服 ID
+  int64 slgPower = 4;   // 当前 SLG 综合战力
+  int64 slgKills = 5;   // 当前 SLG 累计击杀
+}
+message CenterSlgMigrateSyncAnswer {
+  bool ok = 1; // 是否同步成功
 }
 
 //////////下面是一些结构//////////

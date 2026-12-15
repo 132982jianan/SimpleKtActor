@@ -34,6 +34,10 @@ import game.rpc.proto.CenterGuildUpdateNoticeAnswer
 import game.rpc.proto.CenterGuildUpdateNoticeAsk
 import game.rpc.proto.CenterGuildUpdateSettingAnswer
 import game.rpc.proto.CenterGuildUpdateSettingAsk
+import game.rpc.proto.CenterSlgGuildHelpOpAnswer
+import game.rpc.proto.CenterSlgGuildHelpOpAsk
+import game.rpc.proto.CenterSlgGuildTechDonateAnswer
+import game.rpc.proto.CenterSlgGuildTechDonateAsk
 import game.rpc.proto.GuildClearApplyAnswer
 import game.rpc.proto.GuildClearApplyAsk
 import game.rpc.proto.GuildInitAsk
@@ -123,6 +127,16 @@ class GuildActorHandler : IActorHandler {
             protoRequest<CenterGuildUpdateSettingAsk, CenterGuildUpdateSettingAnswer> { actor ->
                 val response = guildService.handleGuildUpdateSetting(actor.state, playerId, request)
                 CenterGuildUpdateSettingAnswer.newBuilder().setResponse(response).build()
+            }
+
+            //功能：（Game.PlayerActor -> Center.GuildActor）SLG 联盟帮助队列列表、发起求助或一键帮助盟友。
+            protoRequest<CenterSlgGuildHelpOpAsk, CenterSlgGuildHelpOpAnswer> { actor ->
+                guildService.handleSlgGuildHelpOp(actor.state, this)
+            }
+
+            //功能：（Game.PlayerActor -> Center.GuildActor）SLG 联盟科技资源捐献。
+            protoRequest<CenterSlgGuildTechDonateAsk, CenterSlgGuildTechDonateAnswer> { actor ->
+                guildService.handleSlgGuildTechDonate(actor.state, this)
             }
 
             /*******************非玩家请求*******************/

@@ -8,6 +8,7 @@ import game.common.db.model.MjPlayerStats
 import game.common.db.model.MobaPlayerStats
 import game.common.db.model.TaskProgress
 import game.common.db.model.activity.PlayerActivityData
+import game.common.db.model.slg.SlgPlayerData
 import game.common.modules.account.config.AccountConfigModule
 import game.common.modules.item.config.ItemConfigModule
 import game.common.modules.player.config.PlayerConfigModule
@@ -53,6 +54,11 @@ data class DbPlayer(
     @Contextual val lastModuleSyncDay: LocalDate? = null,
     @Contextual val createdAt: Instant = GameClock.now(),
     @Contextual val lastLoginAt: Instant = GameClock.now(),
+    val currentMapId: Int = 0,
+    val slgCityObjId: Long = 0L,
+    val crossCityObjId: Long = 0L,
+    @Contextual val lastMigrateAt: Instant? = null,
+    val slgData: SlgPlayerData = SlgPlayerData(),
 ) : DbDocument<Long> {
 
     /** 当前持有欢乐豆数量（直接读取背包道具 ID=1）。 */
@@ -107,8 +113,19 @@ data class DbPlayer(
             .setMobaStats(mobaStats.toProto())
             .setBallStats(ballStats.toProto())
             .setPendingBallBoostMass(pendingBallBoostMass)
+            .setSectorId(sectorId)
+            .setSlgPower(slgData.totalPower)
+            .setSlgCastleLevel(slgData.castleLevel)
             .build()
     }
+
+    /** 当前大地图 ID（未处于跨服战场时自动回退至所属本服 sectorId）。 */
+    val effectiveMapId: Int
+        get() = if (currentMapId > 0) {
+            currentMapId
+        } else {
+            sectorId
+        }
 
     companion object {
         fun defaultItems(initBeans: Long = PlayerConfigModule.initBeans): Map<Int, Long> {

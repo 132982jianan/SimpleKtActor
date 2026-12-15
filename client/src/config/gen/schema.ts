@@ -85,6 +85,10 @@ export enum EGameType {
      * 球球大作战（多人实时AOI大乱斗）
      */
     ball = 6,
+    /**
+     * 中世纪奇幻SLG大地图行军实时战斗与跨服迁服
+     */
+    slg = 7,
 }
 
  
@@ -145,6 +149,458 @@ export enum EItemType {
      * 仅背包展示不可消耗
      */
     collectible = 5,
+    /**
+     * SLG粮木石金基础资源
+     */
+    slg_resource = 6,
+    /**
+     * SLG建筑/科研/练兵/治疗/行军加速道具
+     */
+    slg_speedup = 7,
+    /**
+     * SLG主城和平保护罩道具
+     */
+    slg_shield = 8,
+    /**
+     * SLG随机/定点/新手迁城令
+     */
+    slg_relocate = 9,
+    /**
+     * SLG行军体力恢复药水
+     */
+    slg_stamina = 10,
+    /**
+     * SLG跨区永久迁服移民令
+     */
+    slg_migrate = 11,
+    /**
+     * SLG进出KvK跨服战场传送令
+     */
+    slg_kvk_teleport = 12,
+    /**
+     * SLG英雄经验书与升星信物
+     */
+    slg_hero_token = 13,
+}
+
+ 
+ 
+/**
+ * SLG属性类型
+ */
+export enum ESlgAttrType {
+    /**
+     * 部队攻击属性
+     */
+    atk = 1,
+    /**
+     * 部队防御属性
+     */
+    def = 2,
+    /**
+     * 部队生命属性
+     */
+    hp = 3,
+    /**
+     * 行军速度万分比加成
+     */
+    march_speed = 4,
+    /**
+     * 采集速度万分比加成
+     */
+    gather_speed = 5,
+    /**
+     * 部队负重万分比加成
+     */
+    load_cap = 6,
+    /**
+     * 伤兵容量绝对值
+     */
+    hospital_cap = 7,
+    /**
+     * 粮食每小时产量
+     */
+    food_prod = 8,
+    /**
+     * 木材每小时产量
+     */
+    wood_prod = 9,
+    /**
+     * 石料每小时产量
+     */
+    stone_prod = 10,
+    /**
+     * 金币每小时产量
+     */
+    gold_prod = 11,
+    /**
+     * 造成伤害万分比加成
+     */
+    dmg_up = 12,
+    /**
+     * 受到伤害万分比减免
+     */
+    dmg_down = 13,
+    /**
+     * 怒气获取万分比加成
+     */
+    rage_gain = 14,
+    /**
+     * 同时可派出部队队列上限
+     */
+    march_queue_limit = 15,
+    /**
+     * 单队列额外带兵上限
+     */
+    lead_cap = 16,
+    /**
+     * 暴击概率万分比
+     */
+    crit_rate = 17,
+    /**
+     * 暴击倍率万分比
+     */
+    crit_dmg = 18,
+}
+
+ 
+ 
+/**
+ * SLG Buff叠层规则
+ */
+export enum ESlgBuffStackRule {
+    /**
+     * 保留原层数并刷新持续拍数
+     */
+    refresh = 1,
+    /**
+     * 层数+1直至maxStacks并刷新持续拍数
+     */
+    stack = 2,
+    /**
+     * 仅新值更高时覆盖
+     */
+    replace_higher = 3,
+    /**
+     * 不同来源独立共存生效
+     */
+    coexist = 4,
+}
+
+ 
+ 
+/**
+ * SLG状态Buff类型
+ */
+export enum ESlgBuffType {
+    /**
+     * 战斗内动态增减攻防血/增减伤/怒气效率
+     */
+    extra_attr = 1,
+    /**
+     * 每拍造成灼烧或流血兵损
+     */
+    dot = 2,
+    /**
+     * 每拍持续治疗轻伤恢复兵力
+     */
+    hot = 3,
+    /**
+     * 禁止释放满怒主动技能
+     */
+    silence = 4,
+    /**
+     * 禁止发动普通攻击
+     */
+    disarm = 5,
+    /**
+     * 禁止普攻与主动技能
+     */
+    stun = 6,
+}
+
+ 
+ 
+/**
+ * SLG建筑类型
+ */
+export enum ESlgBuildingType {
+    /**
+     * 核心主城建筑
+     */
+    castle = 1,
+    /**
+     * 产出粮食
+     */
+    farm = 2,
+    /**
+     * 产出木材
+     */
+    lumber_mill = 3,
+    /**
+     * 产出石料
+     */
+    quarry = 4,
+    /**
+     * 产出金币
+     */
+    gold_mine = 5,
+    /**
+     * 训练近战步兵
+     */
+    infantry_barracks = 6,
+    /**
+     * 训练高机动骑兵
+     */
+    cavalry_stable = 7,
+    /**
+     * 训练远程弓兵
+     */
+    archery_range = 8,
+    /**
+     * 训练远程魔法师
+     */
+    mage_tower = 9,
+    /**
+     * 研究经济与军事科技
+     */
+    academy = 10,
+    /**
+     * 容纳与治疗重伤兵
+     */
+    hospital = 11,
+    /**
+     * 保护资源免遭掠夺
+     */
+    warehouse = 12,
+    /**
+     * 城防值与守城防御
+     */
+    wall = 13,
+    /**
+     * 提升集结容量与出征协作
+     */
+    war_hall = 14,
+}
+
+ 
+ 
+/**
+ * SLG原子技能效果类型
+ */
+export enum ESlgEffectType {
+    /**
+     * 按系数造成直接物理伤害
+     */
+    direct_damage = 1,
+    /**
+     * 按系数造成技能伤害
+     */
+    skill_damage = 2,
+    /**
+     * 无视护盾与防御造成真实伤害
+     */
+    true_damage = 3,
+    /**
+     * 治疗本场轻伤兵恢复作战兵力
+     */
+    heal_light_wound = 4,
+    /**
+     * 生成护盾池优先吸收后续伤害
+     */
+    add_shield = 5,
+    /**
+     * 增加自身怒气或扣除敌方怒气
+     */
+    modify_rage = 6,
+    /**
+     * 向目标附加指定buffId
+     */
+    apply_buff = 7,
+    /**
+     * 驱散敌方增益或净化己方减益
+     */
+    dispel_buff = 8,
+    /**
+     * 立即追加一次普通攻击
+     */
+    extra_attack = 9,
+}
+
+ 
+ 
+/**
+ * SLG跨服KvK赛程阶段
+ */
+export enum ESlgKvkPhase {
+    /**
+     * 未开启跨服战
+     */
+    idle = 0,
+    /**
+     * 跨服战赛前预告
+     */
+    preview = 1,
+    /**
+     * 开放报名与领免费跨服传送令
+     */
+    preparing = 2,
+    /**
+     * slg4跨服大地图开放争夺王座
+     */
+    fighting = 3,
+    /**
+     * 强制返乡并发放个人/联盟/区服奖励
+     */
+    settling = 4,
+}
+
+ 
+ 
+/**
+ * SLG大地图实体类型
+ */
+export enum ESlgMapObjType {
+    /**
+     * 占2x2格的玩家城堡
+     */
+    city = 1,
+    /**
+     * 占1x1格的粮食采集点
+     */
+    farm_node = 2,
+    /**
+     * 占1x1格的木材采集点
+     */
+    wood_node = 3,
+    /**
+     * 占1x1格的石料采集点
+     */
+    stone_node = 4,
+    /**
+     * 占1x1格的金币采集点
+     */
+    gold_node = 5,
+    /**
+     * 占1x1格的Lv.1~25野怪
+     */
+    monster = 6,
+    /**
+     * 占2x2格的暗焰巨龙Boss
+     */
+    elite_boss = 7,
+    /**
+     * 占1x1格、辐射7x7领地的联盟旗帜
+     */
+    alliance_flag = 8,
+    /**
+     * 占2x2格的联盟中心要塞
+     */
+    alliance_fort = 9,
+    /**
+     * 占2x2格的跨河咽喉关隘
+     */
+    pass_gate = 10,
+    /**
+     * 占2x2格的增益圣坛
+     */
+    altar = 11,
+    /**
+     * 占4x4格的中心帝国王座
+     */
+    wonder = 12,
+    /**
+     * 占1x1格的奇遇探索点
+     */
+    discovery = 13,
+}
+
+ 
+ 
+/**
+ * SLG技能目标选择器
+ */
+export enum ESlgSkillTarget {
+    /**
+     * 对当前主目标生效
+     */
+    current_target = 1,
+    /**
+     * 以目标或自身为中心圆形范围内最多N敌队
+     */
+    enemy_aoe_circle = 2,
+    /**
+     * 朝向目标扇形范围内最多N敌队
+     */
+    enemy_aoe_fan = 3,
+    /**
+     * 仅对自己生效
+     */
+    self = 4,
+    /**
+     * 自身及周围友方部队生效
+     */
+    friendly_aoe = 5,
+}
+
+ 
+ 
+/**
+ * SLG技能触发时机
+ */
+export enum ESlgSkillTrigger {
+    /**
+     * 战斗开始第0拍触发
+     */
+    on_battle_start = 1,
+    /**
+     * 怒气满1000触发主动技
+     */
+    on_rage_full = 2,
+    /**
+     * 发动普通攻击后按概率触发
+     */
+    on_normal_attack = 3,
+    /**
+     * 受到伤害时按概率触发
+     */
+    on_be_hit = 4,
+    /**
+     * 兵力低于阈值时触发
+     */
+    on_hp_below = 5,
+    /**
+     * 每隔N拍定时触发
+     */
+    on_round_tick = 6,
+}
+
+ 
+ 
+/**
+ * SLG兵种类别
+ */
+export enum ESlgUnitClass {
+    /**
+     * 全兵种通用
+     */
+    all = 0,
+    /**
+     * 近战坦克，克制骑兵
+     */
+    infantry = 1,
+    /**
+     * 高机动突袭，克制弓法
+     */
+    cavalry = 2,
+    /**
+     * 物理远程，克制步兵
+     */
+    archer = 3,
+    /**
+     * 魔法远程AoE，克制步兵
+     */
+    mage = 4,
 }
 
  
@@ -1286,6 +1742,32 @@ export class GlobalConfig {
         this.mailMaxInboxCount = _json_.mailMaxInboxCount
         if (_json_.mailDefaultExpireDays === undefined) { throw new Error() }
         this.mailDefaultExpireDays = _json_.mailDefaultExpireDays
+        if (_json_.slgMapSize === undefined) { throw new Error() }
+        this.slgMapSize = _json_.slgMapSize
+        if (_json_.slgRegionGridCount === undefined) { throw new Error() }
+        this.slgRegionGridCount = _json_.slgRegionGridCount
+        if (_json_.slgAoiCellSize === undefined) { throw new Error() }
+        this.slgAoiCellSize = _json_.slgAoiCellSize
+        if (_json_.slgMigrateCooldownSec === undefined) { throw new Error() }
+        this.slgMigrateCooldownSec = _json_.slgMigrateCooldownSec
+        if (_json_.slgMigrateItemId === undefined) { throw new Error() }
+        this.slgMigrateItemId = _json_.slgMigrateItemId
+        if (_json_.slgKvkTeleportItemId === undefined) { throw new Error() }
+        this.slgKvkTeleportItemId = _json_.slgKvkTeleportItemId
+        if (_json_.slgStaminaMax === undefined) { throw new Error() }
+        this.slgStaminaMax = _json_.slgStaminaMax
+        if (_json_.slgStaminaRecoverSec === undefined) { throw new Error() }
+        this.slgStaminaRecoverSec = _json_.slgStaminaRecoverSec
+        if (_json_.slgInitFood === undefined) { throw new Error() }
+        this.slgInitFood = _json_.slgInitFood
+        if (_json_.slgInitWood === undefined) { throw new Error() }
+        this.slgInitWood = _json_.slgInitWood
+        if (_json_.slgInitStone === undefined) { throw new Error() }
+        this.slgInitStone = _json_.slgInitStone
+        if (_json_.slgInitGold === undefined) { throw new Error() }
+        this.slgInitGold = _json_.slgInitGold
+        if (_json_.slgDefaultSectorCount === undefined) { throw new Error() }
+        this.slgDefaultSectorCount = _json_.slgDefaultSectorCount
     }
 
     /**
@@ -1516,8 +1998,73 @@ export class GlobalConfig {
      * 邮件默认有效天数（天）
      */
     readonly mailDefaultExpireDays: number
+    /**
+     * SLG单张大地图逻辑边长（格）
+     */
+    readonly slgMapSize: number
+    /**
+     * SLG大地图每边分块Actor数（6x6=36）
+     */
+    readonly slgRegionGridCount: number
+    /**
+     * SLG AOI视野桶边长（格）
+     */
+    readonly slgAoiCellSize: number
+    /**
+     * SLG永久迁服冷却时长（秒）
+     */
+    readonly slgMigrateCooldownSec: number
+    /**
+     * SLG永久迁服消耗的移民令道具ID
+     */
+    readonly slgMigrateItemId: number
+    /**
+     * SLG进入跨服KvK战场消耗的跨服传送令道具ID
+     */
+    readonly slgKvkTeleportItemId: number
+    /**
+     * SLG玩家打野体力上限
+     */
+    readonly slgStaminaMax: number
+    /**
+     * SLG体力每恢复1点所需秒数
+     */
+    readonly slgStaminaRecoverSec: number
+    /**
+     * SLG新角色初始粮食
+     */
+    readonly slgInitFood: number
+    /**
+     * SLG新角色初始木材
+     */
+    readonly slgInitWood: number
+    /**
+     * SLG新角色初始石料
+     */
+    readonly slgInitStone: number
+    /**
+     * SLG新角色初始金币
+     */
+    readonly slgInitGold: number
+    /**
+     * 起服默认初始化的常规区服数量（至少3服支撑跨服）
+     */
+    readonly slgDefaultSectorCount: number
 
     resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         
         
         
@@ -2576,6 +3123,1034 @@ export class ShopConfig {
 
 
 /**
+ * SLG三层战斗引擎Buff配置表
+ */
+export class SlgBuffConfig {
+
+    constructor(_json_: any) {
+        if (_json_.buffId === undefined) { throw new Error() }
+        this.buffId = _json_.buffId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.iconKey === undefined) { throw new Error() }
+        this.iconKey = _json_.iconKey
+        if (_json_.buffType === undefined) { throw new Error() }
+        this.buffType = _json_.buffType
+        if (_json_.isDebuff === undefined) { throw new Error() }
+        this.isDebuff = _json_.isDebuff
+        if (_json_.stackRule === undefined) { throw new Error() }
+        this.stackRule = _json_.stackRule
+        if (_json_.maxStacks === undefined) { throw new Error() }
+        this.maxStacks = _json_.maxStacks
+        if (_json_.durationRounds === undefined) { throw new Error() }
+        this.durationRounds = _json_.durationRounds
+        if (_json_.attrType === undefined) { throw new Error() }
+        this.attrType = _json_.attrType
+        if (_json_.attrValue === undefined) { throw new Error() }
+        this.attrValue = _json_.attrValue
+        if (_json_.tickFactorX100 === undefined) { throw new Error() }
+        this.tickFactorX100 = _json_.tickFactorX100
+        if (_json_.dispellable === undefined) { throw new Error() }
+        this.dispellable = _json_.dispellable
+    }
+
+    /**
+     * BuffID
+     */
+    readonly buffId: number
+    /**
+     * Buff名称
+     */
+    readonly name: string
+    /**
+     * 图标Key
+     */
+    readonly iconKey: string
+    /**
+     * Buff类型
+     */
+    readonly buffType: ESlgBuffType
+    /**
+     * 是否减益
+     */
+    readonly isDebuff: boolean
+    /**
+     * 叠加规则
+     */
+    readonly stackRule: ESlgBuffStackRule
+    /**
+     * 最大层数
+     */
+    readonly maxStacks: number
+    /**
+     * 持续拍数
+     */
+    readonly durationRounds: number
+    /**
+     * 修正属性类型
+     */
+    readonly attrType: ESlgAttrType
+    /**
+     * 属性修正值
+     */
+    readonly attrValue: number
+    /**
+     * 每拍DOT/HOT系数(x100)
+     */
+    readonly tickFactorX100: number
+    /**
+     * 是否可驱散
+     */
+    readonly dispellable: boolean
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG内城建筑升级配置表
+ */
+export class SlgBuildingConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.buildingType === undefined) { throw new Error() }
+        this.buildingType = _json_.buildingType
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.level === undefined) { throw new Error() }
+        this.level = _json_.level
+        if (_json_.reqCastleLevel === undefined) { throw new Error() }
+        this.reqCastleLevel = _json_.reqCastleLevel
+        if (_json_.costFood === undefined) { throw new Error() }
+        this.costFood = _json_.costFood
+        if (_json_.costWood === undefined) { throw new Error() }
+        this.costWood = _json_.costWood
+        if (_json_.costStone === undefined) { throw new Error() }
+        this.costStone = _json_.costStone
+        if (_json_.costGold === undefined) { throw new Error() }
+        this.costGold = _json_.costGold
+        if (_json_.upgradeSec === undefined) { throw new Error() }
+        this.upgradeSec = _json_.upgradeSec
+        if (_json_.power === undefined) { throw new Error() }
+        this.power = _json_.power
+        if (_json_.attrType === undefined) { throw new Error() }
+        this.attrType = _json_.attrType
+        if (_json_.attrValue === undefined) { throw new Error() }
+        this.attrValue = _json_.attrValue
+        if (_json_.protectCap === undefined) { throw new Error() }
+        this.protectCap = _json_.protectCap
+        if (_json_.wallHp === undefined) { throw new Error() }
+        this.wallHp = _json_.wallHp
+    }
+
+    /**
+     * 配置ID
+     */
+    readonly id: number
+    /**
+     * 建筑类型
+     */
+    readonly buildingType: ESlgBuildingType
+    /**
+     * 建筑名称
+     */
+    readonly name: string
+    /**
+     * 等级
+     */
+    readonly level: number
+    /**
+     * 前置主城等级
+     */
+    readonly reqCastleLevel: number
+    /**
+     * 粮食消耗
+     */
+    readonly costFood: number
+    /**
+     * 木材消耗
+     */
+    readonly costWood: number
+    /**
+     * 石料消耗
+     */
+    readonly costStone: number
+    /**
+     * 金币消耗
+     */
+    readonly costGold: number
+    /**
+     * 升级耗时(秒)
+     */
+    readonly upgradeSec: number
+    /**
+     * 提供战力
+     */
+    readonly power: number
+    /**
+     * 属性加成类型
+     */
+    readonly attrType: ESlgAttrType
+    /**
+     * 属性加成值
+     */
+    readonly attrValue: number
+    /**
+     * 仓库保护上限
+     */
+    readonly protectCap: number
+    /**
+     * 城墙耐久度
+     */
+    readonly wallHp: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG奇幻英雄基础成长配置表
+ */
+export class SlgHeroConfig {
+
+    constructor(_json_: any) {
+        if (_json_.heroId === undefined) { throw new Error() }
+        this.heroId = _json_.heroId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.specialtyClass === undefined) { throw new Error() }
+        this.specialtyClass = _json_.specialtyClass
+        if (_json_.rarity === undefined) { throw new Error() }
+        this.rarity = _json_.rarity
+        if (_json_.portraitKey === undefined) { throw new Error() }
+        this.portraitKey = _json_.portraitKey
+        if (_json_.baseLeadCap === undefined) { throw new Error() }
+        this.baseLeadCap = _json_.baseLeadCap
+        if (_json_.leadCapPerLv === undefined) { throw new Error() }
+        this.leadCapPerLv = _json_.leadCapPerLv
+        if (_json_.leadCapPerStar === undefined) { throw new Error() }
+        this.leadCapPerStar = _json_.leadCapPerStar
+        if (_json_.baseAtk === undefined) { throw new Error() }
+        this.baseAtk = _json_.baseAtk
+        if (_json_.baseDef === undefined) { throw new Error() }
+        this.baseDef = _json_.baseDef
+        if (_json_.baseHp === undefined) { throw new Error() }
+        this.baseHp = _json_.baseHp
+        if (_json_.activeSkillId === undefined) { throw new Error() }
+        this.activeSkillId = _json_.activeSkillId
+        if (_json_.passiveSkillId === undefined) { throw new Error() }
+        this.passiveSkillId = _json_.passiveSkillId
+    }
+
+    /**
+     * 英雄ID
+     */
+    readonly heroId: number
+    /**
+     * 英雄名称
+     */
+    readonly name: string
+    /**
+     * 英雄简介
+     */
+    readonly desc: string
+    /**
+     * 专精兵种
+     */
+    readonly specialtyClass: ESlgUnitClass
+    /**
+     * 品质星级
+     */
+    readonly rarity: number
+    /**
+     * 立绘Key
+     */
+    readonly portraitKey: string
+    /**
+     * 基础带兵上限
+     */
+    readonly baseLeadCap: number
+    /**
+     * 每级带兵加成
+     */
+    readonly leadCapPerLv: number
+    /**
+     * 每星带兵加成
+     */
+    readonly leadCapPerStar: number
+    /**
+     * 基础攻击加成
+     */
+    readonly baseAtk: number
+    /**
+     * 基础防御加成
+     */
+    readonly baseDef: number
+    /**
+     * 基础生命加成
+     */
+    readonly baseHp: number
+    /**
+     * 主动大招ID
+     */
+    readonly activeSkillId: number
+    /**
+     * 被动技能ID
+     */
+    readonly passiveSkillId: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG跨服KvK赛季阶段与积分奖励配置表
+ */
+export class SlgKvkConfig {
+
+    constructor(_json_: any) {
+        if (_json_.seasonId === undefined) { throw new Error() }
+        this.seasonId = _json_.seasonId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.crossBlockId === undefined) { throw new Error() }
+        this.crossBlockId = _json_.crossBlockId
+        if (_json_.kvkMapId === undefined) { throw new Error() }
+        this.kvkMapId = _json_.kvkMapId
+        if (_json_.previewSec === undefined) { throw new Error() }
+        this.previewSec = _json_.previewSec
+        if (_json_.preparingSec === undefined) { throw new Error() }
+        this.preparingSec = _json_.preparingSec
+        if (_json_.fightingSec === undefined) { throw new Error() }
+        this.fightingSec = _json_.fightingSec
+        if (_json_.settlingSec === undefined) { throw new Error() }
+        this.settlingSec = _json_.settlingSec
+        if (_json_.killPointPerTroop === undefined) { throw new Error() }
+        this.killPointPerTroop = _json_.killPointPerTroop
+        if (_json_.wonderPointPerMin === undefined) { throw new Error() }
+        this.wonderPointPerMin = _json_.wonderPointPerMin
+        if (_json_.top1RewardItemId === undefined) { throw new Error() }
+        this.top1RewardItemId = _json_.top1RewardItemId
+        if (_json_.top1RewardCount === undefined) { throw new Error() }
+        this.top1RewardCount = _json_.top1RewardCount
+        if (_json_.partRewardItemId === undefined) { throw new Error() }
+        this.partRewardItemId = _json_.partRewardItemId
+        if (_json_.partRewardCount === undefined) { throw new Error() }
+        this.partRewardCount = _json_.partRewardCount
+    }
+
+    /**
+     * 赛季ID
+     */
+    readonly seasonId: number
+    /**
+     * 赛季名称
+     */
+    readonly name: string
+    /**
+     * 所属战区ID
+     */
+    readonly crossBlockId: number
+    /**
+     * 跨服战场地图ID
+     */
+    readonly kvkMapId: number
+    /**
+     * 预告期(秒)
+     */
+    readonly previewSec: number
+    /**
+     * 备战期(秒)
+     */
+    readonly preparingSec: number
+    /**
+     * 激战期(秒)
+     */
+    readonly fightingSec: number
+    /**
+     * 结算期(秒)
+     */
+    readonly settlingSec: number
+    /**
+     * 每击杀敌兵积分
+     */
+    readonly killPointPerTroop: number
+    /**
+     * 占领王座每分钟积分
+     */
+    readonly wonderPointPerMin: number
+    /**
+     * 榜首奖励道具ID
+     */
+    readonly top1RewardItemId: number
+    /**
+     * 榜首奖励数量
+     */
+    readonly top1RewardCount: number
+    /**
+     * 参与奖励道具ID
+     */
+    readonly partRewardItemId: number
+    /**
+     * 参与奖励数量
+     */
+    readonly partRewardCount: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG大地图资源田/野怪/Boss/奇观配置表
+ */
+export class SlgMapObjConfig {
+
+    constructor(_json_: any) {
+        if (_json_.configId === undefined) { throw new Error() }
+        this.configId = _json_.configId
+        if (_json_.objType === undefined) { throw new Error() }
+        this.objType = _json_.objType
+        if (_json_.level === undefined) { throw new Error() }
+        this.level = _json_.level
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.zoneMin === undefined) { throw new Error() }
+        this.zoneMin = _json_.zoneMin
+        if (_json_.zoneMax === undefined) { throw new Error() }
+        this.zoneMax = _json_.zoneMax
+        if (_json_.footprint === undefined) { throw new Error() }
+        this.footprint = _json_.footprint
+        if (_json_.resourceItemId === undefined) { throw new Error() }
+        this.resourceItemId = _json_.resourceItemId
+        if (_json_.resourceAmount === undefined) { throw new Error() }
+        this.resourceAmount = _json_.resourceAmount
+        if (_json_.gatherRatePerMin === undefined) { throw new Error() }
+        this.gatherRatePerMin = _json_.gatherRatePerMin
+        if (_json_.monsterTroops === undefined) { throw new Error() }
+        this.monsterTroops = _json_.monsterTroops
+        if (_json_.monsterAtk === undefined) { throw new Error() }
+        this.monsterAtk = _json_.monsterAtk
+        if (_json_.monsterDef === undefined) { throw new Error() }
+        this.monsterDef = _json_.monsterDef
+        if (_json_.staminaCost === undefined) { throw new Error() }
+        this.staminaCost = _json_.staminaCost
+        if (_json_.rewardExp === undefined) { throw new Error() }
+        this.rewardExp = _json_.rewardExp
+        if (_json_.rewardItemId === undefined) { throw new Error() }
+        this.rewardItemId = _json_.rewardItemId
+        if (_json_.rewardItemCount === undefined) { throw new Error() }
+        this.rewardItemCount = _json_.rewardItemCount
+        if (_json_.spawnQuotaPerRegion === undefined) { throw new Error() }
+        this.spawnQuotaPerRegion = _json_.spawnQuotaPerRegion
+    }
+
+    /**
+     * 实体配置ID
+     */
+    readonly configId: number
+    /**
+     * 实体类型
+     */
+    readonly objType: ESlgMapObjType
+    /**
+     * 等级
+     */
+    readonly level: number
+    /**
+     * 展示名称
+     */
+    readonly name: string
+    /**
+     * 最小生态带(1~3)
+     */
+    readonly zoneMin: number
+    /**
+     * 最大生态带(1~3)
+     */
+    readonly zoneMax: number
+    /**
+     * 占格边长
+     */
+    readonly footprint: number
+    /**
+     * 产出资源道具ID
+     */
+    readonly resourceItemId: number
+    /**
+     * 矿点总储量
+     */
+    readonly resourceAmount: number
+    /**
+     * 基础每分钟采集量
+     */
+    readonly gatherRatePerMin: number
+    /**
+     * 守军/野怪兵力
+     */
+    readonly monsterTroops: number
+    /**
+     * 守军攻击
+     */
+    readonly monsterAtk: number
+    /**
+     * 守军防御
+     */
+    readonly monsterDef: number
+    /**
+     * 出征体力消耗
+     */
+    readonly staminaCost: number
+    /**
+     * 击败英雄经验
+     */
+    readonly rewardExp: number
+    /**
+     * 掉落道具ID
+     */
+    readonly rewardItemId: number
+    /**
+     * 掉落道具数
+     */
+    readonly rewardItemCount: number
+    /**
+     * 单Region刷新配额
+     */
+    readonly spawnQuotaPerRegion: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG三层战斗引擎技能配置表
+ */
+export class SlgSkillConfig {
+
+    constructor(_json_: any) {
+        if (_json_.skillId === undefined) { throw new Error() }
+        this.skillId = _json_.skillId
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.triggerTiming === undefined) { throw new Error() }
+        this.triggerTiming = _json_.triggerTiming
+        if (_json_.triggerParam === undefined) { throw new Error() }
+        this.triggerParam = _json_.triggerParam
+        if (_json_.chancePct === undefined) { throw new Error() }
+        this.chancePct = _json_.chancePct
+        if (_json_.cooldownRounds === undefined) { throw new Error() }
+        this.cooldownRounds = _json_.cooldownRounds
+        if (_json_.unitClassLimit === undefined) { throw new Error() }
+        this.unitClassLimit = _json_.unitClassLimit
+        if (_json_.targetType === undefined) { throw new Error() }
+        this.targetType = _json_.targetType
+        if (_json_.maxTargets === undefined) { throw new Error() }
+        this.maxTargets = _json_.maxTargets
+        if (_json_.aoeRadiusX100 === undefined) { throw new Error() }
+        this.aoeRadiusX100 = _json_.aoeRadiusX100
+        if (_json_.effectIds === undefined) { throw new Error() }
+        this.effectIds = _json_.effectIds
+    }
+
+    /**
+     * 技能ID
+     */
+    readonly skillId: number
+    /**
+     * 技能名称
+     */
+    readonly name: string
+    /**
+     * 技能描述
+     */
+    readonly desc: string
+    /**
+     * 触发时机
+     */
+    readonly triggerTiming: ESlgSkillTrigger
+    /**
+     * 触发阈值参数
+     */
+    readonly triggerParam: number
+    /**
+     * 触发概率(%)
+     */
+    readonly chancePct: number
+    /**
+     * 冷却拍数
+     */
+    readonly cooldownRounds: number
+    /**
+     * 兵种限制
+     */
+    readonly unitClassLimit: ESlgUnitClass
+    /**
+     * 目标选择器
+     */
+    readonly targetType: ESlgSkillTarget
+    /**
+     * 最大目标数
+     */
+    readonly maxTargets: number
+    /**
+     * AoE半径(x100)
+     */
+    readonly aoeRadiusX100: number
+    /**
+     * 原子效果ID列表(逗号分隔)
+     */
+    readonly effectIds: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG三层战斗引擎原子效果配置表
+ */
+export class SlgSkillEffectConfig {
+
+    constructor(_json_: any) {
+        if (_json_.effectId === undefined) { throw new Error() }
+        this.effectId = _json_.effectId
+        if (_json_.effectType === undefined) { throw new Error() }
+        this.effectType = _json_.effectType
+        if (_json_.factorX100 === undefined) { throw new Error() }
+        this.factorX100 = _json_.factorX100
+        if (_json_.buffId === undefined) { throw new Error() }
+        this.buffId = _json_.buffId
+        if (_json_.valueParam === undefined) { throw new Error() }
+        this.valueParam = _json_.valueParam
+        if (_json_.targetOverride === undefined) { throw new Error() }
+        this.targetOverride = _json_.targetOverride
+    }
+
+    /**
+     * 效果ID
+     */
+    readonly effectId: number
+    /**
+     * 效果类型
+     */
+    readonly effectType: ESlgEffectType
+    /**
+     * 伤害或治疗系数(x100)
+     */
+    readonly factorX100: number
+    /**
+     * 关联BuffID
+     */
+    readonly buffId: number
+    /**
+     * 附加数值参数
+     */
+    readonly valueParam: number
+    /**
+     * 目标覆写(0默认1自身2敌目标)
+     */
+    readonly targetOverride: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG学院与联盟科技配置表
+ */
+export class SlgTechConfig {
+
+    constructor(_json_: any) {
+        if (_json_.techId === undefined) { throw new Error() }
+        this.techId = _json_.techId
+        if (_json_.category === undefined) { throw new Error() }
+        this.category = _json_.category
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.maxLevel === undefined) { throw new Error() }
+        this.maxLevel = _json_.maxLevel
+        if (_json_.preTechId === undefined) { throw new Error() }
+        this.preTechId = _json_.preTechId
+        if (_json_.reqAcademyLevel === undefined) { throw new Error() }
+        this.reqAcademyLevel = _json_.reqAcademyLevel
+        if (_json_.attrType === undefined) { throw new Error() }
+        this.attrType = _json_.attrType
+        if (_json_.attrValuePerLv === undefined) { throw new Error() }
+        this.attrValuePerLv = _json_.attrValuePerLv
+        if (_json_.baseFood === undefined) { throw new Error() }
+        this.baseFood = _json_.baseFood
+        if (_json_.baseWood === undefined) { throw new Error() }
+        this.baseWood = _json_.baseWood
+        if (_json_.baseStone === undefined) { throw new Error() }
+        this.baseStone = _json_.baseStone
+        if (_json_.baseGold === undefined) { throw new Error() }
+        this.baseGold = _json_.baseGold
+        if (_json_.baseResearchSec === undefined) { throw new Error() }
+        this.baseResearchSec = _json_.baseResearchSec
+        if (_json_.powerPerLv === undefined) { throw new Error() }
+        this.powerPerLv = _json_.powerPerLv
+    }
+
+    /**
+     * 科技ID
+     */
+    readonly techId: number
+    /**
+     * 分类(1经济2军事3联盟)
+     */
+    readonly category: number
+    /**
+     * 科技名称
+     */
+    readonly name: string
+    /**
+     * 科技描述
+     */
+    readonly desc: string
+    /**
+     * 最高等级
+     */
+    readonly maxLevel: number
+    /**
+     * 前置科技ID
+     */
+    readonly preTechId: number
+    /**
+     * 前置学院等级
+     */
+    readonly reqAcademyLevel: number
+    /**
+     * 属性类型
+     */
+    readonly attrType: ESlgAttrType
+    /**
+     * 每级属性加成
+     */
+    readonly attrValuePerLv: number
+    /**
+     * 基础粮食
+     */
+    readonly baseFood: number
+    /**
+     * 基础木材
+     */
+    readonly baseWood: number
+    /**
+     * 基础石料
+     */
+    readonly baseStone: number
+    /**
+     * 基础金币
+     */
+    readonly baseGold: number
+    /**
+     * 基础耗时(秒)
+     */
+    readonly baseResearchSec: number
+    /**
+     * 每级战力
+     */
+    readonly powerPerLv: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * SLG四大兵种T1-T4属性与克制配置表
+ */
+export class SlgUnitConfig {
+
+    constructor(_json_: any) {
+        if (_json_.unitId === undefined) { throw new Error() }
+        this.unitId = _json_.unitId
+        if (_json_.unitClass === undefined) { throw new Error() }
+        this.unitClass = _json_.unitClass
+        if (_json_.tier === undefined) { throw new Error() }
+        this.tier = _json_.tier
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.atk === undefined) { throw new Error() }
+        this.atk = _json_.atk
+        if (_json_.def === undefined) { throw new Error() }
+        this.def = _json_.def
+        if (_json_.hp === undefined) { throw new Error() }
+        this.hp = _json_.hp
+        if (_json_.attackRangeX100 === undefined) { throw new Error() }
+        this.attackRangeX100 = _json_.attackRangeX100
+        if (_json_.moveSpeedX10 === undefined) { throw new Error() }
+        this.moveSpeedX10 = _json_.moveSpeedX10
+        if (_json_.loadCap === undefined) { throw new Error() }
+        this.loadCap = _json_.loadCap
+        if (_json_.counterClass === undefined) { throw new Error() }
+        this.counterClass = _json_.counterClass
+        if (_json_.counterBonusPct === undefined) { throw new Error() }
+        this.counterBonusPct = _json_.counterBonusPct
+        if (_json_.reqTechId === undefined) { throw new Error() }
+        this.reqTechId = _json_.reqTechId
+        if (_json_.costFood === undefined) { throw new Error() }
+        this.costFood = _json_.costFood
+        if (_json_.costWood === undefined) { throw new Error() }
+        this.costWood = _json_.costWood
+        if (_json_.costStone === undefined) { throw new Error() }
+        this.costStone = _json_.costStone
+        if (_json_.costGold === undefined) { throw new Error() }
+        this.costGold = _json_.costGold
+        if (_json_.trainSecPerTen === undefined) { throw new Error() }
+        this.trainSecPerTen = _json_.trainSecPerTen
+        if (_json_.power === undefined) { throw new Error() }
+        this.power = _json_.power
+    }
+
+    /**
+     * 兵种ID
+     */
+    readonly unitId: number
+    /**
+     * 兵种类别
+     */
+    readonly unitClass: ESlgUnitClass
+    /**
+     * 阶级(1~4)
+     */
+    readonly tier: number
+    /**
+     * 兵种名称
+     */
+    readonly name: string
+    /**
+     * 基础攻击
+     */
+    readonly atk: number
+    /**
+     * 基础防御
+     */
+    readonly def: number
+    /**
+     * 基础生命
+     */
+    readonly hp: number
+    /**
+     * 射程(x100格)
+     */
+    readonly attackRangeX100: number
+    /**
+     * 移速(x10格/秒)
+     */
+    readonly moveSpeedX10: number
+    /**
+     * 单兵负重
+     */
+    readonly loadCap: number
+    /**
+     * 克制兵种
+     */
+    readonly counterClass: ESlgUnitClass
+    /**
+     * 克制增伤(%)
+     */
+    readonly counterBonusPct: number
+    /**
+     * 前置科技ID
+     */
+    readonly reqTechId: number
+    /**
+     * 单兵粮耗
+     */
+    readonly costFood: number
+    /**
+     * 单兵木耗
+     */
+    readonly costWood: number
+    /**
+     * 单兵石耗
+     */
+    readonly costStone: number
+    /**
+     * 单兵金耗
+     */
+    readonly costGold: number
+    /**
+     * 每10兵训练秒数
+     */
+    readonly trainSecPerTen: number
+    /**
+     * 单兵战力
+     */
+    readonly power: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
  * 任务活跃度奖励
  */
 export class TaskActivityConfig {
@@ -2963,6 +4538,58 @@ export class TbGlobalConfig {
      * 邮件默认有效天数（天）
      */
     get  mailDefaultExpireDays(): number { return this._data.mailDefaultExpireDays; }
+    /**
+     * SLG单张大地图逻辑边长（格）
+     */
+    get  slgMapSize(): number { return this._data.slgMapSize; }
+    /**
+     * SLG大地图每边分块Actor数（6x6=36）
+     */
+    get  slgRegionGridCount(): number { return this._data.slgRegionGridCount; }
+    /**
+     * SLG AOI视野桶边长（格）
+     */
+    get  slgAoiCellSize(): number { return this._data.slgAoiCellSize; }
+    /**
+     * SLG永久迁服冷却时长（秒）
+     */
+    get  slgMigrateCooldownSec(): number { return this._data.slgMigrateCooldownSec; }
+    /**
+     * SLG永久迁服消耗的移民令道具ID
+     */
+    get  slgMigrateItemId(): number { return this._data.slgMigrateItemId; }
+    /**
+     * SLG进入跨服KvK战场消耗的跨服传送令道具ID
+     */
+    get  slgKvkTeleportItemId(): number { return this._data.slgKvkTeleportItemId; }
+    /**
+     * SLG玩家打野体力上限
+     */
+    get  slgStaminaMax(): number { return this._data.slgStaminaMax; }
+    /**
+     * SLG体力每恢复1点所需秒数
+     */
+    get  slgStaminaRecoverSec(): number { return this._data.slgStaminaRecoverSec; }
+    /**
+     * SLG新角色初始粮食
+     */
+    get  slgInitFood(): number { return this._data.slgInitFood; }
+    /**
+     * SLG新角色初始木材
+     */
+    get  slgInitWood(): number { return this._data.slgInitWood; }
+    /**
+     * SLG新角色初始石料
+     */
+    get  slgInitStone(): number { return this._data.slgInitStone; }
+    /**
+     * SLG新角色初始金币
+     */
+    get  slgInitGold(): number { return this._data.slgInitGold; }
+    /**
+     * 起服默认初始化的常规区服数量（至少3服支撑跨服）
+     */
+    get  slgDefaultSectorCount(): number { return this._data.slgDefaultSectorCount; }
 
     resolve(tables:Tables)
     {
@@ -3756,6 +5383,312 @@ export class TbMailTemplateConfig {
 
 
 
+/**
+ * SLG内城建筑升级配置表
+ */
+export class TbSlgBuildingConfig {
+    private _dataMap: Map<number, SlgBuildingConfig>
+    private _dataList: SlgBuildingConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgBuildingConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgBuildingConfig
+            _v = new SlgBuildingConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgBuildingConfig> { return this._dataMap; }
+    getDataList(): SlgBuildingConfig[] { return this._dataList; }
+
+    get(key: number): SlgBuildingConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG学院与联盟科技配置表
+ */
+export class TbSlgTechConfig {
+    private _dataMap: Map<number, SlgTechConfig>
+    private _dataList: SlgTechConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgTechConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgTechConfig
+            _v = new SlgTechConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.techId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgTechConfig> { return this._dataMap; }
+    getDataList(): SlgTechConfig[] { return this._dataList; }
+
+    get(key: number): SlgTechConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG四大兵种T1-T4属性与克制配置表
+ */
+export class TbSlgUnitConfig {
+    private _dataMap: Map<number, SlgUnitConfig>
+    private _dataList: SlgUnitConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgUnitConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgUnitConfig
+            _v = new SlgUnitConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.unitId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgUnitConfig> { return this._dataMap; }
+    getDataList(): SlgUnitConfig[] { return this._dataList; }
+
+    get(key: number): SlgUnitConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG奇幻英雄基础成长配置表
+ */
+export class TbSlgHeroConfig {
+    private _dataMap: Map<number, SlgHeroConfig>
+    private _dataList: SlgHeroConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgHeroConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgHeroConfig
+            _v = new SlgHeroConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.heroId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgHeroConfig> { return this._dataMap; }
+    getDataList(): SlgHeroConfig[] { return this._dataList; }
+
+    get(key: number): SlgHeroConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG三层战斗引擎技能配置表
+ */
+export class TbSlgSkillConfig {
+    private _dataMap: Map<number, SlgSkillConfig>
+    private _dataList: SlgSkillConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgSkillConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgSkillConfig
+            _v = new SlgSkillConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.skillId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgSkillConfig> { return this._dataMap; }
+    getDataList(): SlgSkillConfig[] { return this._dataList; }
+
+    get(key: number): SlgSkillConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG三层战斗引擎原子效果配置表
+ */
+export class TbSlgSkillEffectConfig {
+    private _dataMap: Map<number, SlgSkillEffectConfig>
+    private _dataList: SlgSkillEffectConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgSkillEffectConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgSkillEffectConfig
+            _v = new SlgSkillEffectConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.effectId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgSkillEffectConfig> { return this._dataMap; }
+    getDataList(): SlgSkillEffectConfig[] { return this._dataList; }
+
+    get(key: number): SlgSkillEffectConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG三层战斗引擎Buff配置表
+ */
+export class TbSlgBuffConfig {
+    private _dataMap: Map<number, SlgBuffConfig>
+    private _dataList: SlgBuffConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgBuffConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgBuffConfig
+            _v = new SlgBuffConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.buffId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgBuffConfig> { return this._dataMap; }
+    getDataList(): SlgBuffConfig[] { return this._dataList; }
+
+    get(key: number): SlgBuffConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG大地图资源田/野怪/Boss/奇观配置表
+ */
+export class TbSlgMapObjConfig {
+    private _dataMap: Map<number, SlgMapObjConfig>
+    private _dataList: SlgMapObjConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgMapObjConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgMapObjConfig
+            _v = new SlgMapObjConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.configId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgMapObjConfig> { return this._dataMap; }
+    getDataList(): SlgMapObjConfig[] { return this._dataList; }
+
+    get(key: number): SlgMapObjConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * SLG跨服KvK赛季阶段与积分奖励配置表
+ */
+export class TbSlgKvkConfig {
+    private _dataMap: Map<number, SlgKvkConfig>
+    private _dataList: SlgKvkConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SlgKvkConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SlgKvkConfig
+            _v = new SlgKvkConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.seasonId, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SlgKvkConfig> { return this._dataMap; }
+    getDataList(): SlgKvkConfig[] { return this._dataList; }
+
+    get(key: number): SlgKvkConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
 type JsonLoader = (file: string) => any
 
 export class Tables {
@@ -3879,6 +5812,51 @@ export class Tables {
      * 系统邮件模板文案配置表
      */
     get TbMailTemplateConfig(): TbMailTemplateConfig  { return this._TbMailTemplateConfig;}
+    private _TbSlgBuildingConfig: TbSlgBuildingConfig
+    /**
+     * SLG内城建筑升级配置表
+     */
+    get TbSlgBuildingConfig(): TbSlgBuildingConfig  { return this._TbSlgBuildingConfig;}
+    private _TbSlgTechConfig: TbSlgTechConfig
+    /**
+     * SLG学院与联盟科技配置表
+     */
+    get TbSlgTechConfig(): TbSlgTechConfig  { return this._TbSlgTechConfig;}
+    private _TbSlgUnitConfig: TbSlgUnitConfig
+    /**
+     * SLG四大兵种T1-T4属性与克制配置表
+     */
+    get TbSlgUnitConfig(): TbSlgUnitConfig  { return this._TbSlgUnitConfig;}
+    private _TbSlgHeroConfig: TbSlgHeroConfig
+    /**
+     * SLG奇幻英雄基础成长配置表
+     */
+    get TbSlgHeroConfig(): TbSlgHeroConfig  { return this._TbSlgHeroConfig;}
+    private _TbSlgSkillConfig: TbSlgSkillConfig
+    /**
+     * SLG三层战斗引擎技能配置表
+     */
+    get TbSlgSkillConfig(): TbSlgSkillConfig  { return this._TbSlgSkillConfig;}
+    private _TbSlgSkillEffectConfig: TbSlgSkillEffectConfig
+    /**
+     * SLG三层战斗引擎原子效果配置表
+     */
+    get TbSlgSkillEffectConfig(): TbSlgSkillEffectConfig  { return this._TbSlgSkillEffectConfig;}
+    private _TbSlgBuffConfig: TbSlgBuffConfig
+    /**
+     * SLG三层战斗引擎Buff配置表
+     */
+    get TbSlgBuffConfig(): TbSlgBuffConfig  { return this._TbSlgBuffConfig;}
+    private _TbSlgMapObjConfig: TbSlgMapObjConfig
+    /**
+     * SLG大地图资源田/野怪/Boss/奇观配置表
+     */
+    get TbSlgMapObjConfig(): TbSlgMapObjConfig  { return this._TbSlgMapObjConfig;}
+    private _TbSlgKvkConfig: TbSlgKvkConfig
+    /**
+     * SLG跨服KvK赛季阶段与积分奖励配置表
+     */
+    get TbSlgKvkConfig(): TbSlgKvkConfig  { return this._TbSlgKvkConfig;}
 
     constructor(loader: JsonLoader) {
         this._TbGlobalConfig = new TbGlobalConfig(loader('tbglobalconfig'))
@@ -3905,6 +5883,15 @@ export class Tables {
         this._TbBallTierConfig = new TbBallTierConfig(loader('tbballtierconfig'))
         this._TbItemConfig = new TbItemConfig(loader('tbitemconfig'))
         this._TbMailTemplateConfig = new TbMailTemplateConfig(loader('tbmailtemplateconfig'))
+        this._TbSlgBuildingConfig = new TbSlgBuildingConfig(loader('tbslgbuildingconfig'))
+        this._TbSlgTechConfig = new TbSlgTechConfig(loader('tbslgtechconfig'))
+        this._TbSlgUnitConfig = new TbSlgUnitConfig(loader('tbslgunitconfig'))
+        this._TbSlgHeroConfig = new TbSlgHeroConfig(loader('tbslgheroconfig'))
+        this._TbSlgSkillConfig = new TbSlgSkillConfig(loader('tbslgskillconfig'))
+        this._TbSlgSkillEffectConfig = new TbSlgSkillEffectConfig(loader('tbslgskilleffectconfig'))
+        this._TbSlgBuffConfig = new TbSlgBuffConfig(loader('tbslgbuffconfig'))
+        this._TbSlgMapObjConfig = new TbSlgMapObjConfig(loader('tbslgmapobjconfig'))
+        this._TbSlgKvkConfig = new TbSlgKvkConfig(loader('tbslgkvkconfig'))
 
         this._TbGlobalConfig.resolve(this)
         this._TbRankConfig.resolve(this)
@@ -3930,6 +5917,15 @@ export class Tables {
         this._TbBallTierConfig.resolve(this)
         this._TbItemConfig.resolve(this)
         this._TbMailTemplateConfig.resolve(this)
+        this._TbSlgBuildingConfig.resolve(this)
+        this._TbSlgTechConfig.resolve(this)
+        this._TbSlgUnitConfig.resolve(this)
+        this._TbSlgHeroConfig.resolve(this)
+        this._TbSlgSkillConfig.resolve(this)
+        this._TbSlgSkillEffectConfig.resolve(this)
+        this._TbSlgBuffConfig.resolve(this)
+        this._TbSlgMapObjConfig.resolve(this)
+        this._TbSlgKvkConfig.resolve(this)
     }
 }
 

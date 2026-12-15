@@ -25,6 +25,7 @@ data class NetConfig(
     val roomRpcBasePort: Int = 21400,
     val insightHttpBasePort: Int = 20900,
     val insightRpcBasePort: Int = 21500,
+    val slgRpcBasePort: Int = 21600,
 ) {
     fun resolvePrivateIp(): String {
         val fromEnv = System.getenv(privateIpEnv)?.takeIf { it.isNotBlank() }
@@ -52,6 +53,7 @@ data class NetConfig(
             NodeKind.game -> gameRpcBasePort
             NodeKind.center -> centerRpcBasePort
             NodeKind.room -> roomRpcBasePort
+            NodeKind.slg -> slgRpcBasePort
             NodeKind.insight -> insightRpcBasePort
         }
         return base + nodeId.id - 1

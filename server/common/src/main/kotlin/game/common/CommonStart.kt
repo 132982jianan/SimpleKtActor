@@ -8,6 +8,7 @@ import game.common.coroutine.Dispatcher
 import game.common.log.Log4j2
 import game.common.modules.config.ConfigService
 import game.common.modules.gameTime.GameTimeService
+import game.common.modules.sector.SectorService
 import game.common.mongo.Db
 import game.common.mongo.GlobalDb
 import game.common.mongo.Mongo
@@ -51,6 +52,10 @@ object CommonStart {
     private val gameTimeService: GameTimeService
         get() = SingletonFactory.getInst(GameTimeService::class.java)
 
+    // 多区服元数据领域入口
+    private val sectorService: SectorService
+        get() = SingletonFactory.getInst(SectorService::class.java)
+
     /*
      功能：初始化 SingletonFactory 单例依赖、日志、Nacos、Luban 配置、MongoDB、Redis、分布式时钟与服务发现。
      */
@@ -88,8 +93,9 @@ object CommonStart {
         redisManager.init()
         gameTimeService.loadOffset()
 
-        // step7: 加载全局 ID 分区码（首次启动按游戏日期写入）
+        // step7: 加载全局 ID 分区码（首次启动按游戏日期写入）并幂等补齐默认多区服（至少 3 服）
         GlobalDb.load()
+        sectorService.ensureDefaultSectors()
 
         // step8: 拉取全集群节点初始快照并订阅 Nacos 服务变更
         NacosServiceDiscovery.start(NodeKind.entries)

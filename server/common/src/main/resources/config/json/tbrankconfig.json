@@ -14,5 +14,37 @@
     "defaultLimit": 50,
     "maxLimit": 100,
     "desc": "按当前豆子降序，同豆按先达成优先"
+  },
+  {
+    "rankId": 3,
+    "name": "本服SLG战力榜",
+    "redisKey": "game:rank:slg:power",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "desc": "按本服SLG综合战力降序（按区服隔离）"
+  },
+  {
+    "rankId": 4,
+    "name": "本服SLG击杀榜",
+    "redisKey": "game:rank:slg:kill",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "desc": "按本服SLG累计击杀敌兵降序（按区服隔离）"
+  },
+  {
+    "rankId": 5,
+    "name": "本服SLG联盟榜",
+    "redisKey": "game:rank:slg:guild_power",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "desc": "按本服SLG联盟总战力降序（按区服隔离）"
+  },
+  {
+    "rankId": 6,
+    "name": "跨服KvK积分榜",
+    "redisKey": "game:rank:slg:kvk_score",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "desc": "跨服KvK王座争霸全战区个人积分榜"
   }
 ]

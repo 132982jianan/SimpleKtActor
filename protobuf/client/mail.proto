@@ -116,4 +116,6 @@ message MailInfo {
   int32 flag = 7;                      // 状态位掩码（Read/Claimed/Locked/Marked/ShowOnly）
   repeated MailRewardItem rewards = 8; // 附件奖励列表
   int64 globalMailId = 9;              // 来源全服邮件 ID（非全服邮件为 0）
+  int32 mailCategory = 10;             // 邮件分类（0=系统 1=SLG战斗战报 2=SLG侦查报告 3=SLG采集报告）
+  string extraJson = 11;               // 结构化扩展数据 JSON（如 SLG 战报回合与战损明细）
 }

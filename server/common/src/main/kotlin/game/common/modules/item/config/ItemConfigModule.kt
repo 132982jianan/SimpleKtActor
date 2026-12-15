@@ -12,6 +12,10 @@ import game.common.xls.Tables
 object ItemConfigModule : IConfigModule {
     const val ITEM_BEANS = 1
     const val ITEM_FISH_BULLETS = 2
+    const val ITEM_SLG_FOOD = 1001
+    const val ITEM_SLG_WOOD = 1002
+    const val ITEM_SLG_STONE = 1003
+    const val ITEM_SLG_GOLD = 1004
     const val MAX_ITEM_STACK = 999_999_999L
 
     private val validItemTypeSet = setOf(
@@ -21,6 +25,14 @@ object ItemConfigModule : IConfigModule {
         EItemType.ball_mass_boost,
         EItemType.composite_chest,
         EItemType.collectible,
+        EItemType.slg_resource,
+        EItemType.slg_speedup,
+        EItemType.slg_shield,
+        EItemType.slg_relocate,
+        EItemType.slg_stamina,
+        EItemType.slg_migrate,
+        EItemType.slg_kvk_teleport,
+        EItemType.slg_hero_token,
     )
 
     private val validQualitySet = setOf(

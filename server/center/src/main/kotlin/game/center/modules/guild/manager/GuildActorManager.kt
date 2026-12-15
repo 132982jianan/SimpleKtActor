@@ -10,9 +10,12 @@ import game.common.actor.ActorManagerService
 import game.common.db.DbGuild
 import game.common.db.model.GuildApply
 import game.common.db.model.GuildMember
+import game.common.db.model.slg.SlgGuildHelpData
 import game.common.modules.chat.config.ChatConfigModule
 import game.common.modules.id.IdService
+import game.common.modules.slg.config.SlgTechConfigModule
 import game.common.mongo.Db
+import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
@@ -42,7 +45,13 @@ import game.proto.GuildUpdateNoticeResp
 import game.proto.GuildUpdatePush
 import game.proto.GuildUpdateSettingReq
 import game.proto.GuildUpdateSettingResp
+import game.proto.SlgGuildHelpItem
 import game.rpc.proto.ActorAnswer
+import game.rpc.proto.CenterSlgGuildHelpOpAnswer
+import game.rpc.proto.CenterSlgGuildHelpOpAsk
+import game.rpc.proto.CenterSlgGuildTechDonateAnswer
+import game.rpc.proto.CenterSlgGuildTechDonateAsk
+import game.rpc.proto.GameSlgGuildHelpAppliedAsk
 import game.rpc.proto.GuildClearApplyAnswer
 import game.rpc.proto.GuildClearApplyAsk
 import game.rpc.proto.GuildCommitJoinAnswer
@@ -143,6 +152,12 @@ object GuildActorManager : IService {
      */
     suspend fun handleGuildApply(state: GuildActorState, applyPlayerId: Long): GuildApplyResp {
         val dbGuild = state.dbGuild
+        val applicantBrief = centerPlayerService.getOrLoadBrief(applyPlayerId)
+        val applicantSectorId = if (applicantBrief != null && applicantBrief.sectorId > 0) applicantBrief.sectorId else 1
+        val guildSectorId = if (dbGuild.sectorId > 0) dbGuild.sectorId else 1
+        if (applicantSectorId != guildSectorId) {
+            return GuildApplyResp.newBuilder().setCode(ErrorCode.GuildNotFound).build()
+        }
         if (applyPlayerId in dbGuild.members) {
             return GuildApplyResp.newBuilder().setCode(ErrorCode.GuildAlreadyIn).build()
         }
@@ -604,5 +619,137 @@ object GuildActorManager : IService {
         }
     }
 
+    /*
+     功能：处理 SLG 联盟帮助队列查询、发起求助与一键帮助全部盟友（异步通知受助者 Game 缩短队列时间）。
+     */
+    suspend fun handleSlgGuildHelpOp(
+        state: GuildActorState,
+        ask: CenterSlgGuildHelpOpAsk,
+    ): CenterSlgGuildHelpOpAnswer {
+        val dbGuild = state.dbGuild
+        if (ask.playerId !in dbGuild.members) {
+            return CenterSlgGuildHelpOpAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
+        }
+        val helps = dbGuild.slgHelps.toMutableList()
+        var helpedCount = 0
 
+        when (ask.opType) {
+            1 -> {
+                if (ask.queueId.isNotBlank() && helps.none { it.playerId == ask.playerId && it.queueId == ask.queueId }) {
+                    helps.add(
+                        SlgGuildHelpData(
+                            helpId = "${ask.playerId}_${ask.queueId}",
+                            playerId = ask.playerId,
+                            nickname = ask.nickname,
+                            queueId = ask.queueId,
+                            queueType = ask.queueType,
+                            helpCount = 0,
+                            maxHelpCount = ask.maxHelpCount.coerceAtLeast(1),
+                        ),
+                    )
+                    val updatedGuild = dbGuild.copy(slgHelps = helps.takeLast(50))
+                    state.dbGuild = updatedGuild
+                    Db.dbGuild.replace(updatedGuild)
+                }
+            }
+            2 -> {
+                val updatedList = ArrayList<SlgGuildHelpData>(helps.size)
+                val notifyTargets = ArrayList<Pair<Long, String>>()
+                for (item in helps) {
+                    if (item.playerId != ask.playerId && ask.playerId !in item.helperPlayerIds && item.helpCount < item.maxHelpCount) {
+                        val nextCount = item.helpCount + 1
+                        helpedCount++
+                        notifyTargets.add(item.playerId to item.queueId)
+                        if (nextCount < item.maxHelpCount) {
+                            updatedList.add(
+                                item.copy(
+                                    helpCount = nextCount,
+                                    helperPlayerIds = item.helperPlayerIds + ask.playerId,
+                                ),
+                            )
+                        }
+                    } else {
+                        updatedList.add(item)
+                    }
+                }
+                if (helpedCount == 0) {
+                    return CenterSlgGuildHelpOpAnswer.newBuilder().setCode(ErrorCode.SlgGuildHelpNothing).build()
+                }
+                val updatedGuild = dbGuild.copy(slgHelps = updatedList)
+                state.dbGuild = updatedGuild
+                Db.dbGuild.replace(updatedGuild)
+                for ((targetPlayerId, queueId) in notifyTargets) {
+                    val gameNodeId = centerPlayerService.getOnlineGameNodeId(targetPlayerId) ?: continue
+                    Cluster.postGame(gameNodeId) { stub ->
+                        stub.notifySlgGuildHelpApplied(
+                            GameSlgGuildHelpAppliedAsk.newBuilder()
+                                .setPlayerId(targetPlayerId)
+                                .setQueueId(queueId)
+                                .setHelpCount(1)
+                                .build(),
+                        )
+                    }
+                }
+            }
+        }
+
+        val respBuilder = CenterSlgGuildHelpOpAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setHelpedCount(helpedCount)
+        for (item in state.dbGuild.slgHelps) {
+            if (item.playerId != ask.playerId && ask.playerId !in item.helperPlayerIds && item.helpCount < item.maxHelpCount) {
+                respBuilder.addItems(
+                    SlgGuildHelpItem.newBuilder()
+                        .setHelpId(item.helpId)
+                        .setPlayerId(item.playerId)
+                        .setNickname(item.nickname)
+                        .setQueueId(item.queueId)
+                        .setQueueType(item.queueType)
+                        .setHelpCount(item.helpCount)
+                        .setMaxHelpCount(item.maxHelpCount)
+                        .build(),
+                )
+            }
+        }
+        return respBuilder.build()
+    }
+
+    /*
+     功能：处理 SLG 联盟科技捐献，累计经验自动升级联盟科技并持久化。
+     */
+    suspend fun handleSlgGuildTechDonate(
+        state: GuildActorState,
+        ask: CenterSlgGuildTechDonateAsk,
+    ): CenterSlgGuildTechDonateAnswer {
+        val dbGuild = state.dbGuild
+        if (ask.playerId !in dbGuild.members) {
+            return CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
+        }
+        val techCfg = SlgTechConfigModule.getConfig(ask.techId)
+        if (techCfg == null || techCfg.category != SlgTechConfigModule.CATEGORY_ALLIANCE) {
+            return CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
+        }
+        val levels = dbGuild.slgTechLevels.toMutableMap()
+        val exps = dbGuild.slgTechExp.toMutableMap()
+        var lv = levels[ask.techId] ?: 0
+        if (lv >= techCfg.maxLevel) {
+            return CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.SlgTechMaxLevel).build()
+        }
+        var exp = (exps[ask.techId] ?: 0L) + ask.expGain.coerceAtLeast(100L)
+        val needExp = (lv + 1) * 1000L
+        if (exp >= needExp) {
+            exp -= needExp
+            lv++
+        }
+        levels[ask.techId] = lv
+        exps[ask.techId] = exp
+        val updatedGuild = dbGuild.copy(slgTechLevels = levels, slgTechExp = exps)
+        state.dbGuild = updatedGuild
+        Db.dbGuild.replace(updatedGuild)
+        return CenterSlgGuildTechDonateAnswer.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .putAllGuildTechLevels(levels)
+            .putAllGuildTechExp(exps)
+            .build()
+    }
 }

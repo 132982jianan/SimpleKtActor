@@ -24,6 +24,8 @@ object MailProtoManager : IService {
             .setExpireAtMs(dbMail.expireAt.toEpochMilliseconds())
             .setFlag(dbMail.flag)
             .setGlobalMailId(dbMail.globalMailId)
+            .setMailCategory(dbMail.mailCategory)
+            .setExtraJson(dbMail.extraJson)
         for (rewardEntry in dbMail.rewards) {
             builder.addRewards(rewardEntry.toProto())
         }

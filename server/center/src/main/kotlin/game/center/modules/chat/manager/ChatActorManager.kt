@@ -55,6 +55,7 @@ object ChatActorManager : IService {
 
         val senderBrief = centerPlayerService.getOrLoadBrief(senderId)
         val senderName = senderBrief?.nickname ?: senderId.toString()
+        val senderSectorId = if (senderBrief != null && senderBrief.sectorId > 0) senderBrief.sectorId else 1
         val now = GameClock.nowMillis()
 
         when (request.channel) {
@@ -67,9 +68,31 @@ object ChatActorManager : IService {
                     .setTargetId(0L)
                     .setContent(content)
                     .setTimestamp(now)
+                    .setSectorId(senderSectorId)
                     .build()
 
-                appendRing(state.worldHistory, chatMsg)
+                val sectorDeque = state.sectorId2WorldHistoryMap.computeIfAbsent(senderSectorId) { ArrayDeque() }
+                appendRing(sectorDeque, chatMsg)
+                centerPlayerService.postSectorBroadcastOnline(
+                    senderSectorId,
+                    ChatMessagePush.newBuilder().setMessage(chatMsg).build(),
+                )
+                return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
+            }
+
+            ChatChannel.ChatCrossBlock -> {
+                val chatMsg = ChatMessage.newBuilder()
+                    .setMsgUid(idService.newChatId())
+                    .setChannel(ChatChannel.ChatCrossBlock)
+                    .setSenderId(senderId)
+                    .setSenderName(senderName)
+                    .setTargetId(0L)
+                    .setContent(content)
+                    .setTimestamp(now)
+                    .setSectorId(senderSectorId)
+                    .build()
+
+                appendRing(state.crossBlockHistory, chatMsg)
                 centerPlayerService.postAllGameBroadcastOnline(
                     ChatMessagePush.newBuilder().setMessage(chatMsg).build(),
                 )
@@ -116,19 +139,34 @@ object ChatActorManager : IService {
     }
 
     /*
-     功能：按频道读取世界聊天或指定私聊会话的最近消息。
+     功能：按频道读取本服世界聊天、跨服战区聊天或指定私聊会话的最近消息。
      */
-    fun handleChatHistory(
+    suspend fun handleChatHistory(
         state: ChatActorState,
         playerId: Long,
         request: ChatHistoryReq,
     ): ChatHistoryResp {
         return when (request.channel) {
             ChatChannel.ChatWorld -> {
+                val brief = try {
+                    centerPlayerService.getOrLoadBrief(playerId)
+                } catch (_: Exception) {
+                    null
+                }
+                val sectorId = if (brief != null && brief.sectorId > 0) brief.sectorId else 1
+                val history = state.sectorId2WorldHistoryMap[sectorId] ?: emptyList()
                 ChatHistoryResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
                     .setChannel(ChatChannel.ChatWorld)
-                    .addAllMessages(state.worldHistory)
+                    .addAllMessages(history)
+                    .build()
+            }
+
+            ChatChannel.ChatCrossBlock -> {
+                ChatHistoryResp.newBuilder()
+                    .setCode(ErrorCode.ErrOk)
+                    .setChannel(ChatChannel.ChatCrossBlock)
+                    .addAllMessages(state.crossBlockHistory)
                     .build()
             }
 

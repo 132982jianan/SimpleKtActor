@@ -66,6 +66,10 @@ import game.rpc.proto.CenterGuildUpdateNoticeAnswer
 import game.rpc.proto.CenterGuildUpdateNoticeAsk
 import game.rpc.proto.CenterGuildUpdateSettingAnswer
 import game.rpc.proto.CenterGuildUpdateSettingAsk
+import game.rpc.proto.CenterSlgGuildHelpOpAnswer
+import game.rpc.proto.CenterSlgGuildHelpOpAsk
+import game.rpc.proto.CenterSlgGuildTechDonateAnswer
+import game.rpc.proto.CenterSlgGuildTechDonateAsk
 import game.rpc.proto.GuildClearApplyAnswer
 import game.rpc.proto.GuildClearApplyAsk
 import game.rpc.proto.GuildCommitJoinAnswer
@@ -190,9 +194,9 @@ object GuildService : IService {
     }
 
     /*
-     功能：根据筛选条件查询公会索引，返回公会列表。
+     功能：根据筛选条件查询同区服公会索引，返回本服公会列表。
      */
-    fun handleGuildList(
+    suspend fun handleGuildList(
         state: GuildManagerActorState,
         playerId: Long,
         request: GuildListReq,
@@ -527,5 +531,49 @@ object GuildService : IService {
             ?: CenterGuildUpdateSettingAnswer.newBuilder()
                 .setResponse(GuildUpdateSettingResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
+    }
+
+    /*
+     功能：在 GuildActor 邮箱内处理 SLG 联盟帮助队列操作。
+     */
+    suspend fun handleSlgGuildHelpOp(
+        state: GuildActorState,
+        request: CenterSlgGuildHelpOpAsk,
+    ): CenterSlgGuildHelpOpAnswer {
+        return guildActorManager.handleSlgGuildHelpOp(state, request)
+    }
+
+    /*
+     功能：在 GuildActor 邮箱内处理 SLG 联盟科技捐献。
+     */
+    suspend fun handleSlgGuildTechDonate(
+        state: GuildActorState,
+        request: CenterSlgGuildTechDonateAsk,
+    ): CenterSlgGuildTechDonateAnswer {
+        return guildActorManager.handleSlgGuildTechDonate(state, request)
+    }
+
+    /*
+     功能：将 SLG 联盟帮助操作路由至目标 GuildActor 串行处理。
+     */
+    suspend fun callGuildActorSlgHelpOp(request: CenterSlgGuildHelpOpAsk): CenterSlgGuildHelpOpAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+        if (guildId == 0L) {
+            return CenterSlgGuildHelpOpAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
+        }
+        return actorManagerService.callProto(GuildActorId(guildId), request)
+            ?: CenterSlgGuildHelpOpAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
+    }
+
+    /*
+     功能：将 SLG 联盟科技捐献路由至目标 GuildActor 串行处理。
+     */
+    suspend fun callGuildActorSlgTechDonate(request: CenterSlgGuildTechDonateAsk): CenterSlgGuildTechDonateAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+        if (guildId == 0L) {
+            return CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
+        }
+        return actorManagerService.callProto(GuildActorId(guildId), request)
+            ?: CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
     }
 }

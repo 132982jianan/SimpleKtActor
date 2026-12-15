@@ -1,0 +1,146 @@
+[
+  {
+    "effectId": 20001,
+    "effectType": 1,
+    "factorX100": 180,
+    "buffId": 0,
+    "valueParam": 0,
+    "targetOverride": 0
+  },
+  {
+    "effectId": 20002,
+    "effectType": 2,
+    "factorX100": 220,
+    "buffId": 0,
+    "valueParam": 15,
+    "targetOverride": 0
+  },
+  {
+    "effectId": 20003,
+    "effectType": 3,
+    "factorX100": 95,
+    "buffId": 0,
+    "valueParam": 0,
+    "targetOverride": 0
+  },
+  {
+    "effectId": 20004,
+    "effectType": 5,
+    "factorX100": 120,
+    "buffId": 0,
+    "valueParam": 0,
+    "targetOverride": 1
+  },
+  {
+    "effectId": 20005,
+    "effectType": 4,
+    "factorX100": 140,
+    "buffId": 0,
+    "valueParam": 0,
+    "targetOverride": 1
+  },
+  {
+    "effectId": 20006,
+    "effectType": 6,
+    "factorX100": 0,
+    "buffId": 0,
+    "valueParam": -150,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20007,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30001,
+    "valueParam": 0,
+    "targetOverride": 1
+  },
+  {
+    "effectId": 20008,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30002,
+    "valueParam": 0,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20009,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30003,
+    "valueParam": 0,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20010,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30004,
+    "valueParam": 0,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20011,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30005,
+    "valueParam": 0,
+    "targetOverride": 1
+  },
+  {
+    "effectId": 20012,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30006,
+    "valueParam": 0,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20013,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30007,
+    "valueParam": 0,
+    "targetOverride": 1
+  },
+  {
+    "effectId": 20014,
+    "effectType": 8,
+    "factorX100": 0,
+    "buffId": 0,
+    "valueParam": 1,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20015,
+    "effectType": 9,
+    "factorX100": 85,
+    "buffId": 0,
+    "valueParam": 0,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20016,
+    "effectType": 6,
+    "factorX100": 0,
+    "buffId": 0,
+    "valueParam": 150,
+    "targetOverride": 1
+  },
+  {
+    "effectId": 20017,
+    "effectType": 7,
+    "factorX100": 0,
+    "buffId": 30008,
+    "valueParam": 0,
+    "targetOverride": 2
+  },
+  {
+    "effectId": 20018,
+    "effectType": 8,
+    "factorX100": 0,
+    "buffId": 0,
+    "valueParam": 2,
+    "targetOverride": 1
+  }
+]

@@ -37,5 +37,37 @@ public final class EItemType {
      * 仅背包展示不可消耗
      */
     public static final int collectible = 5;
+    /**
+     * SLG粮木石金基础资源
+     */
+    public static final int slg_resource = 6;
+    /**
+     * SLG建筑/科研/练兵/治疗/行军加速道具
+     */
+    public static final int slg_speedup = 7;
+    /**
+     * SLG主城和平保护罩道具
+     */
+    public static final int slg_shield = 8;
+    /**
+     * SLG随机/定点/新手迁城令
+     */
+    public static final int slg_relocate = 9;
+    /**
+     * SLG行军体力恢复药水
+     */
+    public static final int slg_stamina = 10;
+    /**
+     * SLG跨区永久迁服移民令
+     */
+    public static final int slg_migrate = 11;
+    /**
+     * SLG进出KvK跨服战场传送令
+     */
+    public static final int slg_kvk_teleport = 12;
+    /**
+     * SLG英雄经验书与升星信物
+     */
+    public static final int slg_hero_token = 13;
 }
 

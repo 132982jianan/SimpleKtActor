@@ -1,0 +1,231 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 拉取 SLG 内城全量快照
+message SlgCityInfoReq {}
+message SlgCityInfoResp {
+  ErrorCode code = 1;       // 错误码（ErrOk 表示成功）
+  SlgCitySnapshot city = 2; // 内城完整快照
+}
+
+// 一键收取内城资源田累计产出
+message SlgResourceCollectReq {
+  int32 buildingType = 1; // 0 表示收取全部资源建筑，否则指定建筑类型（2农田/3伐木/4采石/5金矿）
+}
+message SlgResourceCollectResp {
+  ErrorCode code = 1;       // 错误码
+  int64 gainedFood = 2;     // 本次收取粮食
+  int64 gainedWood = 3;     // 本次收取木材
+  int64 gainedStone = 4;    // 本次收取石料
+  int64 gainedGold = 5;     // 本次收取金币
+  SlgCitySnapshot city = 6; // 最新内城快照
+}
+
+// 升级指定内城建筑
+message SlgBuildUpgradeReq {
+  int32 buildingType = 1; // 建筑类型枚举值（ESlgBuildingType: 1~14）
+}
+message SlgBuildUpgradeResp {
+  ErrorCode code = 1;       // 错误码
+  SlgQueueInfo queue = 2;   // 新创建的建筑升级队列
+  SlgCitySnapshot city = 3; // 最新内城快照
+}
+
+// 使用加速道具缩短内城队列剩余时间
+message SlgQueueSpeedupReq {
+  string queueId = 1; // 队列唯一 ID
+  int32 itemId = 2;   // 加速道具 ID（50001/50002/50003）
+  int32 count = 3;    // 使用数量（默认 1）
+}
+message SlgQueueSpeedupResp {
+  ErrorCode code = 1;       // 错误码
+  bool finished = 2;        // 加速后该队列是否已直接完工
+  SlgCitySnapshot city = 3; // 最新内城快照
+}
+
+// 开始研究学院科技
+message SlgTechResearchReq {
+  int32 techId = 1; // 学院科技 ID（101~206）
+}
+message SlgTechResearchResp {
+  ErrorCode code = 1;       // 错误码
+  SlgQueueInfo queue = 2;   // 新创建的科技研究队列
+  SlgCitySnapshot city = 3; // 最新内城快照
+}
+
+// 兵营训练士兵
+message SlgTrainTroopReq {
+  int32 unitId = 1; // 兵种 ID（11~44）
+  int32 count = 2;  // 训练数量
+}
+message SlgTrainTroopResp {
+  ErrorCode code = 1;       // 错误码
+  SlgQueueInfo queue = 2;   // 新创建的训练队列
+  SlgCitySnapshot city = 3; // 最新内城快照
+}
+
+// 医院治疗重伤兵
+message SlgHealWoundedReq {
+  map<int32, int32> unitId2CountMap = 1; // 待治疗兵种 ID -> 数量（为空表示全部治疗）
+}
+message SlgHealWoundedResp {
+  ErrorCode code = 1;       // 错误码
+  SlgQueueInfo queue = 2;   // 新创建的治疗队列
+  SlgCitySnapshot city = 3; // 最新内城快照
+}
+
+// 英雄使用经验书升级
+message SlgHeroUpgradeReq {
+  int32 heroId = 1;    // 英雄 ID
+  int32 bookCount = 2; // 消耗英雄经验书数量（itemId=50501）
+}
+message SlgHeroUpgradeResp {
+  ErrorCode code = 1;      // 错误码
+  SlgHeroInfo hero = 2;    // 更新后的英雄详情
+  SlgAttrPanel attrs = 3;  // 重算后的属性与战力面板
+}
+
+// 英雄招募或使用信物升星
+message SlgHeroStarUpReq {
+  int32 heroId = 1; // 英雄 ID
+}
+message SlgHeroStarUpResp {
+  ErrorCode code = 1;     // 错误码
+  SlgHeroInfo hero = 2;   // 更新后的英雄详情
+  SlgAttrPanel attrs = 3; // 重算后的属性与战力面板
+}
+
+// 英雄升级技能等级
+message SlgHeroSkillUpReq {
+  int32 heroId = 1;    // 英雄 ID
+  int32 skillSlot = 2; // 技能槽位（1=主动大招 2=被动技）
+}
+message SlgHeroSkillUpResp {
+  ErrorCode code = 1;     // 错误码
+  SlgHeroInfo hero = 2;   // 更新后的英雄详情
+  SlgAttrPanel attrs = 3; // 重算后的属性与战力面板
+}
+
+// 保存英雄带兵预设编队
+message SlgFormationSaveReq {
+  SlgFormationPreset preset = 1; // 编队预设配置
+}
+message SlgFormationSaveResp {
+  ErrorCode code = 1;               // 错误码
+  repeated SlgFormationPreset presets = 2; // 全部预设编队列表
+}
+
+// 内城状态变动实时推送
+message SlgCityUpdatePush {
+  SlgCitySnapshot city = 1; // 最新内城快照
+}
+
+// 内城队列完工推送
+message SlgQueueFinishPush {
+  string queueId = 1;       // 已完工队列 ID
+  int32 queueType = 2;      // 队列类型（1建筑 2科技 3造兵 4治疗）
+  int32 targetId = 3;       // 建筑类型/科技ID/兵种ID
+  int32 resultCount = 4;    // 完工等级或完工数量
+  SlgCitySnapshot city = 5; // 完工后的内城快照
+}
+
+// 分来源属性聚合与综合战力变化推送
+message SlgAttrUpdatePush {
+  SlgAttrPanel attrs = 1; // 最新属性面板与战力
+}
+
+//////////下面是一些结构//////////
+
+// 内城建筑状态
+message SlgBuildingInfo {
+  int32 buildingType = 1;    // 建筑类型（1~14）
+  int32 level = 2;           // 当前等级
+  int64 pendingResource = 3; // 资源建筑当前未收取的累计产出
+}
+
+// 内城进行中队列（建筑/科技/造兵/治疗）
+message SlgQueueInfo {
+  string queueId = 1;       // 队列唯一 ID
+  int32 queueType = 2;      // 队列类型（1=建筑 2=科技 3=造兵 4=治疗）
+  int32 targetId = 3;       // 目标 ID（建筑类型 / techId / unitId / 0）
+  int32 targetLevel = 4;    // 目标等级或数量
+  int64 startTimeMs = 5;    // 开始逻辑时间戳（毫秒）
+  int64 finishTimeMs = 6;   // 预计完工逻辑时间戳（毫秒）
+  int32 helpCount = 7;      // 已获得的联盟帮助次数
+  int32 maxHelpCount = 8;   // 最大可受助次数
+  bool helpRequested = 9;   // 是否已向联盟发起求助
+}
+
+// 英雄信息
+message SlgHeroInfo {
+  int32 heroId = 1;          // 英雄 ID
+  int32 level = 2;           // 英雄等级
+  int32 exp = 3;             // 当前等级经验
+  int32 star = 4;            // 当前星级（1~5）
+  int32 activeSkillLv = 5;   // 主动大招等级
+  int32 passiveSkillLv = 6;  // 被动技能等级
+  int32 leadCapacity = 7;    // 当前统帅带兵上限
+  int64 deployedTroopId = 8; // 当前出征所在部队 ID（空闲为 0）
+}
+
+// 英雄带兵预设编队
+message SlgFormationPreset {
+  int32 slotIndex = 1;                   // 预设槽位（1~5）
+  string name = 2;                       // 编队名称
+  repeated int32 heroIds = 3;            // 出征英雄列表（第1位为主将，后续为副将）
+  map<int32, int32> unitId2CountMap = 4; // 兵种 ID -> 携带兵力数量
+}
+
+// 分来源属性明细项
+message SlgAttrSourceEntry {
+  int32 attrType = 1;   // 属性类型（ESlgAttrType）
+  int64 totalValue = 2; // 汇总总值
+  int64 fromBuild = 3;  // 来自内城建筑
+  int64 fromTech = 4;   // 来自学院科技
+  int64 fromHero = 5;   // 来自英雄养成
+  int64 fromGuild = 6;  // 来自联盟科技
+  int64 fromBuff = 7;   // 来自道具或王国王座增益
+}
+
+// 综合属性与战力面板
+message SlgAttrPanel {
+  int64 totalPower = 1;                   // SLG 综合战力
+  int32 marchQueueLimit = 2;              // 同时出征队列上限
+  int32 hospitalCap = 3;                  // 医院伤兵容量上限
+  int64 warehouseProtectCap = 4;          // 仓库资源保护上限
+  repeated SlgAttrSourceEntry entries = 5; // 各维度分来源属性明细
+}
+
+// 内城完整快照
+message SlgCitySnapshot {
+  int32 sectorId = 1;                       // 玩家所属本服 ID
+  int32 currentMapId = 2;                   // 玩家主城当前所在大地图 ID（本服或 10001 KvK）
+  int64 cityObjId = 3;                      // 当前所在地图的主城实体 ID
+  int32 cityX = 4;                          // 主城 X 坐标
+  int32 cityY = 5;                          // 主城 Y 坐标
+  int64 food = 6;                           // 粮食余额
+  int64 wood = 7;                           // 木材余额
+  int64 stone = 8;                          // 石料余额
+  int64 gold = 9;                           // 金币余额
+  int32 stamina = 10;                       // 当前体力值
+  int32 maxStamina = 11;                    // 体力上限
+  int64 shieldEndTimeMs = 12;               // 和平护盾截止逻辑时间戳（0 表示无盾）
+  int32 wallHp = 13;                        // 当前城墙耐久度
+  int32 maxWallHp = 14;                     // 城墙最大耐久度
+  int64 burnEndTimeMs = 15;                 // 城墙燃烧截止时间戳（0 表示未着火）
+  repeated SlgBuildingInfo buildings = 16;  // 全部 14 类建筑状态
+  repeated SlgQueueInfo queues = 17;        // 全部进行中队列
+  map<int32, int32> techLevels = 18;        // 学院科技 ID -> 等级
+  map<int32, int32> idleTroops = 19;        // 主城空闲兵力（unitId -> count）
+  map<int32, int32> woundedTroops = 20;     // 医院重伤兵力（unitId -> count）
+  repeated SlgHeroInfo heroes = 21;         // 已拥有英雄列表
+  repeated SlgFormationPreset presets = 22; // 预设英雄编队列表
+  SlgAttrPanel attrs = 23;                  // 属性与战力面板
+  int64 serverTimeMs = 24;                  // 当前服务端分布式逻辑时间戳
+}

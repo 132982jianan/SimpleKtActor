@@ -26,6 +26,26 @@ enum class RedisKeyEnum(
      * 通用分布式锁前缀（默认 10 秒过期）
      */
     LOCK("game:lock:", 10L),
+
+    /**
+     * SLG 本服战力榜前缀（拼接 sectorId）
+     */
+    SLG_POWER_RANK("game:rank:slg:power:"),
+
+    /**
+     * SLG 本服击杀榜前缀（拼接 sectorId）
+     */
+    SLG_KILL_RANK("game:rank:slg:kill:"),
+
+    /**
+     * SLG 本服联盟战力榜前缀（拼接 sectorId）
+     */
+    SLG_GUILD_POWER_RANK("game:rank:slg:guild_power:"),
+
+    /**
+     * SLG 跨服 KvK 个人积分榜
+     */
+    SLG_KVK_SCORE_RANK("game:rank:slg:kvk_score"),
     ;
 
     fun buildKey(vararg parts: String): String {

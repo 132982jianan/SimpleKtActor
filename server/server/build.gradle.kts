@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":game"))
     implementation(project(":center"))
     implementation(project(":room"))
+    implementation(project(":slg"))
     implementation(project(":insight"))
 
     configurations.configureEach {

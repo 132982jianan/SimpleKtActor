@@ -95,6 +95,13 @@ object RankRedisManager : IService {
     }
 
     /**
+     * 从指定榜单 ZSet 中移除玩家条目（用于永久迁服时摘除原服 SLG 排行榜）。
+     */
+    suspend fun removePlayerFromRank(rankKey: String, playerId: Long) {
+        redisManager.redisCoroutinesCommands.zrem(rankKey, playerId.toString())
+    }
+
+    /**
      * 批量读取排行榜玩家展示快照。
      */
     suspend fun getRankMetas(playerIds: List<Long>): Map<Long, RankPlayerMeta> {

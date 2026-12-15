@@ -262,6 +262,96 @@ export function errorCodeText(code: number | null | undefined): string {
       return '该道具不可手动使用'
     case E.ItemBallBoostAlreadyActive:
       return '已激活下局球球开局质量加成，请先进入对局消耗'
+    case E.SlgResourceNotEnough:
+      return '粮木石金资源不足'
+    case E.SlgBuildQueueBusy:
+      return '建筑升级队列已满，请加速或等待完工'
+    case E.SlgBuildMaxLevel:
+      return '该建筑已达最高等级'
+    case E.SlgBuildPreCondNotMet:
+      return '前置主城或建筑等级不足'
+    case E.SlgTechQueueBusy:
+      return '学院科技研究队列已占用'
+    case E.SlgTechMaxLevel:
+      return '该科技已达最高等级'
+    case E.SlgTechPreCondNotMet:
+      return '前置科技或学院等级不足'
+    case E.SlgTrainQueueBusy:
+      return '兵营训练队列已占用'
+    case E.SlgUnitNotUnlocked:
+      return '该兵种尚未解锁'
+    case E.SlgHealQueueBusy:
+      return '医院治疗队列已占用'
+    case E.SlgNoWoundedTroops:
+      return '医院中当前没有可治疗的伤兵'
+    case E.SlgHeroNotFound:
+      return '指定英雄不存在或未招募'
+    case E.SlgHeroDeployed:
+      return '该英雄正在大地图出征中'
+    case E.SlgQueueNotFound:
+      return '目标队列不存在或已完工'
+    case E.SlgSpeedupItemInvalid:
+      return '加速道具无效或数量不足'
+    case E.SlgMapNodeUnavailable:
+      return '目标大地图节点暂不可用，请稍后重试'
+    case E.SlgMarchQueueFull:
+      return '同时出征队列数已达上限'
+    case E.SlgTroopNotEnough:
+      return '主城空闲兵力不足或超过英雄带兵上限'
+    case E.SlgStaminaNotEnough:
+      return '行军体力不足，可使用体力药剂恢复'
+    case E.SlgHeroRequired:
+      return '出征编队必须至少选择一名主将'
+    case E.SlgTargetInvalid:
+      return '目标坐标或实体已失效'
+    case E.SlgTargetShielded:
+      return '目标主城正处于和平护盾或跨服虚影保护中'
+    case E.SlgTargetAlly:
+      return '不能攻击同盟成员或己方单位'
+    case E.SlgTileBlocked:
+      return '目标位置被山河阻挡或已被占用'
+    case E.SlgPathNotFound:
+      return '无法寻路到达目标位置'
+    case E.SlgTroopNotFound:
+      return '指定在外部队不存在或已回城'
+    case E.SlgTroopCannotCommand:
+      return '部队当前状态不允许该操控'
+    case E.SlgRelocateItemNotEnough:
+      return '迁城令数量不足'
+    case E.SlgRelocateHasMarch:
+      return '仍有在外部队或集结，暂不可迁城'
+    case E.SlgGuildRequired:
+      return '需先加入联盟才可执行此操作'
+    case E.SlgGuildHelpNothing:
+      return '当前没有可帮助的盟友队列'
+    case E.SlgRallyNotFound:
+      return '目标集结不存在或已发车/解散'
+    case E.SlgRallyFull:
+      return '目标集结兵力已满'
+    case E.SlgMigrateBusy:
+      return '正在执行迁服或跨服传送，请稍候'
+    case E.SlgMigrateSameSector:
+      return '目标区服与当前区服相同'
+    case E.SlgMigrateTargetClosed:
+      return '目标区服暂未开放迁入'
+    case E.SlgMigrateInKvk:
+      return '请先离开跨服 KvK 战场返回本服后再迁服'
+    case E.SlgMigrateHasGuild:
+      return '永久迁服前请先退出当前所属联盟'
+    case E.SlgMigrateHasMarch:
+      return '永久迁服前须先召回全部在外部队与集结'
+    case E.SlgMigrateCooldown:
+      return '永久迁服冷却尚未结束'
+    case E.SlgMigrateItemNotEnough:
+      return '王国移民令不足'
+    case E.SlgKvkNotFighting:
+      return '跨服 KvK 战场尚未进入激战开放阶段'
+    case E.SlgKvkAlreadyIn:
+      return '当前已身处跨服 KvK 战场'
+    case E.SlgKvkNotIn:
+      return '当前不在跨服 KvK 战场中'
+    case E.SlgKvkItemNotEnough:
+      return '跨服战场传送令不足'
     default:
       return `操作失败 (code=${code ?? -1})`
   }

@@ -5,6 +5,7 @@ import game.common.actor.Actor
 import game.center.modules.auction.AuctionService
 import game.center.modules.guild.GuildService
 import game.center.modules.mail.MailService
+import game.center.modules.slgkvk.SlgKvkService
 import game.center.rpc.CenterRpcImpl
 import game.common.CommonStart
 import game.common.constant.PackageConstant
@@ -32,6 +33,9 @@ object CenterStart : IServerStart {
     private val mailService: MailService
         get() = SingletonFactory.getInst(MailService::class.java)
 
+    private val slgKvkService: SlgKvkService
+        get() = SingletonFactory.getInst(SlgKvkService::class.java)
+
     private val centerRpcImpl: CenterRpcImpl
         get() = SingletonFactory.getInst(CenterRpcImpl::class.java)
 
@@ -57,6 +61,7 @@ object CenterStart : IServerStart {
             guildService.callGuildManagerActorInitFromDatabase()
             auctionService.callAuctionActorInitFromDatabase()
             mailService.callMailManagerActorInitFromDatabase()
+            slgKvkService.callInitFromDatabase()
         }
 
         // step3: 启动匹配、房间路由与社交业务的 gRPC 服务

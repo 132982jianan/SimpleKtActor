@@ -234,6 +234,7 @@ message GuildBriefIndex {
   bool autoJoin = 6;     // 是否开启自动加入
   int64 leaderId = 7;    // 会长玩家 ID
   string leaderName = 8; // 会长玩家昵称
+  int32 sectorId = 9;    // 公会所属区服 ID（按服隔离）
 }
 
 // Game 定时任务通知 PlayerActor 检查是否需要保存档案，不创建离线 Actor。
@@ -464,6 +465,8 @@ message MailActorDeliverAsk {
   int64 expireAtMs = 7;                     // 过期时间（毫秒）
   int32 flag = 8;                           // 初始状态位掩码
   int64 globalMailId = 9;                   // 来源全服邮件 ID（非全服为 0）
+  int32 mailCategory = 10;                  // 邮件分类（0系统 1战斗战报 2侦查报告 3采集报告）
+  string extraJson = 11;                    // 结构化扩展 JSON
 }
 message MailActorDeliverAnswer {
   bool ok = 1;      // 是否投递成功
@@ -503,3 +506,106 @@ message MailActorIdleCheckAsk {
 message MailActorEvictExpiredAsk {
   int64 cutoffMillis = 1; // 过期截止逻辑时间戳（毫秒）
 }
+
+// ==================== Account 永久迁服内部协议 ====================
+
+// PlayerActor 永久迁服成功后通知 AccountActor 原子改写账号所属区服
+message AccountCommitMigrateAsk {
+  int64 playerId = 1;     // 玩家 ID
+  int32 fromSectorId = 2; // 原区服 ID
+  int32 toSectorId = 3;   // 新区服 ID
+}
+message AccountCommitMigrateAnswer {
+  bool ok = 1; // 是否改写成功
+}
+
+// ==================== SLG 内部 Actor 通信协议 ====================
+
+// SLG Region 2Hz 行军/采集/刷怪与 30s 脏盘节拍通知
+message SlgRegionTickAsk {
+  int32 mapId = 1;   // 地图 ID
+  int32 regionX = 2; // 分块 X
+  int32 regionY = 3; // 分块 Y
+  int64 tickSeq = 4; // 单调递增节拍序号
+}
+
+// SLG Region 停服全量刷盘并关闭通知
+message SlgRegionShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}
+
+// SLG Region 之间无锁单向异步部队交接（严禁 Region <-> Region 双向 call）
+message SlgTroopHandoverAsk {
+  int32 mapId = 1;         // 地图 ID
+  int64 troopId = 2;       // 部队 ID
+  int32 handoverSeq = 3;   // 单调递增交接序号（幂等防重）
+  string troopJson = 4;    // 完整部队状态序列化 JSON
+}
+
+// SLG 跨 Region 穿格行军线同步登记/注销（维度二 AOI）
+message SlgLineSegmentSyncAsk {
+  int32 mapId = 1;          // 地图 ID
+  int64 troopId = 2;        // 行军线对应部队 ID
+  bool remove = 3;          // true=注销 false=登记/更新
+  string lineJson = 4;      // 行军线与覆盖桶信息 JSON
+}
+
+// SLG BattleActor 双频节拍通知（500ms 空间追击 + 1000ms 战斗技能/Buff 结算）
+message SlgBattleTickAsk {
+  int64 battleId = 1; // 战斗 ID
+  int64 tickSeq = 2;  // 单调节拍序号
+}
+
+// SLG 新部队中途动态加入进行中的战斗（多队围殴/增援）
+message SlgBattleJoinAsk {
+  int64 battleId = 1;    // 战斗 ID
+  int32 side = 2;        // 阵营（1攻方 2守方）
+  string unitJson = 3;   // 参战单位完整快照 JSON
+}
+
+// SLG 战中动态操控指令（切换集火目标、走位拉扯或主动撤离脱战）
+message SlgBattleCommandAsk {
+  int64 battleId = 1;      // 战斗 ID
+  int64 unitEntityId = 2;  // 部队 ID
+  int32 commandType = 3;   // 1=切换锁定目标 2=走位拉扯 3=主动脱战撤军
+  int64 targetEntityId = 4; // 新锁定目标 ID
+  int32 moveX100 = 5;      // 拉扯目标 X (x100)
+  int32 moveY100 = 6;      // 拉扯目标 Y (x100)
+}
+
+// SLG 停服时通知活跃 BattleActor 优雅中止并保存残兵回写 Region
+message SlgBattleShutdownAsk {
+  string reason = 1; // 停服原因
+}
+
+// SLG BattleActor 推送 1Hz 战斗帧或结算结果回 SlgRegionActor
+message SlgRegionBattleUpdateAsk {
+  int32 mapId = 1;       // 地图 ID
+  int64 battleId = 2;    // 战斗 ID
+  bool finished = 3;     // 是否已结束
+  int32 centerX = 4;     // 战场中心 X
+  int32 centerY = 5;     // 战场中心 Y
+  bytes frameBytes = 6;  // SlgBattleFramePush 序列化字节（用于 Region AOI 广播）
+  string settleJson = 7; // 战毕结算摘要 JSON（各参战单位存活兵力、胜负与目标归属变化）
+}
+
+// SLG RallyActor 集结倒计时发车与汇合/取消通知
+message SlgRallyTickAsk {
+  int64 rallyId = 1; // 集结 ID
+}
+message SlgRallyMemberArrivedAsk {
+  int64 rallyId = 1;   // 集结 ID
+  int64 playerId = 2;  // 到达成员 ID
+  int64 troopId = 3;   // 成员汇合部队 ID
+  string memberJson = 4; // 成员部队快照 JSON
+}
+message SlgRallyCancelAsk {
+  int64 rallyId = 1; // 集结 ID
+  string reason = 2; // 取消原因
+}
+
+// Center SlgKvkSupervisorActor 赛程定时检测节拍
+message SlgKvkSupervisorTickAsk {
+  int64 tickSeq = 1; // 节拍序号
+}
+

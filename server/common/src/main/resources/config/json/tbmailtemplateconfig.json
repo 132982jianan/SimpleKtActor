@@ -22,5 +22,35 @@
     "defaultTitle": "系统运维通知",
     "defaultContent": "来自运维管理中心的通知邮件。",
     "expireDays": 30
+  },
+  {
+    "templateKey": "slg_battle_report",
+    "defaultTitle": "SLG战斗战报",
+    "defaultContent": "您的部队已完成了一场大地图实时交锋，点击查看完整回合战损、技能触发与战利品详情。",
+    "expireDays": 30
+  },
+  {
+    "templateKey": "slg_scout_report",
+    "defaultTitle": "SLG斥候侦查报告",
+    "defaultContent": "您的高速斥候已完成目标侦查并安全返回，情报详情已整理归档。",
+    "expireDays": 15
+  },
+  {
+    "templateKey": "slg_gather_report",
+    "defaultTitle": "SLG资源采集报告",
+    "defaultContent": "您的采集部队已满载凯旋，所获资源已自动存入城堡仓库。",
+    "expireDays": 15
+  },
+  {
+    "templateKey": "slg_migrate_notice",
+    "defaultTitle": "王国永久迁服通知",
+    "defaultContent": "您的王国已成功完成跨服迁徙，全部内城养成、英雄与军队已完好随行落户新王国！",
+    "expireDays": 30
+  },
+  {
+    "templateKey": "slg_kvk_reward",
+    "defaultTitle": "跨服KvK王座争霸赛季奖励",
+    "defaultContent": "本赛季跨服王座争霸已圆满落幕，感谢领主浴血奋战，特颁发赛季荣耀奖励！",
+    "expireDays": 30
   }
 ]

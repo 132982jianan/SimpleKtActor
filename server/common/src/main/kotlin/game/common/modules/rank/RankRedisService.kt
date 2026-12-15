@@ -42,6 +42,10 @@ object RankRedisService : IService {
         return rankRedisManager.getPlayerRank(rankKey, playerId)
     }
 
+    suspend fun removePlayerFromRank(rankKey: String, playerId: Long) {
+        rankRedisManager.removePlayerFromRank(rankKey, playerId)
+    }
+
     suspend fun getRankMetas(playerIds: List<Long>): Map<Long, RankPlayerMeta> {
         return rankRedisManager.getRankMetas(playerIds)
     }

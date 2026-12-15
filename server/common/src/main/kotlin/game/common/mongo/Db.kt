@@ -9,6 +9,8 @@ import game.common.db.DbGlobal
 import game.common.db.DbGlobalMail
 import game.common.db.DbGuild
 import game.common.db.DbGuildName
+import com.mongodb.client.model.Filters
+import com.mongodb.client.model.IndexOptions
 import com.mongodb.client.model.Indexes
 import game.common.db.DbDdzReplay
 import game.common.db.DbGomokuReplay
@@ -16,6 +18,10 @@ import game.common.db.DbMail
 import game.common.db.DbMjReplay
 import game.common.db.DbMobaReplay
 import game.common.db.DbPlayer
+import game.common.db.DbSector
+import game.common.db.DbSlgKvkState
+import game.common.db.DbSlgMapObj
+import game.common.db.DbSlgTroop
 
 /**
  * 全局 MongoDB 集合统一注册入口。
@@ -48,6 +54,14 @@ object Db {
     lateinit var dbMail: DbCollection<Long, DbMail>
         private set
     lateinit var dbGlobalMail: DbCollection<Long, DbGlobalMail>
+        private set
+    lateinit var dbSector: DbCollection<Int, DbSector>
+        private set
+    lateinit var dbSlgMapObj: DbCollection<Long, DbSlgMapObj>
+        private set
+    lateinit var dbSlgTroop: DbCollection<Long, DbSlgTroop>
+        private set
+    lateinit var dbSlgKvkState: DbCollection<Int, DbSlgKvkState>
         private set
 
     suspend fun start() {
@@ -94,5 +108,43 @@ object Db {
         dbPlayer.createIndex(DbPlayer::accountId)
         dbPlayer.createIndex(DbPlayer::nickname)
         dbPlayer.createIndex(DbPlayer::score)
+
+        // SLG 多区服与大地图持久化集合及索引。
+        dbSector = DbCollection.create(database)
+        dbSlgMapObj = DbCollection.create(database)
+        dbSlgTroop = DbCollection.create(database)
+        dbSlgKvkState = DbCollection.create(database)
+
+        dbSlgMapObj.createIndex(
+            Indexes.compoundIndex(
+                Indexes.ascending("mapId"),
+                Indexes.ascending("regionX"),
+                Indexes.ascending("regionY"),
+            ),
+        )
+        // 单张大地图下每个玩家最多存在一座主城（objType=1），防止迁服或并发建城产生双主城。
+        dbSlgMapObj.createIndex(
+            Indexes.compoundIndex(
+                Indexes.ascending("mapId"),
+                Indexes.ascending("ownerPlayerId"),
+                Indexes.ascending("objType"),
+            ),
+            IndexOptions()
+                .unique(true)
+                .partialFilterExpression(
+                    Filters.and(
+                        Filters.eq("objType", 1),
+                        Filters.gt("ownerPlayerId", 0L),
+                    ),
+                ),
+        )
+        dbSlgTroop.createIndex(
+            Indexes.compoundIndex(
+                Indexes.ascending("mapId"),
+                Indexes.ascending("regionX"),
+                Indexes.ascending("regionY"),
+            ),
+        )
+        dbSlgTroop.createIndex(DbSlgTroop::ownerPlayerId)
     }
 }

@@ -43,6 +43,7 @@ object GuildDetailManager : IService {
             .setMaxMembers(dbGuild.maxMembers)
             .setAutoJoin(dbGuild.autoJoin)
             .setCreatedAt(dbGuild.createdAt.toEpochMilliseconds())
+            .setSectorId(dbGuild.sectorId)
 
         val sortedMembers = dbGuild.members.values.sortedWith(
             compareByDescending<GuildMember> { it.role }
@@ -93,6 +94,7 @@ object GuildDetailManager : IService {
             .setAutoJoin(dbGuild.autoJoin)
             .setLeaderId(leaderId)
             .setLeaderName(leaderName)
+            .setSectorId(dbGuild.sectorId)
             .build()
     }
 }

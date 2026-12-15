@@ -1566,7 +1566,52 @@ export namespace proto {
         ItemNotFound = 1900,
         ItemNotEnough = 1901,
         ItemNotUsable = 1902,
-        ItemBallBoostAlreadyActive = 1903
+        ItemBallBoostAlreadyActive = 1903,
+        SlgResourceNotEnough = 2000,
+        SlgBuildQueueBusy = 2001,
+        SlgBuildMaxLevel = 2002,
+        SlgBuildPreCondNotMet = 2003,
+        SlgTechQueueBusy = 2004,
+        SlgTechMaxLevel = 2005,
+        SlgTechPreCondNotMet = 2006,
+        SlgTrainQueueBusy = 2007,
+        SlgUnitNotUnlocked = 2008,
+        SlgHealQueueBusy = 2009,
+        SlgNoWoundedTroops = 2010,
+        SlgHeroNotFound = 2011,
+        SlgHeroDeployed = 2012,
+        SlgQueueNotFound = 2013,
+        SlgSpeedupItemInvalid = 2014,
+        SlgMapNodeUnavailable = 2100,
+        SlgMarchQueueFull = 2101,
+        SlgTroopNotEnough = 2102,
+        SlgStaminaNotEnough = 2103,
+        SlgHeroRequired = 2104,
+        SlgTargetInvalid = 2105,
+        SlgTargetShielded = 2106,
+        SlgTargetAlly = 2107,
+        SlgTileBlocked = 2108,
+        SlgPathNotFound = 2109,
+        SlgTroopNotFound = 2110,
+        SlgTroopCannotCommand = 2111,
+        SlgRelocateItemNotEnough = 2112,
+        SlgRelocateHasMarch = 2113,
+        SlgGuildRequired = 2200,
+        SlgGuildHelpNothing = 2201,
+        SlgRallyNotFound = 2202,
+        SlgRallyFull = 2203,
+        SlgMigrateBusy = 2204,
+        SlgMigrateSameSector = 2205,
+        SlgMigrateTargetClosed = 2206,
+        SlgMigrateInKvk = 2207,
+        SlgMigrateHasGuild = 2208,
+        SlgMigrateHasMarch = 2209,
+        SlgMigrateCooldown = 2210,
+        SlgMigrateItemNotEnough = 2211,
+        SlgKvkNotFighting = 2212,
+        SlgKvkAlreadyIn = 2213,
+        SlgKvkNotIn = 2214,
+        SlgKvkItemNotEnough = 2215
     }
 
     /** Properties of an AuctionListReq. */
@@ -6585,7 +6630,8 @@ export namespace proto {
         ChatRoom = 2,
         ChatGuild = 3,
         ChatPrivate = 4,
-        ChatTeam = 5
+        ChatTeam = 5,
+        ChatCrossBlock = 6
     }
 
     /** Properties of a ChatMessage. */
@@ -6611,6 +6657,9 @@ export namespace proto {
 
         /** ChatMessage timestamp */
         timestamp?: (number|Long|null);
+
+        /** ChatMessage sectorId */
+        sectorId?: (number|null);
     }
 
     /** Represents a ChatMessage. */
@@ -6642,6 +6691,9 @@ export namespace proto {
 
         /** ChatMessage timestamp. */
         public timestamp: (number|Long);
+
+        /** ChatMessage sectorId. */
+        public sectorId: number;
 
         /**
          * Creates a new ChatMessage instance using the specified properties.
@@ -6983,6 +7035,15 @@ export namespace proto {
 
         /** PlayerBrief pendingBallBoostMass */
         pendingBallBoostMass?: (number|null);
+
+        /** PlayerBrief sectorId */
+        sectorId?: (number|null);
+
+        /** PlayerBrief slgPower */
+        slgPower?: (number|Long|null);
+
+        /** PlayerBrief slgCastleLevel */
+        slgCastleLevel?: (number|null);
     }
 
     /** Represents a PlayerBrief. */
@@ -7041,6 +7102,15 @@ export namespace proto {
 
         /** PlayerBrief pendingBallBoostMass. */
         public pendingBallBoostMass: number;
+
+        /** PlayerBrief sectorId. */
+        public sectorId: number;
+
+        /** PlayerBrief slgPower. */
+        public slgPower: (number|Long);
+
+        /** PlayerBrief slgCastleLevel. */
+        public slgCastleLevel: number;
 
         /**
          * Creates a new PlayerBrief instance using the specified properties.
@@ -7128,7 +7198,8 @@ export namespace proto {
         GameMahjong = 3,
         GameFishing = 4,
         GameMoba = 5,
-        GameBall = 6
+        GameBall = 6,
+        GameSlg = 7
     }
 
     /** Properties of a GomokuStatsBrief. */
@@ -7934,6 +8005,24 @@ export namespace proto {
 
         /** SectorInfo status */
         status?: (number|null);
+
+        /** SectorInfo hasRole */
+        hasRole?: (boolean|null);
+
+        /** SectorInfo roleNickname */
+        roleNickname?: (string|null);
+
+        /** SectorInfo castleLevel */
+        castleLevel?: (number|null);
+
+        /** SectorInfo power */
+        power?: (number|Long|null);
+
+        /** SectorInfo allowMigrateIn */
+        allowMigrateIn?: (boolean|null);
+
+        /** SectorInfo crossBlockId */
+        crossBlockId?: (number|null);
     }
 
     /** Represents a SectorInfo. */
@@ -7953,6 +8042,24 @@ export namespace proto {
 
         /** SectorInfo status. */
         public status: number;
+
+        /** SectorInfo hasRole. */
+        public hasRole: boolean;
+
+        /** SectorInfo roleNickname. */
+        public roleNickname: string;
+
+        /** SectorInfo castleLevel. */
+        public castleLevel: number;
+
+        /** SectorInfo power. */
+        public power: (number|Long);
+
+        /** SectorInfo allowMigrateIn. */
+        public allowMigrateIn: boolean;
+
+        /** SectorInfo crossBlockId. */
+        public crossBlockId: number;
 
         /**
          * Creates a new SectorInfo instance using the specified properties.
@@ -8336,7 +8443,87 @@ export namespace proto {
         MsgItemUseReq = 1903,
         MsgItemUseResp = 1904,
         MsgItemUpdatePush = 1950,
-        MsgItemListPush = 1952
+        MsgItemListPush = 1952,
+        MsgSlgCityInfoReq = 2001,
+        MsgSlgCityInfoResp = 2002,
+        MsgSlgResourceCollectReq = 2003,
+        MsgSlgResourceCollectResp = 2004,
+        MsgSlgBuildUpgradeReq = 2005,
+        MsgSlgBuildUpgradeResp = 2006,
+        MsgSlgQueueSpeedupReq = 2007,
+        MsgSlgQueueSpeedupResp = 2008,
+        MsgSlgTechResearchReq = 2009,
+        MsgSlgTechResearchResp = 2010,
+        MsgSlgTrainTroopReq = 2011,
+        MsgSlgTrainTroopResp = 2012,
+        MsgSlgHealWoundedReq = 2013,
+        MsgSlgHealWoundedResp = 2014,
+        MsgSlgHeroUpgradeReq = 2015,
+        MsgSlgHeroUpgradeResp = 2016,
+        MsgSlgHeroStarUpReq = 2017,
+        MsgSlgHeroStarUpResp = 2018,
+        MsgSlgHeroSkillUpReq = 2019,
+        MsgSlgHeroSkillUpResp = 2020,
+        MsgSlgFormationSaveReq = 2021,
+        MsgSlgFormationSaveResp = 2022,
+        MsgSlgCityUpdatePush = 2050,
+        MsgSlgQueueFinishPush = 2052,
+        MsgSlgAttrUpdatePush = 2054,
+        MsgSlgViewportSubscribeReq = 2101,
+        MsgSlgViewportSubscribeResp = 2102,
+        MsgSlgObjDetailReq = 2103,
+        MsgSlgObjDetailResp = 2104,
+        MsgSlgMapSearchReq = 2105,
+        MsgSlgMapSearchResp = 2106,
+        MsgSlgMarchCreateReq = 2107,
+        MsgSlgMarchCreateResp = 2108,
+        MsgSlgMarchRedirectReq = 2109,
+        MsgSlgMarchRedirectResp = 2110,
+        MsgSlgMarchSpeedupReq = 2111,
+        MsgSlgMarchSpeedupResp = 2112,
+        MsgSlgMarchRecallReq = 2113,
+        MsgSlgMarchRecallResp = 2114,
+        MsgSlgScoutReq = 2115,
+        MsgSlgScoutResp = 2116,
+        MsgSlgCityRelocateReq = 2117,
+        MsgSlgCityRelocateResp = 2118,
+        MsgSlgPeaceShieldReq = 2119,
+        MsgSlgPeaceShieldResp = 2120,
+        MsgSlgBookmarkOpReq = 2121,
+        MsgSlgBookmarkOpResp = 2122,
+        MsgSlgViewportSnapshotPush = 2150,
+        MsgSlgMapDeltaPush = 2152,
+        MsgSlgBattleFramePush = 2154,
+        MsgSlgAttackWarnPush = 2156,
+        MsgSlgMacroMapPush = 2158,
+        MsgSlgGuildHelpListReq = 2201,
+        MsgSlgGuildHelpListResp = 2202,
+        MsgSlgGuildHelpClickReq = 2203,
+        MsgSlgGuildHelpClickResp = 2204,
+        MsgSlgGuildTechDonateReq = 2205,
+        MsgSlgGuildTechDonateResp = 2206,
+        MsgSlgGuildFlagBuildReq = 2207,
+        MsgSlgGuildFlagBuildResp = 2208,
+        MsgSlgRallyListReq = 2209,
+        MsgSlgRallyListResp = 2210,
+        MsgSlgRallyCreateReq = 2211,
+        MsgSlgRallyCreateResp = 2212,
+        MsgSlgRallyJoinReq = 2213,
+        MsgSlgRallyJoinResp = 2214,
+        MsgSlgWonderInfoReq = 2215,
+        MsgSlgWonderInfoResp = 2216,
+        MsgSlgMigratePreviewReq = 2217,
+        MsgSlgMigratePreviewResp = 2218,
+        MsgSlgMigrateServerReq = 2219,
+        MsgSlgMigrateServerResp = 2220,
+        MsgSlgKvkInfoReq = 2221,
+        MsgSlgKvkInfoResp = 2222,
+        MsgSlgKvkEnterReq = 2223,
+        MsgSlgKvkEnterResp = 2224,
+        MsgSlgKvkExitReq = 2225,
+        MsgSlgKvkExitResp = 2226,
+        MsgSlgMigrateSuccessPush = 2250,
+        MsgSlgKvkStatePush = 2252
     }
 
     /** Properties of a DdzTierListReq. */
@@ -25627,6 +25814,9 @@ export namespace proto {
 
         /** GuildBrief applied */
         applied?: (boolean|null);
+
+        /** GuildBrief sectorId */
+        sectorId?: (number|null);
     }
 
     /** Represents a GuildBrief. */
@@ -25664,6 +25854,9 @@ export namespace proto {
 
         /** GuildBrief applied. */
         public applied: boolean;
+
+        /** GuildBrief sectorId. */
+        public sectorId: number;
 
         /**
          * Creates a new GuildBrief instance using the specified properties.
@@ -25981,6 +26174,9 @@ export namespace proto {
 
         /** GuildDetail applies */
         applies?: (proto.IGuildApplyInfo[]|null);
+
+        /** GuildDetail sectorId */
+        sectorId?: (number|null);
     }
 
     /** Represents a GuildDetail. */
@@ -26015,6 +26211,9 @@ export namespace proto {
 
         /** GuildDetail applies. */
         public applies: proto.IGuildApplyInfo[];
+
+        /** GuildDetail sectorId. */
+        public sectorId: number;
 
         /**
          * Creates a new GuildDetail instance using the specified properties.
@@ -29976,6 +30175,12 @@ export namespace proto {
 
         /** MailInfo globalMailId */
         globalMailId?: (number|Long|null);
+
+        /** MailInfo mailCategory */
+        mailCategory?: (number|null);
+
+        /** MailInfo extraJson */
+        extraJson?: (string|null);
     }
 
     /** Represents a MailInfo. */
@@ -30013,6 +30218,12 @@ export namespace proto {
 
         /** MailInfo globalMailId. */
         public globalMailId: (number|Long);
+
+        /** MailInfo mailCategory. */
+        public mailCategory: number;
+
+        /** MailInfo extraJson. */
+        public extraJson: string;
 
         /**
          * Creates a new MailInfo instance using the specified properties.
@@ -42903,7 +43114,11 @@ export namespace proto {
     enum RankType {
         RankUnknown = 0,
         RankScore = 1,
-        RankBeans = 2
+        RankBeans = 2,
+        RankSlgPower = 3,
+        RankSlgKill = 4,
+        RankSlgGuildPower = 5,
+        RankSlgKvkScore = 6
     }
 
     /** Properties of a RankEntry. */
@@ -43796,6 +44011,12153 @@ export namespace proto {
 
         /**
          * Gets the default type url for ShopItem
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgCityInfoReq. */
+    interface ISlgCityInfoReq {
+    }
+
+    /** Represents a SlgCityInfoReq. */
+    class SlgCityInfoReq implements ISlgCityInfoReq {
+
+        /**
+         * Constructs a new SlgCityInfoReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgCityInfoReq);
+
+        /**
+         * Creates a new SlgCityInfoReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgCityInfoReq instance
+         */
+        public static create(properties?: proto.ISlgCityInfoReq): proto.SlgCityInfoReq;
+
+        /**
+         * Encodes the specified SlgCityInfoReq message. Does not implicitly {@link proto.SlgCityInfoReq.verify|verify} messages.
+         * @param message SlgCityInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgCityInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgCityInfoReq message, length delimited. Does not implicitly {@link proto.SlgCityInfoReq.verify|verify} messages.
+         * @param message SlgCityInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgCityInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgCityInfoReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgCityInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgCityInfoReq;
+
+        /**
+         * Decodes a SlgCityInfoReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgCityInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgCityInfoReq;
+
+        /**
+         * Verifies a SlgCityInfoReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgCityInfoReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgCityInfoReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgCityInfoReq;
+
+        /**
+         * Creates a plain object from a SlgCityInfoReq message. Also converts values to other types if specified.
+         * @param message SlgCityInfoReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgCityInfoReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgCityInfoReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgCityInfoReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgCityInfoResp. */
+    interface ISlgCityInfoResp {
+
+        /** SlgCityInfoResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgCityInfoResp city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgCityInfoResp. */
+    class SlgCityInfoResp implements ISlgCityInfoResp {
+
+        /**
+         * Constructs a new SlgCityInfoResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgCityInfoResp);
+
+        /** SlgCityInfoResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgCityInfoResp city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgCityInfoResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgCityInfoResp instance
+         */
+        public static create(properties?: proto.ISlgCityInfoResp): proto.SlgCityInfoResp;
+
+        /**
+         * Encodes the specified SlgCityInfoResp message. Does not implicitly {@link proto.SlgCityInfoResp.verify|verify} messages.
+         * @param message SlgCityInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgCityInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgCityInfoResp message, length delimited. Does not implicitly {@link proto.SlgCityInfoResp.verify|verify} messages.
+         * @param message SlgCityInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgCityInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgCityInfoResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgCityInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgCityInfoResp;
+
+        /**
+         * Decodes a SlgCityInfoResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgCityInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgCityInfoResp;
+
+        /**
+         * Verifies a SlgCityInfoResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgCityInfoResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgCityInfoResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgCityInfoResp;
+
+        /**
+         * Creates a plain object from a SlgCityInfoResp message. Also converts values to other types if specified.
+         * @param message SlgCityInfoResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgCityInfoResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgCityInfoResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgCityInfoResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgResourceCollectReq. */
+    interface ISlgResourceCollectReq {
+
+        /** SlgResourceCollectReq buildingType */
+        buildingType?: (number|null);
+    }
+
+    /** Represents a SlgResourceCollectReq. */
+    class SlgResourceCollectReq implements ISlgResourceCollectReq {
+
+        /**
+         * Constructs a new SlgResourceCollectReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgResourceCollectReq);
+
+        /** SlgResourceCollectReq buildingType. */
+        public buildingType: number;
+
+        /**
+         * Creates a new SlgResourceCollectReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgResourceCollectReq instance
+         */
+        public static create(properties?: proto.ISlgResourceCollectReq): proto.SlgResourceCollectReq;
+
+        /**
+         * Encodes the specified SlgResourceCollectReq message. Does not implicitly {@link proto.SlgResourceCollectReq.verify|verify} messages.
+         * @param message SlgResourceCollectReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgResourceCollectReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgResourceCollectReq message, length delimited. Does not implicitly {@link proto.SlgResourceCollectReq.verify|verify} messages.
+         * @param message SlgResourceCollectReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgResourceCollectReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgResourceCollectReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgResourceCollectReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgResourceCollectReq;
+
+        /**
+         * Decodes a SlgResourceCollectReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgResourceCollectReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgResourceCollectReq;
+
+        /**
+         * Verifies a SlgResourceCollectReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgResourceCollectReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgResourceCollectReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgResourceCollectReq;
+
+        /**
+         * Creates a plain object from a SlgResourceCollectReq message. Also converts values to other types if specified.
+         * @param message SlgResourceCollectReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgResourceCollectReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgResourceCollectReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgResourceCollectReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgResourceCollectResp. */
+    interface ISlgResourceCollectResp {
+
+        /** SlgResourceCollectResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgResourceCollectResp gainedFood */
+        gainedFood?: (number|Long|null);
+
+        /** SlgResourceCollectResp gainedWood */
+        gainedWood?: (number|Long|null);
+
+        /** SlgResourceCollectResp gainedStone */
+        gainedStone?: (number|Long|null);
+
+        /** SlgResourceCollectResp gainedGold */
+        gainedGold?: (number|Long|null);
+
+        /** SlgResourceCollectResp city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgResourceCollectResp. */
+    class SlgResourceCollectResp implements ISlgResourceCollectResp {
+
+        /**
+         * Constructs a new SlgResourceCollectResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgResourceCollectResp);
+
+        /** SlgResourceCollectResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgResourceCollectResp gainedFood. */
+        public gainedFood: (number|Long);
+
+        /** SlgResourceCollectResp gainedWood. */
+        public gainedWood: (number|Long);
+
+        /** SlgResourceCollectResp gainedStone. */
+        public gainedStone: (number|Long);
+
+        /** SlgResourceCollectResp gainedGold. */
+        public gainedGold: (number|Long);
+
+        /** SlgResourceCollectResp city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgResourceCollectResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgResourceCollectResp instance
+         */
+        public static create(properties?: proto.ISlgResourceCollectResp): proto.SlgResourceCollectResp;
+
+        /**
+         * Encodes the specified SlgResourceCollectResp message. Does not implicitly {@link proto.SlgResourceCollectResp.verify|verify} messages.
+         * @param message SlgResourceCollectResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgResourceCollectResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgResourceCollectResp message, length delimited. Does not implicitly {@link proto.SlgResourceCollectResp.verify|verify} messages.
+         * @param message SlgResourceCollectResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgResourceCollectResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgResourceCollectResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgResourceCollectResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgResourceCollectResp;
+
+        /**
+         * Decodes a SlgResourceCollectResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgResourceCollectResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgResourceCollectResp;
+
+        /**
+         * Verifies a SlgResourceCollectResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgResourceCollectResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgResourceCollectResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgResourceCollectResp;
+
+        /**
+         * Creates a plain object from a SlgResourceCollectResp message. Also converts values to other types if specified.
+         * @param message SlgResourceCollectResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgResourceCollectResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgResourceCollectResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgResourceCollectResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBuildUpgradeReq. */
+    interface ISlgBuildUpgradeReq {
+
+        /** SlgBuildUpgradeReq buildingType */
+        buildingType?: (number|null);
+    }
+
+    /** Represents a SlgBuildUpgradeReq. */
+    class SlgBuildUpgradeReq implements ISlgBuildUpgradeReq {
+
+        /**
+         * Constructs a new SlgBuildUpgradeReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBuildUpgradeReq);
+
+        /** SlgBuildUpgradeReq buildingType. */
+        public buildingType: number;
+
+        /**
+         * Creates a new SlgBuildUpgradeReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBuildUpgradeReq instance
+         */
+        public static create(properties?: proto.ISlgBuildUpgradeReq): proto.SlgBuildUpgradeReq;
+
+        /**
+         * Encodes the specified SlgBuildUpgradeReq message. Does not implicitly {@link proto.SlgBuildUpgradeReq.verify|verify} messages.
+         * @param message SlgBuildUpgradeReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBuildUpgradeReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBuildUpgradeReq message, length delimited. Does not implicitly {@link proto.SlgBuildUpgradeReq.verify|verify} messages.
+         * @param message SlgBuildUpgradeReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBuildUpgradeReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBuildUpgradeReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBuildUpgradeReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBuildUpgradeReq;
+
+        /**
+         * Decodes a SlgBuildUpgradeReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBuildUpgradeReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBuildUpgradeReq;
+
+        /**
+         * Verifies a SlgBuildUpgradeReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBuildUpgradeReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBuildUpgradeReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBuildUpgradeReq;
+
+        /**
+         * Creates a plain object from a SlgBuildUpgradeReq message. Also converts values to other types if specified.
+         * @param message SlgBuildUpgradeReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBuildUpgradeReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBuildUpgradeReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBuildUpgradeReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBuildUpgradeResp. */
+    interface ISlgBuildUpgradeResp {
+
+        /** SlgBuildUpgradeResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgBuildUpgradeResp queue */
+        queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgBuildUpgradeResp city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgBuildUpgradeResp. */
+    class SlgBuildUpgradeResp implements ISlgBuildUpgradeResp {
+
+        /**
+         * Constructs a new SlgBuildUpgradeResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBuildUpgradeResp);
+
+        /** SlgBuildUpgradeResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgBuildUpgradeResp queue. */
+        public queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgBuildUpgradeResp city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgBuildUpgradeResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBuildUpgradeResp instance
+         */
+        public static create(properties?: proto.ISlgBuildUpgradeResp): proto.SlgBuildUpgradeResp;
+
+        /**
+         * Encodes the specified SlgBuildUpgradeResp message. Does not implicitly {@link proto.SlgBuildUpgradeResp.verify|verify} messages.
+         * @param message SlgBuildUpgradeResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBuildUpgradeResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBuildUpgradeResp message, length delimited. Does not implicitly {@link proto.SlgBuildUpgradeResp.verify|verify} messages.
+         * @param message SlgBuildUpgradeResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBuildUpgradeResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBuildUpgradeResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBuildUpgradeResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBuildUpgradeResp;
+
+        /**
+         * Decodes a SlgBuildUpgradeResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBuildUpgradeResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBuildUpgradeResp;
+
+        /**
+         * Verifies a SlgBuildUpgradeResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBuildUpgradeResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBuildUpgradeResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBuildUpgradeResp;
+
+        /**
+         * Creates a plain object from a SlgBuildUpgradeResp message. Also converts values to other types if specified.
+         * @param message SlgBuildUpgradeResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBuildUpgradeResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBuildUpgradeResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBuildUpgradeResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgQueueSpeedupReq. */
+    interface ISlgQueueSpeedupReq {
+
+        /** SlgQueueSpeedupReq queueId */
+        queueId?: (string|null);
+
+        /** SlgQueueSpeedupReq itemId */
+        itemId?: (number|null);
+
+        /** SlgQueueSpeedupReq count */
+        count?: (number|null);
+    }
+
+    /** Represents a SlgQueueSpeedupReq. */
+    class SlgQueueSpeedupReq implements ISlgQueueSpeedupReq {
+
+        /**
+         * Constructs a new SlgQueueSpeedupReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgQueueSpeedupReq);
+
+        /** SlgQueueSpeedupReq queueId. */
+        public queueId: string;
+
+        /** SlgQueueSpeedupReq itemId. */
+        public itemId: number;
+
+        /** SlgQueueSpeedupReq count. */
+        public count: number;
+
+        /**
+         * Creates a new SlgQueueSpeedupReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgQueueSpeedupReq instance
+         */
+        public static create(properties?: proto.ISlgQueueSpeedupReq): proto.SlgQueueSpeedupReq;
+
+        /**
+         * Encodes the specified SlgQueueSpeedupReq message. Does not implicitly {@link proto.SlgQueueSpeedupReq.verify|verify} messages.
+         * @param message SlgQueueSpeedupReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgQueueSpeedupReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgQueueSpeedupReq message, length delimited. Does not implicitly {@link proto.SlgQueueSpeedupReq.verify|verify} messages.
+         * @param message SlgQueueSpeedupReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgQueueSpeedupReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgQueueSpeedupReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgQueueSpeedupReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgQueueSpeedupReq;
+
+        /**
+         * Decodes a SlgQueueSpeedupReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgQueueSpeedupReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgQueueSpeedupReq;
+
+        /**
+         * Verifies a SlgQueueSpeedupReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgQueueSpeedupReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgQueueSpeedupReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgQueueSpeedupReq;
+
+        /**
+         * Creates a plain object from a SlgQueueSpeedupReq message. Also converts values to other types if specified.
+         * @param message SlgQueueSpeedupReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgQueueSpeedupReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgQueueSpeedupReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgQueueSpeedupReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgQueueSpeedupResp. */
+    interface ISlgQueueSpeedupResp {
+
+        /** SlgQueueSpeedupResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgQueueSpeedupResp finished */
+        finished?: (boolean|null);
+
+        /** SlgQueueSpeedupResp city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgQueueSpeedupResp. */
+    class SlgQueueSpeedupResp implements ISlgQueueSpeedupResp {
+
+        /**
+         * Constructs a new SlgQueueSpeedupResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgQueueSpeedupResp);
+
+        /** SlgQueueSpeedupResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgQueueSpeedupResp finished. */
+        public finished: boolean;
+
+        /** SlgQueueSpeedupResp city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgQueueSpeedupResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgQueueSpeedupResp instance
+         */
+        public static create(properties?: proto.ISlgQueueSpeedupResp): proto.SlgQueueSpeedupResp;
+
+        /**
+         * Encodes the specified SlgQueueSpeedupResp message. Does not implicitly {@link proto.SlgQueueSpeedupResp.verify|verify} messages.
+         * @param message SlgQueueSpeedupResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgQueueSpeedupResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgQueueSpeedupResp message, length delimited. Does not implicitly {@link proto.SlgQueueSpeedupResp.verify|verify} messages.
+         * @param message SlgQueueSpeedupResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgQueueSpeedupResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgQueueSpeedupResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgQueueSpeedupResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgQueueSpeedupResp;
+
+        /**
+         * Decodes a SlgQueueSpeedupResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgQueueSpeedupResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgQueueSpeedupResp;
+
+        /**
+         * Verifies a SlgQueueSpeedupResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgQueueSpeedupResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgQueueSpeedupResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgQueueSpeedupResp;
+
+        /**
+         * Creates a plain object from a SlgQueueSpeedupResp message. Also converts values to other types if specified.
+         * @param message SlgQueueSpeedupResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgQueueSpeedupResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgQueueSpeedupResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgQueueSpeedupResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgTechResearchReq. */
+    interface ISlgTechResearchReq {
+
+        /** SlgTechResearchReq techId */
+        techId?: (number|null);
+    }
+
+    /** Represents a SlgTechResearchReq. */
+    class SlgTechResearchReq implements ISlgTechResearchReq {
+
+        /**
+         * Constructs a new SlgTechResearchReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgTechResearchReq);
+
+        /** SlgTechResearchReq techId. */
+        public techId: number;
+
+        /**
+         * Creates a new SlgTechResearchReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgTechResearchReq instance
+         */
+        public static create(properties?: proto.ISlgTechResearchReq): proto.SlgTechResearchReq;
+
+        /**
+         * Encodes the specified SlgTechResearchReq message. Does not implicitly {@link proto.SlgTechResearchReq.verify|verify} messages.
+         * @param message SlgTechResearchReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgTechResearchReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgTechResearchReq message, length delimited. Does not implicitly {@link proto.SlgTechResearchReq.verify|verify} messages.
+         * @param message SlgTechResearchReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgTechResearchReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgTechResearchReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgTechResearchReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgTechResearchReq;
+
+        /**
+         * Decodes a SlgTechResearchReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgTechResearchReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgTechResearchReq;
+
+        /**
+         * Verifies a SlgTechResearchReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgTechResearchReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgTechResearchReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgTechResearchReq;
+
+        /**
+         * Creates a plain object from a SlgTechResearchReq message. Also converts values to other types if specified.
+         * @param message SlgTechResearchReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgTechResearchReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgTechResearchReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgTechResearchReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgTechResearchResp. */
+    interface ISlgTechResearchResp {
+
+        /** SlgTechResearchResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgTechResearchResp queue */
+        queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgTechResearchResp city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgTechResearchResp. */
+    class SlgTechResearchResp implements ISlgTechResearchResp {
+
+        /**
+         * Constructs a new SlgTechResearchResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgTechResearchResp);
+
+        /** SlgTechResearchResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgTechResearchResp queue. */
+        public queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgTechResearchResp city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgTechResearchResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgTechResearchResp instance
+         */
+        public static create(properties?: proto.ISlgTechResearchResp): proto.SlgTechResearchResp;
+
+        /**
+         * Encodes the specified SlgTechResearchResp message. Does not implicitly {@link proto.SlgTechResearchResp.verify|verify} messages.
+         * @param message SlgTechResearchResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgTechResearchResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgTechResearchResp message, length delimited. Does not implicitly {@link proto.SlgTechResearchResp.verify|verify} messages.
+         * @param message SlgTechResearchResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgTechResearchResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgTechResearchResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgTechResearchResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgTechResearchResp;
+
+        /**
+         * Decodes a SlgTechResearchResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgTechResearchResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgTechResearchResp;
+
+        /**
+         * Verifies a SlgTechResearchResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgTechResearchResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgTechResearchResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgTechResearchResp;
+
+        /**
+         * Creates a plain object from a SlgTechResearchResp message. Also converts values to other types if specified.
+         * @param message SlgTechResearchResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgTechResearchResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgTechResearchResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgTechResearchResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgTrainTroopReq. */
+    interface ISlgTrainTroopReq {
+
+        /** SlgTrainTroopReq unitId */
+        unitId?: (number|null);
+
+        /** SlgTrainTroopReq count */
+        count?: (number|null);
+    }
+
+    /** Represents a SlgTrainTroopReq. */
+    class SlgTrainTroopReq implements ISlgTrainTroopReq {
+
+        /**
+         * Constructs a new SlgTrainTroopReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgTrainTroopReq);
+
+        /** SlgTrainTroopReq unitId. */
+        public unitId: number;
+
+        /** SlgTrainTroopReq count. */
+        public count: number;
+
+        /**
+         * Creates a new SlgTrainTroopReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgTrainTroopReq instance
+         */
+        public static create(properties?: proto.ISlgTrainTroopReq): proto.SlgTrainTroopReq;
+
+        /**
+         * Encodes the specified SlgTrainTroopReq message. Does not implicitly {@link proto.SlgTrainTroopReq.verify|verify} messages.
+         * @param message SlgTrainTroopReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgTrainTroopReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgTrainTroopReq message, length delimited. Does not implicitly {@link proto.SlgTrainTroopReq.verify|verify} messages.
+         * @param message SlgTrainTroopReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgTrainTroopReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgTrainTroopReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgTrainTroopReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgTrainTroopReq;
+
+        /**
+         * Decodes a SlgTrainTroopReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgTrainTroopReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgTrainTroopReq;
+
+        /**
+         * Verifies a SlgTrainTroopReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgTrainTroopReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgTrainTroopReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgTrainTroopReq;
+
+        /**
+         * Creates a plain object from a SlgTrainTroopReq message. Also converts values to other types if specified.
+         * @param message SlgTrainTroopReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgTrainTroopReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgTrainTroopReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgTrainTroopReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgTrainTroopResp. */
+    interface ISlgTrainTroopResp {
+
+        /** SlgTrainTroopResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgTrainTroopResp queue */
+        queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgTrainTroopResp city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgTrainTroopResp. */
+    class SlgTrainTroopResp implements ISlgTrainTroopResp {
+
+        /**
+         * Constructs a new SlgTrainTroopResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgTrainTroopResp);
+
+        /** SlgTrainTroopResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgTrainTroopResp queue. */
+        public queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgTrainTroopResp city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgTrainTroopResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgTrainTroopResp instance
+         */
+        public static create(properties?: proto.ISlgTrainTroopResp): proto.SlgTrainTroopResp;
+
+        /**
+         * Encodes the specified SlgTrainTroopResp message. Does not implicitly {@link proto.SlgTrainTroopResp.verify|verify} messages.
+         * @param message SlgTrainTroopResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgTrainTroopResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgTrainTroopResp message, length delimited. Does not implicitly {@link proto.SlgTrainTroopResp.verify|verify} messages.
+         * @param message SlgTrainTroopResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgTrainTroopResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgTrainTroopResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgTrainTroopResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgTrainTroopResp;
+
+        /**
+         * Decodes a SlgTrainTroopResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgTrainTroopResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgTrainTroopResp;
+
+        /**
+         * Verifies a SlgTrainTroopResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgTrainTroopResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgTrainTroopResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgTrainTroopResp;
+
+        /**
+         * Creates a plain object from a SlgTrainTroopResp message. Also converts values to other types if specified.
+         * @param message SlgTrainTroopResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgTrainTroopResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgTrainTroopResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgTrainTroopResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHealWoundedReq. */
+    interface ISlgHealWoundedReq {
+
+        /** SlgHealWoundedReq unitId2CountMap */
+        unitId2CountMap?: ({ [k: string]: number }|null);
+    }
+
+    /** Represents a SlgHealWoundedReq. */
+    class SlgHealWoundedReq implements ISlgHealWoundedReq {
+
+        /**
+         * Constructs a new SlgHealWoundedReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHealWoundedReq);
+
+        /** SlgHealWoundedReq unitId2CountMap. */
+        public unitId2CountMap: { [k: string]: number };
+
+        /**
+         * Creates a new SlgHealWoundedReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHealWoundedReq instance
+         */
+        public static create(properties?: proto.ISlgHealWoundedReq): proto.SlgHealWoundedReq;
+
+        /**
+         * Encodes the specified SlgHealWoundedReq message. Does not implicitly {@link proto.SlgHealWoundedReq.verify|verify} messages.
+         * @param message SlgHealWoundedReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHealWoundedReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHealWoundedReq message, length delimited. Does not implicitly {@link proto.SlgHealWoundedReq.verify|verify} messages.
+         * @param message SlgHealWoundedReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHealWoundedReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHealWoundedReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHealWoundedReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHealWoundedReq;
+
+        /**
+         * Decodes a SlgHealWoundedReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHealWoundedReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHealWoundedReq;
+
+        /**
+         * Verifies a SlgHealWoundedReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHealWoundedReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHealWoundedReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHealWoundedReq;
+
+        /**
+         * Creates a plain object from a SlgHealWoundedReq message. Also converts values to other types if specified.
+         * @param message SlgHealWoundedReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHealWoundedReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHealWoundedReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHealWoundedReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHealWoundedResp. */
+    interface ISlgHealWoundedResp {
+
+        /** SlgHealWoundedResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgHealWoundedResp queue */
+        queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgHealWoundedResp city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgHealWoundedResp. */
+    class SlgHealWoundedResp implements ISlgHealWoundedResp {
+
+        /**
+         * Constructs a new SlgHealWoundedResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHealWoundedResp);
+
+        /** SlgHealWoundedResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgHealWoundedResp queue. */
+        public queue?: (proto.ISlgQueueInfo|null);
+
+        /** SlgHealWoundedResp city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgHealWoundedResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHealWoundedResp instance
+         */
+        public static create(properties?: proto.ISlgHealWoundedResp): proto.SlgHealWoundedResp;
+
+        /**
+         * Encodes the specified SlgHealWoundedResp message. Does not implicitly {@link proto.SlgHealWoundedResp.verify|verify} messages.
+         * @param message SlgHealWoundedResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHealWoundedResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHealWoundedResp message, length delimited. Does not implicitly {@link proto.SlgHealWoundedResp.verify|verify} messages.
+         * @param message SlgHealWoundedResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHealWoundedResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHealWoundedResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHealWoundedResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHealWoundedResp;
+
+        /**
+         * Decodes a SlgHealWoundedResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHealWoundedResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHealWoundedResp;
+
+        /**
+         * Verifies a SlgHealWoundedResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHealWoundedResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHealWoundedResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHealWoundedResp;
+
+        /**
+         * Creates a plain object from a SlgHealWoundedResp message. Also converts values to other types if specified.
+         * @param message SlgHealWoundedResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHealWoundedResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHealWoundedResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHealWoundedResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHeroUpgradeReq. */
+    interface ISlgHeroUpgradeReq {
+
+        /** SlgHeroUpgradeReq heroId */
+        heroId?: (number|null);
+
+        /** SlgHeroUpgradeReq bookCount */
+        bookCount?: (number|null);
+    }
+
+    /** Represents a SlgHeroUpgradeReq. */
+    class SlgHeroUpgradeReq implements ISlgHeroUpgradeReq {
+
+        /**
+         * Constructs a new SlgHeroUpgradeReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHeroUpgradeReq);
+
+        /** SlgHeroUpgradeReq heroId. */
+        public heroId: number;
+
+        /** SlgHeroUpgradeReq bookCount. */
+        public bookCount: number;
+
+        /**
+         * Creates a new SlgHeroUpgradeReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHeroUpgradeReq instance
+         */
+        public static create(properties?: proto.ISlgHeroUpgradeReq): proto.SlgHeroUpgradeReq;
+
+        /**
+         * Encodes the specified SlgHeroUpgradeReq message. Does not implicitly {@link proto.SlgHeroUpgradeReq.verify|verify} messages.
+         * @param message SlgHeroUpgradeReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHeroUpgradeReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHeroUpgradeReq message, length delimited. Does not implicitly {@link proto.SlgHeroUpgradeReq.verify|verify} messages.
+         * @param message SlgHeroUpgradeReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHeroUpgradeReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHeroUpgradeReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHeroUpgradeReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHeroUpgradeReq;
+
+        /**
+         * Decodes a SlgHeroUpgradeReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHeroUpgradeReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHeroUpgradeReq;
+
+        /**
+         * Verifies a SlgHeroUpgradeReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHeroUpgradeReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHeroUpgradeReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHeroUpgradeReq;
+
+        /**
+         * Creates a plain object from a SlgHeroUpgradeReq message. Also converts values to other types if specified.
+         * @param message SlgHeroUpgradeReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHeroUpgradeReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHeroUpgradeReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHeroUpgradeReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHeroUpgradeResp. */
+    interface ISlgHeroUpgradeResp {
+
+        /** SlgHeroUpgradeResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgHeroUpgradeResp hero */
+        hero?: (proto.ISlgHeroInfo|null);
+
+        /** SlgHeroUpgradeResp attrs */
+        attrs?: (proto.ISlgAttrPanel|null);
+    }
+
+    /** Represents a SlgHeroUpgradeResp. */
+    class SlgHeroUpgradeResp implements ISlgHeroUpgradeResp {
+
+        /**
+         * Constructs a new SlgHeroUpgradeResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHeroUpgradeResp);
+
+        /** SlgHeroUpgradeResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgHeroUpgradeResp hero. */
+        public hero?: (proto.ISlgHeroInfo|null);
+
+        /** SlgHeroUpgradeResp attrs. */
+        public attrs?: (proto.ISlgAttrPanel|null);
+
+        /**
+         * Creates a new SlgHeroUpgradeResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHeroUpgradeResp instance
+         */
+        public static create(properties?: proto.ISlgHeroUpgradeResp): proto.SlgHeroUpgradeResp;
+
+        /**
+         * Encodes the specified SlgHeroUpgradeResp message. Does not implicitly {@link proto.SlgHeroUpgradeResp.verify|verify} messages.
+         * @param message SlgHeroUpgradeResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHeroUpgradeResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHeroUpgradeResp message, length delimited. Does not implicitly {@link proto.SlgHeroUpgradeResp.verify|verify} messages.
+         * @param message SlgHeroUpgradeResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHeroUpgradeResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHeroUpgradeResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHeroUpgradeResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHeroUpgradeResp;
+
+        /**
+         * Decodes a SlgHeroUpgradeResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHeroUpgradeResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHeroUpgradeResp;
+
+        /**
+         * Verifies a SlgHeroUpgradeResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHeroUpgradeResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHeroUpgradeResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHeroUpgradeResp;
+
+        /**
+         * Creates a plain object from a SlgHeroUpgradeResp message. Also converts values to other types if specified.
+         * @param message SlgHeroUpgradeResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHeroUpgradeResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHeroUpgradeResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHeroUpgradeResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHeroStarUpReq. */
+    interface ISlgHeroStarUpReq {
+
+        /** SlgHeroStarUpReq heroId */
+        heroId?: (number|null);
+    }
+
+    /** Represents a SlgHeroStarUpReq. */
+    class SlgHeroStarUpReq implements ISlgHeroStarUpReq {
+
+        /**
+         * Constructs a new SlgHeroStarUpReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHeroStarUpReq);
+
+        /** SlgHeroStarUpReq heroId. */
+        public heroId: number;
+
+        /**
+         * Creates a new SlgHeroStarUpReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHeroStarUpReq instance
+         */
+        public static create(properties?: proto.ISlgHeroStarUpReq): proto.SlgHeroStarUpReq;
+
+        /**
+         * Encodes the specified SlgHeroStarUpReq message. Does not implicitly {@link proto.SlgHeroStarUpReq.verify|verify} messages.
+         * @param message SlgHeroStarUpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHeroStarUpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHeroStarUpReq message, length delimited. Does not implicitly {@link proto.SlgHeroStarUpReq.verify|verify} messages.
+         * @param message SlgHeroStarUpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHeroStarUpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHeroStarUpReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHeroStarUpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHeroStarUpReq;
+
+        /**
+         * Decodes a SlgHeroStarUpReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHeroStarUpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHeroStarUpReq;
+
+        /**
+         * Verifies a SlgHeroStarUpReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHeroStarUpReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHeroStarUpReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHeroStarUpReq;
+
+        /**
+         * Creates a plain object from a SlgHeroStarUpReq message. Also converts values to other types if specified.
+         * @param message SlgHeroStarUpReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHeroStarUpReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHeroStarUpReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHeroStarUpReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHeroStarUpResp. */
+    interface ISlgHeroStarUpResp {
+
+        /** SlgHeroStarUpResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgHeroStarUpResp hero */
+        hero?: (proto.ISlgHeroInfo|null);
+
+        /** SlgHeroStarUpResp attrs */
+        attrs?: (proto.ISlgAttrPanel|null);
+    }
+
+    /** Represents a SlgHeroStarUpResp. */
+    class SlgHeroStarUpResp implements ISlgHeroStarUpResp {
+
+        /**
+         * Constructs a new SlgHeroStarUpResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHeroStarUpResp);
+
+        /** SlgHeroStarUpResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgHeroStarUpResp hero. */
+        public hero?: (proto.ISlgHeroInfo|null);
+
+        /** SlgHeroStarUpResp attrs. */
+        public attrs?: (proto.ISlgAttrPanel|null);
+
+        /**
+         * Creates a new SlgHeroStarUpResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHeroStarUpResp instance
+         */
+        public static create(properties?: proto.ISlgHeroStarUpResp): proto.SlgHeroStarUpResp;
+
+        /**
+         * Encodes the specified SlgHeroStarUpResp message. Does not implicitly {@link proto.SlgHeroStarUpResp.verify|verify} messages.
+         * @param message SlgHeroStarUpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHeroStarUpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHeroStarUpResp message, length delimited. Does not implicitly {@link proto.SlgHeroStarUpResp.verify|verify} messages.
+         * @param message SlgHeroStarUpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHeroStarUpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHeroStarUpResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHeroStarUpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHeroStarUpResp;
+
+        /**
+         * Decodes a SlgHeroStarUpResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHeroStarUpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHeroStarUpResp;
+
+        /**
+         * Verifies a SlgHeroStarUpResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHeroStarUpResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHeroStarUpResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHeroStarUpResp;
+
+        /**
+         * Creates a plain object from a SlgHeroStarUpResp message. Also converts values to other types if specified.
+         * @param message SlgHeroStarUpResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHeroStarUpResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHeroStarUpResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHeroStarUpResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHeroSkillUpReq. */
+    interface ISlgHeroSkillUpReq {
+
+        /** SlgHeroSkillUpReq heroId */
+        heroId?: (number|null);
+
+        /** SlgHeroSkillUpReq skillSlot */
+        skillSlot?: (number|null);
+    }
+
+    /** Represents a SlgHeroSkillUpReq. */
+    class SlgHeroSkillUpReq implements ISlgHeroSkillUpReq {
+
+        /**
+         * Constructs a new SlgHeroSkillUpReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHeroSkillUpReq);
+
+        /** SlgHeroSkillUpReq heroId. */
+        public heroId: number;
+
+        /** SlgHeroSkillUpReq skillSlot. */
+        public skillSlot: number;
+
+        /**
+         * Creates a new SlgHeroSkillUpReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHeroSkillUpReq instance
+         */
+        public static create(properties?: proto.ISlgHeroSkillUpReq): proto.SlgHeroSkillUpReq;
+
+        /**
+         * Encodes the specified SlgHeroSkillUpReq message. Does not implicitly {@link proto.SlgHeroSkillUpReq.verify|verify} messages.
+         * @param message SlgHeroSkillUpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHeroSkillUpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHeroSkillUpReq message, length delimited. Does not implicitly {@link proto.SlgHeroSkillUpReq.verify|verify} messages.
+         * @param message SlgHeroSkillUpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHeroSkillUpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHeroSkillUpReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHeroSkillUpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHeroSkillUpReq;
+
+        /**
+         * Decodes a SlgHeroSkillUpReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHeroSkillUpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHeroSkillUpReq;
+
+        /**
+         * Verifies a SlgHeroSkillUpReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHeroSkillUpReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHeroSkillUpReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHeroSkillUpReq;
+
+        /**
+         * Creates a plain object from a SlgHeroSkillUpReq message. Also converts values to other types if specified.
+         * @param message SlgHeroSkillUpReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHeroSkillUpReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHeroSkillUpReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHeroSkillUpReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHeroSkillUpResp. */
+    interface ISlgHeroSkillUpResp {
+
+        /** SlgHeroSkillUpResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgHeroSkillUpResp hero */
+        hero?: (proto.ISlgHeroInfo|null);
+
+        /** SlgHeroSkillUpResp attrs */
+        attrs?: (proto.ISlgAttrPanel|null);
+    }
+
+    /** Represents a SlgHeroSkillUpResp. */
+    class SlgHeroSkillUpResp implements ISlgHeroSkillUpResp {
+
+        /**
+         * Constructs a new SlgHeroSkillUpResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHeroSkillUpResp);
+
+        /** SlgHeroSkillUpResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgHeroSkillUpResp hero. */
+        public hero?: (proto.ISlgHeroInfo|null);
+
+        /** SlgHeroSkillUpResp attrs. */
+        public attrs?: (proto.ISlgAttrPanel|null);
+
+        /**
+         * Creates a new SlgHeroSkillUpResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHeroSkillUpResp instance
+         */
+        public static create(properties?: proto.ISlgHeroSkillUpResp): proto.SlgHeroSkillUpResp;
+
+        /**
+         * Encodes the specified SlgHeroSkillUpResp message. Does not implicitly {@link proto.SlgHeroSkillUpResp.verify|verify} messages.
+         * @param message SlgHeroSkillUpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHeroSkillUpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHeroSkillUpResp message, length delimited. Does not implicitly {@link proto.SlgHeroSkillUpResp.verify|verify} messages.
+         * @param message SlgHeroSkillUpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHeroSkillUpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHeroSkillUpResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHeroSkillUpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHeroSkillUpResp;
+
+        /**
+         * Decodes a SlgHeroSkillUpResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHeroSkillUpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHeroSkillUpResp;
+
+        /**
+         * Verifies a SlgHeroSkillUpResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHeroSkillUpResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHeroSkillUpResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHeroSkillUpResp;
+
+        /**
+         * Creates a plain object from a SlgHeroSkillUpResp message. Also converts values to other types if specified.
+         * @param message SlgHeroSkillUpResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHeroSkillUpResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHeroSkillUpResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHeroSkillUpResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgFormationSaveReq. */
+    interface ISlgFormationSaveReq {
+
+        /** SlgFormationSaveReq preset */
+        preset?: (proto.ISlgFormationPreset|null);
+    }
+
+    /** Represents a SlgFormationSaveReq. */
+    class SlgFormationSaveReq implements ISlgFormationSaveReq {
+
+        /**
+         * Constructs a new SlgFormationSaveReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgFormationSaveReq);
+
+        /** SlgFormationSaveReq preset. */
+        public preset?: (proto.ISlgFormationPreset|null);
+
+        /**
+         * Creates a new SlgFormationSaveReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgFormationSaveReq instance
+         */
+        public static create(properties?: proto.ISlgFormationSaveReq): proto.SlgFormationSaveReq;
+
+        /**
+         * Encodes the specified SlgFormationSaveReq message. Does not implicitly {@link proto.SlgFormationSaveReq.verify|verify} messages.
+         * @param message SlgFormationSaveReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgFormationSaveReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgFormationSaveReq message, length delimited. Does not implicitly {@link proto.SlgFormationSaveReq.verify|verify} messages.
+         * @param message SlgFormationSaveReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgFormationSaveReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgFormationSaveReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgFormationSaveReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgFormationSaveReq;
+
+        /**
+         * Decodes a SlgFormationSaveReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgFormationSaveReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgFormationSaveReq;
+
+        /**
+         * Verifies a SlgFormationSaveReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgFormationSaveReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgFormationSaveReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgFormationSaveReq;
+
+        /**
+         * Creates a plain object from a SlgFormationSaveReq message. Also converts values to other types if specified.
+         * @param message SlgFormationSaveReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgFormationSaveReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgFormationSaveReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgFormationSaveReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgFormationSaveResp. */
+    interface ISlgFormationSaveResp {
+
+        /** SlgFormationSaveResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgFormationSaveResp presets */
+        presets?: (proto.ISlgFormationPreset[]|null);
+    }
+
+    /** Represents a SlgFormationSaveResp. */
+    class SlgFormationSaveResp implements ISlgFormationSaveResp {
+
+        /**
+         * Constructs a new SlgFormationSaveResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgFormationSaveResp);
+
+        /** SlgFormationSaveResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgFormationSaveResp presets. */
+        public presets: proto.ISlgFormationPreset[];
+
+        /**
+         * Creates a new SlgFormationSaveResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgFormationSaveResp instance
+         */
+        public static create(properties?: proto.ISlgFormationSaveResp): proto.SlgFormationSaveResp;
+
+        /**
+         * Encodes the specified SlgFormationSaveResp message. Does not implicitly {@link proto.SlgFormationSaveResp.verify|verify} messages.
+         * @param message SlgFormationSaveResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgFormationSaveResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgFormationSaveResp message, length delimited. Does not implicitly {@link proto.SlgFormationSaveResp.verify|verify} messages.
+         * @param message SlgFormationSaveResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgFormationSaveResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgFormationSaveResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgFormationSaveResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgFormationSaveResp;
+
+        /**
+         * Decodes a SlgFormationSaveResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgFormationSaveResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgFormationSaveResp;
+
+        /**
+         * Verifies a SlgFormationSaveResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgFormationSaveResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgFormationSaveResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgFormationSaveResp;
+
+        /**
+         * Creates a plain object from a SlgFormationSaveResp message. Also converts values to other types if specified.
+         * @param message SlgFormationSaveResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgFormationSaveResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgFormationSaveResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgFormationSaveResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgCityUpdatePush. */
+    interface ISlgCityUpdatePush {
+
+        /** SlgCityUpdatePush city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgCityUpdatePush. */
+    class SlgCityUpdatePush implements ISlgCityUpdatePush {
+
+        /**
+         * Constructs a new SlgCityUpdatePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgCityUpdatePush);
+
+        /** SlgCityUpdatePush city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgCityUpdatePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgCityUpdatePush instance
+         */
+        public static create(properties?: proto.ISlgCityUpdatePush): proto.SlgCityUpdatePush;
+
+        /**
+         * Encodes the specified SlgCityUpdatePush message. Does not implicitly {@link proto.SlgCityUpdatePush.verify|verify} messages.
+         * @param message SlgCityUpdatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgCityUpdatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgCityUpdatePush message, length delimited. Does not implicitly {@link proto.SlgCityUpdatePush.verify|verify} messages.
+         * @param message SlgCityUpdatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgCityUpdatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgCityUpdatePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgCityUpdatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgCityUpdatePush;
+
+        /**
+         * Decodes a SlgCityUpdatePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgCityUpdatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgCityUpdatePush;
+
+        /**
+         * Verifies a SlgCityUpdatePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgCityUpdatePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgCityUpdatePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgCityUpdatePush;
+
+        /**
+         * Creates a plain object from a SlgCityUpdatePush message. Also converts values to other types if specified.
+         * @param message SlgCityUpdatePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgCityUpdatePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgCityUpdatePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgCityUpdatePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgQueueFinishPush. */
+    interface ISlgQueueFinishPush {
+
+        /** SlgQueueFinishPush queueId */
+        queueId?: (string|null);
+
+        /** SlgQueueFinishPush queueType */
+        queueType?: (number|null);
+
+        /** SlgQueueFinishPush targetId */
+        targetId?: (number|null);
+
+        /** SlgQueueFinishPush resultCount */
+        resultCount?: (number|null);
+
+        /** SlgQueueFinishPush city */
+        city?: (proto.ISlgCitySnapshot|null);
+    }
+
+    /** Represents a SlgQueueFinishPush. */
+    class SlgQueueFinishPush implements ISlgQueueFinishPush {
+
+        /**
+         * Constructs a new SlgQueueFinishPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgQueueFinishPush);
+
+        /** SlgQueueFinishPush queueId. */
+        public queueId: string;
+
+        /** SlgQueueFinishPush queueType. */
+        public queueType: number;
+
+        /** SlgQueueFinishPush targetId. */
+        public targetId: number;
+
+        /** SlgQueueFinishPush resultCount. */
+        public resultCount: number;
+
+        /** SlgQueueFinishPush city. */
+        public city?: (proto.ISlgCitySnapshot|null);
+
+        /**
+         * Creates a new SlgQueueFinishPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgQueueFinishPush instance
+         */
+        public static create(properties?: proto.ISlgQueueFinishPush): proto.SlgQueueFinishPush;
+
+        /**
+         * Encodes the specified SlgQueueFinishPush message. Does not implicitly {@link proto.SlgQueueFinishPush.verify|verify} messages.
+         * @param message SlgQueueFinishPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgQueueFinishPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgQueueFinishPush message, length delimited. Does not implicitly {@link proto.SlgQueueFinishPush.verify|verify} messages.
+         * @param message SlgQueueFinishPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgQueueFinishPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgQueueFinishPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgQueueFinishPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgQueueFinishPush;
+
+        /**
+         * Decodes a SlgQueueFinishPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgQueueFinishPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgQueueFinishPush;
+
+        /**
+         * Verifies a SlgQueueFinishPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgQueueFinishPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgQueueFinishPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgQueueFinishPush;
+
+        /**
+         * Creates a plain object from a SlgQueueFinishPush message. Also converts values to other types if specified.
+         * @param message SlgQueueFinishPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgQueueFinishPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgQueueFinishPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgQueueFinishPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgAttrUpdatePush. */
+    interface ISlgAttrUpdatePush {
+
+        /** SlgAttrUpdatePush attrs */
+        attrs?: (proto.ISlgAttrPanel|null);
+    }
+
+    /** Represents a SlgAttrUpdatePush. */
+    class SlgAttrUpdatePush implements ISlgAttrUpdatePush {
+
+        /**
+         * Constructs a new SlgAttrUpdatePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgAttrUpdatePush);
+
+        /** SlgAttrUpdatePush attrs. */
+        public attrs?: (proto.ISlgAttrPanel|null);
+
+        /**
+         * Creates a new SlgAttrUpdatePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgAttrUpdatePush instance
+         */
+        public static create(properties?: proto.ISlgAttrUpdatePush): proto.SlgAttrUpdatePush;
+
+        /**
+         * Encodes the specified SlgAttrUpdatePush message. Does not implicitly {@link proto.SlgAttrUpdatePush.verify|verify} messages.
+         * @param message SlgAttrUpdatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgAttrUpdatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgAttrUpdatePush message, length delimited. Does not implicitly {@link proto.SlgAttrUpdatePush.verify|verify} messages.
+         * @param message SlgAttrUpdatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgAttrUpdatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgAttrUpdatePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgAttrUpdatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgAttrUpdatePush;
+
+        /**
+         * Decodes a SlgAttrUpdatePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgAttrUpdatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgAttrUpdatePush;
+
+        /**
+         * Verifies a SlgAttrUpdatePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgAttrUpdatePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgAttrUpdatePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgAttrUpdatePush;
+
+        /**
+         * Creates a plain object from a SlgAttrUpdatePush message. Also converts values to other types if specified.
+         * @param message SlgAttrUpdatePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgAttrUpdatePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgAttrUpdatePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgAttrUpdatePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBuildingInfo. */
+    interface ISlgBuildingInfo {
+
+        /** SlgBuildingInfo buildingType */
+        buildingType?: (number|null);
+
+        /** SlgBuildingInfo level */
+        level?: (number|null);
+
+        /** SlgBuildingInfo pendingResource */
+        pendingResource?: (number|Long|null);
+    }
+
+    /** Represents a SlgBuildingInfo. */
+    class SlgBuildingInfo implements ISlgBuildingInfo {
+
+        /**
+         * Constructs a new SlgBuildingInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBuildingInfo);
+
+        /** SlgBuildingInfo buildingType. */
+        public buildingType: number;
+
+        /** SlgBuildingInfo level. */
+        public level: number;
+
+        /** SlgBuildingInfo pendingResource. */
+        public pendingResource: (number|Long);
+
+        /**
+         * Creates a new SlgBuildingInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBuildingInfo instance
+         */
+        public static create(properties?: proto.ISlgBuildingInfo): proto.SlgBuildingInfo;
+
+        /**
+         * Encodes the specified SlgBuildingInfo message. Does not implicitly {@link proto.SlgBuildingInfo.verify|verify} messages.
+         * @param message SlgBuildingInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBuildingInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBuildingInfo message, length delimited. Does not implicitly {@link proto.SlgBuildingInfo.verify|verify} messages.
+         * @param message SlgBuildingInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBuildingInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBuildingInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBuildingInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBuildingInfo;
+
+        /**
+         * Decodes a SlgBuildingInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBuildingInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBuildingInfo;
+
+        /**
+         * Verifies a SlgBuildingInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBuildingInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBuildingInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBuildingInfo;
+
+        /**
+         * Creates a plain object from a SlgBuildingInfo message. Also converts values to other types if specified.
+         * @param message SlgBuildingInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBuildingInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBuildingInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBuildingInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgQueueInfo. */
+    interface ISlgQueueInfo {
+
+        /** SlgQueueInfo queueId */
+        queueId?: (string|null);
+
+        /** SlgQueueInfo queueType */
+        queueType?: (number|null);
+
+        /** SlgQueueInfo targetId */
+        targetId?: (number|null);
+
+        /** SlgQueueInfo targetLevel */
+        targetLevel?: (number|null);
+
+        /** SlgQueueInfo startTimeMs */
+        startTimeMs?: (number|Long|null);
+
+        /** SlgQueueInfo finishTimeMs */
+        finishTimeMs?: (number|Long|null);
+
+        /** SlgQueueInfo helpCount */
+        helpCount?: (number|null);
+
+        /** SlgQueueInfo maxHelpCount */
+        maxHelpCount?: (number|null);
+
+        /** SlgQueueInfo helpRequested */
+        helpRequested?: (boolean|null);
+    }
+
+    /** Represents a SlgQueueInfo. */
+    class SlgQueueInfo implements ISlgQueueInfo {
+
+        /**
+         * Constructs a new SlgQueueInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgQueueInfo);
+
+        /** SlgQueueInfo queueId. */
+        public queueId: string;
+
+        /** SlgQueueInfo queueType. */
+        public queueType: number;
+
+        /** SlgQueueInfo targetId. */
+        public targetId: number;
+
+        /** SlgQueueInfo targetLevel. */
+        public targetLevel: number;
+
+        /** SlgQueueInfo startTimeMs. */
+        public startTimeMs: (number|Long);
+
+        /** SlgQueueInfo finishTimeMs. */
+        public finishTimeMs: (number|Long);
+
+        /** SlgQueueInfo helpCount. */
+        public helpCount: number;
+
+        /** SlgQueueInfo maxHelpCount. */
+        public maxHelpCount: number;
+
+        /** SlgQueueInfo helpRequested. */
+        public helpRequested: boolean;
+
+        /**
+         * Creates a new SlgQueueInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgQueueInfo instance
+         */
+        public static create(properties?: proto.ISlgQueueInfo): proto.SlgQueueInfo;
+
+        /**
+         * Encodes the specified SlgQueueInfo message. Does not implicitly {@link proto.SlgQueueInfo.verify|verify} messages.
+         * @param message SlgQueueInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgQueueInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgQueueInfo message, length delimited. Does not implicitly {@link proto.SlgQueueInfo.verify|verify} messages.
+         * @param message SlgQueueInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgQueueInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgQueueInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgQueueInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgQueueInfo;
+
+        /**
+         * Decodes a SlgQueueInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgQueueInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgQueueInfo;
+
+        /**
+         * Verifies a SlgQueueInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgQueueInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgQueueInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgQueueInfo;
+
+        /**
+         * Creates a plain object from a SlgQueueInfo message. Also converts values to other types if specified.
+         * @param message SlgQueueInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgQueueInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgQueueInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgQueueInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgHeroInfo. */
+    interface ISlgHeroInfo {
+
+        /** SlgHeroInfo heroId */
+        heroId?: (number|null);
+
+        /** SlgHeroInfo level */
+        level?: (number|null);
+
+        /** SlgHeroInfo exp */
+        exp?: (number|null);
+
+        /** SlgHeroInfo star */
+        star?: (number|null);
+
+        /** SlgHeroInfo activeSkillLv */
+        activeSkillLv?: (number|null);
+
+        /** SlgHeroInfo passiveSkillLv */
+        passiveSkillLv?: (number|null);
+
+        /** SlgHeroInfo leadCapacity */
+        leadCapacity?: (number|null);
+
+        /** SlgHeroInfo deployedTroopId */
+        deployedTroopId?: (number|Long|null);
+    }
+
+    /** Represents a SlgHeroInfo. */
+    class SlgHeroInfo implements ISlgHeroInfo {
+
+        /**
+         * Constructs a new SlgHeroInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgHeroInfo);
+
+        /** SlgHeroInfo heroId. */
+        public heroId: number;
+
+        /** SlgHeroInfo level. */
+        public level: number;
+
+        /** SlgHeroInfo exp. */
+        public exp: number;
+
+        /** SlgHeroInfo star. */
+        public star: number;
+
+        /** SlgHeroInfo activeSkillLv. */
+        public activeSkillLv: number;
+
+        /** SlgHeroInfo passiveSkillLv. */
+        public passiveSkillLv: number;
+
+        /** SlgHeroInfo leadCapacity. */
+        public leadCapacity: number;
+
+        /** SlgHeroInfo deployedTroopId. */
+        public deployedTroopId: (number|Long);
+
+        /**
+         * Creates a new SlgHeroInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgHeroInfo instance
+         */
+        public static create(properties?: proto.ISlgHeroInfo): proto.SlgHeroInfo;
+
+        /**
+         * Encodes the specified SlgHeroInfo message. Does not implicitly {@link proto.SlgHeroInfo.verify|verify} messages.
+         * @param message SlgHeroInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgHeroInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgHeroInfo message, length delimited. Does not implicitly {@link proto.SlgHeroInfo.verify|verify} messages.
+         * @param message SlgHeroInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgHeroInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgHeroInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgHeroInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgHeroInfo;
+
+        /**
+         * Decodes a SlgHeroInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgHeroInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgHeroInfo;
+
+        /**
+         * Verifies a SlgHeroInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgHeroInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgHeroInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgHeroInfo;
+
+        /**
+         * Creates a plain object from a SlgHeroInfo message. Also converts values to other types if specified.
+         * @param message SlgHeroInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgHeroInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgHeroInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgHeroInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgFormationPreset. */
+    interface ISlgFormationPreset {
+
+        /** SlgFormationPreset slotIndex */
+        slotIndex?: (number|null);
+
+        /** SlgFormationPreset name */
+        name?: (string|null);
+
+        /** SlgFormationPreset heroIds */
+        heroIds?: (number[]|null);
+
+        /** SlgFormationPreset unitId2CountMap */
+        unitId2CountMap?: ({ [k: string]: number }|null);
+    }
+
+    /** Represents a SlgFormationPreset. */
+    class SlgFormationPreset implements ISlgFormationPreset {
+
+        /**
+         * Constructs a new SlgFormationPreset.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgFormationPreset);
+
+        /** SlgFormationPreset slotIndex. */
+        public slotIndex: number;
+
+        /** SlgFormationPreset name. */
+        public name: string;
+
+        /** SlgFormationPreset heroIds. */
+        public heroIds: number[];
+
+        /** SlgFormationPreset unitId2CountMap. */
+        public unitId2CountMap: { [k: string]: number };
+
+        /**
+         * Creates a new SlgFormationPreset instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgFormationPreset instance
+         */
+        public static create(properties?: proto.ISlgFormationPreset): proto.SlgFormationPreset;
+
+        /**
+         * Encodes the specified SlgFormationPreset message. Does not implicitly {@link proto.SlgFormationPreset.verify|verify} messages.
+         * @param message SlgFormationPreset message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgFormationPreset, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgFormationPreset message, length delimited. Does not implicitly {@link proto.SlgFormationPreset.verify|verify} messages.
+         * @param message SlgFormationPreset message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgFormationPreset, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgFormationPreset message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgFormationPreset
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgFormationPreset;
+
+        /**
+         * Decodes a SlgFormationPreset message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgFormationPreset
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgFormationPreset;
+
+        /**
+         * Verifies a SlgFormationPreset message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgFormationPreset message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgFormationPreset
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgFormationPreset;
+
+        /**
+         * Creates a plain object from a SlgFormationPreset message. Also converts values to other types if specified.
+         * @param message SlgFormationPreset
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgFormationPreset, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgFormationPreset to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgFormationPreset
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgAttrSourceEntry. */
+    interface ISlgAttrSourceEntry {
+
+        /** SlgAttrSourceEntry attrType */
+        attrType?: (number|null);
+
+        /** SlgAttrSourceEntry totalValue */
+        totalValue?: (number|Long|null);
+
+        /** SlgAttrSourceEntry fromBuild */
+        fromBuild?: (number|Long|null);
+
+        /** SlgAttrSourceEntry fromTech */
+        fromTech?: (number|Long|null);
+
+        /** SlgAttrSourceEntry fromHero */
+        fromHero?: (number|Long|null);
+
+        /** SlgAttrSourceEntry fromGuild */
+        fromGuild?: (number|Long|null);
+
+        /** SlgAttrSourceEntry fromBuff */
+        fromBuff?: (number|Long|null);
+    }
+
+    /** Represents a SlgAttrSourceEntry. */
+    class SlgAttrSourceEntry implements ISlgAttrSourceEntry {
+
+        /**
+         * Constructs a new SlgAttrSourceEntry.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgAttrSourceEntry);
+
+        /** SlgAttrSourceEntry attrType. */
+        public attrType: number;
+
+        /** SlgAttrSourceEntry totalValue. */
+        public totalValue: (number|Long);
+
+        /** SlgAttrSourceEntry fromBuild. */
+        public fromBuild: (number|Long);
+
+        /** SlgAttrSourceEntry fromTech. */
+        public fromTech: (number|Long);
+
+        /** SlgAttrSourceEntry fromHero. */
+        public fromHero: (number|Long);
+
+        /** SlgAttrSourceEntry fromGuild. */
+        public fromGuild: (number|Long);
+
+        /** SlgAttrSourceEntry fromBuff. */
+        public fromBuff: (number|Long);
+
+        /**
+         * Creates a new SlgAttrSourceEntry instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgAttrSourceEntry instance
+         */
+        public static create(properties?: proto.ISlgAttrSourceEntry): proto.SlgAttrSourceEntry;
+
+        /**
+         * Encodes the specified SlgAttrSourceEntry message. Does not implicitly {@link proto.SlgAttrSourceEntry.verify|verify} messages.
+         * @param message SlgAttrSourceEntry message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgAttrSourceEntry, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgAttrSourceEntry message, length delimited. Does not implicitly {@link proto.SlgAttrSourceEntry.verify|verify} messages.
+         * @param message SlgAttrSourceEntry message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgAttrSourceEntry, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgAttrSourceEntry message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgAttrSourceEntry
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgAttrSourceEntry;
+
+        /**
+         * Decodes a SlgAttrSourceEntry message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgAttrSourceEntry
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgAttrSourceEntry;
+
+        /**
+         * Verifies a SlgAttrSourceEntry message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgAttrSourceEntry message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgAttrSourceEntry
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgAttrSourceEntry;
+
+        /**
+         * Creates a plain object from a SlgAttrSourceEntry message. Also converts values to other types if specified.
+         * @param message SlgAttrSourceEntry
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgAttrSourceEntry, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgAttrSourceEntry to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgAttrSourceEntry
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgAttrPanel. */
+    interface ISlgAttrPanel {
+
+        /** SlgAttrPanel totalPower */
+        totalPower?: (number|Long|null);
+
+        /** SlgAttrPanel marchQueueLimit */
+        marchQueueLimit?: (number|null);
+
+        /** SlgAttrPanel hospitalCap */
+        hospitalCap?: (number|null);
+
+        /** SlgAttrPanel warehouseProtectCap */
+        warehouseProtectCap?: (number|Long|null);
+
+        /** SlgAttrPanel entries */
+        entries?: (proto.ISlgAttrSourceEntry[]|null);
+    }
+
+    /** Represents a SlgAttrPanel. */
+    class SlgAttrPanel implements ISlgAttrPanel {
+
+        /**
+         * Constructs a new SlgAttrPanel.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgAttrPanel);
+
+        /** SlgAttrPanel totalPower. */
+        public totalPower: (number|Long);
+
+        /** SlgAttrPanel marchQueueLimit. */
+        public marchQueueLimit: number;
+
+        /** SlgAttrPanel hospitalCap. */
+        public hospitalCap: number;
+
+        /** SlgAttrPanel warehouseProtectCap. */
+        public warehouseProtectCap: (number|Long);
+
+        /** SlgAttrPanel entries. */
+        public entries: proto.ISlgAttrSourceEntry[];
+
+        /**
+         * Creates a new SlgAttrPanel instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgAttrPanel instance
+         */
+        public static create(properties?: proto.ISlgAttrPanel): proto.SlgAttrPanel;
+
+        /**
+         * Encodes the specified SlgAttrPanel message. Does not implicitly {@link proto.SlgAttrPanel.verify|verify} messages.
+         * @param message SlgAttrPanel message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgAttrPanel, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgAttrPanel message, length delimited. Does not implicitly {@link proto.SlgAttrPanel.verify|verify} messages.
+         * @param message SlgAttrPanel message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgAttrPanel, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgAttrPanel message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgAttrPanel
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgAttrPanel;
+
+        /**
+         * Decodes a SlgAttrPanel message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgAttrPanel
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgAttrPanel;
+
+        /**
+         * Verifies a SlgAttrPanel message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgAttrPanel message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgAttrPanel
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgAttrPanel;
+
+        /**
+         * Creates a plain object from a SlgAttrPanel message. Also converts values to other types if specified.
+         * @param message SlgAttrPanel
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgAttrPanel, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgAttrPanel to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgAttrPanel
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgCitySnapshot. */
+    interface ISlgCitySnapshot {
+
+        /** SlgCitySnapshot sectorId */
+        sectorId?: (number|null);
+
+        /** SlgCitySnapshot currentMapId */
+        currentMapId?: (number|null);
+
+        /** SlgCitySnapshot cityObjId */
+        cityObjId?: (number|Long|null);
+
+        /** SlgCitySnapshot cityX */
+        cityX?: (number|null);
+
+        /** SlgCitySnapshot cityY */
+        cityY?: (number|null);
+
+        /** SlgCitySnapshot food */
+        food?: (number|Long|null);
+
+        /** SlgCitySnapshot wood */
+        wood?: (number|Long|null);
+
+        /** SlgCitySnapshot stone */
+        stone?: (number|Long|null);
+
+        /** SlgCitySnapshot gold */
+        gold?: (number|Long|null);
+
+        /** SlgCitySnapshot stamina */
+        stamina?: (number|null);
+
+        /** SlgCitySnapshot maxStamina */
+        maxStamina?: (number|null);
+
+        /** SlgCitySnapshot shieldEndTimeMs */
+        shieldEndTimeMs?: (number|Long|null);
+
+        /** SlgCitySnapshot wallHp */
+        wallHp?: (number|null);
+
+        /** SlgCitySnapshot maxWallHp */
+        maxWallHp?: (number|null);
+
+        /** SlgCitySnapshot burnEndTimeMs */
+        burnEndTimeMs?: (number|Long|null);
+
+        /** SlgCitySnapshot buildings */
+        buildings?: (proto.ISlgBuildingInfo[]|null);
+
+        /** SlgCitySnapshot queues */
+        queues?: (proto.ISlgQueueInfo[]|null);
+
+        /** SlgCitySnapshot techLevels */
+        techLevels?: ({ [k: string]: number }|null);
+
+        /** SlgCitySnapshot idleTroops */
+        idleTroops?: ({ [k: string]: number }|null);
+
+        /** SlgCitySnapshot woundedTroops */
+        woundedTroops?: ({ [k: string]: number }|null);
+
+        /** SlgCitySnapshot heroes */
+        heroes?: (proto.ISlgHeroInfo[]|null);
+
+        /** SlgCitySnapshot presets */
+        presets?: (proto.ISlgFormationPreset[]|null);
+
+        /** SlgCitySnapshot attrs */
+        attrs?: (proto.ISlgAttrPanel|null);
+
+        /** SlgCitySnapshot serverTimeMs */
+        serverTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a SlgCitySnapshot. */
+    class SlgCitySnapshot implements ISlgCitySnapshot {
+
+        /**
+         * Constructs a new SlgCitySnapshot.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgCitySnapshot);
+
+        /** SlgCitySnapshot sectorId. */
+        public sectorId: number;
+
+        /** SlgCitySnapshot currentMapId. */
+        public currentMapId: number;
+
+        /** SlgCitySnapshot cityObjId. */
+        public cityObjId: (number|Long);
+
+        /** SlgCitySnapshot cityX. */
+        public cityX: number;
+
+        /** SlgCitySnapshot cityY. */
+        public cityY: number;
+
+        /** SlgCitySnapshot food. */
+        public food: (number|Long);
+
+        /** SlgCitySnapshot wood. */
+        public wood: (number|Long);
+
+        /** SlgCitySnapshot stone. */
+        public stone: (number|Long);
+
+        /** SlgCitySnapshot gold. */
+        public gold: (number|Long);
+
+        /** SlgCitySnapshot stamina. */
+        public stamina: number;
+
+        /** SlgCitySnapshot maxStamina. */
+        public maxStamina: number;
+
+        /** SlgCitySnapshot shieldEndTimeMs. */
+        public shieldEndTimeMs: (number|Long);
+
+        /** SlgCitySnapshot wallHp. */
+        public wallHp: number;
+
+        /** SlgCitySnapshot maxWallHp. */
+        public maxWallHp: number;
+
+        /** SlgCitySnapshot burnEndTimeMs. */
+        public burnEndTimeMs: (number|Long);
+
+        /** SlgCitySnapshot buildings. */
+        public buildings: proto.ISlgBuildingInfo[];
+
+        /** SlgCitySnapshot queues. */
+        public queues: proto.ISlgQueueInfo[];
+
+        /** SlgCitySnapshot techLevels. */
+        public techLevels: { [k: string]: number };
+
+        /** SlgCitySnapshot idleTroops. */
+        public idleTroops: { [k: string]: number };
+
+        /** SlgCitySnapshot woundedTroops. */
+        public woundedTroops: { [k: string]: number };
+
+        /** SlgCitySnapshot heroes. */
+        public heroes: proto.ISlgHeroInfo[];
+
+        /** SlgCitySnapshot presets. */
+        public presets: proto.ISlgFormationPreset[];
+
+        /** SlgCitySnapshot attrs. */
+        public attrs?: (proto.ISlgAttrPanel|null);
+
+        /** SlgCitySnapshot serverTimeMs. */
+        public serverTimeMs: (number|Long);
+
+        /**
+         * Creates a new SlgCitySnapshot instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgCitySnapshot instance
+         */
+        public static create(properties?: proto.ISlgCitySnapshot): proto.SlgCitySnapshot;
+
+        /**
+         * Encodes the specified SlgCitySnapshot message. Does not implicitly {@link proto.SlgCitySnapshot.verify|verify} messages.
+         * @param message SlgCitySnapshot message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgCitySnapshot, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgCitySnapshot message, length delimited. Does not implicitly {@link proto.SlgCitySnapshot.verify|verify} messages.
+         * @param message SlgCitySnapshot message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgCitySnapshot, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgCitySnapshot message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgCitySnapshot
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgCitySnapshot;
+
+        /**
+         * Decodes a SlgCitySnapshot message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgCitySnapshot
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgCitySnapshot;
+
+        /**
+         * Verifies a SlgCitySnapshot message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgCitySnapshot message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgCitySnapshot
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgCitySnapshot;
+
+        /**
+         * Creates a plain object from a SlgCitySnapshot message. Also converts values to other types if specified.
+         * @param message SlgCitySnapshot
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgCitySnapshot, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgCitySnapshot to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgCitySnapshot
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildHelpListReq. */
+    interface ISlgGuildHelpListReq {
+    }
+
+    /** Represents a SlgGuildHelpListReq. */
+    class SlgGuildHelpListReq implements ISlgGuildHelpListReq {
+
+        /**
+         * Constructs a new SlgGuildHelpListReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildHelpListReq);
+
+        /**
+         * Creates a new SlgGuildHelpListReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildHelpListReq instance
+         */
+        public static create(properties?: proto.ISlgGuildHelpListReq): proto.SlgGuildHelpListReq;
+
+        /**
+         * Encodes the specified SlgGuildHelpListReq message. Does not implicitly {@link proto.SlgGuildHelpListReq.verify|verify} messages.
+         * @param message SlgGuildHelpListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildHelpListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildHelpListReq message, length delimited. Does not implicitly {@link proto.SlgGuildHelpListReq.verify|verify} messages.
+         * @param message SlgGuildHelpListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildHelpListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildHelpListReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildHelpListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildHelpListReq;
+
+        /**
+         * Decodes a SlgGuildHelpListReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildHelpListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildHelpListReq;
+
+        /**
+         * Verifies a SlgGuildHelpListReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildHelpListReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildHelpListReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildHelpListReq;
+
+        /**
+         * Creates a plain object from a SlgGuildHelpListReq message. Also converts values to other types if specified.
+         * @param message SlgGuildHelpListReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildHelpListReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildHelpListReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildHelpListReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildHelpListResp. */
+    interface ISlgGuildHelpListResp {
+
+        /** SlgGuildHelpListResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgGuildHelpListResp items */
+        items?: (proto.ISlgGuildHelpItem[]|null);
+    }
+
+    /** Represents a SlgGuildHelpListResp. */
+    class SlgGuildHelpListResp implements ISlgGuildHelpListResp {
+
+        /**
+         * Constructs a new SlgGuildHelpListResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildHelpListResp);
+
+        /** SlgGuildHelpListResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgGuildHelpListResp items. */
+        public items: proto.ISlgGuildHelpItem[];
+
+        /**
+         * Creates a new SlgGuildHelpListResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildHelpListResp instance
+         */
+        public static create(properties?: proto.ISlgGuildHelpListResp): proto.SlgGuildHelpListResp;
+
+        /**
+         * Encodes the specified SlgGuildHelpListResp message. Does not implicitly {@link proto.SlgGuildHelpListResp.verify|verify} messages.
+         * @param message SlgGuildHelpListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildHelpListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildHelpListResp message, length delimited. Does not implicitly {@link proto.SlgGuildHelpListResp.verify|verify} messages.
+         * @param message SlgGuildHelpListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildHelpListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildHelpListResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildHelpListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildHelpListResp;
+
+        /**
+         * Decodes a SlgGuildHelpListResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildHelpListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildHelpListResp;
+
+        /**
+         * Verifies a SlgGuildHelpListResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildHelpListResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildHelpListResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildHelpListResp;
+
+        /**
+         * Creates a plain object from a SlgGuildHelpListResp message. Also converts values to other types if specified.
+         * @param message SlgGuildHelpListResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildHelpListResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildHelpListResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildHelpListResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildHelpClickReq. */
+    interface ISlgGuildHelpClickReq {
+
+        /** SlgGuildHelpClickReq requestHelp */
+        requestHelp?: (boolean|null);
+
+        /** SlgGuildHelpClickReq queueId */
+        queueId?: (string|null);
+    }
+
+    /** Represents a SlgGuildHelpClickReq. */
+    class SlgGuildHelpClickReq implements ISlgGuildHelpClickReq {
+
+        /**
+         * Constructs a new SlgGuildHelpClickReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildHelpClickReq);
+
+        /** SlgGuildHelpClickReq requestHelp. */
+        public requestHelp: boolean;
+
+        /** SlgGuildHelpClickReq queueId. */
+        public queueId: string;
+
+        /**
+         * Creates a new SlgGuildHelpClickReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildHelpClickReq instance
+         */
+        public static create(properties?: proto.ISlgGuildHelpClickReq): proto.SlgGuildHelpClickReq;
+
+        /**
+         * Encodes the specified SlgGuildHelpClickReq message. Does not implicitly {@link proto.SlgGuildHelpClickReq.verify|verify} messages.
+         * @param message SlgGuildHelpClickReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildHelpClickReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildHelpClickReq message, length delimited. Does not implicitly {@link proto.SlgGuildHelpClickReq.verify|verify} messages.
+         * @param message SlgGuildHelpClickReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildHelpClickReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildHelpClickReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildHelpClickReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildHelpClickReq;
+
+        /**
+         * Decodes a SlgGuildHelpClickReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildHelpClickReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildHelpClickReq;
+
+        /**
+         * Verifies a SlgGuildHelpClickReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildHelpClickReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildHelpClickReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildHelpClickReq;
+
+        /**
+         * Creates a plain object from a SlgGuildHelpClickReq message. Also converts values to other types if specified.
+         * @param message SlgGuildHelpClickReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildHelpClickReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildHelpClickReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildHelpClickReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildHelpClickResp. */
+    interface ISlgGuildHelpClickResp {
+
+        /** SlgGuildHelpClickResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgGuildHelpClickResp helpedCount */
+        helpedCount?: (number|null);
+    }
+
+    /** Represents a SlgGuildHelpClickResp. */
+    class SlgGuildHelpClickResp implements ISlgGuildHelpClickResp {
+
+        /**
+         * Constructs a new SlgGuildHelpClickResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildHelpClickResp);
+
+        /** SlgGuildHelpClickResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgGuildHelpClickResp helpedCount. */
+        public helpedCount: number;
+
+        /**
+         * Creates a new SlgGuildHelpClickResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildHelpClickResp instance
+         */
+        public static create(properties?: proto.ISlgGuildHelpClickResp): proto.SlgGuildHelpClickResp;
+
+        /**
+         * Encodes the specified SlgGuildHelpClickResp message. Does not implicitly {@link proto.SlgGuildHelpClickResp.verify|verify} messages.
+         * @param message SlgGuildHelpClickResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildHelpClickResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildHelpClickResp message, length delimited. Does not implicitly {@link proto.SlgGuildHelpClickResp.verify|verify} messages.
+         * @param message SlgGuildHelpClickResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildHelpClickResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildHelpClickResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildHelpClickResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildHelpClickResp;
+
+        /**
+         * Decodes a SlgGuildHelpClickResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildHelpClickResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildHelpClickResp;
+
+        /**
+         * Verifies a SlgGuildHelpClickResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildHelpClickResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildHelpClickResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildHelpClickResp;
+
+        /**
+         * Creates a plain object from a SlgGuildHelpClickResp message. Also converts values to other types if specified.
+         * @param message SlgGuildHelpClickResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildHelpClickResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildHelpClickResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildHelpClickResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildTechDonateReq. */
+    interface ISlgGuildTechDonateReq {
+
+        /** SlgGuildTechDonateReq techId */
+        techId?: (number|null);
+
+        /** SlgGuildTechDonateReq resType */
+        resType?: (number|null);
+    }
+
+    /** Represents a SlgGuildTechDonateReq. */
+    class SlgGuildTechDonateReq implements ISlgGuildTechDonateReq {
+
+        /**
+         * Constructs a new SlgGuildTechDonateReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildTechDonateReq);
+
+        /** SlgGuildTechDonateReq techId. */
+        public techId: number;
+
+        /** SlgGuildTechDonateReq resType. */
+        public resType: number;
+
+        /**
+         * Creates a new SlgGuildTechDonateReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildTechDonateReq instance
+         */
+        public static create(properties?: proto.ISlgGuildTechDonateReq): proto.SlgGuildTechDonateReq;
+
+        /**
+         * Encodes the specified SlgGuildTechDonateReq message. Does not implicitly {@link proto.SlgGuildTechDonateReq.verify|verify} messages.
+         * @param message SlgGuildTechDonateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildTechDonateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildTechDonateReq message, length delimited. Does not implicitly {@link proto.SlgGuildTechDonateReq.verify|verify} messages.
+         * @param message SlgGuildTechDonateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildTechDonateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildTechDonateReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildTechDonateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildTechDonateReq;
+
+        /**
+         * Decodes a SlgGuildTechDonateReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildTechDonateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildTechDonateReq;
+
+        /**
+         * Verifies a SlgGuildTechDonateReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildTechDonateReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildTechDonateReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildTechDonateReq;
+
+        /**
+         * Creates a plain object from a SlgGuildTechDonateReq message. Also converts values to other types if specified.
+         * @param message SlgGuildTechDonateReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildTechDonateReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildTechDonateReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildTechDonateReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildTechDonateResp. */
+    interface ISlgGuildTechDonateResp {
+
+        /** SlgGuildTechDonateResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgGuildTechDonateResp guildTechLevels */
+        guildTechLevels?: ({ [k: string]: number }|null);
+
+        /** SlgGuildTechDonateResp guildTechExp */
+        guildTechExp?: ({ [k: string]: (number|Long) }|null);
+    }
+
+    /** Represents a SlgGuildTechDonateResp. */
+    class SlgGuildTechDonateResp implements ISlgGuildTechDonateResp {
+
+        /**
+         * Constructs a new SlgGuildTechDonateResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildTechDonateResp);
+
+        /** SlgGuildTechDonateResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgGuildTechDonateResp guildTechLevels. */
+        public guildTechLevels: { [k: string]: number };
+
+        /** SlgGuildTechDonateResp guildTechExp. */
+        public guildTechExp: { [k: string]: (number|Long) };
+
+        /**
+         * Creates a new SlgGuildTechDonateResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildTechDonateResp instance
+         */
+        public static create(properties?: proto.ISlgGuildTechDonateResp): proto.SlgGuildTechDonateResp;
+
+        /**
+         * Encodes the specified SlgGuildTechDonateResp message. Does not implicitly {@link proto.SlgGuildTechDonateResp.verify|verify} messages.
+         * @param message SlgGuildTechDonateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildTechDonateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildTechDonateResp message, length delimited. Does not implicitly {@link proto.SlgGuildTechDonateResp.verify|verify} messages.
+         * @param message SlgGuildTechDonateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildTechDonateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildTechDonateResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildTechDonateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildTechDonateResp;
+
+        /**
+         * Decodes a SlgGuildTechDonateResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildTechDonateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildTechDonateResp;
+
+        /**
+         * Verifies a SlgGuildTechDonateResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildTechDonateResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildTechDonateResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildTechDonateResp;
+
+        /**
+         * Creates a plain object from a SlgGuildTechDonateResp message. Also converts values to other types if specified.
+         * @param message SlgGuildTechDonateResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildTechDonateResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildTechDonateResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildTechDonateResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildFlagBuildReq. */
+    interface ISlgGuildFlagBuildReq {
+
+        /** SlgGuildFlagBuildReq objType */
+        objType?: (number|null);
+
+        /** SlgGuildFlagBuildReq x */
+        x?: (number|null);
+
+        /** SlgGuildFlagBuildReq y */
+        y?: (number|null);
+    }
+
+    /** Represents a SlgGuildFlagBuildReq. */
+    class SlgGuildFlagBuildReq implements ISlgGuildFlagBuildReq {
+
+        /**
+         * Constructs a new SlgGuildFlagBuildReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildFlagBuildReq);
+
+        /** SlgGuildFlagBuildReq objType. */
+        public objType: number;
+
+        /** SlgGuildFlagBuildReq x. */
+        public x: number;
+
+        /** SlgGuildFlagBuildReq y. */
+        public y: number;
+
+        /**
+         * Creates a new SlgGuildFlagBuildReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildFlagBuildReq instance
+         */
+        public static create(properties?: proto.ISlgGuildFlagBuildReq): proto.SlgGuildFlagBuildReq;
+
+        /**
+         * Encodes the specified SlgGuildFlagBuildReq message. Does not implicitly {@link proto.SlgGuildFlagBuildReq.verify|verify} messages.
+         * @param message SlgGuildFlagBuildReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildFlagBuildReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildFlagBuildReq message, length delimited. Does not implicitly {@link proto.SlgGuildFlagBuildReq.verify|verify} messages.
+         * @param message SlgGuildFlagBuildReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildFlagBuildReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildFlagBuildReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildFlagBuildReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildFlagBuildReq;
+
+        /**
+         * Decodes a SlgGuildFlagBuildReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildFlagBuildReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildFlagBuildReq;
+
+        /**
+         * Verifies a SlgGuildFlagBuildReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildFlagBuildReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildFlagBuildReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildFlagBuildReq;
+
+        /**
+         * Creates a plain object from a SlgGuildFlagBuildReq message. Also converts values to other types if specified.
+         * @param message SlgGuildFlagBuildReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildFlagBuildReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildFlagBuildReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildFlagBuildReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildFlagBuildResp. */
+    interface ISlgGuildFlagBuildResp {
+
+        /** SlgGuildFlagBuildResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgGuildFlagBuildResp objId */
+        objId?: (number|Long|null);
+    }
+
+    /** Represents a SlgGuildFlagBuildResp. */
+    class SlgGuildFlagBuildResp implements ISlgGuildFlagBuildResp {
+
+        /**
+         * Constructs a new SlgGuildFlagBuildResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildFlagBuildResp);
+
+        /** SlgGuildFlagBuildResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgGuildFlagBuildResp objId. */
+        public objId: (number|Long);
+
+        /**
+         * Creates a new SlgGuildFlagBuildResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildFlagBuildResp instance
+         */
+        public static create(properties?: proto.ISlgGuildFlagBuildResp): proto.SlgGuildFlagBuildResp;
+
+        /**
+         * Encodes the specified SlgGuildFlagBuildResp message. Does not implicitly {@link proto.SlgGuildFlagBuildResp.verify|verify} messages.
+         * @param message SlgGuildFlagBuildResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildFlagBuildResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildFlagBuildResp message, length delimited. Does not implicitly {@link proto.SlgGuildFlagBuildResp.verify|verify} messages.
+         * @param message SlgGuildFlagBuildResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildFlagBuildResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildFlagBuildResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildFlagBuildResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildFlagBuildResp;
+
+        /**
+         * Decodes a SlgGuildFlagBuildResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildFlagBuildResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildFlagBuildResp;
+
+        /**
+         * Verifies a SlgGuildFlagBuildResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildFlagBuildResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildFlagBuildResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildFlagBuildResp;
+
+        /**
+         * Creates a plain object from a SlgGuildFlagBuildResp message. Also converts values to other types if specified.
+         * @param message SlgGuildFlagBuildResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildFlagBuildResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildFlagBuildResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildFlagBuildResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyListReq. */
+    interface ISlgRallyListReq {
+    }
+
+    /** Represents a SlgRallyListReq. */
+    class SlgRallyListReq implements ISlgRallyListReq {
+
+        /**
+         * Constructs a new SlgRallyListReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyListReq);
+
+        /**
+         * Creates a new SlgRallyListReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyListReq instance
+         */
+        public static create(properties?: proto.ISlgRallyListReq): proto.SlgRallyListReq;
+
+        /**
+         * Encodes the specified SlgRallyListReq message. Does not implicitly {@link proto.SlgRallyListReq.verify|verify} messages.
+         * @param message SlgRallyListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyListReq message, length delimited. Does not implicitly {@link proto.SlgRallyListReq.verify|verify} messages.
+         * @param message SlgRallyListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyListReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyListReq;
+
+        /**
+         * Decodes a SlgRallyListReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyListReq;
+
+        /**
+         * Verifies a SlgRallyListReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyListReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyListReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyListReq;
+
+        /**
+         * Creates a plain object from a SlgRallyListReq message. Also converts values to other types if specified.
+         * @param message SlgRallyListReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyListReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyListReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyListReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyListResp. */
+    interface ISlgRallyListResp {
+
+        /** SlgRallyListResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgRallyListResp rallies */
+        rallies?: (proto.ISlgRallyInfo[]|null);
+    }
+
+    /** Represents a SlgRallyListResp. */
+    class SlgRallyListResp implements ISlgRallyListResp {
+
+        /**
+         * Constructs a new SlgRallyListResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyListResp);
+
+        /** SlgRallyListResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgRallyListResp rallies. */
+        public rallies: proto.ISlgRallyInfo[];
+
+        /**
+         * Creates a new SlgRallyListResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyListResp instance
+         */
+        public static create(properties?: proto.ISlgRallyListResp): proto.SlgRallyListResp;
+
+        /**
+         * Encodes the specified SlgRallyListResp message. Does not implicitly {@link proto.SlgRallyListResp.verify|verify} messages.
+         * @param message SlgRallyListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyListResp message, length delimited. Does not implicitly {@link proto.SlgRallyListResp.verify|verify} messages.
+         * @param message SlgRallyListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyListResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyListResp;
+
+        /**
+         * Decodes a SlgRallyListResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyListResp;
+
+        /**
+         * Verifies a SlgRallyListResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyListResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyListResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyListResp;
+
+        /**
+         * Creates a plain object from a SlgRallyListResp message. Also converts values to other types if specified.
+         * @param message SlgRallyListResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyListResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyListResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyListResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyCreateReq. */
+    interface ISlgRallyCreateReq {
+
+        /** SlgRallyCreateReq targetObjId */
+        targetObjId?: (number|Long|null);
+
+        /** SlgRallyCreateReq targetTroopId */
+        targetTroopId?: (number|Long|null);
+
+        /** SlgRallyCreateReq targetX */
+        targetX?: (number|null);
+
+        /** SlgRallyCreateReq targetY */
+        targetY?: (number|null);
+
+        /** SlgRallyCreateReq prepareSec */
+        prepareSec?: (number|null);
+
+        /** SlgRallyCreateReq heroIds */
+        heroIds?: (number[]|null);
+
+        /** SlgRallyCreateReq unitId2CountMap */
+        unitId2CountMap?: ({ [k: string]: number }|null);
+    }
+
+    /** Represents a SlgRallyCreateReq. */
+    class SlgRallyCreateReq implements ISlgRallyCreateReq {
+
+        /**
+         * Constructs a new SlgRallyCreateReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyCreateReq);
+
+        /** SlgRallyCreateReq targetObjId. */
+        public targetObjId: (number|Long);
+
+        /** SlgRallyCreateReq targetTroopId. */
+        public targetTroopId: (number|Long);
+
+        /** SlgRallyCreateReq targetX. */
+        public targetX: number;
+
+        /** SlgRallyCreateReq targetY. */
+        public targetY: number;
+
+        /** SlgRallyCreateReq prepareSec. */
+        public prepareSec: number;
+
+        /** SlgRallyCreateReq heroIds. */
+        public heroIds: number[];
+
+        /** SlgRallyCreateReq unitId2CountMap. */
+        public unitId2CountMap: { [k: string]: number };
+
+        /**
+         * Creates a new SlgRallyCreateReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyCreateReq instance
+         */
+        public static create(properties?: proto.ISlgRallyCreateReq): proto.SlgRallyCreateReq;
+
+        /**
+         * Encodes the specified SlgRallyCreateReq message. Does not implicitly {@link proto.SlgRallyCreateReq.verify|verify} messages.
+         * @param message SlgRallyCreateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyCreateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyCreateReq message, length delimited. Does not implicitly {@link proto.SlgRallyCreateReq.verify|verify} messages.
+         * @param message SlgRallyCreateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyCreateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyCreateReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyCreateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyCreateReq;
+
+        /**
+         * Decodes a SlgRallyCreateReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyCreateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyCreateReq;
+
+        /**
+         * Verifies a SlgRallyCreateReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyCreateReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyCreateReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyCreateReq;
+
+        /**
+         * Creates a plain object from a SlgRallyCreateReq message. Also converts values to other types if specified.
+         * @param message SlgRallyCreateReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyCreateReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyCreateReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyCreateReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyCreateResp. */
+    interface ISlgRallyCreateResp {
+
+        /** SlgRallyCreateResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgRallyCreateResp rally */
+        rally?: (proto.ISlgRallyInfo|null);
+    }
+
+    /** Represents a SlgRallyCreateResp. */
+    class SlgRallyCreateResp implements ISlgRallyCreateResp {
+
+        /**
+         * Constructs a new SlgRallyCreateResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyCreateResp);
+
+        /** SlgRallyCreateResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgRallyCreateResp rally. */
+        public rally?: (proto.ISlgRallyInfo|null);
+
+        /**
+         * Creates a new SlgRallyCreateResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyCreateResp instance
+         */
+        public static create(properties?: proto.ISlgRallyCreateResp): proto.SlgRallyCreateResp;
+
+        /**
+         * Encodes the specified SlgRallyCreateResp message. Does not implicitly {@link proto.SlgRallyCreateResp.verify|verify} messages.
+         * @param message SlgRallyCreateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyCreateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyCreateResp message, length delimited. Does not implicitly {@link proto.SlgRallyCreateResp.verify|verify} messages.
+         * @param message SlgRallyCreateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyCreateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyCreateResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyCreateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyCreateResp;
+
+        /**
+         * Decodes a SlgRallyCreateResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyCreateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyCreateResp;
+
+        /**
+         * Verifies a SlgRallyCreateResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyCreateResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyCreateResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyCreateResp;
+
+        /**
+         * Creates a plain object from a SlgRallyCreateResp message. Also converts values to other types if specified.
+         * @param message SlgRallyCreateResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyCreateResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyCreateResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyCreateResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyJoinReq. */
+    interface ISlgRallyJoinReq {
+
+        /** SlgRallyJoinReq rallyId */
+        rallyId?: (number|Long|null);
+
+        /** SlgRallyJoinReq heroIds */
+        heroIds?: (number[]|null);
+
+        /** SlgRallyJoinReq unitId2CountMap */
+        unitId2CountMap?: ({ [k: string]: number }|null);
+    }
+
+    /** Represents a SlgRallyJoinReq. */
+    class SlgRallyJoinReq implements ISlgRallyJoinReq {
+
+        /**
+         * Constructs a new SlgRallyJoinReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyJoinReq);
+
+        /** SlgRallyJoinReq rallyId. */
+        public rallyId: (number|Long);
+
+        /** SlgRallyJoinReq heroIds. */
+        public heroIds: number[];
+
+        /** SlgRallyJoinReq unitId2CountMap. */
+        public unitId2CountMap: { [k: string]: number };
+
+        /**
+         * Creates a new SlgRallyJoinReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyJoinReq instance
+         */
+        public static create(properties?: proto.ISlgRallyJoinReq): proto.SlgRallyJoinReq;
+
+        /**
+         * Encodes the specified SlgRallyJoinReq message. Does not implicitly {@link proto.SlgRallyJoinReq.verify|verify} messages.
+         * @param message SlgRallyJoinReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyJoinReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyJoinReq message, length delimited. Does not implicitly {@link proto.SlgRallyJoinReq.verify|verify} messages.
+         * @param message SlgRallyJoinReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyJoinReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyJoinReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyJoinReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyJoinReq;
+
+        /**
+         * Decodes a SlgRallyJoinReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyJoinReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyJoinReq;
+
+        /**
+         * Verifies a SlgRallyJoinReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyJoinReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyJoinReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyJoinReq;
+
+        /**
+         * Creates a plain object from a SlgRallyJoinReq message. Also converts values to other types if specified.
+         * @param message SlgRallyJoinReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyJoinReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyJoinReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyJoinReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyJoinResp. */
+    interface ISlgRallyJoinResp {
+
+        /** SlgRallyJoinResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgRallyJoinResp rally */
+        rally?: (proto.ISlgRallyInfo|null);
+    }
+
+    /** Represents a SlgRallyJoinResp. */
+    class SlgRallyJoinResp implements ISlgRallyJoinResp {
+
+        /**
+         * Constructs a new SlgRallyJoinResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyJoinResp);
+
+        /** SlgRallyJoinResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgRallyJoinResp rally. */
+        public rally?: (proto.ISlgRallyInfo|null);
+
+        /**
+         * Creates a new SlgRallyJoinResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyJoinResp instance
+         */
+        public static create(properties?: proto.ISlgRallyJoinResp): proto.SlgRallyJoinResp;
+
+        /**
+         * Encodes the specified SlgRallyJoinResp message. Does not implicitly {@link proto.SlgRallyJoinResp.verify|verify} messages.
+         * @param message SlgRallyJoinResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyJoinResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyJoinResp message, length delimited. Does not implicitly {@link proto.SlgRallyJoinResp.verify|verify} messages.
+         * @param message SlgRallyJoinResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyJoinResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyJoinResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyJoinResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyJoinResp;
+
+        /**
+         * Decodes a SlgRallyJoinResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyJoinResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyJoinResp;
+
+        /**
+         * Verifies a SlgRallyJoinResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyJoinResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyJoinResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyJoinResp;
+
+        /**
+         * Creates a plain object from a SlgRallyJoinResp message. Also converts values to other types if specified.
+         * @param message SlgRallyJoinResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyJoinResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyJoinResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyJoinResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgWonderInfoReq. */
+    interface ISlgWonderInfoReq {
+
+        /** SlgWonderInfoReq mapId */
+        mapId?: (number|null);
+    }
+
+    /** Represents a SlgWonderInfoReq. */
+    class SlgWonderInfoReq implements ISlgWonderInfoReq {
+
+        /**
+         * Constructs a new SlgWonderInfoReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgWonderInfoReq);
+
+        /** SlgWonderInfoReq mapId. */
+        public mapId: number;
+
+        /**
+         * Creates a new SlgWonderInfoReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgWonderInfoReq instance
+         */
+        public static create(properties?: proto.ISlgWonderInfoReq): proto.SlgWonderInfoReq;
+
+        /**
+         * Encodes the specified SlgWonderInfoReq message. Does not implicitly {@link proto.SlgWonderInfoReq.verify|verify} messages.
+         * @param message SlgWonderInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgWonderInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgWonderInfoReq message, length delimited. Does not implicitly {@link proto.SlgWonderInfoReq.verify|verify} messages.
+         * @param message SlgWonderInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgWonderInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgWonderInfoReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgWonderInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgWonderInfoReq;
+
+        /**
+         * Decodes a SlgWonderInfoReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgWonderInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgWonderInfoReq;
+
+        /**
+         * Verifies a SlgWonderInfoReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgWonderInfoReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgWonderInfoReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgWonderInfoReq;
+
+        /**
+         * Creates a plain object from a SlgWonderInfoReq message. Also converts values to other types if specified.
+         * @param message SlgWonderInfoReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgWonderInfoReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgWonderInfoReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgWonderInfoReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgWonderInfoResp. */
+    interface ISlgWonderInfoResp {
+
+        /** SlgWonderInfoResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgWonderInfoResp mapId */
+        mapId?: (number|null);
+
+        /** SlgWonderInfoResp kingPlayerId */
+        kingPlayerId?: (number|Long|null);
+
+        /** SlgWonderInfoResp kingNickname */
+        kingNickname?: (string|null);
+
+        /** SlgWonderInfoResp kingGuildId */
+        kingGuildId?: (number|Long|null);
+
+        /** SlgWonderInfoResp kingGuildName */
+        kingGuildName?: (string|null);
+
+        /** SlgWonderInfoResp occupyStartMs */
+        occupyStartMs?: (number|Long|null);
+
+        /** SlgWonderInfoResp nodes */
+        nodes?: (proto.ISlgStrategicNode[]|null);
+    }
+
+    /** Represents a SlgWonderInfoResp. */
+    class SlgWonderInfoResp implements ISlgWonderInfoResp {
+
+        /**
+         * Constructs a new SlgWonderInfoResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgWonderInfoResp);
+
+        /** SlgWonderInfoResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgWonderInfoResp mapId. */
+        public mapId: number;
+
+        /** SlgWonderInfoResp kingPlayerId. */
+        public kingPlayerId: (number|Long);
+
+        /** SlgWonderInfoResp kingNickname. */
+        public kingNickname: string;
+
+        /** SlgWonderInfoResp kingGuildId. */
+        public kingGuildId: (number|Long);
+
+        /** SlgWonderInfoResp kingGuildName. */
+        public kingGuildName: string;
+
+        /** SlgWonderInfoResp occupyStartMs. */
+        public occupyStartMs: (number|Long);
+
+        /** SlgWonderInfoResp nodes. */
+        public nodes: proto.ISlgStrategicNode[];
+
+        /**
+         * Creates a new SlgWonderInfoResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgWonderInfoResp instance
+         */
+        public static create(properties?: proto.ISlgWonderInfoResp): proto.SlgWonderInfoResp;
+
+        /**
+         * Encodes the specified SlgWonderInfoResp message. Does not implicitly {@link proto.SlgWonderInfoResp.verify|verify} messages.
+         * @param message SlgWonderInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgWonderInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgWonderInfoResp message, length delimited. Does not implicitly {@link proto.SlgWonderInfoResp.verify|verify} messages.
+         * @param message SlgWonderInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgWonderInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgWonderInfoResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgWonderInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgWonderInfoResp;
+
+        /**
+         * Decodes a SlgWonderInfoResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgWonderInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgWonderInfoResp;
+
+        /**
+         * Verifies a SlgWonderInfoResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgWonderInfoResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgWonderInfoResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgWonderInfoResp;
+
+        /**
+         * Creates a plain object from a SlgWonderInfoResp message. Also converts values to other types if specified.
+         * @param message SlgWonderInfoResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgWonderInfoResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgWonderInfoResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgWonderInfoResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMigratePreviewReq. */
+    interface ISlgMigratePreviewReq {
+    }
+
+    /** Represents a SlgMigratePreviewReq. */
+    class SlgMigratePreviewReq implements ISlgMigratePreviewReq {
+
+        /**
+         * Constructs a new SlgMigratePreviewReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMigratePreviewReq);
+
+        /**
+         * Creates a new SlgMigratePreviewReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMigratePreviewReq instance
+         */
+        public static create(properties?: proto.ISlgMigratePreviewReq): proto.SlgMigratePreviewReq;
+
+        /**
+         * Encodes the specified SlgMigratePreviewReq message. Does not implicitly {@link proto.SlgMigratePreviewReq.verify|verify} messages.
+         * @param message SlgMigratePreviewReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMigratePreviewReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMigratePreviewReq message, length delimited. Does not implicitly {@link proto.SlgMigratePreviewReq.verify|verify} messages.
+         * @param message SlgMigratePreviewReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMigratePreviewReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMigratePreviewReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMigratePreviewReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMigratePreviewReq;
+
+        /**
+         * Decodes a SlgMigratePreviewReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMigratePreviewReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMigratePreviewReq;
+
+        /**
+         * Verifies a SlgMigratePreviewReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMigratePreviewReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMigratePreviewReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMigratePreviewReq;
+
+        /**
+         * Creates a plain object from a SlgMigratePreviewReq message. Also converts values to other types if specified.
+         * @param message SlgMigratePreviewReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMigratePreviewReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMigratePreviewReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMigratePreviewReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMigratePreviewResp. */
+    interface ISlgMigratePreviewResp {
+
+        /** SlgMigratePreviewResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgMigratePreviewResp currentSectorId */
+        currentSectorId?: (number|null);
+
+        /** SlgMigratePreviewResp migrateItemCount */
+        migrateItemCount?: (number|Long|null);
+
+        /** SlgMigratePreviewResp cooldownRemainSec */
+        cooldownRemainSec?: (number|Long|null);
+
+        /** SlgMigratePreviewResp noGuildOk */
+        noGuildOk?: (boolean|null);
+
+        /** SlgMigratePreviewResp noMarchOk */
+        noMarchOk?: (boolean|null);
+
+        /** SlgMigratePreviewResp notInKvkOk */
+        notInKvkOk?: (boolean|null);
+
+        /** SlgMigratePreviewResp itemEnoughOk */
+        itemEnoughOk?: (boolean|null);
+
+        /** SlgMigratePreviewResp targets */
+        targets?: (proto.ISlgMigrateTargetSector[]|null);
+    }
+
+    /** Represents a SlgMigratePreviewResp. */
+    class SlgMigratePreviewResp implements ISlgMigratePreviewResp {
+
+        /**
+         * Constructs a new SlgMigratePreviewResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMigratePreviewResp);
+
+        /** SlgMigratePreviewResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgMigratePreviewResp currentSectorId. */
+        public currentSectorId: number;
+
+        /** SlgMigratePreviewResp migrateItemCount. */
+        public migrateItemCount: (number|Long);
+
+        /** SlgMigratePreviewResp cooldownRemainSec. */
+        public cooldownRemainSec: (number|Long);
+
+        /** SlgMigratePreviewResp noGuildOk. */
+        public noGuildOk: boolean;
+
+        /** SlgMigratePreviewResp noMarchOk. */
+        public noMarchOk: boolean;
+
+        /** SlgMigratePreviewResp notInKvkOk. */
+        public notInKvkOk: boolean;
+
+        /** SlgMigratePreviewResp itemEnoughOk. */
+        public itemEnoughOk: boolean;
+
+        /** SlgMigratePreviewResp targets. */
+        public targets: proto.ISlgMigrateTargetSector[];
+
+        /**
+         * Creates a new SlgMigratePreviewResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMigratePreviewResp instance
+         */
+        public static create(properties?: proto.ISlgMigratePreviewResp): proto.SlgMigratePreviewResp;
+
+        /**
+         * Encodes the specified SlgMigratePreviewResp message. Does not implicitly {@link proto.SlgMigratePreviewResp.verify|verify} messages.
+         * @param message SlgMigratePreviewResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMigratePreviewResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMigratePreviewResp message, length delimited. Does not implicitly {@link proto.SlgMigratePreviewResp.verify|verify} messages.
+         * @param message SlgMigratePreviewResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMigratePreviewResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMigratePreviewResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMigratePreviewResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMigratePreviewResp;
+
+        /**
+         * Decodes a SlgMigratePreviewResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMigratePreviewResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMigratePreviewResp;
+
+        /**
+         * Verifies a SlgMigratePreviewResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMigratePreviewResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMigratePreviewResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMigratePreviewResp;
+
+        /**
+         * Creates a plain object from a SlgMigratePreviewResp message. Also converts values to other types if specified.
+         * @param message SlgMigratePreviewResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMigratePreviewResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMigratePreviewResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMigratePreviewResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMigrateServerReq. */
+    interface ISlgMigrateServerReq {
+
+        /** SlgMigrateServerReq targetSectorId */
+        targetSectorId?: (number|null);
+    }
+
+    /** Represents a SlgMigrateServerReq. */
+    class SlgMigrateServerReq implements ISlgMigrateServerReq {
+
+        /**
+         * Constructs a new SlgMigrateServerReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMigrateServerReq);
+
+        /** SlgMigrateServerReq targetSectorId. */
+        public targetSectorId: number;
+
+        /**
+         * Creates a new SlgMigrateServerReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMigrateServerReq instance
+         */
+        public static create(properties?: proto.ISlgMigrateServerReq): proto.SlgMigrateServerReq;
+
+        /**
+         * Encodes the specified SlgMigrateServerReq message. Does not implicitly {@link proto.SlgMigrateServerReq.verify|verify} messages.
+         * @param message SlgMigrateServerReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMigrateServerReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMigrateServerReq message, length delimited. Does not implicitly {@link proto.SlgMigrateServerReq.verify|verify} messages.
+         * @param message SlgMigrateServerReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMigrateServerReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMigrateServerReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMigrateServerReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMigrateServerReq;
+
+        /**
+         * Decodes a SlgMigrateServerReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMigrateServerReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMigrateServerReq;
+
+        /**
+         * Verifies a SlgMigrateServerReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMigrateServerReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMigrateServerReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMigrateServerReq;
+
+        /**
+         * Creates a plain object from a SlgMigrateServerReq message. Also converts values to other types if specified.
+         * @param message SlgMigrateServerReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMigrateServerReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMigrateServerReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMigrateServerReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMigrateServerResp. */
+    interface ISlgMigrateServerResp {
+
+        /** SlgMigrateServerResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgMigrateServerResp newSectorId */
+        newSectorId?: (number|null);
+
+        /** SlgMigrateServerResp newMapId */
+        newMapId?: (number|null);
+
+        /** SlgMigrateServerResp newX */
+        newX?: (number|null);
+
+        /** SlgMigrateServerResp newY */
+        newY?: (number|null);
+    }
+
+    /** Represents a SlgMigrateServerResp. */
+    class SlgMigrateServerResp implements ISlgMigrateServerResp {
+
+        /**
+         * Constructs a new SlgMigrateServerResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMigrateServerResp);
+
+        /** SlgMigrateServerResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgMigrateServerResp newSectorId. */
+        public newSectorId: number;
+
+        /** SlgMigrateServerResp newMapId. */
+        public newMapId: number;
+
+        /** SlgMigrateServerResp newX. */
+        public newX: number;
+
+        /** SlgMigrateServerResp newY. */
+        public newY: number;
+
+        /**
+         * Creates a new SlgMigrateServerResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMigrateServerResp instance
+         */
+        public static create(properties?: proto.ISlgMigrateServerResp): proto.SlgMigrateServerResp;
+
+        /**
+         * Encodes the specified SlgMigrateServerResp message. Does not implicitly {@link proto.SlgMigrateServerResp.verify|verify} messages.
+         * @param message SlgMigrateServerResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMigrateServerResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMigrateServerResp message, length delimited. Does not implicitly {@link proto.SlgMigrateServerResp.verify|verify} messages.
+         * @param message SlgMigrateServerResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMigrateServerResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMigrateServerResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMigrateServerResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMigrateServerResp;
+
+        /**
+         * Decodes a SlgMigrateServerResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMigrateServerResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMigrateServerResp;
+
+        /**
+         * Verifies a SlgMigrateServerResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMigrateServerResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMigrateServerResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMigrateServerResp;
+
+        /**
+         * Creates a plain object from a SlgMigrateServerResp message. Also converts values to other types if specified.
+         * @param message SlgMigrateServerResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMigrateServerResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMigrateServerResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMigrateServerResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkInfoReq. */
+    interface ISlgKvkInfoReq {
+    }
+
+    /** Represents a SlgKvkInfoReq. */
+    class SlgKvkInfoReq implements ISlgKvkInfoReq {
+
+        /**
+         * Constructs a new SlgKvkInfoReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkInfoReq);
+
+        /**
+         * Creates a new SlgKvkInfoReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkInfoReq instance
+         */
+        public static create(properties?: proto.ISlgKvkInfoReq): proto.SlgKvkInfoReq;
+
+        /**
+         * Encodes the specified SlgKvkInfoReq message. Does not implicitly {@link proto.SlgKvkInfoReq.verify|verify} messages.
+         * @param message SlgKvkInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkInfoReq message, length delimited. Does not implicitly {@link proto.SlgKvkInfoReq.verify|verify} messages.
+         * @param message SlgKvkInfoReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkInfoReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkInfoReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkInfoReq;
+
+        /**
+         * Decodes a SlgKvkInfoReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkInfoReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkInfoReq;
+
+        /**
+         * Verifies a SlgKvkInfoReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkInfoReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkInfoReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkInfoReq;
+
+        /**
+         * Creates a plain object from a SlgKvkInfoReq message. Also converts values to other types if specified.
+         * @param message SlgKvkInfoReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkInfoReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkInfoReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkInfoReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkInfoResp. */
+    interface ISlgKvkInfoResp {
+
+        /** SlgKvkInfoResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgKvkInfoResp seasonId */
+        seasonId?: (number|null);
+
+        /** SlgKvkInfoResp seasonName */
+        seasonName?: (string|null);
+
+        /** SlgKvkInfoResp phase */
+        phase?: (number|null);
+
+        /** SlgKvkInfoResp phaseEndTimeMs */
+        phaseEndTimeMs?: (number|Long|null);
+
+        /** SlgKvkInfoResp kvkMapId */
+        kvkMapId?: (number|null);
+
+        /** SlgKvkInfoResp inKvkMap */
+        inKvkMap?: (boolean|null);
+
+        /** SlgKvkInfoResp teleportItemCount */
+        teleportItemCount?: (number|Long|null);
+
+        /** SlgKvkInfoResp myKvkScore */
+        myKvkScore?: (number|Long|null);
+
+        /** SlgKvkInfoResp sectorScores */
+        sectorScores?: (proto.ISlgKvkSectorScore[]|null);
+    }
+
+    /** Represents a SlgKvkInfoResp. */
+    class SlgKvkInfoResp implements ISlgKvkInfoResp {
+
+        /**
+         * Constructs a new SlgKvkInfoResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkInfoResp);
+
+        /** SlgKvkInfoResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgKvkInfoResp seasonId. */
+        public seasonId: number;
+
+        /** SlgKvkInfoResp seasonName. */
+        public seasonName: string;
+
+        /** SlgKvkInfoResp phase. */
+        public phase: number;
+
+        /** SlgKvkInfoResp phaseEndTimeMs. */
+        public phaseEndTimeMs: (number|Long);
+
+        /** SlgKvkInfoResp kvkMapId. */
+        public kvkMapId: number;
+
+        /** SlgKvkInfoResp inKvkMap. */
+        public inKvkMap: boolean;
+
+        /** SlgKvkInfoResp teleportItemCount. */
+        public teleportItemCount: (number|Long);
+
+        /** SlgKvkInfoResp myKvkScore. */
+        public myKvkScore: (number|Long);
+
+        /** SlgKvkInfoResp sectorScores. */
+        public sectorScores: proto.ISlgKvkSectorScore[];
+
+        /**
+         * Creates a new SlgKvkInfoResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkInfoResp instance
+         */
+        public static create(properties?: proto.ISlgKvkInfoResp): proto.SlgKvkInfoResp;
+
+        /**
+         * Encodes the specified SlgKvkInfoResp message. Does not implicitly {@link proto.SlgKvkInfoResp.verify|verify} messages.
+         * @param message SlgKvkInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkInfoResp message, length delimited. Does not implicitly {@link proto.SlgKvkInfoResp.verify|verify} messages.
+         * @param message SlgKvkInfoResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkInfoResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkInfoResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkInfoResp;
+
+        /**
+         * Decodes a SlgKvkInfoResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkInfoResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkInfoResp;
+
+        /**
+         * Verifies a SlgKvkInfoResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkInfoResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkInfoResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkInfoResp;
+
+        /**
+         * Creates a plain object from a SlgKvkInfoResp message. Also converts values to other types if specified.
+         * @param message SlgKvkInfoResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkInfoResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkInfoResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkInfoResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkEnterReq. */
+    interface ISlgKvkEnterReq {
+    }
+
+    /** Represents a SlgKvkEnterReq. */
+    class SlgKvkEnterReq implements ISlgKvkEnterReq {
+
+        /**
+         * Constructs a new SlgKvkEnterReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkEnterReq);
+
+        /**
+         * Creates a new SlgKvkEnterReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkEnterReq instance
+         */
+        public static create(properties?: proto.ISlgKvkEnterReq): proto.SlgKvkEnterReq;
+
+        /**
+         * Encodes the specified SlgKvkEnterReq message. Does not implicitly {@link proto.SlgKvkEnterReq.verify|verify} messages.
+         * @param message SlgKvkEnterReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkEnterReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkEnterReq message, length delimited. Does not implicitly {@link proto.SlgKvkEnterReq.verify|verify} messages.
+         * @param message SlgKvkEnterReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkEnterReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkEnterReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkEnterReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkEnterReq;
+
+        /**
+         * Decodes a SlgKvkEnterReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkEnterReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkEnterReq;
+
+        /**
+         * Verifies a SlgKvkEnterReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkEnterReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkEnterReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkEnterReq;
+
+        /**
+         * Creates a plain object from a SlgKvkEnterReq message. Also converts values to other types if specified.
+         * @param message SlgKvkEnterReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkEnterReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkEnterReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkEnterReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkEnterResp. */
+    interface ISlgKvkEnterResp {
+
+        /** SlgKvkEnterResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgKvkEnterResp kvkMapId */
+        kvkMapId?: (number|null);
+
+        /** SlgKvkEnterResp newX */
+        newX?: (number|null);
+
+        /** SlgKvkEnterResp newY */
+        newY?: (number|null);
+    }
+
+    /** Represents a SlgKvkEnterResp. */
+    class SlgKvkEnterResp implements ISlgKvkEnterResp {
+
+        /**
+         * Constructs a new SlgKvkEnterResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkEnterResp);
+
+        /** SlgKvkEnterResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgKvkEnterResp kvkMapId. */
+        public kvkMapId: number;
+
+        /** SlgKvkEnterResp newX. */
+        public newX: number;
+
+        /** SlgKvkEnterResp newY. */
+        public newY: number;
+
+        /**
+         * Creates a new SlgKvkEnterResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkEnterResp instance
+         */
+        public static create(properties?: proto.ISlgKvkEnterResp): proto.SlgKvkEnterResp;
+
+        /**
+         * Encodes the specified SlgKvkEnterResp message. Does not implicitly {@link proto.SlgKvkEnterResp.verify|verify} messages.
+         * @param message SlgKvkEnterResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkEnterResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkEnterResp message, length delimited. Does not implicitly {@link proto.SlgKvkEnterResp.verify|verify} messages.
+         * @param message SlgKvkEnterResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkEnterResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkEnterResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkEnterResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkEnterResp;
+
+        /**
+         * Decodes a SlgKvkEnterResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkEnterResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkEnterResp;
+
+        /**
+         * Verifies a SlgKvkEnterResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkEnterResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkEnterResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkEnterResp;
+
+        /**
+         * Creates a plain object from a SlgKvkEnterResp message. Also converts values to other types if specified.
+         * @param message SlgKvkEnterResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkEnterResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkEnterResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkEnterResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkExitReq. */
+    interface ISlgKvkExitReq {
+    }
+
+    /** Represents a SlgKvkExitReq. */
+    class SlgKvkExitReq implements ISlgKvkExitReq {
+
+        /**
+         * Constructs a new SlgKvkExitReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkExitReq);
+
+        /**
+         * Creates a new SlgKvkExitReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkExitReq instance
+         */
+        public static create(properties?: proto.ISlgKvkExitReq): proto.SlgKvkExitReq;
+
+        /**
+         * Encodes the specified SlgKvkExitReq message. Does not implicitly {@link proto.SlgKvkExitReq.verify|verify} messages.
+         * @param message SlgKvkExitReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkExitReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkExitReq message, length delimited. Does not implicitly {@link proto.SlgKvkExitReq.verify|verify} messages.
+         * @param message SlgKvkExitReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkExitReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkExitReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkExitReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkExitReq;
+
+        /**
+         * Decodes a SlgKvkExitReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkExitReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkExitReq;
+
+        /**
+         * Verifies a SlgKvkExitReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkExitReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkExitReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkExitReq;
+
+        /**
+         * Creates a plain object from a SlgKvkExitReq message. Also converts values to other types if specified.
+         * @param message SlgKvkExitReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkExitReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkExitReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkExitReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkExitResp. */
+    interface ISlgKvkExitResp {
+
+        /** SlgKvkExitResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgKvkExitResp homeMapId */
+        homeMapId?: (number|null);
+
+        /** SlgKvkExitResp homeX */
+        homeX?: (number|null);
+
+        /** SlgKvkExitResp homeY */
+        homeY?: (number|null);
+    }
+
+    /** Represents a SlgKvkExitResp. */
+    class SlgKvkExitResp implements ISlgKvkExitResp {
+
+        /**
+         * Constructs a new SlgKvkExitResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkExitResp);
+
+        /** SlgKvkExitResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgKvkExitResp homeMapId. */
+        public homeMapId: number;
+
+        /** SlgKvkExitResp homeX. */
+        public homeX: number;
+
+        /** SlgKvkExitResp homeY. */
+        public homeY: number;
+
+        /**
+         * Creates a new SlgKvkExitResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkExitResp instance
+         */
+        public static create(properties?: proto.ISlgKvkExitResp): proto.SlgKvkExitResp;
+
+        /**
+         * Encodes the specified SlgKvkExitResp message. Does not implicitly {@link proto.SlgKvkExitResp.verify|verify} messages.
+         * @param message SlgKvkExitResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkExitResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkExitResp message, length delimited. Does not implicitly {@link proto.SlgKvkExitResp.verify|verify} messages.
+         * @param message SlgKvkExitResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkExitResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkExitResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkExitResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkExitResp;
+
+        /**
+         * Decodes a SlgKvkExitResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkExitResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkExitResp;
+
+        /**
+         * Verifies a SlgKvkExitResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkExitResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkExitResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkExitResp;
+
+        /**
+         * Creates a plain object from a SlgKvkExitResp message. Also converts values to other types if specified.
+         * @param message SlgKvkExitResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkExitResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkExitResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkExitResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMigrateSuccessPush. */
+    interface ISlgMigrateSuccessPush {
+
+        /** SlgMigrateSuccessPush fromSectorId */
+        fromSectorId?: (number|null);
+
+        /** SlgMigrateSuccessPush toSectorId */
+        toSectorId?: (number|null);
+
+        /** SlgMigrateSuccessPush toSectorName */
+        toSectorName?: (string|null);
+
+        /** SlgMigrateSuccessPush newX */
+        newX?: (number|null);
+
+        /** SlgMigrateSuccessPush newY */
+        newY?: (number|null);
+    }
+
+    /** Represents a SlgMigrateSuccessPush. */
+    class SlgMigrateSuccessPush implements ISlgMigrateSuccessPush {
+
+        /**
+         * Constructs a new SlgMigrateSuccessPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMigrateSuccessPush);
+
+        /** SlgMigrateSuccessPush fromSectorId. */
+        public fromSectorId: number;
+
+        /** SlgMigrateSuccessPush toSectorId. */
+        public toSectorId: number;
+
+        /** SlgMigrateSuccessPush toSectorName. */
+        public toSectorName: string;
+
+        /** SlgMigrateSuccessPush newX. */
+        public newX: number;
+
+        /** SlgMigrateSuccessPush newY. */
+        public newY: number;
+
+        /**
+         * Creates a new SlgMigrateSuccessPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMigrateSuccessPush instance
+         */
+        public static create(properties?: proto.ISlgMigrateSuccessPush): proto.SlgMigrateSuccessPush;
+
+        /**
+         * Encodes the specified SlgMigrateSuccessPush message. Does not implicitly {@link proto.SlgMigrateSuccessPush.verify|verify} messages.
+         * @param message SlgMigrateSuccessPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMigrateSuccessPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMigrateSuccessPush message, length delimited. Does not implicitly {@link proto.SlgMigrateSuccessPush.verify|verify} messages.
+         * @param message SlgMigrateSuccessPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMigrateSuccessPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMigrateSuccessPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMigrateSuccessPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMigrateSuccessPush;
+
+        /**
+         * Decodes a SlgMigrateSuccessPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMigrateSuccessPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMigrateSuccessPush;
+
+        /**
+         * Verifies a SlgMigrateSuccessPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMigrateSuccessPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMigrateSuccessPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMigrateSuccessPush;
+
+        /**
+         * Creates a plain object from a SlgMigrateSuccessPush message. Also converts values to other types if specified.
+         * @param message SlgMigrateSuccessPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMigrateSuccessPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMigrateSuccessPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMigrateSuccessPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkStatePush. */
+    interface ISlgKvkStatePush {
+
+        /** SlgKvkStatePush seasonId */
+        seasonId?: (number|null);
+
+        /** SlgKvkStatePush phase */
+        phase?: (number|null);
+
+        /** SlgKvkStatePush phaseEndTimeMs */
+        phaseEndTimeMs?: (number|Long|null);
+
+        /** SlgKvkStatePush notice */
+        notice?: (string|null);
+
+        /** SlgKvkStatePush sectorScores */
+        sectorScores?: (proto.ISlgKvkSectorScore[]|null);
+    }
+
+    /** Represents a SlgKvkStatePush. */
+    class SlgKvkStatePush implements ISlgKvkStatePush {
+
+        /**
+         * Constructs a new SlgKvkStatePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkStatePush);
+
+        /** SlgKvkStatePush seasonId. */
+        public seasonId: number;
+
+        /** SlgKvkStatePush phase. */
+        public phase: number;
+
+        /** SlgKvkStatePush phaseEndTimeMs. */
+        public phaseEndTimeMs: (number|Long);
+
+        /** SlgKvkStatePush notice. */
+        public notice: string;
+
+        /** SlgKvkStatePush sectorScores. */
+        public sectorScores: proto.ISlgKvkSectorScore[];
+
+        /**
+         * Creates a new SlgKvkStatePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkStatePush instance
+         */
+        public static create(properties?: proto.ISlgKvkStatePush): proto.SlgKvkStatePush;
+
+        /**
+         * Encodes the specified SlgKvkStatePush message. Does not implicitly {@link proto.SlgKvkStatePush.verify|verify} messages.
+         * @param message SlgKvkStatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkStatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkStatePush message, length delimited. Does not implicitly {@link proto.SlgKvkStatePush.verify|verify} messages.
+         * @param message SlgKvkStatePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkStatePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkStatePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkStatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkStatePush;
+
+        /**
+         * Decodes a SlgKvkStatePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkStatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkStatePush;
+
+        /**
+         * Verifies a SlgKvkStatePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkStatePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkStatePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkStatePush;
+
+        /**
+         * Creates a plain object from a SlgKvkStatePush message. Also converts values to other types if specified.
+         * @param message SlgKvkStatePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkStatePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkStatePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkStatePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgGuildHelpItem. */
+    interface ISlgGuildHelpItem {
+
+        /** SlgGuildHelpItem helpId */
+        helpId?: (string|null);
+
+        /** SlgGuildHelpItem playerId */
+        playerId?: (number|Long|null);
+
+        /** SlgGuildHelpItem nickname */
+        nickname?: (string|null);
+
+        /** SlgGuildHelpItem queueId */
+        queueId?: (string|null);
+
+        /** SlgGuildHelpItem queueType */
+        queueType?: (number|null);
+
+        /** SlgGuildHelpItem helpCount */
+        helpCount?: (number|null);
+
+        /** SlgGuildHelpItem maxHelpCount */
+        maxHelpCount?: (number|null);
+    }
+
+    /** Represents a SlgGuildHelpItem. */
+    class SlgGuildHelpItem implements ISlgGuildHelpItem {
+
+        /**
+         * Constructs a new SlgGuildHelpItem.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgGuildHelpItem);
+
+        /** SlgGuildHelpItem helpId. */
+        public helpId: string;
+
+        /** SlgGuildHelpItem playerId. */
+        public playerId: (number|Long);
+
+        /** SlgGuildHelpItem nickname. */
+        public nickname: string;
+
+        /** SlgGuildHelpItem queueId. */
+        public queueId: string;
+
+        /** SlgGuildHelpItem queueType. */
+        public queueType: number;
+
+        /** SlgGuildHelpItem helpCount. */
+        public helpCount: number;
+
+        /** SlgGuildHelpItem maxHelpCount. */
+        public maxHelpCount: number;
+
+        /**
+         * Creates a new SlgGuildHelpItem instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgGuildHelpItem instance
+         */
+        public static create(properties?: proto.ISlgGuildHelpItem): proto.SlgGuildHelpItem;
+
+        /**
+         * Encodes the specified SlgGuildHelpItem message. Does not implicitly {@link proto.SlgGuildHelpItem.verify|verify} messages.
+         * @param message SlgGuildHelpItem message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgGuildHelpItem, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgGuildHelpItem message, length delimited. Does not implicitly {@link proto.SlgGuildHelpItem.verify|verify} messages.
+         * @param message SlgGuildHelpItem message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgGuildHelpItem, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgGuildHelpItem message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgGuildHelpItem
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgGuildHelpItem;
+
+        /**
+         * Decodes a SlgGuildHelpItem message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgGuildHelpItem
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgGuildHelpItem;
+
+        /**
+         * Verifies a SlgGuildHelpItem message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgGuildHelpItem message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgGuildHelpItem
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgGuildHelpItem;
+
+        /**
+         * Creates a plain object from a SlgGuildHelpItem message. Also converts values to other types if specified.
+         * @param message SlgGuildHelpItem
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgGuildHelpItem, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgGuildHelpItem to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgGuildHelpItem
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyMemberInfo. */
+    interface ISlgRallyMemberInfo {
+
+        /** SlgRallyMemberInfo playerId */
+        playerId?: (number|Long|null);
+
+        /** SlgRallyMemberInfo nickname */
+        nickname?: (string|null);
+
+        /** SlgRallyMemberInfo leadHeroId */
+        leadHeroId?: (number|null);
+
+        /** SlgRallyMemberInfo troops */
+        troops?: (number|null);
+
+        /** SlgRallyMemberInfo arrived */
+        arrived?: (boolean|null);
+    }
+
+    /** Represents a SlgRallyMemberInfo. */
+    class SlgRallyMemberInfo implements ISlgRallyMemberInfo {
+
+        /**
+         * Constructs a new SlgRallyMemberInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyMemberInfo);
+
+        /** SlgRallyMemberInfo playerId. */
+        public playerId: (number|Long);
+
+        /** SlgRallyMemberInfo nickname. */
+        public nickname: string;
+
+        /** SlgRallyMemberInfo leadHeroId. */
+        public leadHeroId: number;
+
+        /** SlgRallyMemberInfo troops. */
+        public troops: number;
+
+        /** SlgRallyMemberInfo arrived. */
+        public arrived: boolean;
+
+        /**
+         * Creates a new SlgRallyMemberInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyMemberInfo instance
+         */
+        public static create(properties?: proto.ISlgRallyMemberInfo): proto.SlgRallyMemberInfo;
+
+        /**
+         * Encodes the specified SlgRallyMemberInfo message. Does not implicitly {@link proto.SlgRallyMemberInfo.verify|verify} messages.
+         * @param message SlgRallyMemberInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyMemberInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyMemberInfo message, length delimited. Does not implicitly {@link proto.SlgRallyMemberInfo.verify|verify} messages.
+         * @param message SlgRallyMemberInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyMemberInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyMemberInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyMemberInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyMemberInfo;
+
+        /**
+         * Decodes a SlgRallyMemberInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyMemberInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyMemberInfo;
+
+        /**
+         * Verifies a SlgRallyMemberInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyMemberInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyMemberInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyMemberInfo;
+
+        /**
+         * Creates a plain object from a SlgRallyMemberInfo message. Also converts values to other types if specified.
+         * @param message SlgRallyMemberInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyMemberInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyMemberInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyMemberInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgRallyInfo. */
+    interface ISlgRallyInfo {
+
+        /** SlgRallyInfo rallyId */
+        rallyId?: (number|Long|null);
+
+        /** SlgRallyInfo mapId */
+        mapId?: (number|null);
+
+        /** SlgRallyInfo guildId */
+        guildId?: (number|Long|null);
+
+        /** SlgRallyInfo leaderPlayerId */
+        leaderPlayerId?: (number|Long|null);
+
+        /** SlgRallyInfo leaderName */
+        leaderName?: (string|null);
+
+        /** SlgRallyInfo targetObjId */
+        targetObjId?: (number|Long|null);
+
+        /** SlgRallyInfo targetName */
+        targetName?: (string|null);
+
+        /** SlgRallyInfo targetX */
+        targetX?: (number|null);
+
+        /** SlgRallyInfo targetY */
+        targetY?: (number|null);
+
+        /** SlgRallyInfo state */
+        state?: (number|null);
+
+        /** SlgRallyInfo launchTimeMs */
+        launchTimeMs?: (number|Long|null);
+
+        /** SlgRallyInfo totalTroops */
+        totalTroops?: (number|null);
+
+        /** SlgRallyInfo maxTroops */
+        maxTroops?: (number|null);
+
+        /** SlgRallyInfo members */
+        members?: (proto.ISlgRallyMemberInfo[]|null);
+    }
+
+    /** Represents a SlgRallyInfo. */
+    class SlgRallyInfo implements ISlgRallyInfo {
+
+        /**
+         * Constructs a new SlgRallyInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgRallyInfo);
+
+        /** SlgRallyInfo rallyId. */
+        public rallyId: (number|Long);
+
+        /** SlgRallyInfo mapId. */
+        public mapId: number;
+
+        /** SlgRallyInfo guildId. */
+        public guildId: (number|Long);
+
+        /** SlgRallyInfo leaderPlayerId. */
+        public leaderPlayerId: (number|Long);
+
+        /** SlgRallyInfo leaderName. */
+        public leaderName: string;
+
+        /** SlgRallyInfo targetObjId. */
+        public targetObjId: (number|Long);
+
+        /** SlgRallyInfo targetName. */
+        public targetName: string;
+
+        /** SlgRallyInfo targetX. */
+        public targetX: number;
+
+        /** SlgRallyInfo targetY. */
+        public targetY: number;
+
+        /** SlgRallyInfo state. */
+        public state: number;
+
+        /** SlgRallyInfo launchTimeMs. */
+        public launchTimeMs: (number|Long);
+
+        /** SlgRallyInfo totalTroops. */
+        public totalTroops: number;
+
+        /** SlgRallyInfo maxTroops. */
+        public maxTroops: number;
+
+        /** SlgRallyInfo members. */
+        public members: proto.ISlgRallyMemberInfo[];
+
+        /**
+         * Creates a new SlgRallyInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgRallyInfo instance
+         */
+        public static create(properties?: proto.ISlgRallyInfo): proto.SlgRallyInfo;
+
+        /**
+         * Encodes the specified SlgRallyInfo message. Does not implicitly {@link proto.SlgRallyInfo.verify|verify} messages.
+         * @param message SlgRallyInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgRallyInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgRallyInfo message, length delimited. Does not implicitly {@link proto.SlgRallyInfo.verify|verify} messages.
+         * @param message SlgRallyInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgRallyInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgRallyInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgRallyInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgRallyInfo;
+
+        /**
+         * Decodes a SlgRallyInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgRallyInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgRallyInfo;
+
+        /**
+         * Verifies a SlgRallyInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgRallyInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgRallyInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgRallyInfo;
+
+        /**
+         * Creates a plain object from a SlgRallyInfo message. Also converts values to other types if specified.
+         * @param message SlgRallyInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgRallyInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgRallyInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgRallyInfo
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgStrategicNode. */
+    interface ISlgStrategicNode {
+
+        /** SlgStrategicNode objId */
+        objId?: (number|Long|null);
+
+        /** SlgStrategicNode objType */
+        objType?: (number|null);
+
+        /** SlgStrategicNode name */
+        name?: (string|null);
+
+        /** SlgStrategicNode x */
+        x?: (number|null);
+
+        /** SlgStrategicNode y */
+        y?: (number|null);
+
+        /** SlgStrategicNode ownerGuildId */
+        ownerGuildId?: (number|Long|null);
+
+        /** SlgStrategicNode ownerGuildName */
+        ownerGuildName?: (string|null);
+    }
+
+    /** Represents a SlgStrategicNode. */
+    class SlgStrategicNode implements ISlgStrategicNode {
+
+        /**
+         * Constructs a new SlgStrategicNode.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgStrategicNode);
+
+        /** SlgStrategicNode objId. */
+        public objId: (number|Long);
+
+        /** SlgStrategicNode objType. */
+        public objType: number;
+
+        /** SlgStrategicNode name. */
+        public name: string;
+
+        /** SlgStrategicNode x. */
+        public x: number;
+
+        /** SlgStrategicNode y. */
+        public y: number;
+
+        /** SlgStrategicNode ownerGuildId. */
+        public ownerGuildId: (number|Long);
+
+        /** SlgStrategicNode ownerGuildName. */
+        public ownerGuildName: string;
+
+        /**
+         * Creates a new SlgStrategicNode instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgStrategicNode instance
+         */
+        public static create(properties?: proto.ISlgStrategicNode): proto.SlgStrategicNode;
+
+        /**
+         * Encodes the specified SlgStrategicNode message. Does not implicitly {@link proto.SlgStrategicNode.verify|verify} messages.
+         * @param message SlgStrategicNode message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgStrategicNode, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgStrategicNode message, length delimited. Does not implicitly {@link proto.SlgStrategicNode.verify|verify} messages.
+         * @param message SlgStrategicNode message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgStrategicNode, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgStrategicNode message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgStrategicNode
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgStrategicNode;
+
+        /**
+         * Decodes a SlgStrategicNode message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgStrategicNode
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgStrategicNode;
+
+        /**
+         * Verifies a SlgStrategicNode message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgStrategicNode message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgStrategicNode
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgStrategicNode;
+
+        /**
+         * Creates a plain object from a SlgStrategicNode message. Also converts values to other types if specified.
+         * @param message SlgStrategicNode
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgStrategicNode, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgStrategicNode to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgStrategicNode
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMigrateTargetSector. */
+    interface ISlgMigrateTargetSector {
+
+        /** SlgMigrateTargetSector sectorId */
+        sectorId?: (number|null);
+
+        /** SlgMigrateTargetSector sectorName */
+        sectorName?: (string|null);
+
+        /** SlgMigrateTargetSector status */
+        status?: (number|null);
+
+        /** SlgMigrateTargetSector allowMigrateIn */
+        allowMigrateIn?: (boolean|null);
+
+        /** SlgMigrateTargetSector registeredCount */
+        registeredCount?: (number|null);
+    }
+
+    /** Represents a SlgMigrateTargetSector. */
+    class SlgMigrateTargetSector implements ISlgMigrateTargetSector {
+
+        /**
+         * Constructs a new SlgMigrateTargetSector.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMigrateTargetSector);
+
+        /** SlgMigrateTargetSector sectorId. */
+        public sectorId: number;
+
+        /** SlgMigrateTargetSector sectorName. */
+        public sectorName: string;
+
+        /** SlgMigrateTargetSector status. */
+        public status: number;
+
+        /** SlgMigrateTargetSector allowMigrateIn. */
+        public allowMigrateIn: boolean;
+
+        /** SlgMigrateTargetSector registeredCount. */
+        public registeredCount: number;
+
+        /**
+         * Creates a new SlgMigrateTargetSector instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMigrateTargetSector instance
+         */
+        public static create(properties?: proto.ISlgMigrateTargetSector): proto.SlgMigrateTargetSector;
+
+        /**
+         * Encodes the specified SlgMigrateTargetSector message. Does not implicitly {@link proto.SlgMigrateTargetSector.verify|verify} messages.
+         * @param message SlgMigrateTargetSector message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMigrateTargetSector, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMigrateTargetSector message, length delimited. Does not implicitly {@link proto.SlgMigrateTargetSector.verify|verify} messages.
+         * @param message SlgMigrateTargetSector message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMigrateTargetSector, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMigrateTargetSector message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMigrateTargetSector
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMigrateTargetSector;
+
+        /**
+         * Decodes a SlgMigrateTargetSector message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMigrateTargetSector
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMigrateTargetSector;
+
+        /**
+         * Verifies a SlgMigrateTargetSector message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMigrateTargetSector message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMigrateTargetSector
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMigrateTargetSector;
+
+        /**
+         * Creates a plain object from a SlgMigrateTargetSector message. Also converts values to other types if specified.
+         * @param message SlgMigrateTargetSector
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMigrateTargetSector, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMigrateTargetSector to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMigrateTargetSector
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgKvkSectorScore. */
+    interface ISlgKvkSectorScore {
+
+        /** SlgKvkSectorScore sectorId */
+        sectorId?: (number|null);
+
+        /** SlgKvkSectorScore sectorName */
+        sectorName?: (string|null);
+
+        /** SlgKvkSectorScore score */
+        score?: (number|Long|null);
+
+        /** SlgKvkSectorScore totalKills */
+        totalKills?: (number|Long|null);
+    }
+
+    /** Represents a SlgKvkSectorScore. */
+    class SlgKvkSectorScore implements ISlgKvkSectorScore {
+
+        /**
+         * Constructs a new SlgKvkSectorScore.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgKvkSectorScore);
+
+        /** SlgKvkSectorScore sectorId. */
+        public sectorId: number;
+
+        /** SlgKvkSectorScore sectorName. */
+        public sectorName: string;
+
+        /** SlgKvkSectorScore score. */
+        public score: (number|Long);
+
+        /** SlgKvkSectorScore totalKills. */
+        public totalKills: (number|Long);
+
+        /**
+         * Creates a new SlgKvkSectorScore instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgKvkSectorScore instance
+         */
+        public static create(properties?: proto.ISlgKvkSectorScore): proto.SlgKvkSectorScore;
+
+        /**
+         * Encodes the specified SlgKvkSectorScore message. Does not implicitly {@link proto.SlgKvkSectorScore.verify|verify} messages.
+         * @param message SlgKvkSectorScore message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgKvkSectorScore, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgKvkSectorScore message, length delimited. Does not implicitly {@link proto.SlgKvkSectorScore.verify|verify} messages.
+         * @param message SlgKvkSectorScore message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgKvkSectorScore, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgKvkSectorScore message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgKvkSectorScore
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgKvkSectorScore;
+
+        /**
+         * Decodes a SlgKvkSectorScore message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgKvkSectorScore
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgKvkSectorScore;
+
+        /**
+         * Verifies a SlgKvkSectorScore message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgKvkSectorScore message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgKvkSectorScore
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgKvkSectorScore;
+
+        /**
+         * Creates a plain object from a SlgKvkSectorScore message. Also converts values to other types if specified.
+         * @param message SlgKvkSectorScore
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgKvkSectorScore, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgKvkSectorScore to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgKvkSectorScore
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgViewportSubscribeReq. */
+    interface ISlgViewportSubscribeReq {
+
+        /** SlgViewportSubscribeReq mapId */
+        mapId?: (number|null);
+
+        /** SlgViewportSubscribeReq minX */
+        minX?: (number|null);
+
+        /** SlgViewportSubscribeReq minY */
+        minY?: (number|null);
+
+        /** SlgViewportSubscribeReq maxX */
+        maxX?: (number|null);
+
+        /** SlgViewportSubscribeReq maxY */
+        maxY?: (number|null);
+
+        /** SlgViewportSubscribeReq zoomLod */
+        zoomLod?: (number|null);
+    }
+
+    /** Represents a SlgViewportSubscribeReq. */
+    class SlgViewportSubscribeReq implements ISlgViewportSubscribeReq {
+
+        /**
+         * Constructs a new SlgViewportSubscribeReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgViewportSubscribeReq);
+
+        /** SlgViewportSubscribeReq mapId. */
+        public mapId: number;
+
+        /** SlgViewportSubscribeReq minX. */
+        public minX: number;
+
+        /** SlgViewportSubscribeReq minY. */
+        public minY: number;
+
+        /** SlgViewportSubscribeReq maxX. */
+        public maxX: number;
+
+        /** SlgViewportSubscribeReq maxY. */
+        public maxY: number;
+
+        /** SlgViewportSubscribeReq zoomLod. */
+        public zoomLod: number;
+
+        /**
+         * Creates a new SlgViewportSubscribeReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgViewportSubscribeReq instance
+         */
+        public static create(properties?: proto.ISlgViewportSubscribeReq): proto.SlgViewportSubscribeReq;
+
+        /**
+         * Encodes the specified SlgViewportSubscribeReq message. Does not implicitly {@link proto.SlgViewportSubscribeReq.verify|verify} messages.
+         * @param message SlgViewportSubscribeReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgViewportSubscribeReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgViewportSubscribeReq message, length delimited. Does not implicitly {@link proto.SlgViewportSubscribeReq.verify|verify} messages.
+         * @param message SlgViewportSubscribeReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgViewportSubscribeReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgViewportSubscribeReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgViewportSubscribeReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgViewportSubscribeReq;
+
+        /**
+         * Decodes a SlgViewportSubscribeReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgViewportSubscribeReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgViewportSubscribeReq;
+
+        /**
+         * Verifies a SlgViewportSubscribeReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgViewportSubscribeReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgViewportSubscribeReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgViewportSubscribeReq;
+
+        /**
+         * Creates a plain object from a SlgViewportSubscribeReq message. Also converts values to other types if specified.
+         * @param message SlgViewportSubscribeReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgViewportSubscribeReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgViewportSubscribeReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgViewportSubscribeReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgViewportSubscribeResp. */
+    interface ISlgViewportSubscribeResp {
+
+        /** SlgViewportSubscribeResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgViewportSubscribeResp mapId */
+        mapId?: (number|null);
+    }
+
+    /** Represents a SlgViewportSubscribeResp. */
+    class SlgViewportSubscribeResp implements ISlgViewportSubscribeResp {
+
+        /**
+         * Constructs a new SlgViewportSubscribeResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgViewportSubscribeResp);
+
+        /** SlgViewportSubscribeResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgViewportSubscribeResp mapId. */
+        public mapId: number;
+
+        /**
+         * Creates a new SlgViewportSubscribeResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgViewportSubscribeResp instance
+         */
+        public static create(properties?: proto.ISlgViewportSubscribeResp): proto.SlgViewportSubscribeResp;
+
+        /**
+         * Encodes the specified SlgViewportSubscribeResp message. Does not implicitly {@link proto.SlgViewportSubscribeResp.verify|verify} messages.
+         * @param message SlgViewportSubscribeResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgViewportSubscribeResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgViewportSubscribeResp message, length delimited. Does not implicitly {@link proto.SlgViewportSubscribeResp.verify|verify} messages.
+         * @param message SlgViewportSubscribeResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgViewportSubscribeResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgViewportSubscribeResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgViewportSubscribeResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgViewportSubscribeResp;
+
+        /**
+         * Decodes a SlgViewportSubscribeResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgViewportSubscribeResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgViewportSubscribeResp;
+
+        /**
+         * Verifies a SlgViewportSubscribeResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgViewportSubscribeResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgViewportSubscribeResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgViewportSubscribeResp;
+
+        /**
+         * Creates a plain object from a SlgViewportSubscribeResp message. Also converts values to other types if specified.
+         * @param message SlgViewportSubscribeResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgViewportSubscribeResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgViewportSubscribeResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgViewportSubscribeResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgObjDetailReq. */
+    interface ISlgObjDetailReq {
+
+        /** SlgObjDetailReq mapId */
+        mapId?: (number|null);
+
+        /** SlgObjDetailReq objId */
+        objId?: (number|Long|null);
+    }
+
+    /** Represents a SlgObjDetailReq. */
+    class SlgObjDetailReq implements ISlgObjDetailReq {
+
+        /**
+         * Constructs a new SlgObjDetailReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgObjDetailReq);
+
+        /** SlgObjDetailReq mapId. */
+        public mapId: number;
+
+        /** SlgObjDetailReq objId. */
+        public objId: (number|Long);
+
+        /**
+         * Creates a new SlgObjDetailReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgObjDetailReq instance
+         */
+        public static create(properties?: proto.ISlgObjDetailReq): proto.SlgObjDetailReq;
+
+        /**
+         * Encodes the specified SlgObjDetailReq message. Does not implicitly {@link proto.SlgObjDetailReq.verify|verify} messages.
+         * @param message SlgObjDetailReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgObjDetailReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgObjDetailReq message, length delimited. Does not implicitly {@link proto.SlgObjDetailReq.verify|verify} messages.
+         * @param message SlgObjDetailReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgObjDetailReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgObjDetailReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgObjDetailReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgObjDetailReq;
+
+        /**
+         * Decodes a SlgObjDetailReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgObjDetailReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgObjDetailReq;
+
+        /**
+         * Verifies a SlgObjDetailReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgObjDetailReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgObjDetailReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgObjDetailReq;
+
+        /**
+         * Creates a plain object from a SlgObjDetailReq message. Also converts values to other types if specified.
+         * @param message SlgObjDetailReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgObjDetailReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgObjDetailReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgObjDetailReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgObjDetailResp. */
+    interface ISlgObjDetailResp {
+
+        /** SlgObjDetailResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgObjDetailResp detail */
+        detail?: (proto.ISlgMapObjDetail|null);
+    }
+
+    /** Represents a SlgObjDetailResp. */
+    class SlgObjDetailResp implements ISlgObjDetailResp {
+
+        /**
+         * Constructs a new SlgObjDetailResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgObjDetailResp);
+
+        /** SlgObjDetailResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgObjDetailResp detail. */
+        public detail?: (proto.ISlgMapObjDetail|null);
+
+        /**
+         * Creates a new SlgObjDetailResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgObjDetailResp instance
+         */
+        public static create(properties?: proto.ISlgObjDetailResp): proto.SlgObjDetailResp;
+
+        /**
+         * Encodes the specified SlgObjDetailResp message. Does not implicitly {@link proto.SlgObjDetailResp.verify|verify} messages.
+         * @param message SlgObjDetailResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgObjDetailResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgObjDetailResp message, length delimited. Does not implicitly {@link proto.SlgObjDetailResp.verify|verify} messages.
+         * @param message SlgObjDetailResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgObjDetailResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgObjDetailResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgObjDetailResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgObjDetailResp;
+
+        /**
+         * Decodes a SlgObjDetailResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgObjDetailResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgObjDetailResp;
+
+        /**
+         * Verifies a SlgObjDetailResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgObjDetailResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgObjDetailResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgObjDetailResp;
+
+        /**
+         * Creates a plain object from a SlgObjDetailResp message. Also converts values to other types if specified.
+         * @param message SlgObjDetailResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgObjDetailResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgObjDetailResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgObjDetailResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMapSearchReq. */
+    interface ISlgMapSearchReq {
+
+        /** SlgMapSearchReq objType */
+        objType?: (number|null);
+
+        /** SlgMapSearchReq level */
+        level?: (number|null);
+    }
+
+    /** Represents a SlgMapSearchReq. */
+    class SlgMapSearchReq implements ISlgMapSearchReq {
+
+        /**
+         * Constructs a new SlgMapSearchReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMapSearchReq);
+
+        /** SlgMapSearchReq objType. */
+        public objType: number;
+
+        /** SlgMapSearchReq level. */
+        public level: number;
+
+        /**
+         * Creates a new SlgMapSearchReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMapSearchReq instance
+         */
+        public static create(properties?: proto.ISlgMapSearchReq): proto.SlgMapSearchReq;
+
+        /**
+         * Encodes the specified SlgMapSearchReq message. Does not implicitly {@link proto.SlgMapSearchReq.verify|verify} messages.
+         * @param message SlgMapSearchReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMapSearchReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMapSearchReq message, length delimited. Does not implicitly {@link proto.SlgMapSearchReq.verify|verify} messages.
+         * @param message SlgMapSearchReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMapSearchReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMapSearchReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMapSearchReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMapSearchReq;
+
+        /**
+         * Decodes a SlgMapSearchReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMapSearchReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMapSearchReq;
+
+        /**
+         * Verifies a SlgMapSearchReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMapSearchReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMapSearchReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMapSearchReq;
+
+        /**
+         * Creates a plain object from a SlgMapSearchReq message. Also converts values to other types if specified.
+         * @param message SlgMapSearchReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMapSearchReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMapSearchReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMapSearchReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMapSearchResp. */
+    interface ISlgMapSearchResp {
+
+        /** SlgMapSearchResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgMapSearchResp found */
+        found?: (boolean|null);
+
+        /** SlgMapSearchResp target */
+        target?: (proto.ISlgMapObjBrief|null);
+    }
+
+    /** Represents a SlgMapSearchResp. */
+    class SlgMapSearchResp implements ISlgMapSearchResp {
+
+        /**
+         * Constructs a new SlgMapSearchResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMapSearchResp);
+
+        /** SlgMapSearchResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgMapSearchResp found. */
+        public found: boolean;
+
+        /** SlgMapSearchResp target. */
+        public target?: (proto.ISlgMapObjBrief|null);
+
+        /**
+         * Creates a new SlgMapSearchResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMapSearchResp instance
+         */
+        public static create(properties?: proto.ISlgMapSearchResp): proto.SlgMapSearchResp;
+
+        /**
+         * Encodes the specified SlgMapSearchResp message. Does not implicitly {@link proto.SlgMapSearchResp.verify|verify} messages.
+         * @param message SlgMapSearchResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMapSearchResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMapSearchResp message, length delimited. Does not implicitly {@link proto.SlgMapSearchResp.verify|verify} messages.
+         * @param message SlgMapSearchResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMapSearchResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMapSearchResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMapSearchResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMapSearchResp;
+
+        /**
+         * Decodes a SlgMapSearchResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMapSearchResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMapSearchResp;
+
+        /**
+         * Verifies a SlgMapSearchResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMapSearchResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMapSearchResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMapSearchResp;
+
+        /**
+         * Creates a plain object from a SlgMapSearchResp message. Also converts values to other types if specified.
+         * @param message SlgMapSearchResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMapSearchResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMapSearchResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMapSearchResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchCreateReq. */
+    interface ISlgMarchCreateReq {
+
+        /** SlgMarchCreateReq marchType */
+        marchType?: (proto.SlgMarchType|null);
+
+        /** SlgMarchCreateReq targetX */
+        targetX?: (number|null);
+
+        /** SlgMarchCreateReq targetY */
+        targetY?: (number|null);
+
+        /** SlgMarchCreateReq targetObjId */
+        targetObjId?: (number|Long|null);
+
+        /** SlgMarchCreateReq targetTroopId */
+        targetTroopId?: (number|Long|null);
+
+        /** SlgMarchCreateReq rallyId */
+        rallyId?: (number|Long|null);
+
+        /** SlgMarchCreateReq heroIds */
+        heroIds?: (number[]|null);
+
+        /** SlgMarchCreateReq unitId2CountMap */
+        unitId2CountMap?: ({ [k: string]: number }|null);
+
+        /** SlgMarchCreateReq tradeResMap */
+        tradeResMap?: ({ [k: string]: (number|Long) }|null);
+    }
+
+    /** Represents a SlgMarchCreateReq. */
+    class SlgMarchCreateReq implements ISlgMarchCreateReq {
+
+        /**
+         * Constructs a new SlgMarchCreateReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchCreateReq);
+
+        /** SlgMarchCreateReq marchType. */
+        public marchType: proto.SlgMarchType;
+
+        /** SlgMarchCreateReq targetX. */
+        public targetX: number;
+
+        /** SlgMarchCreateReq targetY. */
+        public targetY: number;
+
+        /** SlgMarchCreateReq targetObjId. */
+        public targetObjId: (number|Long);
+
+        /** SlgMarchCreateReq targetTroopId. */
+        public targetTroopId: (number|Long);
+
+        /** SlgMarchCreateReq rallyId. */
+        public rallyId: (number|Long);
+
+        /** SlgMarchCreateReq heroIds. */
+        public heroIds: number[];
+
+        /** SlgMarchCreateReq unitId2CountMap. */
+        public unitId2CountMap: { [k: string]: number };
+
+        /** SlgMarchCreateReq tradeResMap. */
+        public tradeResMap: { [k: string]: (number|Long) };
+
+        /**
+         * Creates a new SlgMarchCreateReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchCreateReq instance
+         */
+        public static create(properties?: proto.ISlgMarchCreateReq): proto.SlgMarchCreateReq;
+
+        /**
+         * Encodes the specified SlgMarchCreateReq message. Does not implicitly {@link proto.SlgMarchCreateReq.verify|verify} messages.
+         * @param message SlgMarchCreateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchCreateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchCreateReq message, length delimited. Does not implicitly {@link proto.SlgMarchCreateReq.verify|verify} messages.
+         * @param message SlgMarchCreateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchCreateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchCreateReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchCreateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchCreateReq;
+
+        /**
+         * Decodes a SlgMarchCreateReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchCreateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchCreateReq;
+
+        /**
+         * Verifies a SlgMarchCreateReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchCreateReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchCreateReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchCreateReq;
+
+        /**
+         * Creates a plain object from a SlgMarchCreateReq message. Also converts values to other types if specified.
+         * @param message SlgMarchCreateReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchCreateReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchCreateReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchCreateReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchCreateResp. */
+    interface ISlgMarchCreateResp {
+
+        /** SlgMarchCreateResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgMarchCreateResp troop */
+        troop?: (proto.ISlgTroopBrief|null);
+    }
+
+    /** Represents a SlgMarchCreateResp. */
+    class SlgMarchCreateResp implements ISlgMarchCreateResp {
+
+        /**
+         * Constructs a new SlgMarchCreateResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchCreateResp);
+
+        /** SlgMarchCreateResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgMarchCreateResp troop. */
+        public troop?: (proto.ISlgTroopBrief|null);
+
+        /**
+         * Creates a new SlgMarchCreateResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchCreateResp instance
+         */
+        public static create(properties?: proto.ISlgMarchCreateResp): proto.SlgMarchCreateResp;
+
+        /**
+         * Encodes the specified SlgMarchCreateResp message. Does not implicitly {@link proto.SlgMarchCreateResp.verify|verify} messages.
+         * @param message SlgMarchCreateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchCreateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchCreateResp message, length delimited. Does not implicitly {@link proto.SlgMarchCreateResp.verify|verify} messages.
+         * @param message SlgMarchCreateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchCreateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchCreateResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchCreateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchCreateResp;
+
+        /**
+         * Decodes a SlgMarchCreateResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchCreateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchCreateResp;
+
+        /**
+         * Verifies a SlgMarchCreateResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchCreateResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchCreateResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchCreateResp;
+
+        /**
+         * Creates a plain object from a SlgMarchCreateResp message. Also converts values to other types if specified.
+         * @param message SlgMarchCreateResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchCreateResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchCreateResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchCreateResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchRedirectReq. */
+    interface ISlgMarchRedirectReq {
+
+        /** SlgMarchRedirectReq troopId */
+        troopId?: (number|Long|null);
+
+        /** SlgMarchRedirectReq targetX */
+        targetX?: (number|null);
+
+        /** SlgMarchRedirectReq targetY */
+        targetY?: (number|null);
+
+        /** SlgMarchRedirectReq targetObjId */
+        targetObjId?: (number|Long|null);
+
+        /** SlgMarchRedirectReq targetTroopId */
+        targetTroopId?: (number|Long|null);
+
+        /** SlgMarchRedirectReq campOnArrive */
+        campOnArrive?: (boolean|null);
+    }
+
+    /** Represents a SlgMarchRedirectReq. */
+    class SlgMarchRedirectReq implements ISlgMarchRedirectReq {
+
+        /**
+         * Constructs a new SlgMarchRedirectReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchRedirectReq);
+
+        /** SlgMarchRedirectReq troopId. */
+        public troopId: (number|Long);
+
+        /** SlgMarchRedirectReq targetX. */
+        public targetX: number;
+
+        /** SlgMarchRedirectReq targetY. */
+        public targetY: number;
+
+        /** SlgMarchRedirectReq targetObjId. */
+        public targetObjId: (number|Long);
+
+        /** SlgMarchRedirectReq targetTroopId. */
+        public targetTroopId: (number|Long);
+
+        /** SlgMarchRedirectReq campOnArrive. */
+        public campOnArrive: boolean;
+
+        /**
+         * Creates a new SlgMarchRedirectReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchRedirectReq instance
+         */
+        public static create(properties?: proto.ISlgMarchRedirectReq): proto.SlgMarchRedirectReq;
+
+        /**
+         * Encodes the specified SlgMarchRedirectReq message. Does not implicitly {@link proto.SlgMarchRedirectReq.verify|verify} messages.
+         * @param message SlgMarchRedirectReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchRedirectReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchRedirectReq message, length delimited. Does not implicitly {@link proto.SlgMarchRedirectReq.verify|verify} messages.
+         * @param message SlgMarchRedirectReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchRedirectReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchRedirectReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchRedirectReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchRedirectReq;
+
+        /**
+         * Decodes a SlgMarchRedirectReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchRedirectReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchRedirectReq;
+
+        /**
+         * Verifies a SlgMarchRedirectReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchRedirectReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchRedirectReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchRedirectReq;
+
+        /**
+         * Creates a plain object from a SlgMarchRedirectReq message. Also converts values to other types if specified.
+         * @param message SlgMarchRedirectReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchRedirectReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchRedirectReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchRedirectReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchRedirectResp. */
+    interface ISlgMarchRedirectResp {
+
+        /** SlgMarchRedirectResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgMarchRedirectResp troop */
+        troop?: (proto.ISlgTroopBrief|null);
+    }
+
+    /** Represents a SlgMarchRedirectResp. */
+    class SlgMarchRedirectResp implements ISlgMarchRedirectResp {
+
+        /**
+         * Constructs a new SlgMarchRedirectResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchRedirectResp);
+
+        /** SlgMarchRedirectResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgMarchRedirectResp troop. */
+        public troop?: (proto.ISlgTroopBrief|null);
+
+        /**
+         * Creates a new SlgMarchRedirectResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchRedirectResp instance
+         */
+        public static create(properties?: proto.ISlgMarchRedirectResp): proto.SlgMarchRedirectResp;
+
+        /**
+         * Encodes the specified SlgMarchRedirectResp message. Does not implicitly {@link proto.SlgMarchRedirectResp.verify|verify} messages.
+         * @param message SlgMarchRedirectResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchRedirectResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchRedirectResp message, length delimited. Does not implicitly {@link proto.SlgMarchRedirectResp.verify|verify} messages.
+         * @param message SlgMarchRedirectResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchRedirectResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchRedirectResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchRedirectResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchRedirectResp;
+
+        /**
+         * Decodes a SlgMarchRedirectResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchRedirectResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchRedirectResp;
+
+        /**
+         * Verifies a SlgMarchRedirectResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchRedirectResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchRedirectResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchRedirectResp;
+
+        /**
+         * Creates a plain object from a SlgMarchRedirectResp message. Also converts values to other types if specified.
+         * @param message SlgMarchRedirectResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchRedirectResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchRedirectResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchRedirectResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchSpeedupReq. */
+    interface ISlgMarchSpeedupReq {
+
+        /** SlgMarchSpeedupReq troopId */
+        troopId?: (number|Long|null);
+
+        /** SlgMarchSpeedupReq itemId */
+        itemId?: (number|null);
+    }
+
+    /** Represents a SlgMarchSpeedupReq. */
+    class SlgMarchSpeedupReq implements ISlgMarchSpeedupReq {
+
+        /**
+         * Constructs a new SlgMarchSpeedupReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchSpeedupReq);
+
+        /** SlgMarchSpeedupReq troopId. */
+        public troopId: (number|Long);
+
+        /** SlgMarchSpeedupReq itemId. */
+        public itemId: number;
+
+        /**
+         * Creates a new SlgMarchSpeedupReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchSpeedupReq instance
+         */
+        public static create(properties?: proto.ISlgMarchSpeedupReq): proto.SlgMarchSpeedupReq;
+
+        /**
+         * Encodes the specified SlgMarchSpeedupReq message. Does not implicitly {@link proto.SlgMarchSpeedupReq.verify|verify} messages.
+         * @param message SlgMarchSpeedupReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchSpeedupReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchSpeedupReq message, length delimited. Does not implicitly {@link proto.SlgMarchSpeedupReq.verify|verify} messages.
+         * @param message SlgMarchSpeedupReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchSpeedupReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchSpeedupReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchSpeedupReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchSpeedupReq;
+
+        /**
+         * Decodes a SlgMarchSpeedupReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchSpeedupReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchSpeedupReq;
+
+        /**
+         * Verifies a SlgMarchSpeedupReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchSpeedupReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchSpeedupReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchSpeedupReq;
+
+        /**
+         * Creates a plain object from a SlgMarchSpeedupReq message. Also converts values to other types if specified.
+         * @param message SlgMarchSpeedupReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchSpeedupReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchSpeedupReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchSpeedupReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchSpeedupResp. */
+    interface ISlgMarchSpeedupResp {
+
+        /** SlgMarchSpeedupResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgMarchSpeedupResp troop */
+        troop?: (proto.ISlgTroopBrief|null);
+    }
+
+    /** Represents a SlgMarchSpeedupResp. */
+    class SlgMarchSpeedupResp implements ISlgMarchSpeedupResp {
+
+        /**
+         * Constructs a new SlgMarchSpeedupResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchSpeedupResp);
+
+        /** SlgMarchSpeedupResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgMarchSpeedupResp troop. */
+        public troop?: (proto.ISlgTroopBrief|null);
+
+        /**
+         * Creates a new SlgMarchSpeedupResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchSpeedupResp instance
+         */
+        public static create(properties?: proto.ISlgMarchSpeedupResp): proto.SlgMarchSpeedupResp;
+
+        /**
+         * Encodes the specified SlgMarchSpeedupResp message. Does not implicitly {@link proto.SlgMarchSpeedupResp.verify|verify} messages.
+         * @param message SlgMarchSpeedupResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchSpeedupResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchSpeedupResp message, length delimited. Does not implicitly {@link proto.SlgMarchSpeedupResp.verify|verify} messages.
+         * @param message SlgMarchSpeedupResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchSpeedupResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchSpeedupResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchSpeedupResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchSpeedupResp;
+
+        /**
+         * Decodes a SlgMarchSpeedupResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchSpeedupResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchSpeedupResp;
+
+        /**
+         * Verifies a SlgMarchSpeedupResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchSpeedupResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchSpeedupResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchSpeedupResp;
+
+        /**
+         * Creates a plain object from a SlgMarchSpeedupResp message. Also converts values to other types if specified.
+         * @param message SlgMarchSpeedupResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchSpeedupResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchSpeedupResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchSpeedupResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchRecallReq. */
+    interface ISlgMarchRecallReq {
+
+        /** SlgMarchRecallReq troopId */
+        troopId?: (number|Long|null);
+    }
+
+    /** Represents a SlgMarchRecallReq. */
+    class SlgMarchRecallReq implements ISlgMarchRecallReq {
+
+        /**
+         * Constructs a new SlgMarchRecallReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchRecallReq);
+
+        /** SlgMarchRecallReq troopId. */
+        public troopId: (number|Long);
+
+        /**
+         * Creates a new SlgMarchRecallReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchRecallReq instance
+         */
+        public static create(properties?: proto.ISlgMarchRecallReq): proto.SlgMarchRecallReq;
+
+        /**
+         * Encodes the specified SlgMarchRecallReq message. Does not implicitly {@link proto.SlgMarchRecallReq.verify|verify} messages.
+         * @param message SlgMarchRecallReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchRecallReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchRecallReq message, length delimited. Does not implicitly {@link proto.SlgMarchRecallReq.verify|verify} messages.
+         * @param message SlgMarchRecallReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchRecallReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchRecallReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchRecallReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchRecallReq;
+
+        /**
+         * Decodes a SlgMarchRecallReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchRecallReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchRecallReq;
+
+        /**
+         * Verifies a SlgMarchRecallReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchRecallReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchRecallReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchRecallReq;
+
+        /**
+         * Creates a plain object from a SlgMarchRecallReq message. Also converts values to other types if specified.
+         * @param message SlgMarchRecallReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchRecallReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchRecallReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchRecallReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchRecallResp. */
+    interface ISlgMarchRecallResp {
+
+        /** SlgMarchRecallResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgMarchRecallResp troop */
+        troop?: (proto.ISlgTroopBrief|null);
+    }
+
+    /** Represents a SlgMarchRecallResp. */
+    class SlgMarchRecallResp implements ISlgMarchRecallResp {
+
+        /**
+         * Constructs a new SlgMarchRecallResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchRecallResp);
+
+        /** SlgMarchRecallResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgMarchRecallResp troop. */
+        public troop?: (proto.ISlgTroopBrief|null);
+
+        /**
+         * Creates a new SlgMarchRecallResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchRecallResp instance
+         */
+        public static create(properties?: proto.ISlgMarchRecallResp): proto.SlgMarchRecallResp;
+
+        /**
+         * Encodes the specified SlgMarchRecallResp message. Does not implicitly {@link proto.SlgMarchRecallResp.verify|verify} messages.
+         * @param message SlgMarchRecallResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchRecallResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchRecallResp message, length delimited. Does not implicitly {@link proto.SlgMarchRecallResp.verify|verify} messages.
+         * @param message SlgMarchRecallResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchRecallResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchRecallResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchRecallResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchRecallResp;
+
+        /**
+         * Decodes a SlgMarchRecallResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchRecallResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchRecallResp;
+
+        /**
+         * Verifies a SlgMarchRecallResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchRecallResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchRecallResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchRecallResp;
+
+        /**
+         * Creates a plain object from a SlgMarchRecallResp message. Also converts values to other types if specified.
+         * @param message SlgMarchRecallResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchRecallResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchRecallResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchRecallResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgScoutReq. */
+    interface ISlgScoutReq {
+
+        /** SlgScoutReq targetObjId */
+        targetObjId?: (number|Long|null);
+
+        /** SlgScoutReq targetX */
+        targetX?: (number|null);
+
+        /** SlgScoutReq targetY */
+        targetY?: (number|null);
+    }
+
+    /** Represents a SlgScoutReq. */
+    class SlgScoutReq implements ISlgScoutReq {
+
+        /**
+         * Constructs a new SlgScoutReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgScoutReq);
+
+        /** SlgScoutReq targetObjId. */
+        public targetObjId: (number|Long);
+
+        /** SlgScoutReq targetX. */
+        public targetX: number;
+
+        /** SlgScoutReq targetY. */
+        public targetY: number;
+
+        /**
+         * Creates a new SlgScoutReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgScoutReq instance
+         */
+        public static create(properties?: proto.ISlgScoutReq): proto.SlgScoutReq;
+
+        /**
+         * Encodes the specified SlgScoutReq message. Does not implicitly {@link proto.SlgScoutReq.verify|verify} messages.
+         * @param message SlgScoutReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgScoutReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgScoutReq message, length delimited. Does not implicitly {@link proto.SlgScoutReq.verify|verify} messages.
+         * @param message SlgScoutReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgScoutReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgScoutReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgScoutReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgScoutReq;
+
+        /**
+         * Decodes a SlgScoutReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgScoutReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgScoutReq;
+
+        /**
+         * Verifies a SlgScoutReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgScoutReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgScoutReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgScoutReq;
+
+        /**
+         * Creates a plain object from a SlgScoutReq message. Also converts values to other types if specified.
+         * @param message SlgScoutReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgScoutReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgScoutReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgScoutReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgScoutResp. */
+    interface ISlgScoutResp {
+
+        /** SlgScoutResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgScoutResp troop */
+        troop?: (proto.ISlgTroopBrief|null);
+    }
+
+    /** Represents a SlgScoutResp. */
+    class SlgScoutResp implements ISlgScoutResp {
+
+        /**
+         * Constructs a new SlgScoutResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgScoutResp);
+
+        /** SlgScoutResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgScoutResp troop. */
+        public troop?: (proto.ISlgTroopBrief|null);
+
+        /**
+         * Creates a new SlgScoutResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgScoutResp instance
+         */
+        public static create(properties?: proto.ISlgScoutResp): proto.SlgScoutResp;
+
+        /**
+         * Encodes the specified SlgScoutResp message. Does not implicitly {@link proto.SlgScoutResp.verify|verify} messages.
+         * @param message SlgScoutResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgScoutResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgScoutResp message, length delimited. Does not implicitly {@link proto.SlgScoutResp.verify|verify} messages.
+         * @param message SlgScoutResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgScoutResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgScoutResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgScoutResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgScoutResp;
+
+        /**
+         * Decodes a SlgScoutResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgScoutResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgScoutResp;
+
+        /**
+         * Verifies a SlgScoutResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgScoutResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgScoutResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgScoutResp;
+
+        /**
+         * Creates a plain object from a SlgScoutResp message. Also converts values to other types if specified.
+         * @param message SlgScoutResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgScoutResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgScoutResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgScoutResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgCityRelocateReq. */
+    interface ISlgCityRelocateReq {
+
+        /** SlgCityRelocateReq relocateMode */
+        relocateMode?: (number|null);
+
+        /** SlgCityRelocateReq targetX */
+        targetX?: (number|null);
+
+        /** SlgCityRelocateReq targetY */
+        targetY?: (number|null);
+    }
+
+    /** Represents a SlgCityRelocateReq. */
+    class SlgCityRelocateReq implements ISlgCityRelocateReq {
+
+        /**
+         * Constructs a new SlgCityRelocateReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgCityRelocateReq);
+
+        /** SlgCityRelocateReq relocateMode. */
+        public relocateMode: number;
+
+        /** SlgCityRelocateReq targetX. */
+        public targetX: number;
+
+        /** SlgCityRelocateReq targetY. */
+        public targetY: number;
+
+        /**
+         * Creates a new SlgCityRelocateReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgCityRelocateReq instance
+         */
+        public static create(properties?: proto.ISlgCityRelocateReq): proto.SlgCityRelocateReq;
+
+        /**
+         * Encodes the specified SlgCityRelocateReq message. Does not implicitly {@link proto.SlgCityRelocateReq.verify|verify} messages.
+         * @param message SlgCityRelocateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgCityRelocateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgCityRelocateReq message, length delimited. Does not implicitly {@link proto.SlgCityRelocateReq.verify|verify} messages.
+         * @param message SlgCityRelocateReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgCityRelocateReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgCityRelocateReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgCityRelocateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgCityRelocateReq;
+
+        /**
+         * Decodes a SlgCityRelocateReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgCityRelocateReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgCityRelocateReq;
+
+        /**
+         * Verifies a SlgCityRelocateReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgCityRelocateReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgCityRelocateReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgCityRelocateReq;
+
+        /**
+         * Creates a plain object from a SlgCityRelocateReq message. Also converts values to other types if specified.
+         * @param message SlgCityRelocateReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgCityRelocateReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgCityRelocateReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgCityRelocateReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgCityRelocateResp. */
+    interface ISlgCityRelocateResp {
+
+        /** SlgCityRelocateResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgCityRelocateResp newX */
+        newX?: (number|null);
+
+        /** SlgCityRelocateResp newY */
+        newY?: (number|null);
+    }
+
+    /** Represents a SlgCityRelocateResp. */
+    class SlgCityRelocateResp implements ISlgCityRelocateResp {
+
+        /**
+         * Constructs a new SlgCityRelocateResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgCityRelocateResp);
+
+        /** SlgCityRelocateResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgCityRelocateResp newX. */
+        public newX: number;
+
+        /** SlgCityRelocateResp newY. */
+        public newY: number;
+
+        /**
+         * Creates a new SlgCityRelocateResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgCityRelocateResp instance
+         */
+        public static create(properties?: proto.ISlgCityRelocateResp): proto.SlgCityRelocateResp;
+
+        /**
+         * Encodes the specified SlgCityRelocateResp message. Does not implicitly {@link proto.SlgCityRelocateResp.verify|verify} messages.
+         * @param message SlgCityRelocateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgCityRelocateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgCityRelocateResp message, length delimited. Does not implicitly {@link proto.SlgCityRelocateResp.verify|verify} messages.
+         * @param message SlgCityRelocateResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgCityRelocateResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgCityRelocateResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgCityRelocateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgCityRelocateResp;
+
+        /**
+         * Decodes a SlgCityRelocateResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgCityRelocateResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgCityRelocateResp;
+
+        /**
+         * Verifies a SlgCityRelocateResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgCityRelocateResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgCityRelocateResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgCityRelocateResp;
+
+        /**
+         * Creates a plain object from a SlgCityRelocateResp message. Also converts values to other types if specified.
+         * @param message SlgCityRelocateResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgCityRelocateResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgCityRelocateResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgCityRelocateResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgPeaceShieldReq. */
+    interface ISlgPeaceShieldReq {
+
+        /** SlgPeaceShieldReq itemId */
+        itemId?: (number|null);
+    }
+
+    /** Represents a SlgPeaceShieldReq. */
+    class SlgPeaceShieldReq implements ISlgPeaceShieldReq {
+
+        /**
+         * Constructs a new SlgPeaceShieldReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgPeaceShieldReq);
+
+        /** SlgPeaceShieldReq itemId. */
+        public itemId: number;
+
+        /**
+         * Creates a new SlgPeaceShieldReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgPeaceShieldReq instance
+         */
+        public static create(properties?: proto.ISlgPeaceShieldReq): proto.SlgPeaceShieldReq;
+
+        /**
+         * Encodes the specified SlgPeaceShieldReq message. Does not implicitly {@link proto.SlgPeaceShieldReq.verify|verify} messages.
+         * @param message SlgPeaceShieldReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgPeaceShieldReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgPeaceShieldReq message, length delimited. Does not implicitly {@link proto.SlgPeaceShieldReq.verify|verify} messages.
+         * @param message SlgPeaceShieldReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgPeaceShieldReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgPeaceShieldReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgPeaceShieldReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgPeaceShieldReq;
+
+        /**
+         * Decodes a SlgPeaceShieldReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgPeaceShieldReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgPeaceShieldReq;
+
+        /**
+         * Verifies a SlgPeaceShieldReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgPeaceShieldReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgPeaceShieldReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgPeaceShieldReq;
+
+        /**
+         * Creates a plain object from a SlgPeaceShieldReq message. Also converts values to other types if specified.
+         * @param message SlgPeaceShieldReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgPeaceShieldReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgPeaceShieldReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgPeaceShieldReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgPeaceShieldResp. */
+    interface ISlgPeaceShieldResp {
+
+        /** SlgPeaceShieldResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgPeaceShieldResp shieldEndTimeMs */
+        shieldEndTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a SlgPeaceShieldResp. */
+    class SlgPeaceShieldResp implements ISlgPeaceShieldResp {
+
+        /**
+         * Constructs a new SlgPeaceShieldResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgPeaceShieldResp);
+
+        /** SlgPeaceShieldResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgPeaceShieldResp shieldEndTimeMs. */
+        public shieldEndTimeMs: (number|Long);
+
+        /**
+         * Creates a new SlgPeaceShieldResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgPeaceShieldResp instance
+         */
+        public static create(properties?: proto.ISlgPeaceShieldResp): proto.SlgPeaceShieldResp;
+
+        /**
+         * Encodes the specified SlgPeaceShieldResp message. Does not implicitly {@link proto.SlgPeaceShieldResp.verify|verify} messages.
+         * @param message SlgPeaceShieldResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgPeaceShieldResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgPeaceShieldResp message, length delimited. Does not implicitly {@link proto.SlgPeaceShieldResp.verify|verify} messages.
+         * @param message SlgPeaceShieldResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgPeaceShieldResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgPeaceShieldResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgPeaceShieldResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgPeaceShieldResp;
+
+        /**
+         * Decodes a SlgPeaceShieldResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgPeaceShieldResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgPeaceShieldResp;
+
+        /**
+         * Verifies a SlgPeaceShieldResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgPeaceShieldResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgPeaceShieldResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgPeaceShieldResp;
+
+        /**
+         * Creates a plain object from a SlgPeaceShieldResp message. Also converts values to other types if specified.
+         * @param message SlgPeaceShieldResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgPeaceShieldResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgPeaceShieldResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgPeaceShieldResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBookmarkOpReq. */
+    interface ISlgBookmarkOpReq {
+
+        /** SlgBookmarkOpReq op */
+        op?: (number|null);
+
+        /** SlgBookmarkOpReq id */
+        id?: (string|null);
+
+        /** SlgBookmarkOpReq label */
+        label?: (string|null);
+
+        /** SlgBookmarkOpReq mapId */
+        mapId?: (number|null);
+
+        /** SlgBookmarkOpReq x */
+        x?: (number|null);
+
+        /** SlgBookmarkOpReq y */
+        y?: (number|null);
+
+        /** SlgBookmarkOpReq tag */
+        tag?: (number|null);
+    }
+
+    /** Represents a SlgBookmarkOpReq. */
+    class SlgBookmarkOpReq implements ISlgBookmarkOpReq {
+
+        /**
+         * Constructs a new SlgBookmarkOpReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBookmarkOpReq);
+
+        /** SlgBookmarkOpReq op. */
+        public op: number;
+
+        /** SlgBookmarkOpReq id. */
+        public id: string;
+
+        /** SlgBookmarkOpReq label. */
+        public label: string;
+
+        /** SlgBookmarkOpReq mapId. */
+        public mapId: number;
+
+        /** SlgBookmarkOpReq x. */
+        public x: number;
+
+        /** SlgBookmarkOpReq y. */
+        public y: number;
+
+        /** SlgBookmarkOpReq tag. */
+        public tag: number;
+
+        /**
+         * Creates a new SlgBookmarkOpReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBookmarkOpReq instance
+         */
+        public static create(properties?: proto.ISlgBookmarkOpReq): proto.SlgBookmarkOpReq;
+
+        /**
+         * Encodes the specified SlgBookmarkOpReq message. Does not implicitly {@link proto.SlgBookmarkOpReq.verify|verify} messages.
+         * @param message SlgBookmarkOpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBookmarkOpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBookmarkOpReq message, length delimited. Does not implicitly {@link proto.SlgBookmarkOpReq.verify|verify} messages.
+         * @param message SlgBookmarkOpReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBookmarkOpReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBookmarkOpReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBookmarkOpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBookmarkOpReq;
+
+        /**
+         * Decodes a SlgBookmarkOpReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBookmarkOpReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBookmarkOpReq;
+
+        /**
+         * Verifies a SlgBookmarkOpReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBookmarkOpReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBookmarkOpReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBookmarkOpReq;
+
+        /**
+         * Creates a plain object from a SlgBookmarkOpReq message. Also converts values to other types if specified.
+         * @param message SlgBookmarkOpReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBookmarkOpReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBookmarkOpReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBookmarkOpReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBookmarkOpResp. */
+    interface ISlgBookmarkOpResp {
+
+        /** SlgBookmarkOpResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** SlgBookmarkOpResp bookmarks */
+        bookmarks?: (proto.ISlgBookmark[]|null);
+    }
+
+    /** Represents a SlgBookmarkOpResp. */
+    class SlgBookmarkOpResp implements ISlgBookmarkOpResp {
+
+        /**
+         * Constructs a new SlgBookmarkOpResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBookmarkOpResp);
+
+        /** SlgBookmarkOpResp code. */
+        public code: proto.ErrorCode;
+
+        /** SlgBookmarkOpResp bookmarks. */
+        public bookmarks: proto.ISlgBookmark[];
+
+        /**
+         * Creates a new SlgBookmarkOpResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBookmarkOpResp instance
+         */
+        public static create(properties?: proto.ISlgBookmarkOpResp): proto.SlgBookmarkOpResp;
+
+        /**
+         * Encodes the specified SlgBookmarkOpResp message. Does not implicitly {@link proto.SlgBookmarkOpResp.verify|verify} messages.
+         * @param message SlgBookmarkOpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBookmarkOpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBookmarkOpResp message, length delimited. Does not implicitly {@link proto.SlgBookmarkOpResp.verify|verify} messages.
+         * @param message SlgBookmarkOpResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBookmarkOpResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBookmarkOpResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBookmarkOpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBookmarkOpResp;
+
+        /**
+         * Decodes a SlgBookmarkOpResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBookmarkOpResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBookmarkOpResp;
+
+        /**
+         * Verifies a SlgBookmarkOpResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBookmarkOpResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBookmarkOpResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBookmarkOpResp;
+
+        /**
+         * Creates a plain object from a SlgBookmarkOpResp message. Also converts values to other types if specified.
+         * @param message SlgBookmarkOpResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBookmarkOpResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBookmarkOpResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBookmarkOpResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgViewportSnapshotPush. */
+    interface ISlgViewportSnapshotPush {
+
+        /** SlgViewportSnapshotPush mapId */
+        mapId?: (number|null);
+
+        /** SlgViewportSnapshotPush mapSize */
+        mapSize?: (number|null);
+
+        /** SlgViewportSnapshotPush objs */
+        objs?: (proto.ISlgMapObjBrief[]|null);
+
+        /** SlgViewportSnapshotPush troops */
+        troops?: (proto.ISlgTroopBrief[]|null);
+
+        /** SlgViewportSnapshotPush lines */
+        lines?: (proto.ISlgMarchLine[]|null);
+
+        /** SlgViewportSnapshotPush serverTimeMs */
+        serverTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a SlgViewportSnapshotPush. */
+    class SlgViewportSnapshotPush implements ISlgViewportSnapshotPush {
+
+        /**
+         * Constructs a new SlgViewportSnapshotPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgViewportSnapshotPush);
+
+        /** SlgViewportSnapshotPush mapId. */
+        public mapId: number;
+
+        /** SlgViewportSnapshotPush mapSize. */
+        public mapSize: number;
+
+        /** SlgViewportSnapshotPush objs. */
+        public objs: proto.ISlgMapObjBrief[];
+
+        /** SlgViewportSnapshotPush troops. */
+        public troops: proto.ISlgTroopBrief[];
+
+        /** SlgViewportSnapshotPush lines. */
+        public lines: proto.ISlgMarchLine[];
+
+        /** SlgViewportSnapshotPush serverTimeMs. */
+        public serverTimeMs: (number|Long);
+
+        /**
+         * Creates a new SlgViewportSnapshotPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgViewportSnapshotPush instance
+         */
+        public static create(properties?: proto.ISlgViewportSnapshotPush): proto.SlgViewportSnapshotPush;
+
+        /**
+         * Encodes the specified SlgViewportSnapshotPush message. Does not implicitly {@link proto.SlgViewportSnapshotPush.verify|verify} messages.
+         * @param message SlgViewportSnapshotPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgViewportSnapshotPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgViewportSnapshotPush message, length delimited. Does not implicitly {@link proto.SlgViewportSnapshotPush.verify|verify} messages.
+         * @param message SlgViewportSnapshotPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgViewportSnapshotPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgViewportSnapshotPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgViewportSnapshotPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgViewportSnapshotPush;
+
+        /**
+         * Decodes a SlgViewportSnapshotPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgViewportSnapshotPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgViewportSnapshotPush;
+
+        /**
+         * Verifies a SlgViewportSnapshotPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgViewportSnapshotPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgViewportSnapshotPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgViewportSnapshotPush;
+
+        /**
+         * Creates a plain object from a SlgViewportSnapshotPush message. Also converts values to other types if specified.
+         * @param message SlgViewportSnapshotPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgViewportSnapshotPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgViewportSnapshotPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgViewportSnapshotPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMapDeltaPush. */
+    interface ISlgMapDeltaPush {
+
+        /** SlgMapDeltaPush mapId */
+        mapId?: (number|null);
+
+        /** SlgMapDeltaPush enterObjs */
+        enterObjs?: (proto.ISlgMapObjBrief[]|null);
+
+        /** SlgMapDeltaPush leaveObjIds */
+        leaveObjIds?: ((number|Long)[]|null);
+
+        /** SlgMapDeltaPush enterTroops */
+        enterTroops?: (proto.ISlgTroopBrief[]|null);
+
+        /** SlgMapDeltaPush leaveTroopIds */
+        leaveTroopIds?: ((number|Long)[]|null);
+
+        /** SlgMapDeltaPush enterLines */
+        enterLines?: (proto.ISlgMarchLine[]|null);
+
+        /** SlgMapDeltaPush leaveLineIds */
+        leaveLineIds?: ((number|Long)[]|null);
+
+        /** SlgMapDeltaPush serverTimeMs */
+        serverTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a SlgMapDeltaPush. */
+    class SlgMapDeltaPush implements ISlgMapDeltaPush {
+
+        /**
+         * Constructs a new SlgMapDeltaPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMapDeltaPush);
+
+        /** SlgMapDeltaPush mapId. */
+        public mapId: number;
+
+        /** SlgMapDeltaPush enterObjs. */
+        public enterObjs: proto.ISlgMapObjBrief[];
+
+        /** SlgMapDeltaPush leaveObjIds. */
+        public leaveObjIds: (number|Long)[];
+
+        /** SlgMapDeltaPush enterTroops. */
+        public enterTroops: proto.ISlgTroopBrief[];
+
+        /** SlgMapDeltaPush leaveTroopIds. */
+        public leaveTroopIds: (number|Long)[];
+
+        /** SlgMapDeltaPush enterLines. */
+        public enterLines: proto.ISlgMarchLine[];
+
+        /** SlgMapDeltaPush leaveLineIds. */
+        public leaveLineIds: (number|Long)[];
+
+        /** SlgMapDeltaPush serverTimeMs. */
+        public serverTimeMs: (number|Long);
+
+        /**
+         * Creates a new SlgMapDeltaPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMapDeltaPush instance
+         */
+        public static create(properties?: proto.ISlgMapDeltaPush): proto.SlgMapDeltaPush;
+
+        /**
+         * Encodes the specified SlgMapDeltaPush message. Does not implicitly {@link proto.SlgMapDeltaPush.verify|verify} messages.
+         * @param message SlgMapDeltaPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMapDeltaPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMapDeltaPush message, length delimited. Does not implicitly {@link proto.SlgMapDeltaPush.verify|verify} messages.
+         * @param message SlgMapDeltaPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMapDeltaPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMapDeltaPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMapDeltaPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMapDeltaPush;
+
+        /**
+         * Decodes a SlgMapDeltaPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMapDeltaPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMapDeltaPush;
+
+        /**
+         * Verifies a SlgMapDeltaPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMapDeltaPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMapDeltaPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMapDeltaPush;
+
+        /**
+         * Creates a plain object from a SlgMapDeltaPush message. Also converts values to other types if specified.
+         * @param message SlgMapDeltaPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMapDeltaPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMapDeltaPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMapDeltaPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBattleFramePush. */
+    interface ISlgBattleFramePush {
+
+        /** SlgBattleFramePush mapId */
+        mapId?: (number|null);
+
+        /** SlgBattleFramePush battleId */
+        battleId?: (number|Long|null);
+
+        /** SlgBattleFramePush round */
+        round?: (number|null);
+
+        /** SlgBattleFramePush finished */
+        finished?: (boolean|null);
+
+        /** SlgBattleFramePush centerX */
+        centerX?: (number|null);
+
+        /** SlgBattleFramePush centerY */
+        centerY?: (number|null);
+
+        /** SlgBattleFramePush units */
+        units?: (proto.ISlgBattleUnitFrame[]|null);
+
+        /** SlgBattleFramePush events */
+        events?: (proto.ISlgBattleEventFrame[]|null);
+    }
+
+    /** Represents a SlgBattleFramePush. */
+    class SlgBattleFramePush implements ISlgBattleFramePush {
+
+        /**
+         * Constructs a new SlgBattleFramePush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBattleFramePush);
+
+        /** SlgBattleFramePush mapId. */
+        public mapId: number;
+
+        /** SlgBattleFramePush battleId. */
+        public battleId: (number|Long);
+
+        /** SlgBattleFramePush round. */
+        public round: number;
+
+        /** SlgBattleFramePush finished. */
+        public finished: boolean;
+
+        /** SlgBattleFramePush centerX. */
+        public centerX: number;
+
+        /** SlgBattleFramePush centerY. */
+        public centerY: number;
+
+        /** SlgBattleFramePush units. */
+        public units: proto.ISlgBattleUnitFrame[];
+
+        /** SlgBattleFramePush events. */
+        public events: proto.ISlgBattleEventFrame[];
+
+        /**
+         * Creates a new SlgBattleFramePush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBattleFramePush instance
+         */
+        public static create(properties?: proto.ISlgBattleFramePush): proto.SlgBattleFramePush;
+
+        /**
+         * Encodes the specified SlgBattleFramePush message. Does not implicitly {@link proto.SlgBattleFramePush.verify|verify} messages.
+         * @param message SlgBattleFramePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBattleFramePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBattleFramePush message, length delimited. Does not implicitly {@link proto.SlgBattleFramePush.verify|verify} messages.
+         * @param message SlgBattleFramePush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBattleFramePush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBattleFramePush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBattleFramePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBattleFramePush;
+
+        /**
+         * Decodes a SlgBattleFramePush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBattleFramePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBattleFramePush;
+
+        /**
+         * Verifies a SlgBattleFramePush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBattleFramePush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBattleFramePush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBattleFramePush;
+
+        /**
+         * Creates a plain object from a SlgBattleFramePush message. Also converts values to other types if specified.
+         * @param message SlgBattleFramePush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBattleFramePush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBattleFramePush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBattleFramePush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgAttackWarnPush. */
+    interface ISlgAttackWarnPush {
+
+        /** SlgAttackWarnPush mapId */
+        mapId?: (number|null);
+
+        /** SlgAttackWarnPush attackerTroopId */
+        attackerTroopId?: (number|Long|null);
+
+        /** SlgAttackWarnPush attackerName */
+        attackerName?: (string|null);
+
+        /** SlgAttackWarnPush marchType */
+        marchType?: (number|null);
+
+        /** SlgAttackWarnPush targetX */
+        targetX?: (number|null);
+
+        /** SlgAttackWarnPush targetY */
+        targetY?: (number|null);
+
+        /** SlgAttackWarnPush arriveTimeMs */
+        arriveTimeMs?: (number|Long|null);
+
+        /** SlgAttackWarnPush active */
+        active?: (boolean|null);
+    }
+
+    /** Represents a SlgAttackWarnPush. */
+    class SlgAttackWarnPush implements ISlgAttackWarnPush {
+
+        /**
+         * Constructs a new SlgAttackWarnPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgAttackWarnPush);
+
+        /** SlgAttackWarnPush mapId. */
+        public mapId: number;
+
+        /** SlgAttackWarnPush attackerTroopId. */
+        public attackerTroopId: (number|Long);
+
+        /** SlgAttackWarnPush attackerName. */
+        public attackerName: string;
+
+        /** SlgAttackWarnPush marchType. */
+        public marchType: number;
+
+        /** SlgAttackWarnPush targetX. */
+        public targetX: number;
+
+        /** SlgAttackWarnPush targetY. */
+        public targetY: number;
+
+        /** SlgAttackWarnPush arriveTimeMs. */
+        public arriveTimeMs: (number|Long);
+
+        /** SlgAttackWarnPush active. */
+        public active: boolean;
+
+        /**
+         * Creates a new SlgAttackWarnPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgAttackWarnPush instance
+         */
+        public static create(properties?: proto.ISlgAttackWarnPush): proto.SlgAttackWarnPush;
+
+        /**
+         * Encodes the specified SlgAttackWarnPush message. Does not implicitly {@link proto.SlgAttackWarnPush.verify|verify} messages.
+         * @param message SlgAttackWarnPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgAttackWarnPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgAttackWarnPush message, length delimited. Does not implicitly {@link proto.SlgAttackWarnPush.verify|verify} messages.
+         * @param message SlgAttackWarnPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgAttackWarnPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgAttackWarnPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgAttackWarnPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgAttackWarnPush;
+
+        /**
+         * Decodes a SlgAttackWarnPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgAttackWarnPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgAttackWarnPush;
+
+        /**
+         * Verifies a SlgAttackWarnPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgAttackWarnPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgAttackWarnPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgAttackWarnPush;
+
+        /**
+         * Creates a plain object from a SlgAttackWarnPush message. Also converts values to other types if specified.
+         * @param message SlgAttackWarnPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgAttackWarnPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgAttackWarnPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgAttackWarnPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMacroMapPush. */
+    interface ISlgMacroMapPush {
+
+        /** SlgMacroMapPush mapId */
+        mapId?: (number|null);
+
+        /** SlgMacroMapPush territories */
+        territories?: (proto.ISlgMacroTerritory[]|null);
+
+        /** SlgMacroMapPush hotspots */
+        hotspots?: (proto.ISlgMacroHotspot[]|null);
+
+        /** SlgMacroMapPush serverTimeMs */
+        serverTimeMs?: (number|Long|null);
+    }
+
+    /** Represents a SlgMacroMapPush. */
+    class SlgMacroMapPush implements ISlgMacroMapPush {
+
+        /**
+         * Constructs a new SlgMacroMapPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMacroMapPush);
+
+        /** SlgMacroMapPush mapId. */
+        public mapId: number;
+
+        /** SlgMacroMapPush territories. */
+        public territories: proto.ISlgMacroTerritory[];
+
+        /** SlgMacroMapPush hotspots. */
+        public hotspots: proto.ISlgMacroHotspot[];
+
+        /** SlgMacroMapPush serverTimeMs. */
+        public serverTimeMs: (number|Long);
+
+        /**
+         * Creates a new SlgMacroMapPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMacroMapPush instance
+         */
+        public static create(properties?: proto.ISlgMacroMapPush): proto.SlgMacroMapPush;
+
+        /**
+         * Encodes the specified SlgMacroMapPush message. Does not implicitly {@link proto.SlgMacroMapPush.verify|verify} messages.
+         * @param message SlgMacroMapPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMacroMapPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMacroMapPush message, length delimited. Does not implicitly {@link proto.SlgMacroMapPush.verify|verify} messages.
+         * @param message SlgMacroMapPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMacroMapPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMacroMapPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMacroMapPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMacroMapPush;
+
+        /**
+         * Decodes a SlgMacroMapPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMacroMapPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMacroMapPush;
+
+        /**
+         * Verifies a SlgMacroMapPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMacroMapPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMacroMapPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMacroMapPush;
+
+        /**
+         * Creates a plain object from a SlgMacroMapPush message. Also converts values to other types if specified.
+         * @param message SlgMacroMapPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMacroMapPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMacroMapPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMacroMapPush
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** SlgMarchType enum. */
+    enum SlgMarchType {
+        SlgMarchUnknown = 0,
+        SlgMarchMoveAndCamp = 1,
+        SlgMarchAttackMonster = 2,
+        SlgMarchAttackTroop = 3,
+        SlgMarchGatherResource = 4,
+        SlgMarchAttackCity = 5,
+        SlgMarchScout = 6,
+        SlgMarchRallyStart = 7,
+        SlgMarchRallyJoin = 8,
+        SlgMarchRallyIntercept = 9,
+        SlgMarchAttackBuilding = 10,
+        SlgMarchReinforceGarrison = 11,
+        SlgMarchBuildTerritory = 12,
+        SlgMarchAllianceTrade = 13,
+        SlgMarchExploreDiscovery = 14,
+        SlgMarchMonsterSiege = 15
+    }
+
+    /** SlgTroopState enum. */
+    enum SlgTroopState {
+        SlgTroopIdle = 0,
+        SlgTroopMarching = 1,
+        SlgTroopCamping = 2,
+        SlgTroopGathering = 3,
+        SlgTroopFighting = 4,
+        SlgTroopGarrisoned = 5,
+        SlgTroopReturning = 6
+    }
+
+    /** Properties of a SlgTilePos. */
+    interface ISlgTilePos {
+
+        /** SlgTilePos x */
+        x?: (number|null);
+
+        /** SlgTilePos y */
+        y?: (number|null);
+    }
+
+    /** Represents a SlgTilePos. */
+    class SlgTilePos implements ISlgTilePos {
+
+        /**
+         * Constructs a new SlgTilePos.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgTilePos);
+
+        /** SlgTilePos x. */
+        public x: number;
+
+        /** SlgTilePos y. */
+        public y: number;
+
+        /**
+         * Creates a new SlgTilePos instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgTilePos instance
+         */
+        public static create(properties?: proto.ISlgTilePos): proto.SlgTilePos;
+
+        /**
+         * Encodes the specified SlgTilePos message. Does not implicitly {@link proto.SlgTilePos.verify|verify} messages.
+         * @param message SlgTilePos message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgTilePos, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgTilePos message, length delimited. Does not implicitly {@link proto.SlgTilePos.verify|verify} messages.
+         * @param message SlgTilePos message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgTilePos, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgTilePos message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgTilePos
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgTilePos;
+
+        /**
+         * Decodes a SlgTilePos message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgTilePos
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgTilePos;
+
+        /**
+         * Verifies a SlgTilePos message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgTilePos message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgTilePos
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgTilePos;
+
+        /**
+         * Creates a plain object from a SlgTilePos message. Also converts values to other types if specified.
+         * @param message SlgTilePos
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgTilePos, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgTilePos to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgTilePos
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMapObjBrief. */
+    interface ISlgMapObjBrief {
+
+        /** SlgMapObjBrief objId */
+        objId?: (number|Long|null);
+
+        /** SlgMapObjBrief objType */
+        objType?: (number|null);
+
+        /** SlgMapObjBrief configId */
+        configId?: (number|null);
+
+        /** SlgMapObjBrief x */
+        x?: (number|null);
+
+        /** SlgMapObjBrief y */
+        y?: (number|null);
+
+        /** SlgMapObjBrief footprint */
+        footprint?: (number|null);
+
+        /** SlgMapObjBrief level */
+        level?: (number|null);
+
+        /** SlgMapObjBrief name */
+        name?: (string|null);
+
+        /** SlgMapObjBrief ownerPlayerId */
+        ownerPlayerId?: (number|Long|null);
+
+        /** SlgMapObjBrief ownerName */
+        ownerName?: (string|null);
+
+        /** SlgMapObjBrief guildId */
+        guildId?: (number|Long|null);
+
+        /** SlgMapObjBrief guildName */
+        guildName?: (string|null);
+
+        /** SlgMapObjBrief homeSectorId */
+        homeSectorId?: (number|null);
+
+        /** SlgMapObjBrief shieldEndTimeMs */
+        shieldEndTimeMs?: (number|Long|null);
+
+        /** SlgMapObjBrief burning */
+        burning?: (boolean|null);
+
+        /** SlgMapObjBrief crossShadow */
+        crossShadow?: (boolean|null);
+
+        /** SlgMapObjBrief hpRatioPermille */
+        hpRatioPermille?: (number|null);
+
+        /** SlgMapObjBrief battleId */
+        battleId?: (number|Long|null);
+    }
+
+    /** Represents a SlgMapObjBrief. */
+    class SlgMapObjBrief implements ISlgMapObjBrief {
+
+        /**
+         * Constructs a new SlgMapObjBrief.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMapObjBrief);
+
+        /** SlgMapObjBrief objId. */
+        public objId: (number|Long);
+
+        /** SlgMapObjBrief objType. */
+        public objType: number;
+
+        /** SlgMapObjBrief configId. */
+        public configId: number;
+
+        /** SlgMapObjBrief x. */
+        public x: number;
+
+        /** SlgMapObjBrief y. */
+        public y: number;
+
+        /** SlgMapObjBrief footprint. */
+        public footprint: number;
+
+        /** SlgMapObjBrief level. */
+        public level: number;
+
+        /** SlgMapObjBrief name. */
+        public name: string;
+
+        /** SlgMapObjBrief ownerPlayerId. */
+        public ownerPlayerId: (number|Long);
+
+        /** SlgMapObjBrief ownerName. */
+        public ownerName: string;
+
+        /** SlgMapObjBrief guildId. */
+        public guildId: (number|Long);
+
+        /** SlgMapObjBrief guildName. */
+        public guildName: string;
+
+        /** SlgMapObjBrief homeSectorId. */
+        public homeSectorId: number;
+
+        /** SlgMapObjBrief shieldEndTimeMs. */
+        public shieldEndTimeMs: (number|Long);
+
+        /** SlgMapObjBrief burning. */
+        public burning: boolean;
+
+        /** SlgMapObjBrief crossShadow. */
+        public crossShadow: boolean;
+
+        /** SlgMapObjBrief hpRatioPermille. */
+        public hpRatioPermille: number;
+
+        /** SlgMapObjBrief battleId. */
+        public battleId: (number|Long);
+
+        /**
+         * Creates a new SlgMapObjBrief instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMapObjBrief instance
+         */
+        public static create(properties?: proto.ISlgMapObjBrief): proto.SlgMapObjBrief;
+
+        /**
+         * Encodes the specified SlgMapObjBrief message. Does not implicitly {@link proto.SlgMapObjBrief.verify|verify} messages.
+         * @param message SlgMapObjBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMapObjBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMapObjBrief message, length delimited. Does not implicitly {@link proto.SlgMapObjBrief.verify|verify} messages.
+         * @param message SlgMapObjBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMapObjBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMapObjBrief message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMapObjBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMapObjBrief;
+
+        /**
+         * Decodes a SlgMapObjBrief message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMapObjBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMapObjBrief;
+
+        /**
+         * Verifies a SlgMapObjBrief message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMapObjBrief message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMapObjBrief
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMapObjBrief;
+
+        /**
+         * Creates a plain object from a SlgMapObjBrief message. Also converts values to other types if specified.
+         * @param message SlgMapObjBrief
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMapObjBrief, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMapObjBrief to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMapObjBrief
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMapObjDetail. */
+    interface ISlgMapObjDetail {
+
+        /** SlgMapObjDetail brief */
+        brief?: (proto.ISlgMapObjBrief|null);
+
+        /** SlgMapObjDetail remainResource */
+        remainResource?: (number|Long|null);
+
+        /** SlgMapObjDetail totalResource */
+        totalResource?: (number|Long|null);
+
+        /** SlgMapObjDetail garrisonTroopCount */
+        garrisonTroopCount?: (number|null);
+
+        /** SlgMapObjDetail buildProgressPermille */
+        buildProgressPermille?: (number|null);
+
+        /** SlgMapObjDetail occupyGuildName */
+        occupyGuildName?: (string|null);
+
+        /** SlgMapObjDetail power */
+        power?: (number|Long|null);
+    }
+
+    /** Represents a SlgMapObjDetail. */
+    class SlgMapObjDetail implements ISlgMapObjDetail {
+
+        /**
+         * Constructs a new SlgMapObjDetail.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMapObjDetail);
+
+        /** SlgMapObjDetail brief. */
+        public brief?: (proto.ISlgMapObjBrief|null);
+
+        /** SlgMapObjDetail remainResource. */
+        public remainResource: (number|Long);
+
+        /** SlgMapObjDetail totalResource. */
+        public totalResource: (number|Long);
+
+        /** SlgMapObjDetail garrisonTroopCount. */
+        public garrisonTroopCount: number;
+
+        /** SlgMapObjDetail buildProgressPermille. */
+        public buildProgressPermille: number;
+
+        /** SlgMapObjDetail occupyGuildName. */
+        public occupyGuildName: string;
+
+        /** SlgMapObjDetail power. */
+        public power: (number|Long);
+
+        /**
+         * Creates a new SlgMapObjDetail instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMapObjDetail instance
+         */
+        public static create(properties?: proto.ISlgMapObjDetail): proto.SlgMapObjDetail;
+
+        /**
+         * Encodes the specified SlgMapObjDetail message. Does not implicitly {@link proto.SlgMapObjDetail.verify|verify} messages.
+         * @param message SlgMapObjDetail message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMapObjDetail, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMapObjDetail message, length delimited. Does not implicitly {@link proto.SlgMapObjDetail.verify|verify} messages.
+         * @param message SlgMapObjDetail message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMapObjDetail, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMapObjDetail message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMapObjDetail
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMapObjDetail;
+
+        /**
+         * Decodes a SlgMapObjDetail message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMapObjDetail
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMapObjDetail;
+
+        /**
+         * Verifies a SlgMapObjDetail message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMapObjDetail message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMapObjDetail
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMapObjDetail;
+
+        /**
+         * Creates a plain object from a SlgMapObjDetail message. Also converts values to other types if specified.
+         * @param message SlgMapObjDetail
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMapObjDetail, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMapObjDetail to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMapObjDetail
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgTroopBrief. */
+    interface ISlgTroopBrief {
+
+        /** SlgTroopBrief troopId */
+        troopId?: (number|Long|null);
+
+        /** SlgTroopBrief ownerPlayerId */
+        ownerPlayerId?: (number|Long|null);
+
+        /** SlgTroopBrief ownerName */
+        ownerName?: (string|null);
+
+        /** SlgTroopBrief guildId */
+        guildId?: (number|Long|null);
+
+        /** SlgTroopBrief homeSectorId */
+        homeSectorId?: (number|null);
+
+        /** SlgTroopBrief marchType */
+        marchType?: (proto.SlgMarchType|null);
+
+        /** SlgTroopBrief state */
+        state?: (proto.SlgTroopState|null);
+
+        /** SlgTroopBrief primaryUnitClass */
+        primaryUnitClass?: (number|null);
+
+        /** SlgTroopBrief leadHeroId */
+        leadHeroId?: (number|null);
+
+        /** SlgTroopBrief heroIds */
+        heroIds?: (number[]|null);
+
+        /** SlgTroopBrief curX */
+        curX?: (number|null);
+
+        /** SlgTroopBrief curY */
+        curY?: (number|null);
+
+        /** SlgTroopBrief targetX */
+        targetX?: (number|null);
+
+        /** SlgTroopBrief targetY */
+        targetY?: (number|null);
+
+        /** SlgTroopBrief currentTroops */
+        currentTroops?: (number|null);
+
+        /** SlgTroopBrief maxTroops */
+        maxTroops?: (number|null);
+
+        /** SlgTroopBrief attackRangeX100 */
+        attackRangeX100?: (number|null);
+
+        /** SlgTroopBrief battleId */
+        battleId?: (number|Long|null);
+
+        /** SlgTroopBrief rallyId */
+        rallyId?: (number|Long|null);
+
+        /** SlgTroopBrief departTimeMs */
+        departTimeMs?: (number|Long|null);
+
+        /** SlgTroopBrief arriveTimeMs */
+        arriveTimeMs?: (number|Long|null);
+
+        /** SlgTroopBrief waypoints */
+        waypoints?: (proto.ISlgTilePos[]|null);
+    }
+
+    /** Represents a SlgTroopBrief. */
+    class SlgTroopBrief implements ISlgTroopBrief {
+
+        /**
+         * Constructs a new SlgTroopBrief.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgTroopBrief);
+
+        /** SlgTroopBrief troopId. */
+        public troopId: (number|Long);
+
+        /** SlgTroopBrief ownerPlayerId. */
+        public ownerPlayerId: (number|Long);
+
+        /** SlgTroopBrief ownerName. */
+        public ownerName: string;
+
+        /** SlgTroopBrief guildId. */
+        public guildId: (number|Long);
+
+        /** SlgTroopBrief homeSectorId. */
+        public homeSectorId: number;
+
+        /** SlgTroopBrief marchType. */
+        public marchType: proto.SlgMarchType;
+
+        /** SlgTroopBrief state. */
+        public state: proto.SlgTroopState;
+
+        /** SlgTroopBrief primaryUnitClass. */
+        public primaryUnitClass: number;
+
+        /** SlgTroopBrief leadHeroId. */
+        public leadHeroId: number;
+
+        /** SlgTroopBrief heroIds. */
+        public heroIds: number[];
+
+        /** SlgTroopBrief curX. */
+        public curX: number;
+
+        /** SlgTroopBrief curY. */
+        public curY: number;
+
+        /** SlgTroopBrief targetX. */
+        public targetX: number;
+
+        /** SlgTroopBrief targetY. */
+        public targetY: number;
+
+        /** SlgTroopBrief currentTroops. */
+        public currentTroops: number;
+
+        /** SlgTroopBrief maxTroops. */
+        public maxTroops: number;
+
+        /** SlgTroopBrief attackRangeX100. */
+        public attackRangeX100: number;
+
+        /** SlgTroopBrief battleId. */
+        public battleId: (number|Long);
+
+        /** SlgTroopBrief rallyId. */
+        public rallyId: (number|Long);
+
+        /** SlgTroopBrief departTimeMs. */
+        public departTimeMs: (number|Long);
+
+        /** SlgTroopBrief arriveTimeMs. */
+        public arriveTimeMs: (number|Long);
+
+        /** SlgTroopBrief waypoints. */
+        public waypoints: proto.ISlgTilePos[];
+
+        /**
+         * Creates a new SlgTroopBrief instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgTroopBrief instance
+         */
+        public static create(properties?: proto.ISlgTroopBrief): proto.SlgTroopBrief;
+
+        /**
+         * Encodes the specified SlgTroopBrief message. Does not implicitly {@link proto.SlgTroopBrief.verify|verify} messages.
+         * @param message SlgTroopBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgTroopBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgTroopBrief message, length delimited. Does not implicitly {@link proto.SlgTroopBrief.verify|verify} messages.
+         * @param message SlgTroopBrief message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgTroopBrief, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgTroopBrief message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgTroopBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgTroopBrief;
+
+        /**
+         * Decodes a SlgTroopBrief message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgTroopBrief
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgTroopBrief;
+
+        /**
+         * Verifies a SlgTroopBrief message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgTroopBrief message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgTroopBrief
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgTroopBrief;
+
+        /**
+         * Creates a plain object from a SlgTroopBrief message. Also converts values to other types if specified.
+         * @param message SlgTroopBrief
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgTroopBrief, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgTroopBrief to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgTroopBrief
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMarchLine. */
+    interface ISlgMarchLine {
+
+        /** SlgMarchLine troopId */
+        troopId?: (number|Long|null);
+
+        /** SlgMarchLine ownerPlayerId */
+        ownerPlayerId?: (number|Long|null);
+
+        /** SlgMarchLine guildId */
+        guildId?: (number|Long|null);
+
+        /** SlgMarchLine marchType */
+        marchType?: (proto.SlgMarchType|null);
+
+        /** SlgMarchLine lineStyle */
+        lineStyle?: (number|null);
+
+        /** SlgMarchLine departTimeMs */
+        departTimeMs?: (number|Long|null);
+
+        /** SlgMarchLine arriveTimeMs */
+        arriveTimeMs?: (number|Long|null);
+
+        /** SlgMarchLine waypoints */
+        waypoints?: (proto.ISlgTilePos[]|null);
+    }
+
+    /** Represents a SlgMarchLine. */
+    class SlgMarchLine implements ISlgMarchLine {
+
+        /**
+         * Constructs a new SlgMarchLine.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMarchLine);
+
+        /** SlgMarchLine troopId. */
+        public troopId: (number|Long);
+
+        /** SlgMarchLine ownerPlayerId. */
+        public ownerPlayerId: (number|Long);
+
+        /** SlgMarchLine guildId. */
+        public guildId: (number|Long);
+
+        /** SlgMarchLine marchType. */
+        public marchType: proto.SlgMarchType;
+
+        /** SlgMarchLine lineStyle. */
+        public lineStyle: number;
+
+        /** SlgMarchLine departTimeMs. */
+        public departTimeMs: (number|Long);
+
+        /** SlgMarchLine arriveTimeMs. */
+        public arriveTimeMs: (number|Long);
+
+        /** SlgMarchLine waypoints. */
+        public waypoints: proto.ISlgTilePos[];
+
+        /**
+         * Creates a new SlgMarchLine instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMarchLine instance
+         */
+        public static create(properties?: proto.ISlgMarchLine): proto.SlgMarchLine;
+
+        /**
+         * Encodes the specified SlgMarchLine message. Does not implicitly {@link proto.SlgMarchLine.verify|verify} messages.
+         * @param message SlgMarchLine message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMarchLine, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMarchLine message, length delimited. Does not implicitly {@link proto.SlgMarchLine.verify|verify} messages.
+         * @param message SlgMarchLine message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMarchLine, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMarchLine message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMarchLine
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMarchLine;
+
+        /**
+         * Decodes a SlgMarchLine message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMarchLine
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMarchLine;
+
+        /**
+         * Verifies a SlgMarchLine message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMarchLine message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMarchLine
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMarchLine;
+
+        /**
+         * Creates a plain object from a SlgMarchLine message. Also converts values to other types if specified.
+         * @param message SlgMarchLine
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMarchLine, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMarchLine to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMarchLine
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBattleUnitFrame. */
+    interface ISlgBattleUnitFrame {
+
+        /** SlgBattleUnitFrame unitEntityId */
+        unitEntityId?: (number|Long|null);
+
+        /** SlgBattleUnitFrame side */
+        side?: (number|null);
+
+        /** SlgBattleUnitFrame ownerPlayerId */
+        ownerPlayerId?: (number|Long|null);
+
+        /** SlgBattleUnitFrame name */
+        name?: (string|null);
+
+        /** SlgBattleUnitFrame leadHeroId */
+        leadHeroId?: (number|null);
+
+        /** SlgBattleUnitFrame unitClass */
+        unitClass?: (number|null);
+
+        /** SlgBattleUnitFrame x100 */
+        x100?: (number|null);
+
+        /** SlgBattleUnitFrame y100 */
+        y100?: (number|null);
+
+        /** SlgBattleUnitFrame currentTroops */
+        currentTroops?: (number|null);
+
+        /** SlgBattleUnitFrame maxTroops */
+        maxTroops?: (number|null);
+
+        /** SlgBattleUnitFrame shieldPool */
+        shieldPool?: (number|null);
+
+        /** SlgBattleUnitFrame rage */
+        rage?: (number|null);
+
+        /** SlgBattleUnitFrame lockTargetId */
+        lockTargetId?: (number|Long|null);
+
+        /** SlgBattleUnitFrame buffs */
+        buffs?: (proto.ISlgActiveBuffView[]|null);
+    }
+
+    /** Represents a SlgBattleUnitFrame. */
+    class SlgBattleUnitFrame implements ISlgBattleUnitFrame {
+
+        /**
+         * Constructs a new SlgBattleUnitFrame.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBattleUnitFrame);
+
+        /** SlgBattleUnitFrame unitEntityId. */
+        public unitEntityId: (number|Long);
+
+        /** SlgBattleUnitFrame side. */
+        public side: number;
+
+        /** SlgBattleUnitFrame ownerPlayerId. */
+        public ownerPlayerId: (number|Long);
+
+        /** SlgBattleUnitFrame name. */
+        public name: string;
+
+        /** SlgBattleUnitFrame leadHeroId. */
+        public leadHeroId: number;
+
+        /** SlgBattleUnitFrame unitClass. */
+        public unitClass: number;
+
+        /** SlgBattleUnitFrame x100. */
+        public x100: number;
+
+        /** SlgBattleUnitFrame y100. */
+        public y100: number;
+
+        /** SlgBattleUnitFrame currentTroops. */
+        public currentTroops: number;
+
+        /** SlgBattleUnitFrame maxTroops. */
+        public maxTroops: number;
+
+        /** SlgBattleUnitFrame shieldPool. */
+        public shieldPool: number;
+
+        /** SlgBattleUnitFrame rage. */
+        public rage: number;
+
+        /** SlgBattleUnitFrame lockTargetId. */
+        public lockTargetId: (number|Long);
+
+        /** SlgBattleUnitFrame buffs. */
+        public buffs: proto.ISlgActiveBuffView[];
+
+        /**
+         * Creates a new SlgBattleUnitFrame instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBattleUnitFrame instance
+         */
+        public static create(properties?: proto.ISlgBattleUnitFrame): proto.SlgBattleUnitFrame;
+
+        /**
+         * Encodes the specified SlgBattleUnitFrame message. Does not implicitly {@link proto.SlgBattleUnitFrame.verify|verify} messages.
+         * @param message SlgBattleUnitFrame message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBattleUnitFrame, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBattleUnitFrame message, length delimited. Does not implicitly {@link proto.SlgBattleUnitFrame.verify|verify} messages.
+         * @param message SlgBattleUnitFrame message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBattleUnitFrame, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBattleUnitFrame message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBattleUnitFrame
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBattleUnitFrame;
+
+        /**
+         * Decodes a SlgBattleUnitFrame message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBattleUnitFrame
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBattleUnitFrame;
+
+        /**
+         * Verifies a SlgBattleUnitFrame message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBattleUnitFrame message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBattleUnitFrame
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBattleUnitFrame;
+
+        /**
+         * Creates a plain object from a SlgBattleUnitFrame message. Also converts values to other types if specified.
+         * @param message SlgBattleUnitFrame
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBattleUnitFrame, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBattleUnitFrame to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBattleUnitFrame
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgActiveBuffView. */
+    interface ISlgActiveBuffView {
+
+        /** SlgActiveBuffView buffId */
+        buffId?: (number|null);
+
+        /** SlgActiveBuffView stacks */
+        stacks?: (number|null);
+
+        /** SlgActiveBuffView remainRounds */
+        remainRounds?: (number|null);
+
+        /** SlgActiveBuffView isDebuff */
+        isDebuff?: (boolean|null);
+    }
+
+    /** Represents a SlgActiveBuffView. */
+    class SlgActiveBuffView implements ISlgActiveBuffView {
+
+        /**
+         * Constructs a new SlgActiveBuffView.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgActiveBuffView);
+
+        /** SlgActiveBuffView buffId. */
+        public buffId: number;
+
+        /** SlgActiveBuffView stacks. */
+        public stacks: number;
+
+        /** SlgActiveBuffView remainRounds. */
+        public remainRounds: number;
+
+        /** SlgActiveBuffView isDebuff. */
+        public isDebuff: boolean;
+
+        /**
+         * Creates a new SlgActiveBuffView instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgActiveBuffView instance
+         */
+        public static create(properties?: proto.ISlgActiveBuffView): proto.SlgActiveBuffView;
+
+        /**
+         * Encodes the specified SlgActiveBuffView message. Does not implicitly {@link proto.SlgActiveBuffView.verify|verify} messages.
+         * @param message SlgActiveBuffView message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgActiveBuffView, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgActiveBuffView message, length delimited. Does not implicitly {@link proto.SlgActiveBuffView.verify|verify} messages.
+         * @param message SlgActiveBuffView message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgActiveBuffView, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgActiveBuffView message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgActiveBuffView
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgActiveBuffView;
+
+        /**
+         * Decodes a SlgActiveBuffView message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgActiveBuffView
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgActiveBuffView;
+
+        /**
+         * Verifies a SlgActiveBuffView message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgActiveBuffView message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgActiveBuffView
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgActiveBuffView;
+
+        /**
+         * Creates a plain object from a SlgActiveBuffView message. Also converts values to other types if specified.
+         * @param message SlgActiveBuffView
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgActiveBuffView, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgActiveBuffView to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgActiveBuffView
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBattleEventFrame. */
+    interface ISlgBattleEventFrame {
+
+        /** SlgBattleEventFrame eventType */
+        eventType?: (number|null);
+
+        /** SlgBattleEventFrame sourceId */
+        sourceId?: (number|Long|null);
+
+        /** SlgBattleEventFrame targetId */
+        targetId?: (number|Long|null);
+
+        /** SlgBattleEventFrame skillId */
+        skillId?: (number|null);
+
+        /** SlgBattleEventFrame value */
+        value?: (number|null);
+
+        /** SlgBattleEventFrame crit */
+        crit?: (boolean|null);
+
+        /** SlgBattleEventFrame aoeRadiusX100 */
+        aoeRadiusX100?: (number|null);
+
+        /** SlgBattleEventFrame label */
+        label?: (string|null);
+    }
+
+    /** Represents a SlgBattleEventFrame. */
+    class SlgBattleEventFrame implements ISlgBattleEventFrame {
+
+        /**
+         * Constructs a new SlgBattleEventFrame.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBattleEventFrame);
+
+        /** SlgBattleEventFrame eventType. */
+        public eventType: number;
+
+        /** SlgBattleEventFrame sourceId. */
+        public sourceId: (number|Long);
+
+        /** SlgBattleEventFrame targetId. */
+        public targetId: (number|Long);
+
+        /** SlgBattleEventFrame skillId. */
+        public skillId: number;
+
+        /** SlgBattleEventFrame value. */
+        public value: number;
+
+        /** SlgBattleEventFrame crit. */
+        public crit: boolean;
+
+        /** SlgBattleEventFrame aoeRadiusX100. */
+        public aoeRadiusX100: number;
+
+        /** SlgBattleEventFrame label. */
+        public label: string;
+
+        /**
+         * Creates a new SlgBattleEventFrame instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBattleEventFrame instance
+         */
+        public static create(properties?: proto.ISlgBattleEventFrame): proto.SlgBattleEventFrame;
+
+        /**
+         * Encodes the specified SlgBattleEventFrame message. Does not implicitly {@link proto.SlgBattleEventFrame.verify|verify} messages.
+         * @param message SlgBattleEventFrame message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBattleEventFrame, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBattleEventFrame message, length delimited. Does not implicitly {@link proto.SlgBattleEventFrame.verify|verify} messages.
+         * @param message SlgBattleEventFrame message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBattleEventFrame, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBattleEventFrame message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBattleEventFrame
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBattleEventFrame;
+
+        /**
+         * Decodes a SlgBattleEventFrame message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBattleEventFrame
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBattleEventFrame;
+
+        /**
+         * Verifies a SlgBattleEventFrame message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBattleEventFrame message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBattleEventFrame
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBattleEventFrame;
+
+        /**
+         * Creates a plain object from a SlgBattleEventFrame message. Also converts values to other types if specified.
+         * @param message SlgBattleEventFrame
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBattleEventFrame, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBattleEventFrame to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBattleEventFrame
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgBookmark. */
+    interface ISlgBookmark {
+
+        /** SlgBookmark id */
+        id?: (string|null);
+
+        /** SlgBookmark label */
+        label?: (string|null);
+
+        /** SlgBookmark mapId */
+        mapId?: (number|null);
+
+        /** SlgBookmark x */
+        x?: (number|null);
+
+        /** SlgBookmark y */
+        y?: (number|null);
+
+        /** SlgBookmark tag */
+        tag?: (number|null);
+    }
+
+    /** Represents a SlgBookmark. */
+    class SlgBookmark implements ISlgBookmark {
+
+        /**
+         * Constructs a new SlgBookmark.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgBookmark);
+
+        /** SlgBookmark id. */
+        public id: string;
+
+        /** SlgBookmark label. */
+        public label: string;
+
+        /** SlgBookmark mapId. */
+        public mapId: number;
+
+        /** SlgBookmark x. */
+        public x: number;
+
+        /** SlgBookmark y. */
+        public y: number;
+
+        /** SlgBookmark tag. */
+        public tag: number;
+
+        /**
+         * Creates a new SlgBookmark instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgBookmark instance
+         */
+        public static create(properties?: proto.ISlgBookmark): proto.SlgBookmark;
+
+        /**
+         * Encodes the specified SlgBookmark message. Does not implicitly {@link proto.SlgBookmark.verify|verify} messages.
+         * @param message SlgBookmark message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgBookmark, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgBookmark message, length delimited. Does not implicitly {@link proto.SlgBookmark.verify|verify} messages.
+         * @param message SlgBookmark message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgBookmark, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgBookmark message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgBookmark
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgBookmark;
+
+        /**
+         * Decodes a SlgBookmark message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgBookmark
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgBookmark;
+
+        /**
+         * Verifies a SlgBookmark message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgBookmark message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgBookmark
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgBookmark;
+
+        /**
+         * Creates a plain object from a SlgBookmark message. Also converts values to other types if specified.
+         * @param message SlgBookmark
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgBookmark, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgBookmark to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgBookmark
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMacroTerritory. */
+    interface ISlgMacroTerritory {
+
+        /** SlgMacroTerritory guildId */
+        guildId?: (number|Long|null);
+
+        /** SlgMacroTerritory guildName */
+        guildName?: (string|null);
+
+        /** SlgMacroTerritory centerX */
+        centerX?: (number|null);
+
+        /** SlgMacroTerritory centerY */
+        centerY?: (number|null);
+
+        /** SlgMacroTerritory radius */
+        radius?: (number|null);
+
+        /** SlgMacroTerritory homeSectorId */
+        homeSectorId?: (number|null);
+    }
+
+    /** Represents a SlgMacroTerritory. */
+    class SlgMacroTerritory implements ISlgMacroTerritory {
+
+        /**
+         * Constructs a new SlgMacroTerritory.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMacroTerritory);
+
+        /** SlgMacroTerritory guildId. */
+        public guildId: (number|Long);
+
+        /** SlgMacroTerritory guildName. */
+        public guildName: string;
+
+        /** SlgMacroTerritory centerX. */
+        public centerX: number;
+
+        /** SlgMacroTerritory centerY. */
+        public centerY: number;
+
+        /** SlgMacroTerritory radius. */
+        public radius: number;
+
+        /** SlgMacroTerritory homeSectorId. */
+        public homeSectorId: number;
+
+        /**
+         * Creates a new SlgMacroTerritory instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMacroTerritory instance
+         */
+        public static create(properties?: proto.ISlgMacroTerritory): proto.SlgMacroTerritory;
+
+        /**
+         * Encodes the specified SlgMacroTerritory message. Does not implicitly {@link proto.SlgMacroTerritory.verify|verify} messages.
+         * @param message SlgMacroTerritory message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMacroTerritory, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMacroTerritory message, length delimited. Does not implicitly {@link proto.SlgMacroTerritory.verify|verify} messages.
+         * @param message SlgMacroTerritory message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMacroTerritory, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMacroTerritory message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMacroTerritory
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMacroTerritory;
+
+        /**
+         * Decodes a SlgMacroTerritory message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMacroTerritory
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMacroTerritory;
+
+        /**
+         * Verifies a SlgMacroTerritory message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMacroTerritory message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMacroTerritory
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMacroTerritory;
+
+        /**
+         * Creates a plain object from a SlgMacroTerritory message. Also converts values to other types if specified.
+         * @param message SlgMacroTerritory
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMacroTerritory, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMacroTerritory to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMacroTerritory
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a SlgMacroHotspot. */
+    interface ISlgMacroHotspot {
+
+        /** SlgMacroHotspot hotspotType */
+        hotspotType?: (number|null);
+
+        /** SlgMacroHotspot x */
+        x?: (number|null);
+
+        /** SlgMacroHotspot y */
+        y?: (number|null);
+
+        /** SlgMacroHotspot label */
+        label?: (string|null);
+
+        /** SlgMacroHotspot ownerGuildId */
+        ownerGuildId?: (number|Long|null);
+    }
+
+    /** Represents a SlgMacroHotspot. */
+    class SlgMacroHotspot implements ISlgMacroHotspot {
+
+        /**
+         * Constructs a new SlgMacroHotspot.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ISlgMacroHotspot);
+
+        /** SlgMacroHotspot hotspotType. */
+        public hotspotType: number;
+
+        /** SlgMacroHotspot x. */
+        public x: number;
+
+        /** SlgMacroHotspot y. */
+        public y: number;
+
+        /** SlgMacroHotspot label. */
+        public label: string;
+
+        /** SlgMacroHotspot ownerGuildId. */
+        public ownerGuildId: (number|Long);
+
+        /**
+         * Creates a new SlgMacroHotspot instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SlgMacroHotspot instance
+         */
+        public static create(properties?: proto.ISlgMacroHotspot): proto.SlgMacroHotspot;
+
+        /**
+         * Encodes the specified SlgMacroHotspot message. Does not implicitly {@link proto.SlgMacroHotspot.verify|verify} messages.
+         * @param message SlgMacroHotspot message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ISlgMacroHotspot, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SlgMacroHotspot message, length delimited. Does not implicitly {@link proto.SlgMacroHotspot.verify|verify} messages.
+         * @param message SlgMacroHotspot message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ISlgMacroHotspot, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SlgMacroHotspot message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns SlgMacroHotspot
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.SlgMacroHotspot;
+
+        /**
+         * Decodes a SlgMacroHotspot message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns SlgMacroHotspot
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.SlgMacroHotspot;
+
+        /**
+         * Verifies a SlgMacroHotspot message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SlgMacroHotspot message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SlgMacroHotspot
+         */
+        public static fromObject(object: { [k: string]: any }): proto.SlgMacroHotspot;
+
+        /**
+         * Creates a plain object from a SlgMacroHotspot message. Also converts values to other types if specified.
+         * @param message SlgMacroHotspot
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.SlgMacroHotspot, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SlgMacroHotspot to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for SlgMacroHotspot
          * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
          * @returns The default type url
          */

@@ -10,6 +10,8 @@ import game.game.modules.account.actor.AccountActorId
 import game.game.modules.account.actor.AccountActorState
 import game.proto.LogoutReason
 import game.proto.PlayerLoginReq
+import game.rpc.proto.AccountCommitMigrateAnswer
+import game.rpc.proto.AccountCommitMigrateAsk
 import game.rpc.proto.AccountHeartbeatAsk
 import game.rpc.proto.GameAccountLoginAnswer
 import game.rpc.proto.GameAccountLoginAsk
@@ -91,10 +93,30 @@ object AccountService : IService {
     }
 
     /*
-     功能：返回可进入的区服列表。
+     功能：返回可进入的多区服列表（含本账号唯一角色的当前归属区服摘要）。
      */
-    fun handleSectorList(state: AccountActorState) {
+    suspend fun handleSectorList(state: AccountActorState) {
         accountActorManager.handleSectorList(state)
+    }
+
+    /*
+     功能：永久迁服成功后通知 AccountActor 原子改写账号所属区服。
+     */
+    suspend fun callAccountCommitMigrate(
+        accountId: String,
+        request: AccountCommitMigrateAsk,
+    ): AccountCommitMigrateAnswer {
+        return accountActorManager.callAccountCommitMigrate(accountId, request)
+    }
+
+    /*
+     功能：在 AccountActor 邮箱内执行永久迁服的账号区服字段改写。
+     */
+    suspend fun handleAccountCommitMigrate(
+        actor: AccountActor,
+        request: AccountCommitMigrateAsk,
+    ): AccountCommitMigrateAnswer {
+        return accountActorManager.handleCommitMigrate(actor, request)
     }
 
     /*

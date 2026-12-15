@@ -30,9 +30,9 @@ object ChatService : IService {
         get() = SingletonFactory.getInst(ChatActorManager::class.java)
 
     /*
-     功能：按频道读取世界聊天或指定私聊会话的最近消息。
+     功能：按频道读取本服世界聊天、跨服战区聊天或指定私聊会话的最近消息。
      */
-    fun handleChatHistory(
+    suspend fun handleChatHistory(
         state: ChatActorState,
         playerId: Long,
         request: ChatHistoryReq,

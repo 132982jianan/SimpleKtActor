@@ -275,18 +275,26 @@ object GuildIndexManager : IService {
     }
 
     /*
-     功能：根据筛选条件查询公会索引，返回公会列表。
+     功能：根据筛选条件查询同区服公会索引，返回本服隔离后的公会列表。
      */
-    fun handleGuildList(
+    suspend fun handleGuildList(
         state: GuildManagerActorState,
         playerId: Long,
         request: GuildListReq,
     ): GuildListResp {
         val keyword = request.keyword.trim().lowercase()
         val myPendingApplyGuildIds = state.playerId2PendingApplyGuildIdSetMap[playerId] ?: emptySet()
+        val playerBrief = try {
+            centerPlayerService.getOrLoadBrief(playerId)
+        } catch (_: Exception) {
+            null
+        }
+        val playerSectorId = if (playerBrief != null && playerBrief.sectorId > 0) playerBrief.sectorId else 1
 
         val filteredGuildBriefs = state.guildId2GuildBriefIndexMap.values.filter { brief ->
-            keyword.isEmpty() || brief.name.lowercase().contains(keyword) || brief.guildId.toString().contains(keyword)
+            val guildSector = if (brief.sectorId > 0) brief.sectorId else 1
+            guildSector == playerSectorId &&
+                (keyword.isEmpty() || brief.name.lowercase().contains(keyword) || brief.guildId.toString().contains(keyword))
         }.sortedByDescending { it.memberCount }
 
         val responseBuilder = GuildListResp.newBuilder().setCode(ErrorCode.ErrOk)
@@ -302,6 +310,7 @@ object GuildIndexManager : IService {
                     .setLeaderId(guildBriefIndex.leaderId)
                     .setLeaderName(guildBriefIndex.leaderName)
                     .setApplied(guildBriefIndex.guildId in myPendingApplyGuildIds)
+                    .setSectorId(if (guildBriefIndex.sectorId > 0) guildBriefIndex.sectorId else 1)
                     .build(),
             )
         }
@@ -341,11 +350,14 @@ object GuildIndexManager : IService {
 
         val now = GameClock.now()
         val notice = request.notice.trim().take(200)
+        val creatorBrief = centerPlayerService.getOrLoadBrief(playerId)
+        val creatorSectorId = if (creatorBrief != null && creatorBrief.sectorId > 0) creatorBrief.sectorId else 1
 
-        //工会db
+        //工会db（按创建者所在区服绑定 sectorId 实现分服隔离）
         val dbGuild = DbGuild(
             _id = guildId,
             name = name,
+            sectorId = creatorSectorId,
             notice = notice,
             maxMembers = GuildConfigModule.maxMembers,
             autoJoin = request.autoJoin,

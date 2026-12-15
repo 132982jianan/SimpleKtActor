@@ -21,9 +21,10 @@
         <button class="btn primary">完成</button>
       </form>
     </GameDialog>
-    <GameDialog v-if="choosing" title="选择区服" compact @close="choosing = false">
+    <GameDialog v-if="choosing" title="选择王国区服（每账号一角色）" compact @close="choosing = false">
       <button v-for="sector in store.sectors" :key="sector.sectorId || 0" class="sector-row" @click="selectedId = sector.sectorId || 0; choosing = false">
-        <span><i></i>{{ sector.sectorName }}</span><small>{{ selected?.sectorId === sector.sectorId ? '已选择' : '选择' }}</small>
+        <span><i></i>{{ sector.sectorName }}<em v-if="sector.hasRole" style="margin-left:6px;color:#fcd34d;font-style:normal;font-size:12px;">[已有角色]</em></span>
+        <small>{{ selected?.sectorId === sector.sectorId ? '已选择' : sector.allowMigrateIn ? '开放' : '选择' }}</small>
       </button>
     </GameDialog>
   </main>

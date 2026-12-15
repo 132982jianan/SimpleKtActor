@@ -18,6 +18,8 @@ import game.center.modules.mjroommgr.MjRoomRouteService
 import game.center.modules.mobamatch.MobaMatchService
 import game.center.modules.mobaroommgr.MobaRoomRouteService
 import game.center.modules.player.CenterPlayerService
+import game.center.modules.slgkvk.SlgKvkService
+import game.center.modules.slgroute.SlgMapRouteService
 import game.common.nacos.NodeId
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -43,6 +45,22 @@ import game.rpc.proto.CenterAuctionConfirmPendingAnswer
 import game.rpc.proto.CenterAuctionConfirmPendingAsk
 import game.rpc.proto.CenterAuctionCreateAnswer
 import game.rpc.proto.CenterAuctionCreateAsk
+import game.rpc.proto.CenterSlgGuildHelpOpAnswer
+import game.rpc.proto.CenterSlgGuildHelpOpAsk
+import game.rpc.proto.CenterSlgGuildTechDonateAnswer
+import game.rpc.proto.CenterSlgGuildTechDonateAsk
+import game.rpc.proto.CenterSlgKvkAdminAdvanceAnswer
+import game.rpc.proto.CenterSlgKvkAdminAdvanceAsk
+import game.rpc.proto.CenterSlgKvkGetInfoAnswer
+import game.rpc.proto.CenterSlgKvkGetInfoAsk
+import game.rpc.proto.CenterSlgKvkReportScoreAnswer
+import game.rpc.proto.CenterSlgKvkReportScoreAsk
+import game.rpc.proto.CenterSlgMigrateSyncAnswer
+import game.rpc.proto.CenterSlgMigrateSyncAsk
+import game.rpc.proto.CenterSlgRegisterMapNodeAnswer
+import game.rpc.proto.CenterSlgRegisterMapNodeAsk
+import game.rpc.proto.CenterSlgResolveMapNodeAnswer
+import game.rpc.proto.CenterSlgResolveMapNodeAsk
 import game.rpc.proto.CenterAuctionListAnswer
 import game.rpc.proto.CenterAuctionListAsk
 import game.rpc.proto.CenterCancelDdzMatchAnswer
@@ -937,5 +955,67 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
      */
     override suspend fun ballRoomFinished(request: CenterBallRoomFinishedAsk): CenterBallRoomFinishedAnswer {
         return ballRoomRouteService.callBallRoomMgrActorRoomFinished(request)
+    }
+
+    private val slgMapRouteService: SlgMapRouteService
+        get() = SingletonFactory.getInst(SlgMapRouteService::class.java)
+
+    private val slgKvkService: SlgKvkService
+        get() = SingletonFactory.getInst(SlgKvkService::class.java)
+
+    /*
+     功能：受理 SLG 地图节点注册或注销 mapId -> slgNodeId 映射。
+     */
+    override suspend fun slgRegisterMapNode(request: CenterSlgRegisterMapNodeAsk): CenterSlgRegisterMapNodeAnswer {
+        return slgMapRouteService.callRegisterMapNode(request)
+    }
+
+    /*
+     功能：按 mapId 解析当前承载该大地图的 SLG 节点 ID。
+     */
+    override suspend fun slgResolveMapNode(request: CenterSlgResolveMapNodeAsk): CenterSlgResolveMapNodeAnswer {
+        return slgMapRouteService.callResolveMapNode(request)
+    }
+
+    /*
+     功能：查询跨服 KvK 赛程阶段与三域阵营积分。
+     */
+    override suspend fun slgKvkGetInfo(request: CenterSlgKvkGetInfoAsk): CenterSlgKvkGetInfoAnswer {
+        return slgKvkService.callGetInfo(request)
+    }
+
+    /*
+     功能：上报跨服 KvK 击杀或王座占领积分。
+     */
+    override suspend fun slgKvkReportScore(request: CenterSlgKvkReportScoreAsk): CenterSlgKvkReportScoreAnswer {
+        return slgKvkService.callReportScore(request)
+    }
+
+    /*
+     功能：受理 Insight 运维手动推进或切换跨服 KvK 赛程阶段。
+     */
+    override suspend fun slgKvkAdminAdvancePhase(request: CenterSlgKvkAdminAdvanceAsk): CenterSlgKvkAdminAdvanceAnswer {
+        return slgKvkService.callAdminAdvancePhase(request)
+    }
+
+    /*
+     功能：受理 SLG 联盟帮助队列列表、发起求助或一键帮助盟友。
+     */
+    override suspend fun slgGuildHelpOp(request: CenterSlgGuildHelpOpAsk): CenterSlgGuildHelpOpAnswer {
+        return guildService.callGuildActorSlgHelpOp(request)
+    }
+
+    /*
+     功能：受理 SLG 联盟科技资源捐献。
+     */
+    override suspend fun slgGuildTechDonate(request: CenterSlgGuildTechDonateAsk): CenterSlgGuildTechDonateAnswer {
+        return guildService.callGuildActorSlgTechDonate(request)
+    }
+
+    /*
+     功能：受理永久迁服后的排行榜切换与聊天区服上下文同步。
+     */
+    override suspend fun slgMigrateSyncRankAndChat(request: CenterSlgMigrateSyncAsk): CenterSlgMigrateSyncAnswer {
+        return slgMapRouteService.handleMigrateSyncRankAndChat(request)
     }
 }

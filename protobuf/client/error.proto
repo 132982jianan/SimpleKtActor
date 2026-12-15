@@ -172,4 +172,55 @@ enum ErrorCode {
   ItemNotEnough = 1901;              // 道具数量不足
   ItemNotUsable = 1902;              // 该道具为收藏展示品，不可消耗使用
   ItemBallBoostAlreadyActive = 1903; // 已激活下局球球质量加成，请先进入对局消耗后再使用
+
+  // ==================== SLG 内城养成 (2000~2099) ====================
+  SlgResourceNotEnough = 2000;      // 粮木石金资源不足
+  SlgBuildQueueBusy = 2001;         // 建筑升级队列已满
+  SlgBuildMaxLevel = 2002;          // 该建筑已达最高等级
+  SlgBuildPreCondNotMet = 2003;     // 前置主城或建筑等级不足
+  SlgTechQueueBusy = 2004;          // 学院科技研究队列已占用
+  SlgTechMaxLevel = 2005;           // 该科技已达最高等级
+  SlgTechPreCondNotMet = 2006;      // 前置科技或学院等级不足
+  SlgTrainQueueBusy = 2007;         // 兵营训练队列已占用
+  SlgUnitNotUnlocked = 2008;        // 该兵种尚未解锁
+  SlgHealQueueBusy = 2009;          // 医院治疗队列已占用
+  SlgNoWoundedTroops = 2010;        // 医院中当前没有可治疗的伤兵
+  SlgHeroNotFound = 2011;           // 指定英雄不存在或未招募
+  SlgHeroDeployed = 2012;           // 该英雄当前正在大地图出征中
+  SlgQueueNotFound = 2013;          // 目标加速队列不存在或已完工
+  SlgSpeedupItemInvalid = 2014;     // 无效的加速道具或道具数量不足
+
+  // ==================== SLG 大地图与实时战斗 (2100~2199) ====================
+  SlgMapNodeUnavailable = 2100;     // 目标大地图节点暂不可用
+  SlgMarchQueueFull = 2101;         // 同时出征队列数已达上限
+  SlgTroopNotEnough = 2102;         // 主城可用空闲士兵不足或超过英雄带兵上限
+  SlgStaminaNotEnough = 2103;       // 行军体力不足
+  SlgHeroRequired = 2104;           // 出征编队必须至少选择一名主将
+  SlgTargetInvalid = 2105;          // 目标坐标或大地图实体无效/已消失
+  SlgTargetShielded = 2106;         // 目标主城正处于和平护盾或跨服虚影保护中
+  SlgTargetAlly = 2107;             // 不能攻击同盟成员或己方单位
+  SlgTileBlocked = 2108;            // 目标坐标为山脉河流障碍或已被占用，无法落格
+  SlgPathNotFound = 2109;           // 无法寻路到达目标位置
+  SlgTroopNotFound = 2110;          // 指定的在外部队不存在或已回城
+  SlgTroopCannotCommand = 2111;     // 部队当前状态不允许该操控指令
+  SlgRelocateItemNotEnough = 2112;  // 迁城令不足
+  SlgRelocateHasMarch = 2113;       // 仍有在外部队或集结，暂不可迁城
+
+  // ==================== SLG 联盟战争、迁服与跨服 KvK (2200~2299) ====================
+  SlgGuildRequired = 2200;          // 需先加入联盟才可执行此操作
+  SlgGuildHelpNothing = 2201;       // 当前没有可帮助的盟友队列
+  SlgRallyNotFound = 2202;          // 目标联盟集结不存在或已发车/解散
+  SlgRallyFull = 2203;              // 目标集结兵力或人数已满
+  SlgMigrateBusy = 2204;            // 正在执行迁服或跨服操作中，请勿重复点击
+  SlgMigrateSameSector = 2205;      // 目标区服与当前区服相同
+  SlgMigrateTargetClosed = 2206;    // 目标区服不存在或暂未开放迁入
+  SlgMigrateInKvk = 2207;           // 当前身处跨服 KvK 战场，请先返回本服后再永久迁服
+  SlgMigrateHasGuild = 2208;        // 永久迁服前须先退出当前所属联盟
+  SlgMigrateHasMarch = 2209;        // 永久迁服前须召回全部在外部队与集结
+  SlgMigrateCooldown = 2210;        // 永久迁服冷却时间尚未结束
+  SlgMigrateItemNotEnough = 2211;   // 王国移民令不足
+  SlgKvkNotFighting = 2212;         // 跨服 KvK 战场当前未处于激战开放阶段
+  SlgKvkAlreadyIn = 2213;           // 当前已身处跨服 KvK 战场
+  SlgKvkNotIn = 2214;               // 当前不在跨服 KvK 战场中
+  SlgKvkItemNotEnough = 2215;       // 跨服战场传送令不足
 }

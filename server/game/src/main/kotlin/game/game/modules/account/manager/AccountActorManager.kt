@@ -10,6 +10,7 @@ import game.common.db.DbAccount
 import game.common.log.MsgLog
 import game.common.modules.account.config.AccountConfigModule
 import game.common.modules.id.IdService
+import game.common.modules.sector.SectorService
 import game.common.mongo.Db
 import game.common.nacos.NodeId
 import game.common.proto.ClientMsgProtocol
@@ -28,7 +29,10 @@ import game.proto.ErrorCode
 import game.proto.LogoutReason
 import game.proto.PlayerLoginReq
 import game.proto.PlayerLoginResp
+import game.proto.SectorInfo
 import game.proto.SectorListResp
+import game.rpc.proto.AccountCommitMigrateAnswer
+import game.rpc.proto.AccountCommitMigrateAsk
 import game.rpc.proto.AccountHeartbeatAsk
 import game.rpc.proto.GameAccountLoginAnswer
 import game.rpc.proto.GameAccountLoginAsk
@@ -69,6 +73,10 @@ object AccountActorManager : IService {
     // 跨模块玩家领域唯一入口
     private val playerService: PlayerService
         get() = SingletonFactory.getInst(PlayerService::class.java)
+
+    // 多区服元数据领域入口
+    private val sectorService: SectorService
+        get() = SingletonFactory.getInst(SectorService::class.java)
 
     /*
      功能：直接透传 GameAccountLoginAsk Protobuf 执行账号登录原子占位。
@@ -185,7 +193,7 @@ object AccountActorManager : IService {
             sessionId = req.sessionId,
         )
 
-        val defaultSector = AccountConfigModule.defaultSector
+        val defaultSector = resolveDefaultSectorInfo(dbAccount)
         val accountLoginResponse = AccountLoginResp.newBuilder()
             .setAccountId(accountId)
             .setDefaultSector(defaultSector)
@@ -377,33 +385,79 @@ object AccountActorManager : IService {
     }
 
     /*
-     功能：返回可进入的区服列表。
+     功能：返回全部开放多区服列表（含本账号唯一角色的当前归属区服与主城战力摘要）。
      */
-    fun handleSectorList(state: AccountActorState) {
-        val sectorListResponse = SectorListResp.newBuilder()
-            .addSectors(AccountConfigModule.defaultSector)
-            .build()
-        postToClient(state.sessionId, state.dbAccount._id, state.playerId, sectorListResponse)
+    suspend fun handleSectorList(state: AccountActorState) {
+        val dbSectorList = sectorService.listAllSectors()
+        val existingPlayer = Db.dbPlayer.findOne(state.dbAccount.playerId)
+        val boundSectorId = when {
+            existingPlayer != null -> existingPlayer.sectorId
+            state.dbAccount.sectorId > 0 -> state.dbAccount.sectorId
+            else -> 0
+        }
+        val responseBuilder = SectorListResp.newBuilder()
+        for (dbSector in dbSectorList) {
+            val hasRoleHere = existingPlayer != null && boundSectorId == dbSector._id
+            val sectorBuilder = SectorInfo.newBuilder()
+                .setSectorId(dbSector._id)
+                .setSectorName(dbSector.sectorName)
+                .setStatus(dbSector.state)
+                .setHasRole(hasRoleHere)
+                .setAllowMigrateIn(dbSector.allowMigrateIn)
+                .setCrossBlockId(dbSector.crossBlockId)
+            if (hasRoleHere && existingPlayer != null) {
+                sectorBuilder
+                    .setRoleNickname(existingPlayer.nickname)
+                    .setCastleLevel(existingPlayer.slgData.castleLevel)
+                    .setPower(existingPlayer.slgData.totalPower)
+            }
+            responseBuilder.addSectors(sectorBuilder.build())
+        }
+        postToClient(state.sessionId, state.dbAccount._id, state.playerId, responseBuilder.build())
     }
 
     /*
-     功能：校验所选区服并通过玩家 Actor 登录角色。
+     功能：校验所选区服（限定 1 个账号最多 1 个角色：已有角色自动进入当前归属服，新号允许自选或自动分配推荐服）并通过玩家 Actor 登录角色。
      */
     suspend fun handlePlayerLogin(
         actor: AccountActor,
         request: PlayerLoginReq,
     ) {
         val state = actor.state
+        val playerId = state.dbAccount.playerId
+        val existingPlayer = Db.dbPlayer.findOne(playerId)
 
-        if (request.sectorId != AccountConfigModule.defaultSector.sectorId) {
-            val playerLoginResponse = PlayerLoginResp.newBuilder()
-                .setCode(ErrorCode.LoginSectorNotFound)
-                .build()
-            postToClient(state.sessionId, state.dbAccount._id, state.playerId, playerLoginResponse)
-            return
+        val resolvedSectorId = if (existingPlayer != null) {
+            // 1 账号最多 1 角色：已有角色直接进入其当前所属区服（迁服后自动切至目标服）
+            existingPlayer.sectorId
+        } else if (state.dbAccount.sectorId > 0) {
+            state.dbAccount.sectorId
+        } else {
+            val requestedId = if (request.sectorId > 0) {
+                request.sectorId
+            } else {
+                sectorService.pickRecommendedSector()._id
+            }
+            val targetSector = sectorService.findSector(requestedId)
+            if (targetSector == null || targetSector.state == 3) {
+                val playerLoginResponse = PlayerLoginResp.newBuilder()
+                    .setCode(ErrorCode.LoginSectorNotFound)
+                    .build()
+                postToClient(state.sessionId, state.dbAccount._id, state.playerId, playerLoginResponse)
+                return
+            }
+            requestedId
         }
 
-        val playerId = state.dbAccount.playerId
+        if (state.dbAccount.sectorId != resolvedSectorId) {
+            val updatedAccount = state.dbAccount.copy(sectorId = resolvedSectorId)
+            Db.dbAccount.replace(updatedAccount)
+            state.dbAccount = updatedAccount
+            if (existingPlayer == null) {
+                sectorService.incrementRegisteredCount(resolvedSectorId, 1)
+            }
+        }
+
         try {
             val login = playerService.callPlayerActorLogin(
                 playerId,
@@ -411,7 +465,7 @@ object AccountActorManager : IService {
                     .setAccountId(state.dbAccount._id)
                     .setLoginName(state.dbAccount.loginName)
                     .setSessionId(state.sessionId)
-                    .setSectorId(request.sectorId)
+                    .setSectorId(resolvedSectorId)
                     .build(),
             )
             check(login.ok) { "玩家登录未完成：playerId=$playerId" }
@@ -429,6 +483,68 @@ object AccountActorManager : IService {
                 PlayerLoginResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
             )
         }
+    }
+
+    /*
+     功能：永久迁服成功后通过 Protobuf 通知 AccountActor 原子改写账号所属区服。
+     */
+    suspend fun callAccountCommitMigrate(
+        accountId: String,
+        request: AccountCommitMigrateAsk,
+    ): AccountCommitMigrateAnswer {
+        return actorManagerService.callProto(AccountActorId(accountId), request)
+            ?: AccountCommitMigrateAnswer.newBuilder().setOk(false).build()
+    }
+
+    /*
+     功能：在 AccountActor 邮箱内原子改写账号的当前归属区服 ID 并持久化。
+     */
+    suspend fun handleCommitMigrate(
+        actor: AccountActor,
+        request: AccountCommitMigrateAsk,
+    ): AccountCommitMigrateAnswer {
+        if (!actor.hasState()) {
+            return AccountCommitMigrateAnswer.newBuilder().setOk(false).build()
+        }
+        val state = actor.state
+        if (state.dbAccount.playerId != request.playerId) {
+            return AccountCommitMigrateAnswer.newBuilder().setOk(false).build()
+        }
+        val updatedAccount = state.dbAccount.copy(sectorId = request.toSectorId)
+        Db.dbAccount.replace(updatedAccount)
+        state.dbAccount = updatedAccount
+        logger.info {
+            "AccountActor 迁服区服更新完成: accountId=${actor.actorId.accountId}, playerId=${request.playerId}, ${request.fromSectorId} -> ${request.toSectorId}"
+        }
+        return AccountCommitMigrateAnswer.newBuilder().setOk(true).build()
+    }
+
+    /*
+     功能：解析登录响应中的默认推荐区服（已有角色返回角色所在服，否则返回推荐新服）。
+     */
+    private suspend fun resolveDefaultSectorInfo(dbAccount: DbAccount): SectorInfo {
+        val existingPlayer = Db.dbPlayer.findOne(dbAccount.playerId)
+        val sector = when {
+            existingPlayer != null -> sectorService.findSector(existingPlayer.sectorId)
+            dbAccount.sectorId > 0 -> sectorService.findSector(dbAccount.sectorId)
+            else -> null
+        } ?: sectorService.pickRecommendedSector()
+
+        val hasRole = existingPlayer != null
+        val builder = SectorInfo.newBuilder()
+            .setSectorId(sector._id)
+            .setSectorName(sector.sectorName)
+            .setStatus(sector.state)
+            .setHasRole(hasRole)
+            .setAllowMigrateIn(sector.allowMigrateIn)
+            .setCrossBlockId(sector.crossBlockId)
+        if (hasRole && existingPlayer != null) {
+            builder
+                .setRoleNickname(existingPlayer.nickname)
+                .setCastleLevel(existingPlayer.slgData.castleLevel)
+                .setPower(existingPlayer.slgData.totalPower)
+        }
+        return builder.build()
     }
 
     /*

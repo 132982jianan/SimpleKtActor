@@ -278,6 +278,8 @@ object MailManagerActorManager : IService {
                 .setExpireAtMs(expireAtMs)
                 .setFlag(initialFlag)
                 .setGlobalMailId(0L)
+                .setMailCategory(ask.mailCategory)
+                .setExtraJson(ask.extraJson)
                 .build()
             val deliverAnswer = actorManagerService.callProto<MailActorId, MailActorDeliverAsk, MailActorDeliverAnswer>(
                 MailActorId(targetPlayerId),

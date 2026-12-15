@@ -64,5 +64,49 @@
     "sortOrder": 60,
     "rewardItemId": 20001,
     "rewardItemCount": 1
+  },
+  {
+    "shopId": 1007,
+    "name": "SLG 15分钟加速卡",
+    "priceFen": 200,
+    "beans": 0,
+    "dailyLimit": 10,
+    "iconKey": "slg_speed_15m",
+    "sortOrder": 70,
+    "rewardItemId": 50002,
+    "rewardItemCount": 2
+  },
+  {
+    "shopId": 1008,
+    "name": "SLG 8小时和平护盾",
+    "priceFen": 500,
+    "beans": 0,
+    "dailyLimit": 3,
+    "iconKey": "slg_shield_8h",
+    "sortOrder": 80,
+    "rewardItemId": 50101,
+    "rewardItemCount": 1
+  },
+  {
+    "shopId": 1009,
+    "name": "SLG 王国移民令",
+    "priceFen": 1200,
+    "beans": 0,
+    "dailyLimit": 2,
+    "iconKey": "slg_migrate",
+    "sortOrder": 90,
+    "rewardItemId": 50401,
+    "rewardItemCount": 1
+  },
+  {
+    "shopId": 1010,
+    "name": "SLG 跨服传送令",
+    "priceFen": 0,
+    "beans": 0,
+    "dailyLimit": 5,
+    "iconKey": "slg_kvk_tp",
+    "sortOrder": 100,
+    "rewardItemId": 50402,
+    "rewardItemCount": 1
   }
 ]

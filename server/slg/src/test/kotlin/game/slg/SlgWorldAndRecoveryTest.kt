@@ -1,0 +1,272 @@
+package game.slg
+
+import com.google.gson.JsonParser
+import game.common.db.DbSlgMapObj
+import game.common.db.DbSlgTroop
+import game.common.db.model.slg.SlgBattleAttrSnapshot
+import game.common.db.model.slg.SlgTilePoint
+import game.common.modules.slg.config.SlgConfigModule
+import game.common.modules.slg.config.SlgMapConfigModule
+import game.common.service.SingletonFactory
+import game.common.xls.ESlgMapObjType
+import game.common.xls.Tables
+import game.proto.SlgMarchType
+import game.proto.SlgTroopState
+import game.slg.modules.region.model.SlgAoiBucketGrid
+import game.slg.modules.region.model.SlgLineOverlay
+import game.slg.modules.world.manager.SlgShutdownRecoveryManager
+import game.slg.modules.world.model.SlgAStarPathfinder
+import game.slg.modules.world.model.SlgTerrainMap
+import java.io.InputStreamReader
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SlgWorldAndRecoveryTest {
+    @BeforeTest
+    fun setUp() {
+        val tables = Tables { file ->
+            val stream = requireNotNull(javaClass.classLoader.getResourceAsStream("config/json/$file.json")) {
+                "缺少 Luban 配置资源: $file.json"
+            }
+            InputStreamReader(stream, Charsets.UTF_8).use { reader ->
+                JsonParser.parseReader(reader)
+            }
+        }
+        SlgConfigModule.loadConfig(tables)
+        SlgMapConfigModule.loadConfig(tables)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        SingletonFactory.clear()
+    }
+
+    @Test
+    fun terrainAndThreeStageAStarRouteAroundRiversAndMountains() {
+        val terrain = SlgTerrainMap(600)
+        assertEquals(3, terrain.getZone(300, 300))
+        assertEquals(2, terrain.getZone(200, 200))
+        assertEquals(1, terrain.getZone(40, 40))
+        assertTrue(terrain.isAreaBuildable(298, 298, 4), "帝国王座 4x4 广场必须可落格")
+
+        // 跨越内环河道（中心 300,300 往东北角 380,220 走 45 度石桥附近，或斜向绕过河道）
+        val path = SlgAStarPathfinder.findPath(terrain, 260, 200, 310, 295, ignoreTerrain = false)
+        assertTrue(path.size >= 2, "寻路应返回有效路径")
+        assertEquals(SlgTilePoint(260, 200), path.first())
+        assertEquals(SlgTilePoint(310, 295), path.last())
+        for (wp in path) {
+            assertTrue(terrain.isWalkable(wp.x, wp.y), "地面部队路径拐点不应落在山脉/河道上: $wp")
+        }
+
+        // 高速斥候无视地形障碍直线飞行
+        val scoutPath = SlgAStarPathfinder.findPath(terrain, 50, 50, 300, 300, ignoreTerrain = true)
+        assertEquals(2, scoutPath.size)
+    }
+
+    @Test
+    fun aoiBucketGridSupportsViewportAndDdaPassingLineSync() {
+        val grid = SlgAoiBucketGrid(regionX = 1, regionY = 1, regionSize = 100, cellSize = 20)
+        val covered = grid.resolveCoveredCellIndices(110, 110, 150, 150)
+        assertTrue(covered.isNotEmpty())
+        for (idx in covered) {
+            grid.getCell(idx).watcherPlayerIds.add(9001L)
+        }
+
+        // 一条从 (50, 125) 穿越到 (260, 125) 的跨区行军线，起终点均不在 Region(1,1)，但中途横穿该区块
+        val overlay = SlgLineOverlay(
+            troopId = 777L,
+            ownerPlayerId = 100L,
+            guildId = 10L,
+            marchType = SlgMarchType.SlgMarchAttackCity_VALUE,
+            lineStyle = 6,
+            departTimeMs = 1000L,
+            arriveTimeMs = 20000L,
+            waypoints = listOf(SlgTilePoint(50, 125), SlgTilePoint(260, 125)),
+        )
+        val (enterWatchers, leaveWatchers) = grid.upsertPassingLine(overlay)
+        assertTrue(9001L in enterWatchers, "穿格行军线必须通知途经桶内的在线观察者")
+        assertTrue(leaveWatchers.isEmpty())
+
+        val removedWatchers = grid.removePassingLine(777L)
+        assertTrue(9001L in removedWatchers, "移除穿格行军线必须通知受影响观察者")
+        assertFalse(grid.troopId2LineOverlayMap.containsKey(777L))
+    }
+
+    @Test
+    fun shutdownAndStartupRecoveryCompensatesMarchGatherReturnAndCrashFighting() {
+        val terrain = SlgTerrainMap(600)
+        val manager = SlgShutdownRecoveryManager()
+        val shutdownAt = 1_000_000L
+        val restartAt = shutdownAt + 60_000L // 停服 60 秒后重启
+
+        val farmCfg = SlgMapConfigModule.objType2ConfigListMap[ESlgMapObjType.farm_node]!!.first()
+        val farmNode = DbSlgMapObj(
+            _id = 5001L,
+            mapId = 1,
+            regionX = 0,
+            regionY = 0,
+            objType = ESlgMapObjType.farm_node,
+            configId = farmCfg.configId,
+            x = 60,
+            y = 60,
+            remainResource = 20000L,
+            totalResource = 20000L,
+            gatheringTroopId = 2003L,
+        )
+
+        // 1) 在途跨分块行军部队：停服前在 (95,50)，速度 2.0 格/秒，60 秒内前进 120 格，但 arriveTimeMs 未到 -> 应插值跨入 Region(1,0)
+        val marchingTroop = DbSlgTroop(
+            _id = 2001L,
+            mapId = 1,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 101L,
+            ownerName = "领主A",
+            marchType = SlgMarchType.SlgMarchMoveAndCamp_VALUE,
+            state = SlgTroopState.SlgTroopMarching_VALUE,
+            moveSpeedX10 = 10, // 1.0 格/秒
+            curX100 = 9500,
+            curY100 = 5000,
+            originX = 50,
+            originY = 50,
+            targetX = 200,
+            targetY = 50,
+            waypoints = listOf(SlgTilePoint(95, 50), SlgTilePoint(200, 50)),
+            waypointIndex = 1,
+            departTimeMs = shutdownAt - 5000L,
+            arriveTimeMs = shutdownAt + 105_000L,
+            lastTickAtMs = shutdownAt,
+            unitId2CountMap = mapOf(11 to 1000),
+            attrSnapshot = SlgBattleAttrSnapshot(),
+        )
+
+        // 2) 停服期间已到达、但目标野怪已消失的行军部队 -> 应自动安全掉头返城
+        val vanishedTargetTroop = DbSlgTroop(
+            _id = 2002L,
+            mapId = 1,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 102L,
+            ownerName = "领主B",
+            marchType = SlgMarchType.SlgMarchAttackMonster_VALUE,
+            state = SlgTroopState.SlgTroopMarching_VALUE,
+            moveSpeedX10 = 20,
+            curX100 = 4000,
+            curY100 = 4000,
+            originX = 30,
+            originY = 30,
+            targetX = 50,
+            targetY = 50,
+            targetObjId = 99999L, // 不存在的目标
+            waypoints = listOf(SlgTilePoint(40, 40), SlgTilePoint(50, 50)),
+            waypointIndex = 1,
+            departTimeMs = shutdownAt - 1000L,
+            arriveTimeMs = shutdownAt + 5000L,
+            lastTickAtMs = shutdownAt,
+            unitId2CountMap = mapOf(11 to 800),
+        )
+
+        // 3) 停服前正在采矿的部队：loadCap=100 远小于 60s 采集量，且距主城极近 -> 离线满载并一步完成返城入账！
+        val gatheringTroop = DbSlgTroop(
+            _id = 2003L,
+            mapId = 1,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 103L,
+            ownerName = "领主C",
+            marchType = SlgMarchType.SlgMarchGatherResource_VALUE,
+            state = SlgTroopState.SlgTroopGathering_VALUE,
+            moveSpeedX10 = 20,
+            loadCap = 100L,
+            curX100 = 6000,
+            curY100 = 6000,
+            originX = 58,
+            originY = 60,
+            targetX = 60,
+            targetY = 60,
+            targetObjId = 5001L,
+            lastTickAtMs = shutdownAt,
+            unitId2CountMap = mapOf(11 to 500),
+        )
+
+        // 4) 停服前正在返城且停服期间已抵家的部队 -> 进入 instantReturnedTroops
+        val returningTroop = DbSlgTroop(
+            _id = 2004L,
+            mapId = 1,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 104L,
+            ownerName = "领主D",
+            marchType = SlgMarchType.SlgMarchAttackMonster_VALUE,
+            state = SlgTroopState.SlgTroopReturning_VALUE,
+            moveSpeedX10 = 20,
+            curX100 = 3500,
+            curY100 = 3500,
+            originX = 30,
+            originY = 30,
+            targetX = 30,
+            targetY = 30,
+            departTimeMs = shutdownAt - 2000L,
+            arriveTimeMs = shutdownAt + 3000L,
+            lastTickAtMs = shutdownAt,
+            unitId2CountMap = mapOf(21 to 600),
+            carriedItems = mapOf(50001 to 3000L),
+        )
+
+        // 5) kill -9 崩溃残留的 Fighting 部队 -> 必须无损自愈转为 Returning 且 battleId 归零
+        val crashFightingTroop = DbSlgTroop(
+            _id = 2005L,
+            mapId = 1,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 105L,
+            ownerName = "领主E",
+            marchType = SlgMarchType.SlgMarchAttackTroop_VALUE,
+            state = SlgTroopState.SlgTroopFighting_VALUE,
+            battleId = 8888L,
+            moveSpeedX10 = 15,
+            curX100 = 7000,
+            curY100 = 7000,
+            originX = 20,
+            originY = 20,
+            targetX = 70,
+            targetY = 70,
+            lastTickAtMs = shutdownAt,
+            unitId2CountMap = mapOf(31 to 1200),
+        )
+
+        val report = manager.recoverEntitiesForStartup(
+            loadedObjs = listOf(farmNode),
+            loadedTroops = listOf(marchingTroop, vanishedTargetTroop, gatheringTroop, returningTroop, crashFightingTroop),
+            terrain = terrain,
+            nowMs = restartAt,
+        )
+
+        // 校验 1：行军插值且跨分块重算 (95 + 60 = 155 -> regionX = 1)
+        val recMarch = report.recoveredTroops.first { it._id == 2001L }
+        assertEquals(1, recMarch.regionX, "在途行军补偿跨界后应自动更新所属 RegionX")
+        assertTrue(recMarch.curX100 in 15400..15600, "行军位置应精确按 60 秒速度插值: actual=${recMarch.curX100}")
+
+        // 校验 2：目标已消失的到达部队自动转为返城
+        val recVanished = report.recoveredTroops.first { it._id == 2002L }
+        assertEquals(SlgTroopState.SlgTroopReturning_VALUE, recVanished.state)
+
+        // 校验 3 & 4：离线采满并返城完成 + 原本返城已抵家，两者均应进入即时入账队列且资源完整
+        val instantById = report.instantReturnedTroops.associateBy { it._id }
+        assertTrue(instantById.containsKey(2003L), "停服期间满载并足够返城的采集部队应一步结算归城")
+        assertEquals(100L, instantById[2003L]!!.carriedItems.values.sum(), "离线采集量应受 loadCap 准确上限保护")
+        assertTrue(instantById.containsKey(2004L), "停服期间已抵家的返城部队应立即归还兵力与资源")
+        assertEquals(3000L, instantById[2004L]!!.carriedItems[50001])
+
+        // 校验 5：kill -9 崩溃残留战斗部队无损转为返城
+        val recCrash = report.recoveredTroops.first { it._id == 2005L }
+        assertEquals(1, report.crashRecoveredFightingCount)
+        assertEquals(SlgTroopState.SlgTroopReturning_VALUE, recCrash.state)
+        assertEquals(0L, recCrash.battleId)
+        assertEquals(1200, recCrash.unitId2CountMap[31], "崩溃自愈不得丢失残余兵力")
+    }
+}

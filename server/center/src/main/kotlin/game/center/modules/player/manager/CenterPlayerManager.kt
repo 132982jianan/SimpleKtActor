@@ -167,6 +167,49 @@ object CenterPlayerManager : IService {
     }
 
     /*
+     功能：向指定区服的全部在线玩家广播 Protobuf 下行消息（用于本服世界聊天隔离广播）。
+     */
+    fun postSectorBroadcastOnline(sectorId: Int, message: Message) {
+        val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
+        val body = message.toByteString()
+        val nodeId2PlayerIdListMap = LinkedHashMap<NodeId, MutableList<Long>>()
+        for (session in playerId2CenterOnlineSessionMap.values) {
+            val playerSectorId = if (session.brief.sectorId > 0) session.brief.sectorId else 1
+            if (playerSectorId == sectorId) {
+                nodeId2PlayerIdListMap.computeIfAbsent(session.gameNodeId) { ArrayList() }.add(session.brief.playerId)
+            }
+        }
+        for ((gameNodeId, playerIds) in nodeId2PlayerIdListMap) {
+            Cluster.postGame(gameNodeId) { stub ->
+                stub.batchPushClientMsg(
+                    game.rpc.proto.GameBatchPushAsk.newBuilder()
+                        .addAllPlayerIds(playerIds)
+                        .setMsgId(msgId)
+                        .setBody(body)
+                        .build(),
+                )
+            }
+        }
+    }
+
+    /*
+     功能：永久迁服完成后刷新玩家在 Center 在线会话缓存中的区服 ID。
+     */
+    fun updatePlayerSector(playerId: Long, newSectorId: Int) {
+        val onlineSession = playerId2CenterOnlineSessionMap[playerId]
+        if (onlineSession != null) {
+            val updatedBrief = onlineSession.brief.toBuilder().setSectorId(newSectorId).build()
+            playerId2CenterOnlineSessionMap[playerId] = onlineSession.copy(brief = updatedBrief)
+            playerId2RecentPlayerBriefMap[playerId] = updatedBrief
+        } else {
+            val cached = playerId2RecentPlayerBriefMap[playerId]
+            if (cached != null) {
+                playerId2RecentPlayerBriefMap[playerId] = cached.toBuilder().setSectorId(newSectorId).build()
+            }
+        }
+    }
+
+    /*
      功能：同步玩家公会归属变更至缓存、在线 Game 或离线 MongoDB。
      */
     suspend fun postGameGuildChanged(playerId: Long, guildId: Long, guildName: String) {

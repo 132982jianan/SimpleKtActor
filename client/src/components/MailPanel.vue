@@ -80,6 +80,11 @@
 
           <div class="detail-content">{{ selectedMail.content || '（无正文内容）' }}</div>
 
+          <SlgBattleReportCard
+            v-if="Number(selectedMail.mailCategory) === 1 && selectedMail.extraJson"
+            :extra-json="selectedMail.extraJson"
+          />
+
           <div v-if="selectedMail.rewards && selectedMail.rewards.length" class="reward-box">
             <div class="reward-title">
               附件奖励
@@ -139,6 +144,7 @@ import {
 } from '../stores/mailStore'
 import { useGameStore } from '../stores/gameStore'
 import { getItemMeta, itemEmoji, qualityColor } from '../config/itemCatalog'
+import SlgBattleReportCard from './slg/SlgBattleReportCard.vue'
 
 const mailStore = useMailStore()
 const gameStore = useGameStore()

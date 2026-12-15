@@ -139,6 +139,51 @@ public final class Tables
      */
     private final game.common.xls.TbMailTemplateConfig _tbmailtemplateconfig;
     public game.common.xls.TbMailTemplateConfig getTbMailTemplateConfig() { return _tbmailtemplateconfig; }
+    /**
+     * SLG内城建筑升级配置表
+     */
+    private final game.common.xls.TbSlgBuildingConfig _tbslgbuildingconfig;
+    public game.common.xls.TbSlgBuildingConfig getTbSlgBuildingConfig() { return _tbslgbuildingconfig; }
+    /**
+     * SLG学院与联盟科技配置表
+     */
+    private final game.common.xls.TbSlgTechConfig _tbslgtechconfig;
+    public game.common.xls.TbSlgTechConfig getTbSlgTechConfig() { return _tbslgtechconfig; }
+    /**
+     * SLG四大兵种T1-T4属性与克制配置表
+     */
+    private final game.common.xls.TbSlgUnitConfig _tbslgunitconfig;
+    public game.common.xls.TbSlgUnitConfig getTbSlgUnitConfig() { return _tbslgunitconfig; }
+    /**
+     * SLG奇幻英雄基础成长配置表
+     */
+    private final game.common.xls.TbSlgHeroConfig _tbslgheroconfig;
+    public game.common.xls.TbSlgHeroConfig getTbSlgHeroConfig() { return _tbslgheroconfig; }
+    /**
+     * SLG三层战斗引擎技能配置表
+     */
+    private final game.common.xls.TbSlgSkillConfig _tbslgskillconfig;
+    public game.common.xls.TbSlgSkillConfig getTbSlgSkillConfig() { return _tbslgskillconfig; }
+    /**
+     * SLG三层战斗引擎原子效果配置表
+     */
+    private final game.common.xls.TbSlgSkillEffectConfig _tbslgskilleffectconfig;
+    public game.common.xls.TbSlgSkillEffectConfig getTbSlgSkillEffectConfig() { return _tbslgskilleffectconfig; }
+    /**
+     * SLG三层战斗引擎Buff配置表
+     */
+    private final game.common.xls.TbSlgBuffConfig _tbslgbuffconfig;
+    public game.common.xls.TbSlgBuffConfig getTbSlgBuffConfig() { return _tbslgbuffconfig; }
+    /**
+     * SLG大地图资源田/野怪/Boss/奇观配置表
+     */
+    private final game.common.xls.TbSlgMapObjConfig _tbslgmapobjconfig;
+    public game.common.xls.TbSlgMapObjConfig getTbSlgMapObjConfig() { return _tbslgmapobjconfig; }
+    /**
+     * SLG跨服KvK赛季阶段与积分奖励配置表
+     */
+    private final game.common.xls.TbSlgKvkConfig _tbslgkvkconfig;
+    public game.common.xls.TbSlgKvkConfig getTbSlgKvkConfig() { return _tbslgkvkconfig; }
 
     public Tables(IJsonLoader loader) throws java.io.IOException {
         _tbglobalconfig = new game.common.xls.TbGlobalConfig(loader.load("tbglobalconfig")); 
@@ -165,6 +210,15 @@ public final class Tables
         _tbballtierconfig = new game.common.xls.TbBallTierConfig(loader.load("tbballtierconfig")); 
         _tbitemconfig = new game.common.xls.TbItemConfig(loader.load("tbitemconfig")); 
         _tbmailtemplateconfig = new game.common.xls.TbMailTemplateConfig(loader.load("tbmailtemplateconfig")); 
+        _tbslgbuildingconfig = new game.common.xls.TbSlgBuildingConfig(loader.load("tbslgbuildingconfig")); 
+        _tbslgtechconfig = new game.common.xls.TbSlgTechConfig(loader.load("tbslgtechconfig")); 
+        _tbslgunitconfig = new game.common.xls.TbSlgUnitConfig(loader.load("tbslgunitconfig")); 
+        _tbslgheroconfig = new game.common.xls.TbSlgHeroConfig(loader.load("tbslgheroconfig")); 
+        _tbslgskillconfig = new game.common.xls.TbSlgSkillConfig(loader.load("tbslgskillconfig")); 
+        _tbslgskilleffectconfig = new game.common.xls.TbSlgSkillEffectConfig(loader.load("tbslgskilleffectconfig")); 
+        _tbslgbuffconfig = new game.common.xls.TbSlgBuffConfig(loader.load("tbslgbuffconfig")); 
+        _tbslgmapobjconfig = new game.common.xls.TbSlgMapObjConfig(loader.load("tbslgmapobjconfig")); 
+        _tbslgkvkconfig = new game.common.xls.TbSlgKvkConfig(loader.load("tbslgkvkconfig")); 
     }
 }
 

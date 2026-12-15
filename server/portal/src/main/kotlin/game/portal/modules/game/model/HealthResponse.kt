@@ -11,4 +11,5 @@ data class HealthResponse(
     val gameCount: Int,
     val centerCount: Int,
     val roomCount: Int,
+    val slgCount: Int = 0,
 )

@@ -56,6 +56,19 @@
     "ballRespawnSec": 3,
     "ballFreeDailyRewardLimit": 5,
     "mailMaxInboxCount": 100,
-    "mailDefaultExpireDays": 30
+    "mailDefaultExpireDays": 30,
+    "slgMapSize": 600,
+    "slgRegionGridCount": 6,
+    "slgAoiCellSize": 20,
+    "slgMigrateCooldownSec": 60,
+    "slgMigrateItemId": 50401,
+    "slgKvkTeleportItemId": 50402,
+    "slgStaminaMax": 200,
+    "slgStaminaRecoverSec": 180,
+    "slgInitFood": 50000,
+    "slgInitWood": 50000,
+    "slgInitStone": 30000,
+    "slgInitGold": 20000,
+    "slgDefaultSectorCount": 3
   }
 ]

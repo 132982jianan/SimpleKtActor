@@ -76,6 +76,19 @@ public final class GlobalConfig extends AbstractBean {
         ballFreeDailyRewardLimit = _buf.get("ballFreeDailyRewardLimit").getAsInt();
         mailMaxInboxCount = _buf.get("mailMaxInboxCount").getAsInt();
         mailDefaultExpireDays = _buf.get("mailDefaultExpireDays").getAsInt();
+        slgMapSize = _buf.get("slgMapSize").getAsInt();
+        slgRegionGridCount = _buf.get("slgRegionGridCount").getAsInt();
+        slgAoiCellSize = _buf.get("slgAoiCellSize").getAsInt();
+        slgMigrateCooldownSec = _buf.get("slgMigrateCooldownSec").getAsInt();
+        slgMigrateItemId = _buf.get("slgMigrateItemId").getAsInt();
+        slgKvkTeleportItemId = _buf.get("slgKvkTeleportItemId").getAsInt();
+        slgStaminaMax = _buf.get("slgStaminaMax").getAsInt();
+        slgStaminaRecoverSec = _buf.get("slgStaminaRecoverSec").getAsInt();
+        slgInitFood = _buf.get("slgInitFood").getAsLong();
+        slgInitWood = _buf.get("slgInitWood").getAsLong();
+        slgInitStone = _buf.get("slgInitStone").getAsLong();
+        slgInitGold = _buf.get("slgInitGold").getAsLong();
+        slgDefaultSectorCount = _buf.get("slgDefaultSectorCount").getAsInt();
     }
 
     public static GlobalConfig deserialize(JsonObject _buf) {
@@ -310,6 +323,58 @@ public final class GlobalConfig extends AbstractBean {
      * 邮件默认有效天数（天）
      */
     public final int mailDefaultExpireDays;
+    /**
+     * SLG单张大地图逻辑边长（格）
+     */
+    public final int slgMapSize;
+    /**
+     * SLG大地图每边分块Actor数（6x6=36）
+     */
+    public final int slgRegionGridCount;
+    /**
+     * SLG AOI视野桶边长（格）
+     */
+    public final int slgAoiCellSize;
+    /**
+     * SLG永久迁服冷却时长（秒）
+     */
+    public final int slgMigrateCooldownSec;
+    /**
+     * SLG永久迁服消耗的移民令道具ID
+     */
+    public final int slgMigrateItemId;
+    /**
+     * SLG进入跨服KvK战场消耗的跨服传送令道具ID
+     */
+    public final int slgKvkTeleportItemId;
+    /**
+     * SLG玩家打野体力上限
+     */
+    public final int slgStaminaMax;
+    /**
+     * SLG体力每恢复1点所需秒数
+     */
+    public final int slgStaminaRecoverSec;
+    /**
+     * SLG新角色初始粮食
+     */
+    public final long slgInitFood;
+    /**
+     * SLG新角色初始木材
+     */
+    public final long slgInitWood;
+    /**
+     * SLG新角色初始石料
+     */
+    public final long slgInitStone;
+    /**
+     * SLG新角色初始金币
+     */
+    public final long slgInitGold;
+    /**
+     * 起服默认初始化的常规区服数量（至少3服支撑跨服）
+     */
+    public final int slgDefaultSectorCount;
 
     public static final int __ID__ = -958250779;
     
@@ -376,6 +441,19 @@ public final class GlobalConfig extends AbstractBean {
         + "ballFreeDailyRewardLimit:" + ballFreeDailyRewardLimit + ","
         + "mailMaxInboxCount:" + mailMaxInboxCount + ","
         + "mailDefaultExpireDays:" + mailDefaultExpireDays + ","
+        + "slgMapSize:" + slgMapSize + ","
+        + "slgRegionGridCount:" + slgRegionGridCount + ","
+        + "slgAoiCellSize:" + slgAoiCellSize + ","
+        + "slgMigrateCooldownSec:" + slgMigrateCooldownSec + ","
+        + "slgMigrateItemId:" + slgMigrateItemId + ","
+        + "slgKvkTeleportItemId:" + slgKvkTeleportItemId + ","
+        + "slgStaminaMax:" + slgStaminaMax + ","
+        + "slgStaminaRecoverSec:" + slgStaminaRecoverSec + ","
+        + "slgInitFood:" + slgInitFood + ","
+        + "slgInitWood:" + slgInitWood + ","
+        + "slgInitStone:" + slgInitStone + ","
+        + "slgInitGold:" + slgInitGold + ","
+        + "slgDefaultSectorCount:" + slgDefaultSectorCount + ","
         + "}";
     }
 }

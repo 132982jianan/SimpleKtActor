@@ -1,0 +1,371 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 订阅或更新大地图视口与无极缩放 LOD 层级
+message SlgViewportSubscribeReq {
+  int32 mapId = 1;   // 目标大地图 ID（0 表示自动订阅玩家当前所在地图）
+  int32 minX = 2;    // 视口最小 X 坐标
+  int32 minY = 3;    // 视口最小 Y 坐标
+  int32 maxX = 4;    // 视口最大 X 坐标
+  int32 maxY = 5;    // 视口最大 Y 坐标
+  int32 zoomLod = 6; // 缩放层级（0=近景战术 1=中景穿云 2=远景战略沙盘）
+}
+message SlgViewportSubscribeResp {
+  ErrorCode code = 1; // 错误码
+  int32 mapId = 2;    // 实际订阅的大地图 ID
+}
+
+// 按需拉取单个大地图实体详细信息（ViewportDetail 思想）
+message SlgObjDetailReq {
+  int32 mapId = 1; // 大地图 ID
+  int64 objId = 2; // 目标实体 ID
+}
+message SlgObjDetailResp {
+  ErrorCode code = 1;        // 错误码
+  SlgMapObjDetail detail = 2; // 实体详细信息
+}
+
+// 雷达搜索周边指定类型与等级的野怪/资源田/Boss/奇遇
+message SlgMapSearchReq {
+  int32 objType = 1; // 目标实体类型（ESlgMapObjType）
+  int32 level = 2;   // 目标等级（0 表示任意等级）
+}
+message SlgMapSearchResp {
+  ErrorCode code = 1;         // 错误码
+  bool found = 2;             // 是否找到匹配目标
+  SlgMapObjBrief target = 3;  // 找到的最近目标摘要
+}
+
+// 英雄带兵编队出征（全套 14 种 SLG 行军指令统一入口）
+message SlgMarchCreateReq {
+  SlgMarchType marchType = 1;            // 行军类型（1~14）
+  int32 targetX = 2;                     // 目标 X 坐标
+  int32 targetY = 3;                     // 目标 Y 坐标
+  int64 targetObjId = 4;                 // 目标静态实体 ID（可为 0）
+  int64 targetTroopId = 5;               // 目标敌方/友方部队 ID（野外追击/反集结拦截时使用）
+  int64 rallyId = 6;                     // 关联集结 ID（加入集结时使用）
+  repeated int32 heroIds = 7;            // 出征英雄列表（第1位为主将）
+  map<int32, int32> unitId2CountMap = 8; // 携带兵种 -> 兵力数量
+  map<int32, int64> tradeResMap = 9;     // 联盟商队运输资源（itemId -> 数量，仅 AllianceTrade 使用）
+}
+message SlgMarchCreateResp {
+  ErrorCode code = 1;     // 错误码
+  SlgTroopBrief troop = 2; // 新创建的在外部队摘要
+}
+
+// 自由行军中途改目标、战中拉扯走位、切换集火目标或野外扎营
+message SlgMarchRedirectReq {
+  int64 troopId = 1;       // 己方在外部队 ID
+  int32 targetX = 2;       // 新目标 X 坐标
+  int32 targetY = 3;       // 新目标 Y 坐标
+  int64 targetObjId = 4;   // 新目标静态实体 ID（可为 0）
+  int64 targetTroopId = 5; // 新锁定敌方部队 ID（战中切换集火或野外追击）
+  bool campOnArrive = 6;   // 到达空地后是否原地扎营待命
+}
+message SlgMarchRedirectResp {
+  ErrorCode code = 1;     // 错误码
+  SlgTroopBrief troop = 2; // 更新后的部队摘要
+}
+
+// 行军加速
+message SlgMarchSpeedupReq {
+  int64 troopId = 1; // 目标行军部队 ID
+  int32 itemId = 2;  // 加速道具 ID（50011 行军加速卷轴）
+}
+message SlgMarchSpeedupResp {
+  ErrorCode code = 1;     // 错误码
+  SlgTroopBrief troop = 2; // 加速后的部队摘要
+}
+
+// 撤军回城或战中主动脱战撤离
+message SlgMarchRecallReq {
+  int64 troopId = 1; // 己方在外部队 ID
+}
+message SlgMarchRecallResp {
+  ErrorCode code = 1;     // 错误码
+  SlgTroopBrief troop = 2; // 返程中的部队摘要
+}
+
+// 派出高速斥候侦查敌城/矿点/关隘/王座
+message SlgScoutReq {
+  int64 targetObjId = 1; // 目标实体 ID
+  int32 targetX = 2;     // 目标 X 坐标
+  int32 targetY = 3;     // 目标 Y 坐标
+}
+message SlgScoutResp {
+  ErrorCode code = 1;     // 错误码
+  SlgTroopBrief troop = 2; // 派出的高速斥候行军摘要
+}
+
+// 主城随机或定点迁城
+message SlgCityRelocateReq {
+  int32 relocateMode = 1; // 1=随机迁城(50201) 2=定点迁城(50202) 3=新手免费迁城(50203)
+  int32 targetX = 2;      // 定点迁城目标 X 坐标
+  int32 targetY = 3;      // 定点迁城目标 Y 坐标
+}
+message SlgCityRelocateResp {
+  ErrorCode code = 1; // 错误码
+  int32 newX = 2;     // 迁城后新 X 坐标
+  int32 newY = 3;     // 迁城后新 Y 坐标
+}
+
+// 开启主城和平护盾
+message SlgPeaceShieldReq {
+  int32 itemId = 1; // 护盾道具 ID（50101=8h / 50102=24h）
+}
+message SlgPeaceShieldResp {
+  ErrorCode code = 1;         // 错误码
+  int64 shieldEndTimeMs = 2;  // 最新护盾截止时间戳
+}
+
+// 坐标书签增删查操作
+message SlgBookmarkOpReq {
+  int32 op = 1;     // 0=查询列表 1=新增书签 2=删除书签
+  string id = 2;    // 删除时传书签 ID
+  string label = 3; // 新增时传标签名
+  int32 mapId = 4;  // 地图 ID
+  int32 x = 5;      // X 坐标
+  int32 y = 6;      // Y 坐标
+  int32 tag = 7;    // 分类（1=收藏 2=盟友 3=敌对）
+}
+message SlgBookmarkOpResp {
+  ErrorCode code = 1;                // 错误码
+  repeated SlgBookmark bookmarks = 2; // 最新书签列表
+}
+
+// 视口全量视野快照推送
+message SlgViewportSnapshotPush {
+  int32 mapId = 1;                     // 大地图 ID
+  int32 mapSize = 2;                   // 地图边长（600）
+  repeated SlgMapObjBrief objs = 3;    // 视口内静态实体列表
+  repeated SlgTroopBrief troops = 4;   // 视口内活跃部队列表
+  repeated SlgMarchLine lines = 5;     // 视口内穿格行军光轨列表
+  int64 serverTimeMs = 6;              // 当前逻辑时间戳
+}
+
+// 2Hz 大地图 AOI 实体与行军线差量增量推送
+message SlgMapDeltaPush {
+  int32 mapId = 1;                       // 大地图 ID
+  repeated SlgMapObjBrief enterObjs = 2; // 进入视野或状态更新的实体
+  repeated int64 leaveObjIds = 3;        // 离开视野或销毁的实体 ID
+  repeated SlgTroopBrief enterTroops = 4; // 进入视野或位移更新的部队
+  repeated int64 leaveTroopIds = 5;      // 离开视野或回城的部队 ID
+  repeated SlgMarchLine enterLines = 6;  // 进入视野或路径变更的穿格行军线
+  repeated int64 leaveLineIds = 7;       // 离开视野或结束的行军线 ID
+  int64 serverTimeMs = 8;                // 当前逻辑时间戳
+}
+
+// 1Hz 《万龙觉醒》风格大地图实时战斗战拍帧推送
+message SlgBattleFramePush {
+  int32 mapId = 1;                          // 大地图 ID
+  int64 battleId = 2;                       // 战斗唯一 ID
+  int32 round = 3;                          // 当前战斗拍号（1Hz 递增）
+  bool finished = 4;                        // 本场战斗是否于本拍正式结束
+  int32 centerX = 5;                        // 战场中心 X 坐标
+  int32 centerY = 6;                        // 战场中心 Y 坐标
+  repeated SlgBattleUnitFrame units = 7;    // 全部参战单位实时血条/怒气/位置/Buff
+  repeated SlgBattleEventFrame events = 8;  // 本拍发生的普攻/弹道/技能AoE/暴击/治疗/飘字事件
+}
+
+// 敌袭攻城、抢矿或兽潮红光告警推送
+message SlgAttackWarnPush {
+  int32 mapId = 1;           // 大地图 ID
+  int64 attackerTroopId = 2; // 来袭敌军部队 ID
+  string attackerName = 3;   // 来袭敌方领主或兽潮名
+  int32 marchType = 4;       // 行军类型
+  int32 targetX = 5;         // 受袭目标 X 坐标
+  int32 targetY = 6;         // 受袭目标 Y 坐标
+  int64 arriveTimeMs = 7;    // 预计抵达时间戳（毫秒）
+  bool active = 8;           // true=告警激活 false=威胁解除
+}
+
+// 远景穿云战略沙盘宏观摘要推送（zoom < 0.38 低频 3s 同步）
+message SlgMacroMapPush {
+  int32 mapId = 1;                          // 大地图 ID
+  repeated SlgMacroTerritory territories = 2; // 各联盟疆域色块摘要
+  repeated SlgMacroHotspot hotspots = 3;    // 王座/关隘/圣坛与战事红点脉冲
+  int64 serverTimeMs = 4;                   // 当前逻辑时间戳
+}
+
+//////////下面是一些结构//////////
+
+// SLG 14 种特色行军指令枚举
+enum SlgMarchType {
+  SlgMarchUnknown = 0;           // 未知行军
+  SlgMarchMoveAndCamp = 1;       // 自由移动/野外扎营
+  SlgMarchAttackMonster = 2;     // 野外打怪
+  SlgMarchAttackTroop = 3;       // 野外追击/截击 PvP
+  SlgMarchGatherResource = 4;    // 资源采集与抢矿
+  SlgMarchAttackCity = 5;        // 单队攻城掠夺
+  SlgMarchScout = 6;             // 高速斥候侦查
+  SlgMarchRallyStart = 7;        // 发起联盟集结（主队）
+  SlgMarchRallyJoin = 8;         // 加入联盟集结汇合
+  SlgMarchRallyIntercept = 9;    // 半路伏击反集结拦截
+  SlgMarchAttackBuilding = 10;   // 攻占关隘/桥梁/圣坛/旗帜/王座
+  SlgMarchReinforceGarrison = 11; // 盟友增援/据点驻防
+  SlgMarchBuildTerritory = 12;   // 工兵建造/修复联盟旗帜与要塞
+  SlgMarchAllianceTrade = 13;    // 联盟商队资源运输
+  SlgMarchExploreDiscovery = 14; // 远古遗迹/雷达奇遇探索
+  SlgMarchMonsterSiege = 15;     // 兽潮攻城（反向行军波次）
+}
+
+// 部队运行状态枚举
+enum SlgTroopState {
+  SlgTroopIdle = 0;       // 空闲
+  SlgTroopMarching = 1;   // 行军中
+  SlgTroopCamping = 2;    // 野外扎营待命
+  SlgTroopGathering = 3;  // 资源采集中
+  SlgTroopFighting = 4;   // 大地图 1Hz 实时交战中
+  SlgTroopGarrisoned = 5; // 驻防城池/据点或集结待发中
+  SlgTroopReturning = 6;  // 返城中
+}
+
+// 地图坐标点
+message SlgTilePos {
+  int32 x = 1; // X 坐标
+  int32 y = 2; // Y 坐标
+}
+
+// 大地图静态实体轻量摘要（ViewportSimple）
+message SlgMapObjBrief {
+  int64 objId = 1;            // 实体唯一 ID
+  int32 objType = 2;          // 实体类型（ESlgMapObjType: 1~13）
+  int32 configId = 3;         // 配置 ID
+  int32 x = 4;                // 锚点 X 坐标
+  int32 y = 5;                // 锚点 Y 坐标
+  int32 footprint = 6;        // 占格尺寸（1/2/4）
+  int32 level = 7;            // 等级（主城等级/矿点等级/野怪等级）
+  string name = 8;            // 显示名称
+  int64 ownerPlayerId = 9;    // 归属玩家 ID（无主为 0）
+  string ownerName = 10;      // 归属玩家名
+  int64 guildId = 11;         // 归属联盟 ID（无联盟为 0）
+  string guildName = 12;      // 归属联盟简称
+  int32 homeSectorId = 13;    // 归属本服阵营（KvK 分色）
+  int64 shieldEndTimeMs = 14; // 和平护盾截止时间戳
+  bool burning = 15;          // 城墙是否着火燃烧中
+  bool crossShadow = 16;      // 是否为跨服战场保护虚影状态
+  int32 hpRatioPermille = 17; // 剩余血量/资源储量千分比（0~1000）
+  int64 battleId = 18;        // 正在进行的战斗 ID（未交战为 0）
+}
+
+// 实体详情（按需查询）
+message SlgMapObjDetail {
+  SlgMapObjBrief brief = 1;        // 基础摘要
+  int64 remainResource = 2;        // 剩余资源量
+  int64 totalResource = 3;         // 初始总资源量
+  int32 garrisonTroopCount = 4;    // 当前驻防/守军总兵力
+  int32 buildProgressPermille = 5; // 旗帜/要塞建造进度千分比
+  string occupyGuildName = 6;      // 当前占领联盟名称
+  int64 power = 7;                 // 领主战力
+}
+
+// 大地图活跃部队轻量摘要
+message SlgTroopBrief {
+  int64 troopId = 1;              // 部队唯一 ID
+  int64 ownerPlayerId = 2;        // 所属玩家 ID
+  string ownerName = 3;           // 所属玩家昵称
+  int64 guildId = 4;              // 所属联盟 ID
+  int32 homeSectorId = 5;         // 所属本服 ID
+  SlgMarchType marchType = 6;     // 行军类型
+  SlgTroopState state = 7;        // 当前状态
+  int32 primaryUnitClass = 8;     // 主导兵种类别（1步 2骑 3弓 4法）
+  int32 leadHeroId = 9;           // 主将英雄 ID
+  repeated int32 heroIds = 10;    // 参战英雄列表
+  int32 curX = 11;                // 当前逻辑 X 坐标（x100 精度支持平滑插值）
+  int32 curY = 12;                // 当前逻辑 Y 坐标（x100 精度支持平滑插值）
+  int32 targetX = 13;             // 目标 X 坐标
+  int32 targetY = 14;             // 目标 Y 坐标
+  int32 currentTroops = 15;       // 当前存活兵力
+  int32 maxTroops = 16;           // 出征初始兵力
+  int32 attackRangeX100 = 17;     // 有效攻击射程（x100 格，步骑150 弓450 法500）
+  int64 battleId = 18;            // 当前所在战斗 ID（非交战为 0）
+  int64 rallyId = 19;             // 关联集结 ID
+  int64 departTimeMs = 20;        // 出发时间戳
+  int64 arriveTimeMs = 21;        // 预计到达时间戳
+  repeated SlgTilePos waypoints = 22; // 寻路拐点序列（LOS + A* + String-Pulling）
+}
+
+// 穿格行军光轨摘要（维度二 AOI）
+message SlgMarchLine {
+  int64 troopId = 1;                  // 对应部队 ID
+  int64 ownerPlayerId = 2;            // 所属玩家 ID
+  int64 guildId = 3;                  // 所属联盟 ID
+  SlgMarchType marchType = 4;         // 行军类型（决定颜色与线型语义）
+  int32 lineStyle = 5;                // 1=翠绿己方 2=天蓝盟友 3=琥珀金集结 4=暖金商队 5=青白斥候 6=绯红敌袭
+  int64 departTimeMs = 6;             // 起始时间
+  int64 arriveTimeMs = 7;             // 预计到达时间
+  repeated SlgTilePos waypoints = 8;  // 完整折线拐点
+}
+
+// 实时战斗单个参战单位帧数据
+message SlgBattleUnitFrame {
+  int64 unitEntityId = 1;            // 部队或野怪/城池实体 ID
+  int32 side = 2;                    // 阵营（1=攻方 2=守方）
+  int64 ownerPlayerId = 3;           // 所属玩家 ID（野怪为 0）
+  string name = 4;                   // 显示名称
+  int32 leadHeroId = 5;              // 主将 ID
+  int32 unitClass = 6;               // 兵种类别（1步 2骑 3弓 4法）
+  int32 x100 = 7;                    // 实时位置 X (x100)
+  int32 y100 = 8;                    // 实时位置 Y (x100)
+  int32 currentTroops = 9;           // 当前兵力
+  int32 maxTroops = 10;              // 初始兵力
+  int32 shieldPool = 11;             // 当前护盾吸收池
+  int32 rage = 12;                   // 当前怒气值（0~1000）
+  int64 lockTargetId = 13;           // 当前锁定目标 ID
+  repeated SlgActiveBuffView buffs = 14; // 当前生效 Buff/Debuff 图标列表
+}
+
+// 实时战斗 Buff 展示摘要
+message SlgActiveBuffView {
+  int32 buffId = 1;       // Buff 配置 ID
+  int32 stacks = 2;       // 当前叠层数
+  int32 remainRounds = 3; // 剩余持续拍数
+  bool isDebuff = 4;      // 是否为减益
+}
+
+// 实时战斗单拍动作与飘字特效帧
+message SlgBattleEventFrame {
+  int32 eventType = 1;     // 1=普攻 2=反击 3=远程弹道 4=技能释放AoE 5=治疗 6=护盾 7=DOT 8=脱战拉脱
+  int64 sourceId = 2;      // 发起单位 ID
+  int64 targetId = 3;      // 受击/受益单位 ID
+  int32 skillId = 4;       // 触发的技能 ID（普攻为 0）
+  int32 value = 5;         // 伤害/治疗/护盾数值
+  bool crit = 6;           // 是否暴击
+  int32 aoeRadiusX100 = 7; // AoE 视觉半径（x100 格）
+  string label = 8;        // 特效飘字标签（如“天火流星”“暴击”“沉默”）
+}
+
+// 坐标书签
+message SlgBookmark {
+  string id = 1;    // 书签 ID
+  string label = 2; // 书签名称
+  int32 mapId = 3;  // 地图 ID
+  int32 x = 4;      // X 坐标
+  int32 y = 5;      // Y 坐标
+  int32 tag = 6;    // 标签分类
+}
+
+// 远景战略沙盘联盟领地色块
+message SlgMacroTerritory {
+  int64 guildId = 1;     // 联盟 ID
+  string guildName = 2;  // 联盟名
+  int32 centerX = 3;     // 疆域中心 X
+  int32 centerY = 4;     // 疆域中心 Y
+  int32 radius = 5;      // 疆域覆盖半径
+  int32 homeSectorId = 6; // 所属区服（着色）
+}
+
+// 远景战略沙盘热点（王座/关隘/战事脉冲）
+message SlgMacroHotspot {
+  int32 hotspotType = 1; // 1=帝国王座 2=关隘 3=圣坛 4=激烈交火 5=己方主城
+  int32 x = 2;           // X 坐标
+  int32 y = 3;           // Y 坐标
+  string label = 4;      // 名称说明
+  int64 ownerGuildId = 5; // 归属联盟 ID
+}

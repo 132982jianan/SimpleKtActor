@@ -1,0 +1,18 @@
+[
+  {
+    "seasonId": 1,
+    "name": "第一赛季·三域王座争霸",
+    "crossBlockId": 1,
+    "kvkMapId": 10001,
+    "previewSec": 3600,
+    "preparingSec": 3600,
+    "fightingSec": 86400,
+    "settlingSec": 1800,
+    "killPointPerTroop": 10,
+    "wonderPointPerMin": 500,
+    "top1RewardItemId": 50502,
+    "top1RewardCount": 10,
+    "partRewardItemId": 50003,
+    "partRewardCount": 3
+  }
+]

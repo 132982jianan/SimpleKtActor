@@ -17,22 +17,25 @@ object GameRouteManager : IService {
         val nodeId2GameNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.game)
         val nodeId2CenterNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.center)
         val nodeId2RoomNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.room)
+        val nodeId2SlgNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.slg)
         return HealthResponse(
             status = "ok",
             gameCount = nodeId2GameNodeInfoMap.size,
             centerCount = nodeId2CenterNodeInfoMap.size,
             roomCount = nodeId2RoomNodeInfoMap.size,
+            slgCount = nodeId2SlgNodeInfoMap.size,
         )
     }
 
     /*
-     功能：校验核心节点全部存活后，按节点编号轮询选择一个 Game 地址。
+     功能：校验核心节点（Game/Center/Room/SLG）全部存活后，按节点编号轮询选择一个 Game 地址。
      */
     fun selectGameAddress(): GameAddressResponse {
         val nodeId2CenterNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.center)
         val nodeId2RoomNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.room)
+        val nodeId2SlgNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.slg)
 
-        if (nodeId2CenterNodeInfoMap.isEmpty() || nodeId2RoomNodeInfoMap.isEmpty()) {
+        if (nodeId2CenterNodeInfoMap.isEmpty() || nodeId2RoomNodeInfoMap.isEmpty() || nodeId2SlgNodeInfoMap.isEmpty()) {
             return GameAddressResponse()
         }
 

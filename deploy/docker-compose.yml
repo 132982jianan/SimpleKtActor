@@ -173,3 +173,83 @@ services:
       - redis
       - mongodb
     restart: on-failure
+
+  slg1:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=slg --id=1 --map-id=1
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=slg1
+      - SLG_MAP_ID=1
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "21600:21600"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+      - center
+    restart: on-failure
+
+  slg2:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=slg --id=2 --map-id=2
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=slg2
+      - SLG_MAP_ID=2
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "21601:21601"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+      - center
+    restart: on-failure
+
+  slg3:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=slg --id=3 --map-id=3
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=slg3
+      - SLG_MAP_ID=3
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "21602:21602"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+      - center
+    restart: on-failure
+
+  slg4:
+    image: "${GAME_SERVER_IMAGE}"
+    working_dir: /data/gameserver/bin
+    command: java -Dlog.console.level=DEBUG -jar ../lib/server.jar --kind=slg --id=4 --map-id=10001
+    environment:
+      - TZ=${CONTAINER_TIMEZONE}
+      - RPC_CONFIG_PRIVATE_IP=slg4
+      - SLG_MAP_ID=10001
+    env_file: .env
+    volumes:
+      - ./data/gameserver:/data/gameserver
+    ports:
+      - "21603:21603"
+    depends_on:
+      - nacos
+      - redis
+      - mongodb
+      - center
+    restart: on-failure

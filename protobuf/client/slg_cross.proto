@@ -1,0 +1,240 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 查询联盟待帮助队列列表
+message SlgGuildHelpListReq {}
+message SlgGuildHelpListResp {
+  ErrorCode code = 1;                // 错误码
+  repeated SlgGuildHelpItem items = 2; // 盟友待帮助队列列表
+}
+
+// 发起联盟求助或一键帮助全部盟友
+message SlgGuildHelpClickReq {
+  bool requestHelp = 1; // true=发起我的队列求助 false=一键帮助所有盟友
+  string queueId = 2;   // 发起求助时的己方队列 ID
+}
+message SlgGuildHelpClickResp {
+  ErrorCode code = 1;    // 错误码
+  int32 helpedCount = 2; // 本次成功帮助盟友的次数
+}
+
+// 联盟科技捐献
+message SlgGuildTechDonateReq {
+  int32 techId = 1;  // 联盟科技 ID（301~303）
+  int32 resType = 2; // 捐献资源道具 ID（1001~1004）
+}
+message SlgGuildTechDonateResp {
+  ErrorCode code = 1;                    // 错误码
+  map<int32, int32> guildTechLevels = 2; // 最新联盟科技等级
+  map<int32, int64> guildTechExp = 3;    // 最新联盟科技经验
+}
+
+// 放置联盟领地旗帜或要塞
+message SlgGuildFlagBuildReq {
+  int32 objType = 1; // 8=联盟领地旗帜 9=联盟要塞
+  int32 x = 2;       // 放置 X 坐标
+  int32 y = 3;       // 放置 Y 坐标
+}
+message SlgGuildFlagBuildResp {
+  ErrorCode code = 1; // 错误码
+  int64 objId = 2;    // 新创建的旗帜/要塞实体 ID
+}
+
+// 查询本联盟活跃集结列表
+message SlgRallyListReq {}
+message SlgRallyListResp {
+  ErrorCode code = 1;               // 错误码
+  repeated SlgRallyInfo rallies = 2; // 活跃集结列表
+}
+
+// 发起联盟集结（打精英Boss/攻城/夺关隘/夺王座/反集结拦截）
+message SlgRallyCreateReq {
+  int64 targetObjId = 1;                 // 目标静态实体 ID
+  int64 targetTroopId = 2;               // 反集结拦截目标部队 ID（可为 0）
+  int32 targetX = 3;                     // 目标 X 坐标
+  int32 targetY = 4;                     // 目标 Y 坐标
+  int32 prepareSec = 5;                  // 集结倒计时（60/180/300 秒）
+  repeated int32 heroIds = 6;            // 队长出征英雄列表
+  map<int32, int32> unitId2CountMap = 7; // 队长出征兵种兵力
+}
+message SlgRallyCreateResp {
+  ErrorCode code = 1;     // 错误码
+  SlgRallyInfo rally = 2; // 新建集结详情
+}
+
+// 派兵加入指定联盟集结
+message SlgRallyJoinReq {
+  int64 rallyId = 1;                     // 目标集结 ID
+  repeated int32 heroIds = 2;            // 成员出征英雄列表
+  map<int32, int32> unitId2CountMap = 3; // 成员出征兵种兵力
+}
+message SlgRallyJoinResp {
+  ErrorCode code = 1;     // 错误码
+  SlgRallyInfo rally = 2; // 更新后的集结详情
+}
+
+// 查询本服或跨服王座与关隘归属信息
+message SlgWonderInfoReq {
+  int32 mapId = 1; // 目标地图 ID（0 表示当前所在地图）
+}
+message SlgWonderInfoResp {
+  ErrorCode code = 1;                     // 错误码
+  int32 mapId = 2;                        // 地图 ID
+  int64 kingPlayerId = 3;                 // 现任国王/霸主玩家 ID
+  string kingNickname = 4;                // 现任国王昵称
+  int64 kingGuildId = 5;                  // 占领王座联盟 ID
+  string kingGuildName = 6;               // 占领王座联盟名
+  int64 occupyStartMs = 7;                // 持续占领起始时间
+  repeated SlgStrategicNode nodes = 8;    // 关隘与圣坛归属列表
+}
+
+// 永久迁服前置条件与可选目标服预检
+message SlgMigratePreviewReq {}
+message SlgMigratePreviewResp {
+  ErrorCode code = 1;                      // 错误码
+  int32 currentSectorId = 2;               // 当前归属区服 ID
+  int64 migrateItemCount = 3;              // 当前持有移民令数量
+  int64 cooldownRemainSec = 4;             // 迁服剩余冷却秒数（0 表示已就绪）
+  bool noGuildOk = 5;                      // 前置校验：已退出联盟
+  bool noMarchOk = 6;                      // 前置校验：无在外部队与集结
+  bool notInKvkOk = 7;                     // 前置校验：未身处跨服战场
+  bool itemEnoughOk = 8;                   // 前置校验：移民令足够
+  repeated SlgMigrateTargetSector targets = 9; // 可迁入目标区服列表
+}
+
+// 执行永久迁服（1服/2服/3服互迁）
+message SlgMigrateServerReq {
+  int32 targetSectorId = 1; // 目标区服 ID（如 1 / 2 / 3）
+}
+message SlgMigrateServerResp {
+  ErrorCode code = 1;     // 错误码
+  int32 newSectorId = 2;  // 迁入成功的新区服 ID
+  int32 newMapId = 3;     // 新大地图 ID
+  int32 newX = 4;         // 新服安全区落点 X
+  int32 newY = 5;         // 新服安全区落点 Y
+}
+
+// 查询跨服 KvK 赛程阶段与三域阵营积分
+message SlgKvkInfoReq {}
+message SlgKvkInfoResp {
+  ErrorCode code = 1;                       // 错误码
+  int32 seasonId = 2;                       // 当前赛季编号
+  string seasonName = 3;                    // 赛季名称
+  int32 phase = 4;                          // 当前阶段（0休战 1预告 2备战 3激战 4结算）
+  int64 phaseEndTimeMs = 5;                 // 当前阶段预计结束时间戳
+  int32 kvkMapId = 6;                       // 跨服战场地图 ID（10001）
+  bool inKvkMap = 7;                        // 当前玩家是否身处跨服战场
+  int64 teleportItemCount = 8;              // 持有跨服传送令数量
+  int64 myKvkScore = 9;                     // 我的个人 KvK 积分
+  repeated SlgKvkSectorScore sectorScores = 10; // 各参战区服（1/2/3服）阵营积分排行
+}
+
+// 传送进入跨服 KvK 战场
+message SlgKvkEnterReq {}
+message SlgKvkEnterResp {
+  ErrorCode code = 1; // 错误码
+  int32 kvkMapId = 2; // 跨服战场地图 ID
+  int32 newX = 3;     // 跨服战场分阵营出生落点 X
+  int32 newY = 4;     // 跨服战场分阵营出生落点 Y
+}
+
+// 主动离开跨服战场返回本服
+message SlgKvkExitReq {}
+message SlgKvkExitResp {
+  ErrorCode code = 1;    // 错误码
+  int32 homeMapId = 2;   // 本服大地图 ID
+  int32 homeX = 3;       // 本服原主城 X 坐标
+  int32 homeY = 4;       // 本服原主城 Y 坐标
+}
+
+// 永久迁服成功零断线热切通知推送
+message SlgMigrateSuccessPush {
+  int32 fromSectorId = 1; // 原区服 ID
+  int32 toSectorId = 2;   // 新区服 ID
+  string toSectorName = 3; // 新区服名称
+  int32 newX = 4;         // 新城 X 坐标
+  int32 newY = 5;         // 新城 Y 坐标
+}
+
+// 跨服 KvK 阶段变更与实时战报推送
+message SlgKvkStatePush {
+  int32 seasonId = 1;                           // 赛季 ID
+  int32 phase = 2;                              // 最新阶段
+  int64 phaseEndTimeMs = 3;                     // 阶段结束时间戳
+  string notice = 4;                            // 阶段广播公告
+  repeated SlgKvkSectorScore sectorScores = 5;  // 最新阵营积分
+}
+
+//////////下面是一些结构//////////
+
+// 联盟待帮助队列项
+message SlgGuildHelpItem {
+  string helpId = 1;      // 求助条目 ID
+  int64 playerId = 2;     // 求助盟友玩家 ID
+  string nickname = 3;    // 求助盟友昵称
+  string queueId = 4;     // 队列 ID
+  int32 queueType = 5;    // 队列类型（1建筑 2科技 4治疗）
+  int32 helpCount = 6;    // 已获帮助次数
+  int32 maxHelpCount = 7; // 上限次数
+}
+
+// 联盟集结成员
+message SlgRallyMemberInfo {
+  int64 playerId = 1;   // 成员玩家 ID
+  string nickname = 2;  // 成员昵称
+  int32 leadHeroId = 3; // 主将 ID
+  int32 troops = 4;     // 贡献兵力
+  bool arrived = 5;     // 是否已汇合抵达队长城池
+}
+
+// 联盟集结详情
+message SlgRallyInfo {
+  int64 rallyId = 1;                       // 集结唯一 ID
+  int32 mapId = 2;                         // 大地图 ID
+  int64 guildId = 3;                       // 发起联盟 ID
+  int64 leaderPlayerId = 4;                // 队长玩家 ID
+  string leaderName = 5;                   // 队长昵称
+  int64 targetObjId = 6;                   // 目标实体 ID
+  string targetName = 7;                   // 目标名称
+  int32 targetX = 8;                       // 目标 X
+  int32 targetY = 9;                       // 目标 Y
+  int32 state = 10;                        // 1=集结等待 2=行军中 3=交战中 4=已结束
+  int64 launchTimeMs = 11;                 // 预计发车时间戳
+  int32 totalTroops = 12;                  // 当前汇聚总兵力
+  int32 maxTroops = 13;                    // 集结容量上限
+  repeated SlgRallyMemberInfo members = 14; // 参战成员列表
+}
+
+// 关隘与圣坛战略据点摘要
+message SlgStrategicNode {
+  int64 objId = 1;         // 实体 ID
+  int32 objType = 2;       // 10=关隘 11=圣坛 12=王座
+  string name = 3;         // 名称
+  int32 x = 4;             // X 坐标
+  int32 y = 5;             // Y 坐标
+  int64 ownerGuildId = 6;  // 占领联盟 ID
+  string ownerGuildName = 7; // 占领联盟名
+}
+
+// 可迁入的目标区服条目
+message SlgMigrateTargetSector {
+  int32 sectorId = 1;        // 目标区服 ID
+  string sectorName = 2;     // 目标区服名
+  int32 status = 3;          // 状态
+  bool allowMigrateIn = 4;   // 是否允许迁入
+  int32 registeredCount = 5; // 区服人数
+}
+
+// KvK 参战区服阵营积分
+message SlgKvkSectorScore {
+  int32 sectorId = 1;    // 区服 ID
+  string sectorName = 2; // 区服名
+  int64 score = 3;       // 阵营总积分
+  int64 totalKills = 4;  // 阵营累计击杀
+}

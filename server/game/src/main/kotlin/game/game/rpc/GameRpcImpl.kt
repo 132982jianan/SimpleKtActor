@@ -45,7 +45,19 @@ import game.rpc.proto.GameMobaSettleAnswer
 import game.rpc.proto.GameMobaSettleAsk
 import game.rpc.proto.GamePushPlayerAnswer
 import game.rpc.proto.GamePushPlayerAsk
+import game.rpc.proto.GameAdminGrantSlgItemsAnswer
+import game.rpc.proto.GameAdminGrantSlgItemsAsk
 import game.rpc.proto.GameRpcServiceGrpcKt
+import game.rpc.proto.GameSlgBattleSettleAnswer
+import game.rpc.proto.GameSlgBattleSettleAsk
+import game.rpc.proto.GameSlgCityPlunderedAnswer
+import game.rpc.proto.GameSlgCityPlunderedAsk
+import game.rpc.proto.GameSlgGuildHelpAppliedAnswer
+import game.rpc.proto.GameSlgGuildHelpAppliedAsk
+import game.rpc.proto.GameSlgKvkForceReturnAnswer
+import game.rpc.proto.GameSlgKvkForceReturnAsk
+import game.rpc.proto.GameSlgTroopReturnAnswer
+import game.rpc.proto.GameSlgTroopReturnAsk
 
 /*
  功能：Game 节点 gRPC 服务端实现，经 SingletonFactory 零 Bean 转换直接透传 Protobuf 至 AccountService / PlayerService。
@@ -195,5 +207,47 @@ class GameRpcImpl : GameRpcServiceGrpcKt.GameRpcServiceCoroutineImplBase(), ISer
      */
     override suspend fun notifyBallGameSettle(request: GameBallSettleAsk): GameBallSettleAnswer {
         return playerService.callPlayerActorBallGameSettle(request)
+    }
+
+    /*
+     功能：受理 SLG 部队凯旋归城回写通知（在线走 PlayerActor，离线直接安全落库兜底）。
+     */
+    override suspend fun notifySlgTroopReturn(request: GameSlgTroopReturnAsk): GameSlgTroopReturnAnswer {
+        return playerService.callPlayerActorOrOfflineSlgTroopReturn(request)
+    }
+
+    /*
+     功能：受理 SLG 实时战斗结算通知（在线走 PlayerActor，离线直接安全落库兜底）。
+     */
+    override suspend fun notifySlgBattleSettle(request: GameSlgBattleSettleAsk): GameSlgBattleSettleAnswer {
+        return playerService.callPlayerActorOrOfflineSlgBattleSettle(request)
+    }
+
+    /*
+     功能：受理 SLG 主城被敌军攻破掠夺与城墙燃烧同步通知。
+     */
+    override suspend fun notifySlgCityPlundered(request: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
+        return playerService.callPlayerActorSlgCityPlundered(request)
+    }
+
+    /*
+     功能：受理 Center 盟友帮助减时生效通知。
+     */
+    override suspend fun notifySlgGuildHelpApplied(request: GameSlgGuildHelpAppliedAsk): GameSlgGuildHelpAppliedAnswer {
+        return playerService.callPlayerActorSlgGuildHelpApplied(request)
+    }
+
+    /*
+     功能：受理 Center 跨服 KvK 结算期强制返乡通知。
+     */
+    override suspend fun notifySlgKvkForceReturn(request: GameSlgKvkForceReturnAsk): GameSlgKvkForceReturnAnswer {
+        return playerService.callPlayerActorSlgKvkForceReturn(request)
+    }
+
+    /*
+     功能：受理 Insight 运维向在线玩家发放 SLG 资源或道具请求。
+     */
+    override suspend fun adminGrantSlgItems(request: GameAdminGrantSlgItemsAsk): GameAdminGrantSlgItemsAnswer {
+        return playerService.callPlayerActorAdminGrantSlgItems(request)
     }
 }
