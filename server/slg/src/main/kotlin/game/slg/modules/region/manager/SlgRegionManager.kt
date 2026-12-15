@@ -10,6 +10,7 @@ import game.common.db.model.slg.SlgBattleAttrSnapshot
 import game.common.db.model.slg.SlgHeroData
 import game.common.db.model.slg.SlgTilePoint
 import game.common.modules.id.IdService
+import game.common.modules.player.PlayerOnlineService
 import game.common.modules.slg.config.SlgConfigModule
 import game.common.modules.slg.config.SlgMapConfigModule
 import game.common.modules.slg.config.SlgUnitConfigModule
@@ -234,10 +235,24 @@ class SlgRegionManager : IService {
     }
 
     /*
-     功能：处理视口订阅，返回本 Region 视口初始全量快照。
+     功能：处理视口订阅，返回本 Region 视口初始全量快照；若防守方刚上线/重连且本区块存在攻打其主城的在途敌军，补发攻城预警。
      */
     fun handleSubscribeViewport(actor: SlgRegionActor, ask: SlgSubscribeViewportAsk): SlgSubscribeViewportAnswer {
-        val snapshot = aoiManager.subscribeViewport(actor.state, ask)
+        val state = actor.state
+        val snapshot = aoiManager.subscribeViewport(state, ask)
+        val myCity = slgWorldService.findCityByPlayerId(ask.playerId)
+        if (myCity != null && ask.gameNodeId > 0) {
+            for (troop in state.troopId2EntityMap.values) {
+                if (
+                    troop.state == SlgTroopState.SlgTroopMarching_VALUE &&
+                    troop.marchType == SlgMarchType.SlgMarchAttackCity_VALUE &&
+                    troop.targetObjId == myCity._id &&
+                    troop.ownerPlayerId != ask.playerId
+                ) {
+                    aoiManager.pushAttackWarn(state.mapId, ask.playerId, ask.gameNodeId, troop, active = true)
+                }
+            }
+        }
         return SlgSubscribeViewportAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setSnapshot(snapshot)
@@ -544,13 +559,8 @@ class SlgRegionManager : IService {
         syncPassingLinesForTroop(troop, remove = false)
         slgWorldService.updateTroopRegionIndex(troop._id, troop.ownerPlayerId, state.regionX, state.regionY)
 
-        // 若目标为敌方主城，立即发送红光攻城预警
-        if (req.marchType == SlgMarchType.SlgMarchAttackCity && req.targetObjId > 0L) {
-            val targetCity = state.objId2EntityMap[req.targetObjId]
-            if (targetCity != null && targetCity.ownerPlayerId > 0L && targetCity.ownerPlayerId != ask.playerId) {
-                aoiManager.pushAttackWarn(state.mapId, targetCity.ownerPlayerId, ask.gameNodeId, troop, active = true)
-            }
-        }
+        // 若目标为敌方主城，按全局主城投影 + 防守方真实在线 Game 节点发送红光攻城预警（离线则不发无效 RPC，待重连订阅时补推）
+        notifyCityAttackWarn(state, troop, active = true)
 
         return SlgCreateMarchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -690,9 +700,9 @@ class SlgRegionManager : IService {
     }
 
     /*
-     功能：处理撤军返城或战中主动脱战撤离。
+     功能：处理撤军返城或战中主动脱战撤离（攻城部队撤离时同步撤销防守方红光攻城预警）。
      */
-    fun handleRecallMarch(actor: SlgRegionActor, ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
+    suspend fun handleRecallMarch(actor: SlgRegionActor, ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
         val state = actor.state
         val troop = state.troopId2EntityMap[ask.troopId]
             ?: return SlgRecallMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
@@ -710,11 +720,38 @@ class SlgRegionManager : IService {
                 .setTroop(aoiManager.toTroopBrief(troop))
                 .build()
         }
+        notifyCityAttackWarn(state, troop, active = false)
         val returning = switchTroopToReturning(state, troop, slgWorldService.getTerrainMap())
         return SlgRecallMarchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setTroop(aoiManager.toTroopBrief(returning))
             .build()
+    }
+
+    /*
+     功能：跨分块查找受袭敌方主城并解析防守方真实在线 Game 节点推送/撤销红光预警（防守方离线时不发无效 RPC）。
+     */
+    private suspend fun notifyCityAttackWarn(
+        state: SlgRegionActorState,
+        troop: DbSlgTroop,
+        active: Boolean,
+    ) {
+        if (troop.marchType != SlgMarchType.SlgMarchAttackCity_VALUE || troop.targetObjId <= 0L) {
+            return
+        }
+        val targetCity = state.objId2EntityMap[troop.targetObjId]
+            ?: slgWorldService.findCityByObjId(troop.targetObjId)
+            ?: return
+        val defenderId = targetCity.ownerPlayerId
+        if (defenderId <= 0L || defenderId == troop.ownerPlayerId) {
+            return
+        }
+        val defenderGameNodeId = state.aoiGrid.playerId2GameNodeIdMap[defenderId]
+            ?: runCatching { PlayerOnlineService.getOnlineGameNodeId(defenderId) }.getOrNull()
+            ?: return
+        if (defenderGameNodeId > 0) {
+            aoiManager.pushAttackWarn(state.mapId, defenderId, defenderGameNodeId, troop, active)
+        }
     }
 
     /*

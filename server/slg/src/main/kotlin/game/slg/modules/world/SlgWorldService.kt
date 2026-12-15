@@ -1,5 +1,6 @@
 package game.slg.modules.world
 
+import game.common.db.DbSlgMapObj
 import game.common.db.DbSlgTroop
 import game.common.service.IService
 import game.common.service.SingletonFactory
@@ -71,6 +72,20 @@ class SlgWorldService : IService {
      */
     fun getActiveMapId(): Int {
         return worldCoordManager.getActiveMapId()
+    }
+
+    /*
+     功能：无锁按实体 ID 查询全局主城只读快照（跨分块安全）。
+     */
+    fun findCityByObjId(objId: Long): DbSlgMapObj? {
+        return worldCoordManager.findCityByObjId(objId)
+    }
+
+    /*
+     功能：无锁按玩家 ID 查询全局主城只读快照。
+     */
+    fun findCityByPlayerId(playerId: Long): DbSlgMapObj? {
+        return worldCoordManager.findCityByPlayerId(playerId)
     }
 
     /*

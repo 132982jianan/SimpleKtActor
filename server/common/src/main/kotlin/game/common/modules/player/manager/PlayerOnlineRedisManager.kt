@@ -25,6 +25,16 @@ object PlayerOnlineRedisManager : IService {
     }
 
     /**
+     * 查询玩家当前在线所在的 Game 节点 ID（不在线返回 null）。
+     */
+    suspend fun getOnlineGameNodeId(playerId: Long): Int? {
+        return redisManager.redisCoroutinesCommands.hget(
+            RedisKeyEnum.ONLINE_PLAYER_HASH.key,
+            playerId.toString(),
+        )?.toIntOrNull()?.takeIf { it > 0 }
+    }
+
+    /**
      * 移除玩家在线快照。
      */
     suspend fun removePlayerOnline(playerId: Long) {

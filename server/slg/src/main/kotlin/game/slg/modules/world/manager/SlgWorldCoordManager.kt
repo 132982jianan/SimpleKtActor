@@ -97,6 +97,7 @@ class SlgWorldCoordManager : IService {
 
     // ==================== 无锁只读投影（铁律：仅允许在 SlgWorldCoordActor 邮箱内写入，且 Value 全为不可变快照） ====================
     private val playerId2CityObjReadMap = ConcurrentHashMap<Long, DbSlgMapObj>()
+    private val objId2CityObjReadMap = ConcurrentHashMap<Long, DbSlgMapObj>()
     private val objId2RegionPairReadMap = ConcurrentHashMap<Long, Pair<Int, Int>>()
     private val troopId2RegionPairReadMap = ConcurrentHashMap<Long, Pair<Int, Int>>()
     private val playerId2TroopIdSetReadMap = ConcurrentHashMap<Long, Set<Long>>()
@@ -134,6 +135,20 @@ class SlgWorldCoordManager : IService {
      */
     fun getActiveMapId(): Int {
         return activeMapId
+    }
+
+    /*
+     功能：无锁读取全局主城投影（支持跨 Region 查询敌方/己方主城实体）。
+     */
+    fun findCityByObjId(objId: Long): DbSlgMapObj? {
+        return objId2CityObjReadMap[objId]
+    }
+
+    /*
+     功能：无锁按玩家 ID 读取全局主城投影。
+     */
+    fun findCityByPlayerId(playerId: Long): DbSlgMapObj? {
+        return playerId2CityObjReadMap[playerId]
     }
 
     /*
@@ -991,6 +1006,11 @@ class SlgWorldCoordManager : IService {
         playerId2CityObjReadMap.clear()
         playerId2CityObjReadMap.putAll(state.playerId2CityObjMap)
 
+        objId2CityObjReadMap.clear()
+        for (city in state.playerId2CityObjMap.values) {
+            objId2CityObjReadMap[city._id] = city
+        }
+
         objId2RegionPairReadMap.clear()
         objId2RegionPairReadMap.putAll(state.objId2RegionPairMap)
 
@@ -1034,6 +1054,7 @@ class SlgWorldCoordManager : IService {
         objId2RegionPairReadMap[obj._id] = obj.regionX to obj.regionY
         if (obj.objType == ESlgMapObjType.city && obj.ownerPlayerId > 0L) {
             playerId2CityObjReadMap[obj.ownerPlayerId] = obj
+            objId2CityObjReadMap[obj._id] = obj
         }
         if (obj.objType in listOf(ESlgMapObjType.wonder, ESlgMapObjType.pass_gate, ESlgMapObjType.altar)) {
             objId2StrategicNodeReadMap[obj._id] = obj
@@ -1046,11 +1067,13 @@ class SlgWorldCoordManager : IService {
     private fun putCityInStateAndProjection(state: SlgWorldCoordActorState, city: DbSlgMapObj) {
         state.playerId2CityObjMap[city.ownerPlayerId] = city
         playerId2CityObjReadMap[city.ownerPlayerId] = city
+        objId2CityObjReadMap[city._id] = city
     }
 
     private fun removeCityFromStateAndProjection(state: SlgWorldCoordActorState, playerId: Long, cityObjId: Long) {
         state.playerId2CityObjMap.remove(playerId)
         playerId2CityObjReadMap.remove(playerId)
+        objId2CityObjReadMap.remove(cityObjId)
         state.objId2RegionPairMap.remove(cityObjId)
         objId2RegionPairReadMap.remove(cityObjId)
     }

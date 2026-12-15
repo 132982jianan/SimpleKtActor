@@ -455,6 +455,18 @@ import unitInfantryUrl from '../../assets/slg/unit_infantry.png'
 import unitCavalryUrl from '../../assets/slg/unit_cavalry.png'
 import unitArcherUrl from '../../assets/slg/unit_archer.png'
 import unitMageUrl from '../../assets/slg/unit_mage.png'
+import unitInfantryWalkUrl from '../../assets/slg/world/unit_infantry_walk.png'
+import unitCavalryWalkUrl from '../../assets/slg/world/unit_cavalry_walk.png'
+import unitArcherWalkUrl from '../../assets/slg/world/unit_archer_walk.png'
+import unitMageWalkUrl from '../../assets/slg/world/unit_mage_walk.png'
+import unitInfantryWalkBackUrl from '../../assets/slg/world/unit_infantry_walk_back.png'
+import unitCavalryWalkBackUrl from '../../assets/slg/world/unit_cavalry_walk_back.png'
+import unitArcherWalkBackUrl from '../../assets/slg/world/unit_archer_walk_back.png'
+import unitMageWalkBackUrl from '../../assets/slg/world/unit_mage_walk_back.png'
+import unitInfantryAttackUrl from '../../assets/slg/world/unit_infantry_attack.png'
+import unitCavalryAttackUrl from '../../assets/slg/world/unit_cavalry_attack.png'
+import unitArcherAttackUrl from '../../assets/slg/world/unit_archer_attack.png'
+import unitMageAttackUrl from '../../assets/slg/world/unit_mage_attack.png'
 
 import SlgInnerCityView from './SlgInnerCityView.vue'
 import SlgHeroFormationModal from './SlgHeroFormationModal.vue'
@@ -795,6 +807,18 @@ onMounted(() => {
   sprites.unitCavalry = loadImg(unitCavalryUrl)
   sprites.unitArcher = loadImg(unitArcherUrl)
   sprites.unitMage = loadImg(unitMageUrl)
+  sprites.unitInfantryWalk = loadImg(unitInfantryWalkUrl)
+  sprites.unitCavalryWalk = loadImg(unitCavalryWalkUrl)
+  sprites.unitArcherWalk = loadImg(unitArcherWalkUrl)
+  sprites.unitMageWalk = loadImg(unitMageWalkUrl)
+  sprites.unitInfantryWalkBack = loadImg(unitInfantryWalkBackUrl)
+  sprites.unitCavalryWalkBack = loadImg(unitCavalryWalkBackUrl)
+  sprites.unitArcherWalkBack = loadImg(unitArcherWalkBackUrl)
+  sprites.unitMageWalkBack = loadImg(unitMageWalkBackUrl)
+  sprites.unitInfantryAttack = loadImg(unitInfantryAttackUrl)
+  sprites.unitCavalryAttack = loadImg(unitCavalryAttackUrl)
+  sprites.unitArcherAttack = loadImg(unitArcherAttackUrl)
+  sprites.unitMageAttack = loadImg(unitMageAttackUrl)
 
   resizeCanvas()
   window.addEventListener('resize', resizeCanvas)

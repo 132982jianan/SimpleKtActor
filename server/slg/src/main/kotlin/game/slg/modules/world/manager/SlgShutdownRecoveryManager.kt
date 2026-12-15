@@ -4,6 +4,7 @@ import com.mongodb.client.model.Filters
 import game.common.mongo.Db
 import game.common.db.DbSlgMapObj
 import game.common.db.DbSlgTroop
+import game.common.modules.player.PlayerOnlineService
 import game.common.modules.slg.config.SlgConfigModule
 import game.common.modules.slg.config.SlgMapConfigModule
 import game.common.nacos.NodeId
@@ -229,11 +230,18 @@ class SlgShutdownRecoveryManager : IService {
             .putAllGainedItems(troop.carriedItems)
             .setHeroExpGain(troop.heroExpPending)
             .build()
-        val resp = runCatching {
-            Cluster.callGame(NodeId(troop.gameNodeId)) { gameStub ->
-                gameStub.notifySlgTroopReturn(ask)
-            }
-        }.getOrNull()
+        // 优先查询玩家当前实时在线 Game 节点（防止玩家掉线重连切到另一台 Game 后仍发给旧节点）
+        val liveGameNodeId = runCatching { PlayerOnlineService.getOnlineGameNodeId(troop.ownerPlayerId) }.getOrNull()
+            ?: troop.gameNodeId
+        val resp = if (liveGameNodeId > 0) {
+            runCatching {
+                Cluster.callGame(NodeId(liveGameNodeId)) { gameStub ->
+                    gameStub.notifySlgTroopReturn(ask)
+                }
+            }.getOrNull()
+        } else {
+            null
+        }
         if (resp != null && resp.ok) {
             return
         }

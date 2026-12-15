@@ -15,6 +15,10 @@ object PlayerOnlineService : IService {
         playerOnlineRedisManager.setPlayerOnline(playerId, gameNodeId)
     }
 
+    suspend fun getOnlineGameNodeId(playerId: Long): Int? {
+        return playerOnlineRedisManager.getOnlineGameNodeId(playerId)
+    }
+
     suspend fun removePlayerOnline(playerId: Long) {
         playerOnlineRedisManager.removePlayerOnline(playerId)
     }

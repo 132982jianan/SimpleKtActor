@@ -251,7 +251,7 @@ class SlgRegionService : IService {
     /*
      功能：处理撤军或脱战。
      */
-    fun handleRecallMarch(actor: SlgRegionActor, ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
+    suspend fun handleRecallMarch(actor: SlgRegionActor, ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
         return regionManager.handleRecallMarch(actor, ask)
     }
 

@@ -52,6 +52,18 @@ export interface SlgSpriteAtlas {
   unitCavalry?: HTMLImageElement
   unitArcher?: HTMLImageElement
   unitMage?: HTMLImageElement
+  unitInfantryWalk?: HTMLImageElement
+  unitCavalryWalk?: HTMLImageElement
+  unitArcherWalk?: HTMLImageElement
+  unitMageWalk?: HTMLImageElement
+  unitInfantryWalkBack?: HTMLImageElement
+  unitCavalryWalkBack?: HTMLImageElement
+  unitArcherWalkBack?: HTMLImageElement
+  unitMageWalkBack?: HTMLImageElement
+  unitInfantryAttack?: HTMLImageElement
+  unitCavalryAttack?: HTMLImageElement
+  unitArcherAttack?: HTMLImageElement
+  unitMageAttack?: HTMLImageElement
 }
 
 export interface SlgRenderInput {
@@ -996,13 +1008,12 @@ function computeClientStopDistTiles(t: ProtoView<proto.ISlgTroopBrief>): number 
     const rangeX100 = Number(t.attackRangeX100 || 150)
     return rangeX100 > 200 ? Math.max(2.2, (rangeX100 - 30) / 100) : Math.max(1.5, rangeX100 / 100) + 0.3
   }
-  // 采集 / 探索 / 侦查：停在资源点外侧 1.4 格
-  if (
-    marchType === M.SlgMarchGatherResource ||
-    marchType === M.SlgMarchExploreDiscovery ||
-    marchType === M.SlgMarchScout
-  ) {
-    return 1.4
+  // 采集：直达资源点门口即进入建筑并隐藏兵模；探索/侦查停在外侧 1.2 格
+  if (marchType === M.SlgMarchGatherResource) {
+    return 0.55
+  }
+  if (marchType === M.SlgMarchExploreDiscovery || marchType === M.SlgMarchScout) {
+    return 1.2
   }
   return 0
 }
@@ -1254,8 +1265,23 @@ function renderMarchLinesLayer(input: SlgRenderInput, smoothPoses: Map<string, S
  * Layer 5: 真实 2.5D 兵种行军编队（60fps 丝滑插值位置 + 步/骑/弓/法 3D 精灵 + 自动朝向翻转 + 行军律动 + 兵力标牌）
  */
 function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, SmoothTroopPose>) {
-  const { ctx, width, height, camera, troops, selectedTroopId, myPlayerId, myGuildId, sprites, nowMs } = input
+  const { ctx, width, height, camera, troops, battles, selectedTroopId, myPlayerId, myGuildId, sprites, nowMs } = input
   const unitNames = ['', '步兵团', '骑兵团', '弓兵团', '法术团']
+
+  // 建立战场敌对目标实时坐标索引（确保战斗中部队 100% 精准面向对手攻击，绝不背对或斜看）
+  const battleEnemyPosByTroopId = new Map<string, { wx: number; wy: number }>()
+  for (const b of battles) {
+    for (const u of b.units) {
+      const opp = b.units.find(other => other.side !== u.side && Number(other.currentTroops || 0) > 0)
+        ?? b.units.find(other => other.side !== u.side)
+      if (opp) {
+        battleEnemyPosByTroopId.set(String(u.unitEntityId), {
+          wx: Number(opp.x100) / 100,
+          wy: Number(opp.y100) / 100,
+        })
+      }
+    }
+  }
 
   // 按实时插值深度排序绘制部队
   const sortedTroops = [...troops].sort((a, b) => {
@@ -1268,40 +1294,89 @@ function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, Smoot
 
   for (const t of sortedTroops) {
     const troopId = String(t.troopId)
+    const stateNum = Number(t.state || 0)
+    const isMine = String(t.ownerPlayerId) === myPlayerId
+    const isAlly = !isMine && Boolean(myGuildId) && String(t.guildId) === myGuildId
+    const isSelected = selectedTroopId === troopId
+    const scale = Math.max(0.55, camera.zoom)
+    const uClass = Number(t.primaryUnitClass || 1)
+    const cur = Number(t.currentTroops ?? 0)
+
+    // 采集中 / 驻防中：士兵进入资源点或建筑内部并隐藏兵模，仅在目标点绘制柔和采集特效与状态铭牌
+    if (stateNum === proto.SlgTroopState.SlgTroopGathering) {
+      const gx = Number(t.targetX || (Number(t.curX ?? 0) / 100))
+      const gy = Number(t.targetY || (Number(t.curY ?? 0) / 100))
+      const gPt = worldToScreen(gx, gy, camera, width, height)
+      if (gPt.sx >= -120 && gPt.sx <= width + 120 && gPt.sy >= -120 && gPt.sy <= height + 120) {
+        drawGatheringNodeVfx(ctx, gPt.sx, gPt.sy, scale, isMine, isAlly, isSelected, cur, nowMs, camera.zoom)
+      }
+      continue
+    }
+
     const pose = smoothPoses.get(troopId)
     const wx = pose ? pose.wx : Number(t.curX ?? 0) / 100
     const wy = pose ? pose.wy : Number(t.curY ?? 0) / 100
     const { sx, sy } = worldToScreen(wx, wy, camera, width, height)
     if (sx < -110 || sx > width + 110 || sy < -110 || sy > height + 110) continue
 
-    const isMine = String(t.ownerPlayerId) === myPlayerId
-    const isAlly = !isMine && myGuildId && String(t.guildId) === myGuildId
-    const isSelected = selectedTroopId === troopId
-    const scale = Math.max(0.55, camera.zoom)
+    const isMoving = stateNum === proto.SlgTroopState.SlgTroopMarching || stateNum === proto.SlgTroopState.SlgTroopReturning
+    const isFighting = stateNum === proto.SlgTroopState.SlgTroopFighting
 
-    // 按当前段世界方向转成等距屏幕 X 方向（dx - dy < 0 即朝左走）
-    const screenHeadingDx = pose ? (pose.headingWorldDx - pose.headingWorldDy) : 0
-    const facingLeft = screenHeadingDx < -0.05
-    const isMoving = Number(t.state || 0) === 1 || Number(t.state || 0) === 6
-    const bob = isMoving ? Math.abs(Math.sin(nowMs * 0.011 + Number(t.troopId) % 7)) * 3.0 * scale : 0
+    // 计算真实等距 2D 屏幕朝向向量（战斗时优先锁向敌方真实坐标，行军时沿路径当前段）
+    let hWorldDx = pose ? pose.headingWorldDx : (Number(t.targetX ?? wx) - wx)
+    let hWorldDy = pose ? pose.headingWorldDy : (Number(t.targetY ?? wy) - wy)
+    let targetScreenPt: { sx: number; sy: number } | null = null
+    if (isFighting) {
+      const enemyPos = battleEnemyPosByTroopId.get(troopId)
+      const twx = enemyPos ? enemyPos.wx : Number(t.targetX ?? wx)
+      const twy = enemyPos ? enemyPos.wy : Number(t.targetY ?? wy)
+      if (Math.hypot(twx - wx, twy - wy) > 0.05) {
+        hWorldDx = twx - wx
+        hWorldDy = twy - wy
+      }
+      targetScreenPt = worldToScreen(twx, twy, camera, width, height)
+    }
 
-    // 1) 脚下斜向投影 + 己方/盟友/敌方脚底阵营光环
+    const screenDx = (hWorldDx - hWorldDy) * (TILE_W * 0.5)
+    const screenDy = (hWorldDx + hWorldDy) * (TILE_H * 0.5)
+    const screenLen = Math.hypot(screenDx, screenDy)
+    const ux = screenLen > 0.01 ? screenDx / screenLen : 1
+    const uy = screenLen > 0.01 ? screenDy / screenLen : 0
+    const facingLeft = ux < -0.08
+    const facingUp = uy < -0.18
+
+    // 1) 己方/盟友/敌方脚底阵营光环（脚踏实地，绝不上下弹跳）
     ctx.save()
-    ctx.fillStyle = 'rgba(20, 32, 14, 0.36)'
-    ctx.beginPath()
-    ctx.ellipse(sx - 6 * scale, sy + 5 * scale, 24 * scale, 11 * scale, -0.18, 0, Math.PI * 2)
-    ctx.fill()
-
     const ringColor = isSelected ? '#fde047' : isMine ? '#4ade80' : isAlly ? '#38bdf8' : '#f87171'
     ctx.strokeStyle = ringColor
     ctx.lineWidth = isSelected ? 2.6 : 1.8
     ctx.beginPath()
-    ctx.ellipse(sx, sy + 3 * scale, (isSelected ? 29 : 23) * scale, (isSelected ? 14 : 11) * scale, 0, 0, Math.PI * 2)
+    ctx.ellipse(sx, sy + 4 * scale, (isSelected ? 33 : 27) * scale, (isSelected ? 16 : 12.5) * scale, 0, 0, Math.PI * 2)
     ctx.stroke()
 
-    // 2) 绘制 2.5D 兵种编队透明精灵（自动水平翻转面向前进方向）
-    const uClass = Number(t.primaryUnitClass || 1)
-    const unitImg = uClass === 2
+    // 2) 选择对应动作与视角序列图（战斗用专属 4 帧攻击动作；行军按上下象限切正/背 3/4 视角 + 左右镜像实现全 4 向朝向）
+    const walkFront = uClass === 2
+      ? sprites.unitCavalryWalk
+      : uClass === 3
+        ? sprites.unitArcherWalk
+        : uClass === 4
+          ? sprites.unitMageWalk
+          : sprites.unitInfantryWalk
+    const walkBack = uClass === 2
+      ? sprites.unitCavalryWalkBack
+      : uClass === 3
+        ? sprites.unitArcherWalkBack
+        : uClass === 4
+          ? sprites.unitMageWalkBack
+          : sprites.unitInfantryWalkBack
+    const attackSheet = uClass === 2
+      ? sprites.unitCavalryAttack
+      : uClass === 3
+        ? sprites.unitArcherAttack
+        : uClass === 4
+          ? sprites.unitMageAttack
+          : sprites.unitInfantryAttack
+    const fallbackImg = uClass === 2
       ? sprites.unitCavalry
       : uClass === 3
         ? sprites.unitArcher
@@ -1309,30 +1384,48 @@ function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, Smoot
           ? sprites.unitMage
           : sprites.unitInfantry
 
-    if (unitImg?.complete && unitImg.naturalWidth > 0) {
+    const activeSheet = isFighting && attackSheet?.complete && attackSheet.naturalWidth >= 1024
+      ? attackSheet
+      : (facingUp && walkBack?.complete && walkBack.naturalWidth >= 1024 ? walkBack : walkFront)
+
+    if (activeSheet?.complete && activeSheet.naturalWidth >= 1024 && activeSheet.naturalHeight > 0) {
+      drawWalkingSquad(
+        ctx,
+        activeSheet,
+        sx,
+        sy,
+        scale,
+        uClass,
+        ux,
+        uy,
+        facingLeft,
+        isMoving,
+        isFighting,
+        targetScreenPt,
+        nowMs,
+        Number(t.troopId) || 0,
+      )
+    } else if (fallbackImg?.complete && fallbackImg.naturalWidth > 0) {
       const drawW = 66 * scale
-      const drawH = (unitImg.naturalHeight / unitImg.naturalWidth) * drawW
+      const drawH = (fallbackImg.naturalHeight / fallbackImg.naturalWidth) * drawW
       ctx.save()
-      ctx.translate(sx, sy - bob)
+      ctx.translate(sx, sy)
       if (facingLeft) ctx.scale(-1, 1)
-      ctx.drawImage(unitImg, -drawW * 0.5, -drawH * 0.84, drawW, drawH)
+      ctx.drawImage(fallbackImg, -drawW * 0.5, -drawH * 0.84, drawW, drawH)
       ctx.restore()
     } else {
       ctx.fillStyle = ringColor
       ctx.beginPath()
-      ctx.arc(sx, sy - 10 * scale - bob, 12 * scale, 0, Math.PI * 2)
+      ctx.arc(sx, sy - 10 * scale, 12 * scale, 0, Math.PI * 2)
       ctx.fill()
     }
 
-    // 3) 精致血条 + 部队兵种/兵力/方向小铭牌（交战中由战斗层统一绘制血条+怒气条，避免双血条压住铭牌）
-    const cur = Number(t.currentTroops ?? 0)
+    // 3) 精致血条 + 部队兵种/兵力/8向箭头铭牌（贴地平移，不跳动；交战中由战斗层统一绘制血条+怒气条）
     const max = Math.max(1, Number(t.maxTroops ?? 1))
     const barW = Math.max(46, 54 * Math.min(camera.zoom, 1.25))
-    const isFighting = Number(t.state || 0) === proto.SlgTroopState.SlgTroopFighting
-    const barY = sy - 54 * scale - bob
+    const barY = sy - 58 * scale
 
     if (!isFighting) {
-      // 非交战态：兵力条外框
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)'
       roundRect(ctx, sx - barW * 0.5, barY, barW, 6, 3)
       ctx.fill()
@@ -1341,9 +1434,8 @@ function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, Smoot
       ctx.fill()
     }
 
-    // 兵种 & 方向小标签（例如 "▶ 步兵团 · 2,100" 或 "◀ 骑兵团 · 1,500"）
     if (camera.zoom >= 0.58) {
-      const dirMark = isMoving ? (facingLeft ? '◀ ' : '▶ ') : ''
+      const dirMark = isMoving ? `${resolveEightWayArrow(ux, uy)} ` : isFighting ? '⚔ ' : ''
       const badgeText = `${dirMark}${unitNames[uClass] || '军团'} · ${cur.toLocaleString()}`
       const fSize = Math.max(9, Math.round(10 * Math.min(camera.zoom, 1.2)))
       ctx.font = `700 ${fSize}px "PingFang SC", "Microsoft YaHei", sans-serif`
@@ -1367,6 +1459,388 @@ function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, Smoot
 
     ctx.restore()
   }
+}
+
+function resolveEightWayArrow(ux: number, uy: number): string {
+  const deg = (Math.atan2(uy, ux) * 180) / Math.PI
+  if (deg >= -22.5 && deg < 22.5) return '▶'
+  if (deg >= 22.5 && deg < 67.5) return '↘'
+  if (deg >= 67.5 && deg < 112.5) return '▼'
+  if (deg >= 112.5 && deg < 157.5) return '↙'
+  if (deg >= -67.5 && deg < -22.5) return '↗'
+  if (deg >= -112.5 && deg < -67.5) return '▲'
+  if (deg >= -157.5 && deg < -112.5) return '↖'
+  return '◀'
+}
+
+/**
+ * 资源点采集中特效：士兵进入矿点/农田后隐藏兵模，仅在建筑本身叠加旋转采集光环 + 上升丰收粒子 + 悬浮采集中铭牌。
+ */
+function drawGatheringNodeVfx(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  scale: number,
+  isMine: boolean,
+  isAlly: boolean,
+  isSelected: boolean,
+  troopCount: number,
+  nowMs: number,
+  zoom: number,
+) {
+  const accent = isSelected ? '#fde047' : isMine ? '#4ade80' : isAlly ? '#38bdf8' : '#f87171'
+  const glow = isMine ? 'rgba(74, 222, 128, 0.28)' : isAlly ? 'rgba(56, 189, 248, 0.28)' : 'rgba(248, 113, 113, 0.28)'
+
+  ctx.save()
+  // 1) 资源点底座缓慢旋转采集光环
+  ctx.save()
+  ctx.translate(sx, sy + 4 * scale)
+  ctx.scale(1, 0.48)
+  const aura = ctx.createRadialGradient(0, 0, 14 * scale, 0, 0, 44 * scale)
+  aura.addColorStop(0, 'rgba(250, 204, 21, 0)')
+  aura.addColorStop(0.7, glow)
+  aura.addColorStop(1, 'rgba(250, 204, 21, 0)')
+  ctx.fillStyle = aura
+  ctx.beginPath()
+  ctx.arc(0, 0, 44 * scale, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.rotate((nowMs * 0.0012) % (Math.PI * 2))
+  ctx.strokeStyle = accent
+  ctx.lineWidth = Math.max(1.6, 2.4 * scale)
+  ctx.setLineDash([10 * scale, 7 * scale])
+  ctx.beginPath()
+  ctx.arc(0, 0, 36 * scale, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+
+  // 2) 资源建筑上空缓慢飘起的 6 颗丰收微光粒子
+  for (let i = 0; i < 6; i++) {
+    const t = ((nowMs * 0.00055 + i * 0.166) % 1)
+    const angle = i * 1.15 + nowMs * 0.001
+    const px = sx + Math.cos(angle) * (12 + (i % 3) * 7) * scale
+    const py = sy - 6 * scale - t * 44 * scale
+    const a = Math.sin(t * Math.PI) * 0.9
+    ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${a.toFixed(2)})` : `rgba(134, 239, 172, ${a.toFixed(2)})`
+    ctx.beginPath()
+    ctx.arc(px, py, (1.8 + (i % 2) * 1.1) * scale, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // 3) 建筑顶部轻摇悬浮的“⛏ 采集中”状态标牌
+  if (zoom >= 0.5) {
+    const floatBob = Math.sin(nowMs * 0.004) * 2.5 * scale
+    const label = `⛏ 采集中 · ${troopCount.toLocaleString()}`
+    const fSize = Math.max(9, Math.round(10.5 * Math.min(zoom, 1.2)))
+    ctx.font = `800 ${fSize}px "PingFang SC", "Microsoft YaHei", sans-serif`
+    const tw = ctx.measureText(label).width
+    const pw = tw + 16
+    const ph = fSize + 8
+    const py = sy - 58 * scale + floatBob
+
+    ctx.fillStyle = 'rgba(18, 28, 16, 0.9)'
+    roundRect(ctx, sx - pw * 0.5, py, pw, ph, 999)
+    ctx.fill()
+    ctx.strokeStyle = accent
+    ctx.lineWidth = 1.4
+    ctx.stroke()
+
+    ctx.fillStyle = '#fef08a'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, sx, py + ph * 0.53)
+  }
+  ctx.restore()
+}
+
+/**
+ * 3 人 2D 向量对齐楔形方阵 + 4 帧行走/奔跑 & 4 帧专属攻击动作渲染器：
+ * - 行军：自动按上/下象限切换背影/正面序列帧 + 2D 向量楔形排布 + 沿反方向扬尘；
+ * - 战斗：步兵挥剑劈斩(+剑气弧)、骑兵长枪突刺(+冲锋光锥)、弓兵拉弓射箭(+抛物线箭雨)、法师举杖施法(+奥术法阵与飞弹)！
+ */
+function drawWalkingSquad(
+  ctx: CanvasRenderingContext2D,
+  sheet: HTMLImageElement,
+  sx: number,
+  sy: number,
+  scale: number,
+  unitClass: number,
+  ux: number,
+  uy: number,
+  facingLeft: boolean,
+  isMoving: boolean,
+  isFighting: boolean,
+  targetScreenPt: { sx: number; sy: number } | null,
+  nowMs: number,
+  troopSeed: number,
+) {
+  const isCavalry = unitClass === 2
+  const cellW = sheet.naturalWidth / 4
+  const cellH = sheet.naturalHeight
+  const memberSize = (isCavalry ? 56 : 48) * scale
+  const footAnchorRatio = 242 / 256
+
+  // 垂直于行进/攻击方向的侧翼向量（保持等距扁平透视感）
+  const px = -uy
+  const py = ux
+  const fwdDist = (isCavalry ? 12 : 10) * scale
+  const backDist = (isCavalry ? 13 : 11) * scale
+  const flankSpread = (isCavalry ? 13 : 11) * scale
+
+  // 3 人楔形小队：领队永远在行进/迎敌最前方，两名侧翼在后方展开，并按屏幕 Y 实时深度排序
+  const members = [
+    {
+      mx: sx + ux * fwdDist,
+      my: sy + uy * fwdDist * 0.72,
+      phase: 0.0,
+    },
+    {
+      mx: sx - ux * backDist + px * flankSpread,
+      my: sy - uy * backDist * 0.72 + py * flankSpread * 0.62,
+      phase: 0.34,
+    },
+    {
+      mx: sx - ux * backDist - px * flankSpread,
+      my: sy - uy * backDist * 0.72 - py * flankSpread * 0.62,
+      phase: 0.67,
+    },
+  ].sort((a, b) => a.my - b.my)
+
+  const walkFps = isCavalry ? 8.8 : 7.4
+  const walkBase = (nowMs / 1000) * walkFps + (troopSeed % 11) * 0.37
+  // 战斗动作节拍：每 ~0.88s 完成一次完整 4 帧起手->蓄力/拉弓->劈斩/放箭/施法->收招循环
+  const attackCycleHz = unitClass === 2 ? 1.25 : unitClass === 3 ? 1.15 : 1.18
+  const attackBase = (nowMs / 1000) * attackCycleHz + (troopSeed % 7) * 0.19
+
+  for (let i = 0; i < members.length; i++) {
+    const m = members[i]
+
+    // 1) 每名士兵脚底独立接触阴影（紧贴地面，永不离地）
+    ctx.fillStyle = 'rgba(20, 32, 14, 0.34)'
+    ctx.beginPath()
+    ctx.ellipse(
+      m.mx - ux * 3 * scale,
+      m.my + 1.5 * scale,
+      (isCavalry ? 15 : 10) * scale,
+      (isCavalry ? 6 : 4.5) * scale,
+      0,
+      0,
+      Math.PI * 2,
+    )
+    ctx.fill()
+
+    // 2) 行走时的脚后跟扬尘（严格沿行进反方向 -ux/-uy 飘散）
+    if (isMoving) {
+      const dustPhase = (walkBase * 0.25 + m.phase) % 1
+      const dustX = m.mx - ux * (4 + dustPhase * 13) * scale
+      const dustY = m.my - uy * (3 + dustPhase * 9) * scale - dustPhase * 2.5 * scale
+      const dustAlpha = Math.sin(dustPhase * Math.PI) * 0.38
+      if (dustAlpha > 0.03) {
+        ctx.fillStyle = `rgba(226, 214, 178, ${dustAlpha.toFixed(3)})`
+        ctx.beginPath()
+        ctx.arc(dustX, dustY, (2.2 + dustPhase * 2.4) * scale, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    // 3) 法师战斗吟唱时的脚底奥术法阵微光
+    let frameIdx = 1
+    let lungeX = 0
+    let lungeY = 0
+    let strikeProgress = -1
+
+    if (isMoving) {
+      frameIdx = Math.floor(walkBase + m.phase * 4) & 3
+    } else if (isFighting) {
+      const cyc = (attackBase + m.phase) % 1
+      // 0..0.22: Frame 0 起手；0.22..0.52: Frame 1 蓄力/拉弓/高举法杖；0.52..0.78: Frame 2 劈斩/放箭/施法爆发；0.78..1.0: Frame 3 收招
+      if (cyc < 0.22) {
+        frameIdx = 0
+      } else if (cyc < 0.52) {
+        frameIdx = 1
+        // 蓄力微小后撤
+        const backPull = Math.sin(((cyc - 0.22) / 0.30) * Math.PI) * (unitClass === 3 ? 1.5 : 2.2) * scale
+        lungeX = -ux * backPull
+        lungeY = -uy * backPull * 0.65
+      } else if (cyc < 0.78) {
+        frameIdx = 2
+        strikeProgress = (cyc - 0.52) / 0.26
+        const pushAmt = Math.sin(strikeProgress * Math.PI) * (unitClass === 2 ? 7.5 : unitClass === 1 ? 5.5 : 2.0) * scale
+        lungeX = ux * pushAmt
+        lungeY = uy * pushAmt * 0.65
+      } else {
+        frameIdx = 3
+      }
+
+      if (unitClass === 4 && (frameIdx === 1 || frameIdx === 2)) {
+        const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.015 + i)
+        ctx.save()
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.35 + pulse * 0.4).toFixed(2)})`
+        ctx.lineWidth = 1.6 * scale
+        ctx.beginPath()
+        ctx.ellipse(m.mx, m.my + 1 * scale, 13 * scale, 6 * scale, 0, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.restore()
+      }
+    }
+
+    // 4) 绘制当前帧士兵精灵
+    ctx.save()
+    ctx.translate(m.mx + lungeX, m.my + lungeY)
+    if (facingLeft) ctx.scale(-1, 1)
+    ctx.drawImage(
+      sheet,
+      frameIdx * cellW,
+      0,
+      cellW,
+      cellH,
+      -memberSize * 0.5,
+      -memberSize * footAnchorRatio,
+      memberSize,
+      memberSize,
+    )
+    ctx.restore()
+
+    // 5) 爆发帧兵种专属攻击特效（剑气斩击 / 枪锋突刺 / 抛物线箭矢 / 飞驰奥术球）
+    if (isFighting && strikeProgress >= 0) {
+      drawUnitStrikeVfx(
+        ctx,
+        unitClass,
+        m.mx + lungeX,
+        m.my + lungeY - 18 * scale,
+        ux,
+        uy,
+        targetScreenPt,
+        strikeProgress,
+        scale,
+      )
+    }
+  }
+}
+
+/**
+ * 与 4 帧战斗动作爆发帧精确同步的兵种攻击特效：
+ * 1=步兵月牙剑气斩、2=骑兵长枪突刺光锥、3=弓兵抛物线箭矢、4=法师发光奥术飞弹。
+ */
+function drawUnitStrikeVfx(
+  ctx: CanvasRenderingContext2D,
+  unitClass: number,
+  originX: number,
+  originY: number,
+  ux: number,
+  uy: number,
+  targetPt: { sx: number; sy: number } | null,
+  t: number,
+  scale: number,
+) {
+  const angle = Math.atan2(uy, ux)
+  const alpha = Math.sin(t * Math.PI)
+  if (alpha <= 0.04) return
+
+  ctx.save()
+  if (unitClass === 1) {
+    // 步兵：月牙白金斩击剑气弧
+    ctx.translate(originX + ux * 16 * scale, originY + uy * 12 * scale)
+    ctx.rotate(angle)
+    ctx.strokeStyle = `rgba(254, 249, 195, ${(alpha * 0.95).toFixed(2)})`
+    ctx.lineWidth = (3.4 - t * 1.4) * scale
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.arc(-4 * scale, 0, (12 + t * 7) * scale, -0.95 + t * 0.4, 0.75 + t * 0.35)
+    ctx.stroke()
+  } else if (unitClass === 2) {
+    // 骑兵：锐利蓝金长枪突刺冲击线
+    ctx.translate(originX + ux * 14 * scale, originY + uy * 10 * scale)
+    ctx.rotate(angle)
+    const len = (18 + t * 18) * scale
+    const grad = ctx.createLinearGradient(0, 0, len, 0)
+    grad.addColorStop(0, 'rgba(125, 211, 252, 0)')
+    grad.addColorStop(0.6, `rgba(186, 230, 253, ${(alpha * 0.9).toFixed(2)})`)
+    grad.addColorStop(1, `rgba(254, 240, 138, ${alpha.toFixed(2)})`)
+    ctx.strokeStyle = grad
+    ctx.lineWidth = 3.2 * scale
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(len, 0)
+    ctx.stroke()
+  } else if (unitClass === 3 && targetPt) {
+    // 弓兵：真实抛物线弧线箭矢飞向敌方目标（含箭羽尾迹与命中火花）
+    const tx = targetPt.sx
+    const ty = targetPt.sy - 18 * scale
+    const dist = Math.hypot(tx - originX, ty - originY)
+    const arcH = Math.min(46 * scale, Math.max(14 * scale, dist * 0.24))
+    const px = originX + (tx - originX) * t
+    const py = originY + (ty - originY) * t - 4 * arcH * t * (1 - t)
+    const prevT = Math.max(0, t - 0.14)
+    const prevX = originX + (tx - originX) * prevT
+    const prevY = originY + (ty - originY) * prevT - 4 * arcH * prevT * (1 - prevT)
+    const aAngle = Math.atan2(py - prevY, px - prevX)
+
+    // 淡白羽流轨迹
+    ctx.strokeStyle = `rgba(254, 249, 195, ${(alpha * 0.55).toFixed(2)})`
+    ctx.lineWidth = 1.6 * scale
+    ctx.beginPath()
+    ctx.moveTo(prevX, prevY)
+    ctx.lineTo(px, py)
+    ctx.stroke()
+
+    // 实体木杆箭矢 + 亮白箭簇
+    ctx.translate(px, py)
+    ctx.rotate(aAngle)
+    ctx.strokeStyle = '#fde68a'
+    ctx.lineWidth = 2.0 * scale
+    ctx.beginPath()
+    ctx.moveTo(-9 * scale, 0)
+    ctx.lineTo(5 * scale, 0)
+    ctx.stroke()
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.moveTo(7 * scale, 0)
+    ctx.lineTo(2 * scale, -2.5 * scale)
+    ctx.lineTo(2 * scale, 2.5 * scale)
+    ctx.closePath()
+    ctx.fill()
+  } else if (unitClass === 4 && targetPt) {
+    // 法师：高能青蓝奥术能量球抛射 + 拖尾光斑 + 命中爆裂环
+    const tx = targetPt.sx
+    const ty = targetPt.sy - 18 * scale
+    const arcH = 22 * scale
+    const px = originX + (tx - originX) * t
+    const py = originY + (ty - originY) * t - 4 * arcH * t * (1 - t)
+    const prevT = Math.max(0, t - 0.18)
+    const prevX = originX + (tx - originX) * prevT
+    const prevY = originY + (ty - originY) * prevT - 4 * arcH * prevT * (1 - prevT)
+
+    const trail = ctx.createLinearGradient(prevX, prevY, px, py)
+    trail.addColorStop(0, 'rgba(56, 189, 248, 0)')
+    trail.addColorStop(1, `rgba(125, 211, 252, ${(alpha * 0.85).toFixed(2)})`)
+    ctx.strokeStyle = trail
+    ctx.lineWidth = 4.2 * scale
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(prevX, prevY)
+    ctx.lineTo(px, py)
+    ctx.stroke()
+
+    const orb = ctx.createRadialGradient(px, py, 0.5, px, py, 7.5 * scale)
+    orb.addColorStop(0, '#ffffff')
+    orb.addColorStop(0.45, '#38bdf8')
+    orb.addColorStop(1, 'rgba(56, 189, 248, 0)')
+    ctx.fillStyle = orb
+    ctx.beginPath()
+    ctx.arc(px, py, 7.5 * scale, 0, Math.PI * 2)
+    ctx.fill()
+
+    if (t > 0.82) {
+      const burst = (t - 0.82) / 0.18
+      ctx.strokeStyle = `rgba(186, 230, 253, ${((1 - burst) * 0.9).toFixed(2)})`
+      ctx.lineWidth = 2 * scale
+      ctx.beginPath()
+      ctx.arc(tx, ty, (6 + burst * 14) * scale, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
 }
 
 function renderBattleVfxLayer(input: SlgRenderInput) {
@@ -1413,15 +1887,17 @@ function renderBattleVfxLayer(input: SlgRenderInput) {
 
     ctx.save()
     ctx.globalAlpha = alpha
+    const textStackByTarget = new Map<string, number>()
     for (const ev of battle.events.slice(0, 14)) {
-      const src = unitPosMap.get(String(ev.sourceId))
-      const dst = unitPosMap.get(String(ev.targetId))
-      if (ev.eventType === 3 && src && dst) {
-        ctx.strokeStyle = '#fef08a'
-        ctx.lineWidth = 2.2
+      const targetKey = String(ev.targetId)
+      const dst = unitPosMap.get(targetKey)
+      // 抛射箭矢/法球已由兵种攻击动作帧精确同步绘制，此处仅对受击点绘制命中火花与技能 AoE 圈，并错层排布飘字避免重叠
+      if (ev.eventType === 3 && dst && ageMs < 420) {
+        const sparkT = ageMs / 420
+        ctx.strokeStyle = `rgba(254, 240, 138, ${((1 - sparkT) * 0.85).toFixed(2)})`
+        ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.moveTo(src.sx, src.sy - 14)
-        ctx.lineTo(dst.sx, dst.sy - 14)
+        ctx.arc(dst.sx, dst.sy - 16 * camera.zoom, (5 + sparkT * 12) * camera.zoom, 0, Math.PI * 2)
         ctx.stroke()
       }
       if (ev.eventType === 4 && Number(ev.aoeRadiusX100) > 0 && dst) {
@@ -1435,6 +1911,8 @@ function renderBattleVfxLayer(input: SlgRenderInput) {
         ctx.stroke()
       }
       if (dst && (Number(ev.value) > 0 || ev.label)) {
+        const stackIdx = textStackByTarget.get(targetKey) ?? 0
+        textStackByTarget.set(targetKey, stackIdx + 1)
         const text = ev.eventType === 5
           ? `+${ev.value} 治疗`
           : ev.eventType === 6
@@ -1442,13 +1920,14 @@ function renderBattleVfxLayer(input: SlgRenderInput) {
             : ev.value
               ? `-${ev.value}${ev.crit ? '!' : ''}${ev.label ? ` ${ev.label}` : ''}`
               : (ev.label || '')
+        const ty = dst.sy - 72 * camera.zoom - floatY - stackIdx * 17
         ctx.font = ev.crit ? '800 15px sans-serif' : '700 12px sans-serif'
         ctx.textAlign = 'center'
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)'
         ctx.lineWidth = 3
-        ctx.strokeText(text, dst.sx, dst.sy - 68 * camera.zoom - floatY)
+        ctx.strokeText(text, dst.sx, ty)
         ctx.fillStyle = ev.eventType === 5 ? '#4ade80' : ev.eventType === 6 ? '#38bdf8' : ev.crit ? '#fde047' : '#f87171'
-        ctx.fillText(text, dst.sx, dst.sy - 68 * camera.zoom - floatY)
+        ctx.fillText(text, dst.sx, ty)
       }
     }
     ctx.restore()
