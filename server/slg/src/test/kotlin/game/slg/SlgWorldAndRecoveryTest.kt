@@ -1,6 +1,7 @@
 package game.slg
 
 import com.google.gson.JsonParser
+import game.common.actor.ActorManagerService
 import game.common.db.DbSlgMapObj
 import game.common.db.DbSlgTroop
 import game.common.db.model.slg.SlgBattleAttrSnapshot
@@ -8,15 +9,29 @@ import game.common.db.model.slg.SlgTilePoint
 import game.common.modules.slg.config.SlgConfigModule
 import game.common.modules.slg.config.SlgMapConfigModule
 import game.common.service.SingletonFactory
+import game.common.service.registry.ServiceRegistry
 import game.common.xls.ESlgMapObjType
 import game.common.xls.Tables
 import game.proto.SlgMarchType
 import game.proto.SlgTroopState
+import game.rpc.proto.ActorAnswer
+import game.rpc.proto.SlgCheckPlayerBusyAsk
+import game.rpc.proto.SlgWorldCoordInitAsk
+import game.rpc.proto.SlgWorldTroopIndexSyncAsk
+import game.rpc.proto.SlgWorldWatcherSyncAsk
+import game.slg.modules.actorHandler.SlgWorldCoordActorHandler
+import game.slg.modules.rally.SlgRallyService
 import game.slg.modules.region.model.SlgAoiBucketGrid
 import game.slg.modules.region.model.SlgLineOverlay
+import game.slg.modules.world.SlgWorldService
+import game.slg.modules.world.actor.SlgWorldCoordActorId
 import game.slg.modules.world.manager.SlgShutdownRecoveryManager
+import game.slg.modules.world.manager.SlgWorldCoordManager
 import game.slg.modules.world.model.SlgAStarPathfinder
 import game.slg.modules.world.model.SlgTerrainMap
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import java.io.InputStreamReader
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -268,5 +283,99 @@ class SlgWorldAndRecoveryTest {
         assertEquals(SlgTroopState.SlgTroopReturning_VALUE, recCrash.state)
         assertEquals(0L, recCrash.battleId)
         assertEquals(1200, recCrash.unitId2CountMap[31], "崩溃自愈不得丢失残余兵力")
+    }
+
+    @Test
+    fun worldCoordSingleWriterActorSerializesConcurrentIndexWritesAndReadProjection() = runBlocking<Unit> {
+        SingletonFactory.register(ServiceRegistry.scan("game.common", "game.slg"))
+        val actorManager = SingletonFactory.getInst(ActorManagerService::class.java)
+        val handler = SingletonFactory.getInst(SlgWorldCoordActorHandler::class.java)
+        handler.registerHandlers()
+
+        val mapId = 99
+        val coordId = SlgWorldCoordActorId(mapId)
+        val initAns = actorManager.callProto<SlgWorldCoordActorId, SlgWorldCoordInitAsk, ActorAnswer>(
+            coordId,
+            SlgWorldCoordInitAsk.newBuilder().setMapId(mapId).build(),
+        )
+        assertTrue(initAns?.ok == true, "SlgWorldCoordActor 初始化应成功")
+
+        val coordManager = SingletonFactory.getInst(SlgWorldCoordManager::class.java)
+        // 并发写入 50 支部队索引并更新分块，验证单写者 Actor 串行仲裁后不可变只读投影数量精确一致
+        val addJobs = (1L..50L).map { tid ->
+            async {
+                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, ActorAnswer>(
+                    coordId,
+                    SlgWorldTroopIndexSyncAsk.newBuilder()
+                        .setMapId(mapId)
+                        .setTroopId(tid)
+                        .setOwnerPlayerId(7001L)
+                        .setRegionX((tid % 6).toInt())
+                        .setRegionY(((tid / 6) % 6).toInt())
+                        .setRemove(false)
+                        .build(),
+                )
+            }
+        }
+        addJobs.awaitAll()
+
+        val busyAfterAdd = coordManager.checkPlayerBusy(
+            SlgCheckPlayerBusyAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).build(),
+        )
+        assertEquals(50, busyAfterAdd.activeTroopCount, "50 支部队并发登记后只读投影应精确为 50")
+
+        // 并发移除其中 30 支部队，再验证剩余精确为 20，最后全清后归零
+        val removeFirst30 = (1L..30L).map { tid ->
+            async {
+                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, ActorAnswer>(
+                    coordId,
+                    SlgWorldTroopIndexSyncAsk.newBuilder()
+                        .setMapId(mapId)
+                        .setTroopId(tid)
+                        .setOwnerPlayerId(7001L)
+                        .setRemove(true)
+                        .build(),
+                )
+            }
+        }
+        removeFirst30.awaitAll()
+        assertEquals(
+            20,
+            coordManager.checkPlayerBusy(
+                SlgCheckPlayerBusyAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).build(),
+            ).activeTroopCount,
+        )
+
+        val removeRest = (31L..50L).map { tid ->
+            async {
+                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, ActorAnswer>(
+                    coordId,
+                    SlgWorldTroopIndexSyncAsk.newBuilder()
+                        .setMapId(mapId)
+                        .setTroopId(tid)
+                        .setOwnerPlayerId(7001L)
+                        .setRemove(true)
+                        .build(),
+                )
+            }
+        }
+        removeRest.awaitAll()
+        assertEquals(
+            0,
+            coordManager.checkPlayerBusy(
+                SlgCheckPlayerBusyAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).build(),
+            ).activeTroopCount,
+        )
+
+        // 校验观察者增删也经单写者串行更新
+        actorManager.callProto<SlgWorldCoordActorId, SlgWorldWatcherSyncAsk, ActorAnswer>(
+            coordId,
+            SlgWorldWatcherSyncAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).setRemove(false).build(),
+        )
+        actorManager.callProto<SlgWorldCoordActorId, SlgWorldWatcherSyncAsk, ActorAnswer>(
+            coordId,
+            SlgWorldWatcherSyncAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).setRemove(true).build(),
+        )
+        actorManager.onShutdown()
     }
 }

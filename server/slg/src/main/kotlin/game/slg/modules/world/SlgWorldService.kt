@@ -39,12 +39,18 @@ import game.rpc.proto.SlgToggleCrossShadowAnswer
 import game.rpc.proto.SlgToggleCrossShadowAsk
 import game.rpc.proto.SlgUnsubscribeViewportAnswer
 import game.rpc.proto.SlgUnsubscribeViewportAsk
+import game.rpc.proto.SlgWorldCoordInitAsk
+import game.rpc.proto.SlgWorldObjIndexSyncAsk
+import game.rpc.proto.SlgWorldShutdownAsk
+import game.rpc.proto.SlgWorldTroopIndexSyncAsk
+import game.rpc.proto.SlgWorldWatcherSyncAsk
+import game.slg.modules.world.actor.SlgWorldCoordActor
 import game.slg.modules.world.manager.SlgShutdownRecoveryManager
 import game.slg.modules.world.manager.SlgWorldCoordManager
 import game.slg.modules.world.model.SlgTerrainMap
 
 /*
- 功能：SLG 大地图世界域对外唯一门面服务，承接全图启动恢复、停服优雅刷盘与全部大地图业务路由。
+ 功能：SLG 大地图世界域对外唯一门面服务，承接全图启动恢复、停服优雅刷盘、WorldCoordActor 单写仲裁与高频无锁只读路由。
  */
 class SlgWorldService : IService {
     private val worldCoordManager: SlgWorldCoordManager
@@ -82,14 +88,14 @@ class SlgWorldService : IService {
     }
 
     /*
-     功能：更新部队所在分块全局索引。
+     功能：异步单向通知 SlgWorldCoordActor 更新部队所在分块全局索引（严禁 Region 反向同步 call）。
      */
     fun updateTroopRegionIndex(troopId: Long, ownerPlayerId: Long, regionX: Int, regionY: Int) {
         worldCoordManager.updateTroopRegionIndex(troopId, ownerPlayerId, regionX, regionY)
     }
 
     /*
-     功能：注销归城部队全局索引。
+     功能：异步单向通知 SlgWorldCoordActor 注销归城部队全局索引。
      */
     fun removeTroopRegionIndex(troopId: Long, ownerPlayerId: Long) {
         worldCoordManager.removeTroopRegionIndex(troopId, ownerPlayerId)
@@ -103,42 +109,135 @@ class SlgWorldService : IService {
     }
 
     /*
-     功能：幂等创建或恢复玩家主城。
+     功能：在 SlgWorldCoordActor 邮箱内初始化权威索引并同步只读投影。
+     */
+    fun handleWorldCoordInit(actor: SlgWorldCoordActor, ask: SlgWorldCoordInitAsk) {
+        worldCoordManager.handleWorldCoordInit(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内标记停服状态，禁止新写入口。
+     */
+    fun handleWorldCoordShutdown(actor: SlgWorldCoordActor, ask: SlgWorldShutdownAsk) {
+        worldCoordManager.handleWorldCoordShutdown(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行幂等创建或恢复玩家主城。
+     */
+    suspend fun handleSpawnCity(actor: SlgWorldCoordActor, ask: SlgSpawnCityAsk): SlgSpawnCityAnswer {
+        return worldCoordManager.handleSpawnCity(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行原子校验并摘除主城。
+     */
+    suspend fun handleRemoveCityForMigrate(
+        actor: SlgWorldCoordActor,
+        ask: SlgRemoveCityForMigrateAsk,
+    ): SlgRemoveCityForMigrateAnswer {
+        return worldCoordManager.handleRemoveCityForMigrate(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行切换原服主城跨服虚影保护态。
+     */
+    suspend fun handleToggleCrossShadow(
+        actor: SlgWorldCoordActor,
+        ask: SlgToggleCrossShadowAsk,
+    ): SlgToggleCrossShadowAnswer {
+        return worldCoordManager.handleToggleCrossShadow(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行执行同分块或跨分块迁城。
+     */
+    suspend fun handleRelocateCity(actor: SlgWorldCoordActor, ask: SlgRelocateCityAsk): SlgRelocateCityAnswer {
+        return worldCoordManager.handleRelocateCity(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行同步主城护盾、等级与联盟归属。
+     */
+    suspend fun handleSyncCityState(actor: SlgWorldCoordActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
+        return worldCoordManager.handleSyncCityState(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行放置联盟旗帜/要塞并登记疆域中心。
+     */
+    suspend fun handleBuildGuildFlag(actor: SlgWorldCoordActor, ask: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
+        return worldCoordManager.handleBuildGuildFlag(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行执行运维统计与 KvK 分批清场。
+     */
+    suspend fun handleAdminMapControl(
+        actor: SlgWorldCoordActor,
+        ask: SlgAdminMapControlAsk,
+    ): SlgAdminMapControlAnswer {
+        return worldCoordManager.handleAdminMapControl(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行更新或注销部队路由索引并刷新不可变只读投影。
+     */
+    fun handleTroopIndexSync(actor: SlgWorldCoordActor, ask: SlgWorldTroopIndexSyncAsk) {
+        worldCoordManager.handleTroopIndexSync(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行登记或移除静态实体分块索引。
+     */
+    fun handleObjIndexSync(actor: SlgWorldCoordActor, ask: SlgWorldObjIndexSyncAsk) {
+        worldCoordManager.handleObjIndexSync(actor, ask)
+    }
+
+    /*
+     功能：在 SlgWorldCoordActor 邮箱内串行维护在线观察者集合。
+     */
+    fun handleWatcherSync(actor: SlgWorldCoordActor, ask: SlgWorldWatcherSyncAsk) {
+        worldCoordManager.handleWatcherSync(actor, ask)
+    }
+
+    /*
+     功能：幂等创建或恢复玩家主城（路由至 SlgWorldCoordActor 单写仲裁）。
      */
     suspend fun spawnCity(ask: SlgSpawnCityAsk): SlgSpawnCityAnswer {
         return worldCoordManager.spawnCity(ask)
     }
 
     /*
-     功能：永久迁服原子摘城。
+     功能：永久迁服原子摘城（路由至 SlgWorldCoordActor 单写仲裁）。
      */
     suspend fun removeCityForMigrate(ask: SlgRemoveCityForMigrateAsk): SlgRemoveCityForMigrateAnswer {
         return worldCoordManager.removeCityForMigrate(ask)
     }
 
     /*
-     功能：切换原服主城跨服虚影保护态。
+     功能：切换原服主城跨服虚影保护态（路由至 SlgWorldCoordActor 单写仲裁）。
      */
     suspend fun toggleCrossShadow(ask: SlgToggleCrossShadowAsk): SlgToggleCrossShadowAnswer {
         return worldCoordManager.toggleCrossShadow(ask)
     }
 
     /*
-     功能：随机或定点迁城。
+     功能：随机或定点迁城（路由至 SlgWorldCoordActor 单写仲裁）。
      */
     suspend fun relocateCity(ask: SlgRelocateCityAsk): SlgRelocateCityAnswer {
         return worldCoordManager.relocateCity(ask)
     }
 
     /*
-     功能：同步主城护盾与等级。
+     功能：同步主城护盾与等级（路由至 SlgWorldCoordActor 单写仲裁）。
      */
     suspend fun syncCityState(ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
         return worldCoordManager.syncCityState(ask)
     }
 
     /*
-     功能：校验玩家是否在本图有活跃部队或集结。
+     功能：无锁只读校验玩家是否在本图有活跃部队或集结。
      */
     fun checkPlayerBusy(ask: SlgCheckPlayerBusyAsk): SlgCheckPlayerBusyAnswer {
         return worldCoordManager.checkPlayerBusy(ask)
@@ -159,7 +258,7 @@ class SlgWorldService : IService {
     }
 
     /*
-     功能：查询实体详情。
+     功能：查询实体详情（优先无锁直读路由投影）。
      */
     suspend fun getObjDetail(ask: SlgGetObjDetailAsk): SlgGetObjDetailAnswer {
         return worldCoordManager.getObjDetail(ask)
@@ -180,21 +279,21 @@ class SlgWorldService : IService {
     }
 
     /*
-     功能：改道与战中拉扯。
+     功能：改道与战中拉扯（无锁直读部队路由投影，交接瞬间自动邻区回退）。
      */
     suspend fun redirectMarch(ask: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
         return worldCoordManager.redirectMarch(ask)
     }
 
     /*
-     功能：行军加速。
+     功能：行军加速（无锁直读部队路由投影，交接瞬间自动邻区回退）。
      */
     suspend fun speedupMarch(ask: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
         return worldCoordManager.speedupMarch(ask)
     }
 
     /*
-     功能：撤军或脱战。
+     功能：撤军或脱战（无锁直读部队路由投影，交接瞬间自动邻区回退）。
      */
     suspend fun recallMarch(ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
         return worldCoordManager.recallMarch(ask)
@@ -208,21 +307,21 @@ class SlgWorldService : IService {
     }
 
     /*
-     功能：放置联盟旗帜/要塞。
+     功能：放置联盟旗帜/要塞（路由至 SlgWorldCoordActor 单写仲裁）。
      */
     suspend fun buildGuildFlag(ask: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
         return worldCoordManager.buildGuildFlag(ask)
     }
 
     /*
-     功能：查询王座与关隘信息。
+     功能：无锁只读查询王座与关隘信息。
      */
     fun getWonderInfo(ask: SlgGetWonderInfoAsk): SlgGetWonderInfoAnswer {
         return worldCoordManager.getWonderInfo(ask)
     }
 
     /*
-     功能：运维监控与 KvK 分批清场。
+     功能：运维监控与 KvK 分批清场（监控只读，清场走 SlgWorldCoordActor 单写仲裁）。
      */
     suspend fun adminMapControl(ask: SlgAdminMapControlAsk): SlgAdminMapControlAnswer {
         return worldCoordManager.adminMapControl(ask)

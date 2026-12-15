@@ -609,3 +609,40 @@ message SlgKvkSupervisorTickAsk {
   int64 tickSeq = 1; // 节拍序号
 }
 
+// SLG SlgWorldCoordActor 初始化启动通知（单写仲裁器装配）
+message SlgWorldCoordInitAsk {
+  int32 mapId = 1; // 地图 ID
+}
+
+// SLG SlgRegionActor -> SlgWorldCoordActor 单向异步部队路由索引同步（严禁反向同步 call）
+message SlgWorldTroopIndexSyncAsk {
+  int32 mapId = 1;         // 地图 ID
+  int64 troopId = 2;       // 部队 ID
+  int64 ownerPlayerId = 3; // 归属玩家 ID
+  int32 regionX = 4;       // 所在分块 X
+  int32 regionY = 5;       // 所在分块 Y
+  bool remove = 6;         // true=部队归城注销 false=新出征或跨区交接更新
+}
+
+// SLG 静态实体路由索引单向异步同步（供动态野怪/资源点兜底查得后补录索引）
+message SlgWorldObjIndexSyncAsk {
+  int32 mapId = 1;   // 地图 ID
+  int64 objId = 2;   // 实体 ID
+  int32 regionX = 3; // 所在分块 X
+  int32 regionY = 4; // 所在分块 Y
+  bool remove = 5;   // true=移除索引 false=登记/更新索引
+}
+
+// SLG 大地图在线观察者集合异步同步
+message SlgWorldWatcherSyncAsk {
+  int32 mapId = 1;    // 地图 ID
+  int64 playerId = 2; // 玩家 ID
+  bool remove = 3;    // true=退订 false=订阅
+}
+
+// SLG SlgWorldCoordActor 停服标记通知（先关闭新写入口再优雅刷盘）
+message SlgWorldShutdownAsk {
+  int32 mapId = 1;   // 地图 ID
+  string reason = 2; // 停服原因
+}
+

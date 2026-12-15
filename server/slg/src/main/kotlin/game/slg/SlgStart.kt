@@ -53,9 +53,10 @@ object SlgStart : IServerStart {
     }
 
     override suspend fun start(nodeId: NodeId) {
+        val envMapId = System.getenv("SLG_MAP_ID")?.trim()?.toIntOrNull() ?: 0
         val targetMapId = when {
             configuredMapId > 0 -> configuredMapId
-            nodeId.id == 4 -> 10001
+            envMapId > 0 -> envMapId
             else -> nodeId.id
         }
         // Step 1: 初始化公共基础设施、MongoDB/Redis/Luban 与 SLG 域组件

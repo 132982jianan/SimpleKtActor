@@ -122,6 +122,10 @@ object ItemUseManager : IService {
                 val gain = (itemConfig.effectParam1 * useCount).toInt()
                 slgService.useStaminaPotion(player, gain)
             }
+            EItemType.slg_shield -> {
+                val durationSec = itemConfig.effectParam1 * useCount
+                slgService.usePeaceShieldItem(player, durationSec, syncRemote = syncRemote)
+            }
             else -> {
                 itemInventoryManager.addItems(player, mapOf(itemId to useCount), pushClient = syncRemote)
                 return failResp(itemId, ErrorCode.ItemNotUsable, player)

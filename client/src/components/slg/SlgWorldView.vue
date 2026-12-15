@@ -221,6 +221,21 @@
         <span class="medallion-label">统帅</span>
       </button>
 
+      <button class="rok-medallion-item" @click="showFormation = true">
+        <span class="rok-medallion sm">
+          <svg viewBox="0 0 36 36" class="medallion-svg-sm">
+            <!-- 预设编队阵型矢量图标 -->
+            <rect x="8" y="9" width="6" height="6" rx="1.5" fill="#ffffff"/>
+            <rect x="17" y="10.5" width="11" height="3" rx="1.5" fill="#ffffff"/>
+            <rect x="8" y="18" width="6" height="6" rx="1.5" fill="#fde047"/>
+            <rect x="17" y="19.5" width="11" height="3" rx="1.5" fill="#ffffff"/>
+            <rect x="8" y="27" width="6" height="3" rx="1.2" fill="#ffffff"/>
+            <rect x="17" y="27" width="11" height="3" rx="1.2" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span class="medallion-label">编队</span>
+      </button>
+
       <button class="rok-medallion-item" @click="showAllianceWar = true">
         <span class="rok-medallion sm">
           <svg viewBox="0 0 36 36" class="medallion-svg-sm">
@@ -281,66 +296,90 @@
           <span class="inspect-lv-hex">{{ selectedObj.level }}</span>
           <div>
             <strong>{{ cleanObjName(selectedObj) }}</strong>
-            <small>坐标 ({{ selectedObj.x }}, {{ selectedObj.y }}) · {{ selectedObj.guildName ? `[${selectedObj.guildName}]` : '中立目标' }}</small>
+            <small>
+              坐标 ({{ selectedObj.x }}, {{ selectedObj.y }}) ·
+              {{ isSelectedMyCity ? '我的主城' : selectedObj.guildName ? `[${selectedObj.guildName}]` : '中立目标' }}
+            </small>
           </div>
         </div>
         <button class="close-x" @click="selectedObjId = null">✕</button>
       </header>
       <div class="inspect-actions">
-        <button
-          v-if="isResourceNode(selectedObj.objType)"
-          class="rok-act-btn green"
-          @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchGatherResource, '派出部队采集')"
-        >
-          🌾 采集资源
-        </button>
-        <button
-          v-if="selectedObj.objType === 6 || selectedObj.objType === 7"
-          class="rok-act-btn red"
-          @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackMonster, '讨伐野怪')"
-        >
-          ⚔ 讨伐攻击
-        </button>
-        <button
-          v-if="selectedObj.objType === 1 && String(selectedObj.ownerPlayerId) !== game.myPlayerId"
-          class="rok-act-btn red"
-          @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackCity, '攻打敌方主城')"
-        >
-          🔥 攻城掠夺
-        </button>
-        <button
-          v-if="selectedObj.objType === 10 || selectedObj.objType === 11 || selectedObj.objType === 12"
-          class="rok-act-btn red"
-          @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackBuilding, '争夺战略据点')"
-        >
-          👑 攻占要塞
-        </button>
-        <button
-          v-if="selectedObj.objType === 13"
-          class="rok-act-btn cyan"
-          @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchExploreDiscovery, '探索远古遗迹')"
-        >
-          ✨ 探索遗迹
-        </button>
-        <button
-          v-if="selectedObj.objType === 7 || selectedObj.objType === 1 || selectedObj.objType === 12"
-          class="rok-act-btn gold"
-          @click="openRallyCreate(selectedObj)"
-        >
-          🚩 发起集结
-        </button>
-        <button
-          class="rok-act-btn slate"
-          @click="slg.sendScout(Number(selectedObj.x), Number(selectedObj.y), Number(selectedObj.objId)); selectedObjId = null"
-        >
-          🦅 斥候侦查
-        </button>
-        <button
-          class="rok-act-btn slate"
-          @click="slg.addBookmark(cleanObjName(selectedObj), Number(selectedObj.x), Number(selectedObj.y)); selectedObjId = null"
-        >
-          ⭐ 收藏坐标
-        </button>
+        <!-- 点击自己主城：专属内城 / 护盾 / 迁城入口，绝不显示侦查或集结自己 -->
+        <template v-if="isSelectedMyCity">
+          <button class="rok-act-btn gold" @click="selectedObjId = null; slg.viewMode = 'city'">
+            🏰 进入内城
+          </button>
+          <button class="rok-act-btn cyan" @click="slg.activatePeaceShield(50101); selectedObjId = null">
+            🛡 开启护盾
+          </button>
+          <button class="rok-act-btn slate" @click="slg.relocateCity(1); selectedObjId = null">
+            🎲 随机迁城
+          </button>
+          <button
+            class="rok-act-btn slate"
+            @click="slg.addBookmark(cleanObjName(selectedObj), Number(selectedObj.x), Number(selectedObj.y)); selectedObjId = null"
+          >
+            ⭐ 收藏坐标
+          </button>
+        </template>
+
+        <template v-else>
+          <button
+            v-if="isResourceNode(selectedObj.objType)"
+            class="rok-act-btn green"
+            @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchGatherResource, '派出部队采集')"
+          >
+            🌾 采集资源
+          </button>
+          <button
+            v-if="selectedObj.objType === 6 || selectedObj.objType === 7"
+            class="rok-act-btn red"
+            @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackMonster, '讨伐野怪')"
+          >
+            ⚔ 讨伐攻击
+          </button>
+          <button
+            v-if="selectedObj.objType === 1"
+            class="rok-act-btn red"
+            @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackCity, '攻打敌方主城')"
+          >
+            🔥 攻城掠夺
+          </button>
+          <button
+            v-if="selectedObj.objType === 10 || selectedObj.objType === 11 || selectedObj.objType === 12"
+            class="rok-act-btn red"
+            @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackBuilding, '争夺战略据点')"
+          >
+            👑 攻占要塞
+          </button>
+          <button
+            v-if="selectedObj.objType === 13"
+            class="rok-act-btn cyan"
+            @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchExploreDiscovery, '探索远古遗迹')"
+          >
+            ✨ 探索遗迹
+          </button>
+          <button
+            v-if="selectedObj.objType === 7 || selectedObj.objType === 1 || selectedObj.objType === 12"
+            class="rok-act-btn gold"
+            @click="openRallyCreate(selectedObj)"
+          >
+            🚩 发起集结
+          </button>
+          <button
+            class="rok-act-btn slate"
+            @click="slg.sendScout(Number(selectedObj.x), Number(selectedObj.y), Number(selectedObj.objId)); selectedObjId = null"
+          >
+            🦅 斥候侦查
+          </button>
+          <button
+            class="rok-act-btn slate"
+            @click="slg.addBookmark(cleanObjName(selectedObj), Number(selectedObj.x), Number(selectedObj.y)); selectedObjId = null"
+          >
+            ⭐ 收藏坐标
+          </button>
+        </template>
       </div>
     </div>
 
@@ -355,7 +394,12 @@
     />
 
     <!-- ==================== 业务弹窗 ==================== -->
-    <SlgHeroFormationModal v-if="showHeroes" @close="showHeroes = false" />
+    <SlgHeroFormationModal
+      v-if="showHeroes"
+      @close="showHeroes = false"
+      @open-formation="showHeroes = false; showFormation = true"
+    />
+    <SlgFormationModal v-if="showFormation" @close="showFormation = false" />
     <SlgMigrateDialog v-if="showMigrate" @close="showMigrate = false" />
     <SlgKvkDialog v-if="showKvk" @close="showKvk = false" />
     <SlgAllianceWarModal
@@ -414,6 +458,7 @@ import unitMageUrl from '../../assets/slg/unit_mage.png'
 
 import SlgInnerCityView from './SlgInnerCityView.vue'
 import SlgHeroFormationModal from './SlgHeroFormationModal.vue'
+import SlgFormationModal from './SlgFormationModal.vue'
 import SlgMarchModal from './SlgMarchModal.vue'
 import SlgMigrateDialog from './SlgMigrateDialog.vue'
 import SlgKvkDialog from './SlgKvkDialog.vue'
@@ -427,6 +472,7 @@ const selectedObjId = ref<string | null>(null)
 const selectedTroopId = ref<string | null>(null)
 const showRadarDrawer = ref(false)
 const showHeroes = ref(false)
+const showFormation = ref(false)
 const showMigrate = ref(false)
 const showKvk = ref(false)
 const showAllianceWar = ref(false)
@@ -457,6 +503,14 @@ let lastDragX = 0
 let lastDragY = 0
 
 const selectedObj = computed(() => (selectedObjId.value ? slg.mapObjs[selectedObjId.value] ?? null : null))
+const isSelectedMyCity = computed(() => {
+  const obj = selectedObj.value
+  if (!obj || obj.objType !== 1) return false
+  return (
+    (game.myPlayerId !== '' && String(obj.ownerPlayerId) === game.myPlayerId) ||
+    (slg.citySnapshot?.cityObjId && String(obj.objId) === String(slg.citySnapshot.cityObjId))
+  )
+})
 const castleLevel = computed(() => {
   const b = (slg.citySnapshot?.buildings ?? []).find(x => Number(x.buildingType) === 1)
   return Number(b?.level ?? 1)

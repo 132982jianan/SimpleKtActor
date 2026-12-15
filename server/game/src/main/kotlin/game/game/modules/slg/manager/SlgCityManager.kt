@@ -649,17 +649,26 @@ object SlgCityManager : IService {
         if (!itemService.costItems(player, mapOf(request.itemId to 1L))) {
             return SlgPeaceShieldResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
+        val newEndMs = extendPeaceShield(player, itemCfg.effectParam1)
+        return SlgPeaceShieldResp.newBuilder()
+            .setCode(ErrorCode.ErrOk)
+            .setShieldEndTimeMs(newEndMs)
+            .build()
+    }
+
+    /*
+     功能：延长或开启主城和平护盾保护时长（供 SLG 快捷开盾与背包直接使用护盾共同复用）。
+     */
+    fun extendPeaceShield(player: Player, durationSec: Long): Long {
+        settleCompletedQueuesAndStamina(player)
         val nowMs = GameClock.nowMillis()
-        val durationMs = itemCfg.effectParam1 * 1000L
+        val durationMs = durationSec.coerceAtLeast(0L) * 1000L
         val baseTime = maxOf(nowMs, player.dbPlayer.slgData.shieldEndTimeMs)
         val newEndMs = baseTime + durationMs
         player.dbPlayer = player.dbPlayer.copy(
             slgData = player.dbPlayer.slgData.copy(shieldEndTimeMs = newEndMs),
         )
-        return SlgPeaceShieldResp.newBuilder()
-            .setCode(ErrorCode.ErrOk)
-            .setShieldEndTimeMs(newEndMs)
-            .build()
+        return newEndMs
     }
 
     /*

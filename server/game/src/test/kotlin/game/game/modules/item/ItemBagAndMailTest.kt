@@ -2,6 +2,7 @@ package game.game.modules.item
 
 import com.google.gson.JsonParser
 import game.common.db.DbPlayer
+import game.common.db.model.slg.SlgBuildingData
 import game.common.modules.item.config.ItemConfigModule
 import game.common.service.SingletonFactory
 import game.common.service.registry.ServiceRegistry
@@ -130,6 +131,23 @@ class ItemBagAndMailTest {
         )
         assertEquals(ErrorCode.ItemBallBoostAlreadyActive, boostResp2.code)
         assertEquals(2L, ItemInventoryManager.getItemCount(player, 30001))
+
+        // 在背包直接手动使用 8 小时和平护盾（50101）-> 应扣除 1 个并开启 8h 护盾
+        player.dbPlayer = player.dbPlayer.copy(
+            slgData = player.dbPlayer.slgData.copy(
+                initialized = true,
+                buildings = mapOf(1 to SlgBuildingData(buildingType = 1, level = 1)),
+            ),
+        )
+        ItemInventoryManager.addItems(player, mapOf(50101 to 3L), pushClient = false)
+        val shieldResp = ItemUseManager.handleUseItem(
+            player,
+            ItemUseReq.newBuilder().setItemId(50101).setCount(1).build(),
+            syncRemote = false,
+        )
+        assertEquals(ErrorCode.ErrOk, shieldResp.code)
+        assertEquals(2L, shieldResp.remainCount)
+        assertTrue(player.dbPlayer.slgData.shieldEndTimeMs > System.currentTimeMillis() + 7 * 3600 * 1000L)
     }
 
     @Test

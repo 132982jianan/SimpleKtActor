@@ -412,7 +412,7 @@ object SlgService : IService {
     }
 
     /*
-     功能：背包使用 SLG 体力药水或和平护盾时的跨领域回调。
+     功能：背包使用 SLG 体力药水时的跨领域回调。
      */
     fun useStaminaPotion(player: Player, staminaGain: Int) {
         slgCityManager.addStamina(player, staminaGain)
@@ -420,6 +420,20 @@ object SlgService : IService {
             player,
             SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
         )
+    }
+
+    /*
+     功能：背包直接使用 SLG 和平护盾（8h/24h）时的跨领域回调，延长护盾并同步大地图保护罩。
+     */
+    suspend fun usePeaceShieldItem(player: Player, durationSec: Long, syncRemote: Boolean = true) {
+        slgCityManager.extendPeaceShield(player, durationSec)
+        if (syncRemote) {
+            slgMapProxyManager.syncCityStateToSlg(player)
+            playerService.postToClient(
+                player,
+                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            )
+        }
     }
 
     /*
