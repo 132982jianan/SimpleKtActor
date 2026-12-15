@@ -1331,8 +1331,9 @@ class SlgRegionManager : IService {
             guildId = targetObj.guildId,
             homeSectorId = targetObj.homeSectorId,
             unitClass = ESlgUnitClass.infantry,
-            attackRangeX100 = if (battleKind == 3 || battleKind == 4) 520 else 190,
-            moveSpeedX10 = if (battleKind == 3 || battleKind == 4) 0 else 10,
+            // 静态营地/城池/据点守军原地迎战，确保血条与远程弹道始终严格对准建筑本体不悬空漂移
+            attackRangeX100 = 520,
+            moveSpeedX10 = 0,
             originX100 = targetObj.x * 100,
             originY100 = targetObj.y * 100,
             x100 = targetObj.x * 100,

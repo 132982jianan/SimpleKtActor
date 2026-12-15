@@ -975,19 +975,33 @@ function defaultObjName(objType: number): string {
  * 后端 Region 以 2Hz (500ms) 推权威坐标，前端利用折线路径 waypoints + departTimeMs/arriveTimeMs + 服务端时钟偏移做连续弧长外推，
  * 再叠加指数平滑阻尼（dt 自适应），行军、加速、中途改道与撤军全程 60fps 丝滑推进，彻底消除 500ms 一顿一顿的卡顿感。
  */
-/** 计算客户端 60fps 插值的目标停靠半径（与服务端 SlgRegionManager.resolveMarchStopDistX100 对齐，杜绝贴脸穿模） */
+/** 计算客户端 60fps 插值的目标停靠半径（严格使用 proto.SlgMarchType 枚举，与服务端 SlgRegionManager.resolveMarchStopDistX100 逐格对齐） */
 function computeClientStopDistTiles(t: ProtoView<proto.ISlgTroopBrief>): number {
   const state = Number(t.state || 0)
   const marchType = Number(t.marchType || 0)
-  // 返城(6) 或 野外扎营(1) 直达落点
-  if (state === 6 || marchType === 1) return 0
-  // 战斗类出征：远程按射程内缘(4.2/4.7格)，近战按1.8格
-  if (marchType === 3 || marchType === 4 || marchType === 5 || marchType === 6 || marchType === 7 || marchType === 9) {
+  const M = proto.SlgMarchType
+  // 返城(SlgTroopReturning=6) 或 野外扎营 直达落点
+  if (state === proto.SlgTroopState.SlgTroopReturning || marchType === M.SlgMarchMoveAndCamp) {
+    return 0
+  }
+  // 战斗类出征：远程按射程内缘(弓4.2/法4.7格)，近战按1.8格
+  if (
+    marchType === M.SlgMarchAttackMonster ||
+    marchType === M.SlgMarchAttackTroop ||
+    marchType === M.SlgMarchAttackCity ||
+    marchType === M.SlgMarchAttackBuilding ||
+    marchType === M.SlgMarchRallyStart ||
+    marchType === M.SlgMarchRallyIntercept
+  ) {
     const rangeX100 = Number(t.attackRangeX100 || 150)
     return rangeX100 > 200 ? Math.max(2.2, (rangeX100 - 30) / 100) : Math.max(1.5, rangeX100 / 100) + 0.3
   }
-  // 采集(2) / 探索(10) / 侦查(11)
-  if (marchType === 2 || marchType === 10 || marchType === 11) {
+  // 采集 / 探索 / 侦查：停在资源点外侧 1.4 格
+  if (
+    marchType === M.SlgMarchGatherResource ||
+    marchType === M.SlgMarchExploreDiscovery ||
+    marchType === M.SlgMarchScout
+  ) {
     return 1.4
   }
   return 0
@@ -1310,19 +1324,22 @@ function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, Smoot
       ctx.fill()
     }
 
-    // 3) 精致血条 + 部队兵种/兵力/方向小铭牌
+    // 3) 精致血条 + 部队兵种/兵力/方向小铭牌（交战中由战斗层统一绘制血条+怒气条，避免双血条压住铭牌）
     const cur = Number(t.currentTroops ?? 0)
     const max = Math.max(1, Number(t.maxTroops ?? 1))
     const barW = Math.max(46, 54 * Math.min(camera.zoom, 1.25))
+    const isFighting = Number(t.state || 0) === proto.SlgTroopState.SlgTroopFighting
     const barY = sy - 54 * scale - bob
 
-    // 兵力条外框
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)'
-    roundRect(ctx, sx - barW * 0.5, barY, barW, 6, 3)
-    ctx.fill()
-    ctx.fillStyle = isMine ? '#4ade80' : isAlly ? '#38bdf8' : '#f87171'
-    roundRect(ctx, sx - barW * 0.5 + 1, barY + 1, Math.max(2, (barW - 2) * Math.min(1, cur / max)), 4, 2)
-    ctx.fill()
+    if (!isFighting) {
+      // 非交战态：兵力条外框
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)'
+      roundRect(ctx, sx - barW * 0.5, barY, barW, 6, 3)
+      ctx.fill()
+      ctx.fillStyle = isMine ? '#4ade80' : isAlly ? '#38bdf8' : '#f87171'
+      roundRect(ctx, sx - barW * 0.5 + 1, barY + 1, Math.max(2, (barW - 2) * Math.min(1, cur / max)), 4, 2)
+      ctx.fill()
+    }
 
     // 兵种 & 方向小标签（例如 "▶ 步兵团 · 2,100" 或 "◀ 骑兵团 · 1,500"）
     if (camera.zoom >= 0.58) {
@@ -1333,7 +1350,7 @@ function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, Smoot
       const tw = ctx.measureText(badgeText).width
       const pw = tw + 12
       const ph = fSize + 6
-      const py = barY - ph - 3
+      const py = isFighting ? (barY - ph - 16) : (barY - ph - 3)
 
       ctx.fillStyle = 'rgba(20, 28, 18, 0.86)'
       roundRect(ctx, sx - pw * 0.5, py, pw, ph, 5)
