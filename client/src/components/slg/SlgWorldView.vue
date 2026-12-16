@@ -352,6 +352,16 @@
               <span v-else-if="isSelectedEnemyCity" class="faction-tag enemy">
                 🔴 敌对领主{{ selectedObj.guildName ? ` [${selectedObj.guildName}]` : '（无联盟）' }}
               </span>
+              <span v-else-if="isSelectedAllyBuilding" class="faction-tag ally">
+                🔵 本盟占领 [{{ selectedObj.guildName }}]
+              </span>
+              <span v-else-if="selectedResourceInfo?.isMyGathering" class="faction-tag mine">🟢 我的部队采集中</span>
+              <span v-else-if="selectedResourceInfo?.isAllyGathering" class="faction-tag ally">
+                🔵 盟友采集中{{ selectedResourceInfo.gatheringGuildName ? ` [${selectedResourceInfo.gatheringGuildName}]` : '' }}
+              </span>
+              <span v-else-if="selectedResourceInfo?.isGathering" class="faction-tag enemy">
+                🔴 敌方采集中{{ selectedResourceInfo.gatheringGuildName ? ` [${selectedResourceInfo.gatheringGuildName}]` : '' }}
+              </span>
               <template v-else>{{ selectedObj.guildName ? `[${selectedObj.guildName}]` : '中立目标' }}</template>
             </small>
           </div>
@@ -389,7 +399,13 @@
             <span class="gather-who">
               ⛏ 采集中 ·
               <strong>
-                {{ selectedResourceInfo.isMyGathering ? '我的部队' : (selectedResourceInfo.gatheringPlayerName || '领主部队') }}
+                {{
+                  selectedResourceInfo.isMyGathering
+                    ? '我的部队'
+                    : selectedResourceInfo.isAllyGathering
+                      ? `盟友 · ${selectedResourceInfo.gatheringPlayerName || '领主部队'}`
+                      : (selectedResourceInfo.gatheringPlayerName || '领主部队')
+                }}
               </strong>
               <small v-if="selectedResourceInfo.gatheringTroopCount > 0">
                 ({{ selectedResourceInfo.gatheringTroopCount.toLocaleString() }} 兵)
@@ -496,6 +512,13 @@
             ↩ 撤回部队（带回已采资源）
           </button>
           <button
+            v-else-if="isResourceNode(selectedObj.objType) && selectedResourceInfo?.isAllyGathering"
+            class="rok-act-btn cyan"
+            disabled
+          >
+            🤝 盟友采集中（不可抢夺）
+          </button>
+          <button
             v-else-if="isResourceNode(selectedObj.objType)"
             class="rok-act-btn"
             :class="selectedResourceInfo?.isGathering ? 'red' : 'green'"
@@ -532,7 +555,14 @@
             🔥 攻城掠夺
           </button>
           <button
-            v-if="selectedObj.objType === 10 || selectedObj.objType === 11 || selectedObj.objType === 12"
+            v-if="isSelectedAllyBuilding"
+            class="rok-act-btn cyan"
+            disabled
+          >
+            🤝 本盟已占领（不可攻击）
+          </button>
+          <button
+            v-else-if="selectedObj.objType === 10 || selectedObj.objType === 11 || selectedObj.objType === 12"
             class="rok-act-btn red"
             @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackBuilding, '争夺战略据点')"
           >
@@ -546,14 +576,14 @@
             ✨ 探索遗迹
           </button>
           <button
-            v-if="selectedObj.objType === 7 || selectedObj.objType === 12 || (isSelectedEnemyCity && !(selectedCityInfo && selectedCityInfo.shieldRemainSec > 0))"
+            v-if="selectedObj.objType === 7 || (selectedObj.objType === 12 && !isSelectedAllyBuilding) || (isSelectedEnemyCity && !(selectedCityInfo && selectedCityInfo.shieldRemainSec > 0))"
             class="rok-act-btn gold"
             @click="openRallyCreate(selectedObj)"
           >
             🚩 发起集结
           </button>
           <button
-            v-if="!isSelectedAllyCity && !(isSelectedEnemyCity && selectedCityInfo && selectedCityInfo.shieldRemainSec > 0)"
+            v-if="!isSelectedAllyCity && !isSelectedAllyBuilding && !selectedResourceInfo?.isMyGathering && !selectedResourceInfo?.isAllyGathering && !(isSelectedEnemyCity && selectedCityInfo && selectedCityInfo.shieldRemainSec > 0)"
             class="rok-act-btn slate"
             @click="slg.sendScout(Number(selectedObj.x), Number(selectedObj.y), Number(selectedObj.objId)); selectedObjId = null"
           >
@@ -856,10 +886,23 @@ const selectedResourceInfo = computed(() => {
   const detailTroopId = detail && Number(detail.gatheringTroopId || 0) > 0 ? String(detail.gatheringTroopId) : ''
   const gatheringTroopId = detailTroopId || (fallbackTroop ? String(fallbackTroop.troopId) : '')
   const isGathering = Boolean(gatheringTroopId)
+  const gatheringTroop = gatheringTroopId ? (slg.mapTroops[gatheringTroopId] ?? fallbackTroop) : fallbackTroop
   const gatheringPlayerId = detailTroopId
     ? String(detail?.gatheringPlayerId ?? '')
     : (fallbackTroop ? String(fallbackTroop.ownerPlayerId ?? '') : '')
   const isMyGathering = isGathering && game.myPlayerId !== '' && gatheringPlayerId === game.myPlayerId
+  const gatheringOwnerCity = gatheringPlayerId
+    ? Object.values(slg.mapObjs).find(o => o.objType === 1 && String(o.ownerPlayerId ?? '') === gatheringPlayerId)
+    : undefined
+  const detailGuildId = detail?.brief && Number(detail.brief.guildId || 0) > 0 ? String(detail.brief.guildId) : ''
+  const troopGuildId = gatheringTroop && Number(gatheringTroop.guildId || 0) > 0 ? String(gatheringTroop.guildId) : ''
+  const cityGuildId = gatheringOwnerCity && Number(gatheringOwnerCity.guildId || 0) > 0 ? String(gatheringOwnerCity.guildId) : ''
+  const gatheringGuildId = detailGuildId || troopGuildId || cityGuildId
+  const myGuildId = String(game.myGuild?.guildId ?? '')
+  const isAllyGathering = isGathering && !isMyGathering && Boolean(myGuildId && myGuildId !== '0' && gatheringGuildId === myGuildId)
+  const gatheringGuildName = String(
+    detail?.occupyGuildName || detail?.brief?.guildName || gatheringOwnerCity?.guildName || '',
+  )
   const gatheringPlayerName = detailTroopId
     ? String(detail?.gatheringPlayerName ?? '')
     : String(fallbackTroop?.ownerName ?? '')
@@ -915,6 +958,8 @@ const selectedResourceInfo = computed(() => {
     baseRate,
     isGathering,
     isMyGathering,
+    isAllyGathering,
+    gatheringGuildName,
     gatheringTroopId,
     gatheringPlayerName,
     gatheringTroopCount,
@@ -937,6 +982,12 @@ const isSelectedMyCity = computed(() => {
 const isSelectedAllyCity = computed(() => {
   const obj = selectedObj.value
   if (!obj || obj.objType !== 1 || isSelectedMyCity.value) return false
+  const myGuildId = String(game.myGuild?.guildId ?? '')
+  return Boolean(myGuildId && myGuildId !== '0' && String(obj.guildId ?? '') === myGuildId)
+})
+const isSelectedAllyBuilding = computed(() => {
+  const obj = selectedObj.value
+  if (!obj || ![8, 9, 10, 11, 12].includes(Number(obj.objType))) return false
   const myGuildId = String(game.myGuild?.guildId ?? '')
   return Boolean(myGuildId && myGuildId !== '0' && String(obj.guildId ?? '') === myGuildId)
 })

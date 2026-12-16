@@ -125,7 +125,7 @@ class SlgRegionActorHandler : IActorHandler {
                 slgRegionService.handleRelocateCityInRegion(actor, this)
             }
 
-            // 功能：（SlgWorldCoord -> SlgRegionActor）同步主城护盾与等级。
+            // 功能：（SlgWorldCoord -> SlgRegionActor）同步主城护盾、等级、联盟归属与在途部队联盟归属。
             protoRequest<SlgSyncCityStateAsk, SlgSyncCityStateAnswer> { actor ->
                 slgRegionService.handleSyncCityState(actor, this)
             }

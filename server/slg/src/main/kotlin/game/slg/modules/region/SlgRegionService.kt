@@ -214,9 +214,9 @@ class SlgRegionService : IService {
     }
 
     /*
-     功能：处理主城状态同步。
+     功能：处理主城状态与在途部队联盟归属同步。
      */
-    fun handleSyncCityState(actor: SlgRegionActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
+    suspend fun handleSyncCityState(actor: SlgRegionActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
         return regionManager.handleSyncCityState(actor, ask)
     }
 

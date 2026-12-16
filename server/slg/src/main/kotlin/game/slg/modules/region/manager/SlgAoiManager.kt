@@ -10,6 +10,7 @@ import game.common.nacos.NodeId
 import kotlin.math.ceil
 import game.common.rpc.Cluster
 import game.common.service.IService
+import game.common.service.SingletonFactory
 import game.proto.MsgId
 import game.proto.SlgAttackWarnPush
 import game.proto.SlgMapDeltaPush
@@ -28,12 +29,16 @@ import game.rpc.proto.SlgLineSegmentSyncAsk
 import game.rpc.proto.SlgSubscribeViewportAsk
 import game.slg.modules.region.actor.SlgRegionActorState
 import game.slg.modules.region.model.SlgLineOverlay
+import game.slg.modules.world.SlgWorldService
 import kotlinx.serialization.json.Json
 
 /*
  功能：SLG 分块双维 AOI 管理器，负责 20×20 视口桶订阅/退订、+10 格滞后防抖、穿格行军线同步与按 Game 节点聚合的增量推送。
  */
 class SlgAoiManager : IService {
+    private val slgWorldService: SlgWorldService
+        get() = SingletonFactory.getInst(SlgWorldService::class.java)
+
     private val json = Json {
         encodeDefaults = true
         ignoreUnknownKeys = true
@@ -105,7 +110,16 @@ class SlgAoiManager : IService {
                 } else {
                     ceil(remainGatherTarget.toDouble() / (effectiveRatePerMin.toDouble() / 60.0)).toInt().coerceAtLeast(1)
                 }
-                builder.setGatheringTroopId(gatheringTroop._id)
+                val liveCity = slgWorldService.findCityByPlayerId(gatheringTroop.ownerPlayerId)
+                val liveGuildId = liveCity?.guildId ?: gatheringTroop.guildId
+                val liveGuildName = liveCity?.guildName ?: gatheringTroop.guildName
+                val briefWithGatherGuild = builder.brief.toBuilder()
+                    .setGuildId(liveGuildId)
+                    .setGuildName(liveGuildName)
+                    .build()
+                builder.setBrief(briefWithGatherGuild)
+                    .setOccupyGuildName(liveGuildName)
+                    .setGatheringTroopId(gatheringTroop._id)
                     .setGatheringPlayerId(gatheringTroop.ownerPlayerId)
                     .setGatheringPlayerName(gatheringTroop.ownerName)
                     .setGatheringTroopCount(gatheringTroop.unitId2CountMap.values.sum())
@@ -138,11 +152,12 @@ class SlgAoiManager : IService {
         } else {
             0
         }
+        val liveGuildId = slgWorldService.findCityByPlayerId(troop.ownerPlayerId)?.guildId ?: troop.guildId
         val builder = SlgTroopBrief.newBuilder()
             .setTroopId(troop._id)
             .setOwnerPlayerId(troop.ownerPlayerId)
             .setOwnerName(troop.ownerName)
-            .setGuildId(troop.guildId)
+            .setGuildId(liveGuildId)
             .setHomeSectorId(troop.homeSectorId)
             .setMarchType(SlgMarchType.forNumber(troop.marchType) ?: SlgMarchType.SlgMarchMoveAndCamp)
             .setState(SlgTroopState.forNumber(troop.state) ?: SlgTroopState.SlgTroopMarching)

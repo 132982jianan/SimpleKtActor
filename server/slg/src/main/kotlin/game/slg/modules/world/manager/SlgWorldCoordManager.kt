@@ -642,12 +642,13 @@ class SlgWorldCoordManager : IService {
     }
 
     /*
-     功能：SlgWorldCoordActor 串行同步主城等级、战力、护盾与联盟归属变更。
+     功能：SlgWorldCoordActor 串行同步主城等级、战力、护盾与联盟归属变更，并同步刷新该玩家跨分块在途部队的联盟归属。
      */
     suspend fun handleSyncCityState(actor: SlgWorldCoordActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
         val state = actor.state
         val city = state.playerId2CityObjMap[ask.playerId]
             ?: return SlgSyncCityStateAnswer.newBuilder().setOk(false).build()
+        val guildChanged = city.guildId != ask.guildId || city.guildName != ask.guildName
         val updated = city.copy(
             level = ask.castleLevel.coerceAtLeast(1),
             power = ask.power,
@@ -663,6 +664,20 @@ class SlgWorldCoordManager : IService {
         ) ?: return SlgSyncCityStateAnswer.newBuilder().setOk(false).build()
         if (answer.ok) {
             putCityInStateAndProjection(state, updated)
+            if (guildChanged) {
+                val cityRegion = city.regionX to city.regionY
+                val extraTroopRegions = state.playerId2TroopIdSetMap[ask.playerId]
+                    .orEmpty()
+                    .mapNotNull { state.troopId2RegionPairMap[it] }
+                    .filter { it != cityRegion }
+                    .toSet()
+                for ((rx, ry) in extraTroopRegions) {
+                    actorManagerService.postProto(
+                        SlgRegionActorId(ask.mapId, rx, ry),
+                        ask,
+                    )
+                }
+            }
         }
         return answer
     }

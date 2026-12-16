@@ -1,7 +1,9 @@
 package game.slg
 
 import com.google.gson.JsonParser
+import game.common.actor.ActorGroup
 import game.common.actor.ActorManagerService
+import game.common.actor.ActorRegistry
 import game.common.db.DbSlgMapObj
 import game.common.db.DbSlgTroop
 import game.common.db.model.slg.SlgBattleAttrSnapshot
@@ -12,15 +14,26 @@ import game.common.service.SingletonFactory
 import game.common.service.registry.ServiceRegistry
 import game.common.xls.ESlgMapObjType
 import game.common.xls.Tables
+import game.proto.ErrorCode
+import game.proto.SlgMarchCreateReq
 import game.proto.SlgMarchType
 import game.proto.SlgTroopState
 import game.rpc.proto.ActorAnswer
 import game.rpc.proto.SlgCheckPlayerBusyAsk
+import game.rpc.proto.SlgCreateMarchAsk
+import game.rpc.proto.SlgGetObjDetailAsk
+import game.rpc.proto.SlgRegionTickAsk
+import game.rpc.proto.SlgSyncCityStateAsk
 import game.rpc.proto.SlgWorldCoordInitAsk
 import game.rpc.proto.SlgWorldTroopIndexSyncAsk
 import game.rpc.proto.SlgWorldWatcherSyncAsk
+import game.slg.modules.actorHandler.SlgRegionActorHandler
 import game.slg.modules.actorHandler.SlgWorldCoordActorHandler
 import game.slg.modules.rally.SlgRallyService
+import game.slg.modules.region.actor.SlgRegionActor
+import game.slg.modules.region.actor.SlgRegionActorId
+import game.slg.modules.region.actor.SlgRegionActorState
+import game.slg.modules.region.manager.SlgRegionManager
 import game.slg.modules.region.model.SlgAoiBucketGrid
 import game.slg.modules.region.model.SlgLineOverlay
 import game.slg.modules.world.SlgWorldService
@@ -29,6 +42,7 @@ import game.slg.modules.world.manager.SlgShutdownRecoveryManager
 import game.slg.modules.world.manager.SlgWorldCoordManager
 import game.slg.modules.world.model.SlgAStarPathfinder
 import game.slg.modules.world.model.SlgTerrainMap
+import game.common.time.GameClock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -375,6 +389,232 @@ class SlgWorldAndRecoveryTest {
         actorManager.callProto<SlgWorldCoordActorId, SlgWorldWatcherSyncAsk, ActorAnswer>(
             coordId,
             SlgWorldWatcherSyncAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).setRemove(true).build(),
+        )
+        actorManager.onShutdown()
+    }
+
+    @Test
+    fun midMarchGuildJoinSyncsTroopsAndPreventsFriendlyCityAttackAndGatherContest() = runBlocking<Unit> {
+        SingletonFactory.register(ServiceRegistry.scan("game.common", "game.slg"))
+        val actorManager = SingletonFactory.getInst(ActorManagerService::class.java)
+        SingletonFactory.getInst(SlgWorldCoordActorHandler::class.java).registerHandlers()
+        SingletonFactory.getInst(SlgRegionActorHandler::class.java).registerHandlers()
+
+        val regionManager = SingletonFactory.getInst(SlgRegionManager::class.java)
+        val mapId = 1
+        val now = GameClock.nowMillis()
+        val guildId = 888L
+        val guildName = "jn1的工会"
+
+        val regionState = SlgRegionActorState(mapId = mapId, regionX = 0, regionY = 0)
+        val attackerCity = DbSlgMapObj(
+            _id = 10001L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            objType = ESlgMapObjType.city,
+            configId = 1,
+            x = 20,
+            y = 20,
+            footprint = 2,
+            level = 4,
+            name = "player1的城堡",
+            ownerPlayerId = 101L,
+            ownerName = "player1",
+            guildId = 0L,
+            guildName = "",
+        )
+        val defenderCity = DbSlgMapObj(
+            _id = 10002L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            objType = ESlgMapObjType.city,
+            configId = 1,
+            x = 30,
+            y = 20,
+            footprint = 2,
+            level = 1,
+            name = "player2的城堡",
+            ownerPlayerId = 102L,
+            ownerName = "player2",
+            guildId = guildId,
+            guildName = guildName,
+        )
+        val goldMine = DbSlgMapObj(
+            _id = 10003L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            objType = ESlgMapObjType.gold_node,
+            configId = SlgMapConfigModule.objType2ConfigListMap[ESlgMapObjType.gold_node]!!.first().configId,
+            x = 35,
+            y = 25,
+            footprint = 1,
+            level = 2,
+            name = "皇家金矿",
+            remainResource = 75000L,
+            totalResource = 75000L,
+            gatheringTroopId = 30001L,
+        )
+        val allyGatheringTroop = DbSlgTroop(
+            _id = 30001L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 101L,
+            ownerName = "player1",
+            guildId = 0L,
+            guildName = "",
+            marchType = SlgMarchType.SlgMarchGatherResource_VALUE,
+            state = SlgTroopState.SlgTroopGathering_VALUE,
+            curX100 = 3500,
+            curY100 = 2500,
+            originX = 20,
+            originY = 20,
+            targetX = 35,
+            targetY = 25,
+            targetObjId = goldMine._id,
+            unitId2CountMap = mapOf(11 to 2000),
+            loadCap = 50000L,
+            lastTickAtMs = now,
+        )
+        val attackingCityTroop = DbSlgTroop(
+            _id = 30002L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 101L,
+            ownerName = "player1",
+            guildId = 0L,
+            guildName = "",
+            marchType = SlgMarchType.SlgMarchAttackCity_VALUE,
+            state = SlgTroopState.SlgTroopMarching_VALUE,
+            moveSpeedX10 = 20,
+            curX100 = 2900,
+            curY100 = 2000,
+            originX = 20,
+            originY = 20,
+            targetX = 30,
+            targetY = 20,
+            targetObjId = defenderCity._id,
+            waypoints = listOf(SlgTilePoint(20, 20), SlgTilePoint(30, 20)),
+            waypointIndex = 1,
+            departTimeMs = now - 5000L,
+            arriveTimeMs = now - 10L, // 下一次 tick 即到达目标主城
+            lastTickAtMs = now - 500L,
+            unitId2CountMap = mapOf(11 to 5000),
+        )
+        val contestingMineTroop = DbSlgTroop(
+            _id = 30003L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            ownerPlayerId = 102L,
+            ownerName = "player2",
+            guildId = guildId,
+            guildName = guildName,
+            marchType = SlgMarchType.SlgMarchGatherResource_VALUE,
+            state = SlgTroopState.SlgTroopMarching_VALUE,
+            moveSpeedX10 = 20,
+            curX100 = 3400,
+            curY100 = 2500,
+            originX = 30,
+            originY = 20,
+            targetX = 35,
+            targetY = 25,
+            targetObjId = goldMine._id,
+            waypoints = listOf(SlgTilePoint(30, 20), SlgTilePoint(35, 25)),
+            waypointIndex = 1,
+            departTimeMs = now - 5000L,
+            arriveTimeMs = now - 10L, // 下一次 tick 即到达盟友正在采集的金矿
+            lastTickAtMs = now - 500L,
+            unitId2CountMap = mapOf(11 to 4000),
+        )
+
+        regionState.objId2EntityMap[attackerCity._id] = attackerCity
+        regionState.objId2EntityMap[defenderCity._id] = defenderCity
+        regionState.objId2EntityMap[goldMine._id] = goldMine
+        regionState.troopId2EntityMap[allyGatheringTroop._id] = allyGatheringTroop
+        regionState.troopId2EntityMap[attackingCityTroop._id] = attackingCityTroop
+        regionState.troopId2EntityMap[contestingMineTroop._id] = contestingMineTroop
+
+        val regionActor = SlgRegionActor(SlgRegionActorId(mapId, 0, 0), ActorGroup(ActorRegistry()))
+        regionActor.state = regionState
+
+        // 1) 行军途中 player1 加入与 player2 相同的工会 -> 主城和在途/采矿部队 guildId 必须全部同步更新
+        val syncAns = regionManager.handleSyncCityState(
+            regionActor,
+            SlgSyncCityStateAsk.newBuilder()
+                .setMapId(mapId)
+                .setPlayerId(101L)
+                .setCastleLevel(4)
+                .setPower(10000L)
+                .setGuildId(guildId)
+                .setGuildName(guildName)
+                .setWallHp(5000)
+                .setMaxWallHp(5000)
+                .build(),
+        )
+        assertTrue(syncAns.ok)
+        assertEquals(guildId, regionState.objId2EntityMap[attackerCity._id]!!.guildId)
+        assertEquals(guildId, regionState.troopId2EntityMap[allyGatheringTroop._id]!!.guildId)
+        assertEquals(guildId, regionState.troopId2EntityMap[attackingCityTroop._id]!!.guildId)
+
+        // 2) 查询金矿详情应携带采矿者最新所属联盟 ID 与名称，供前端禁用抢夺按钮
+        val detailAns = regionManager.handleGetObjDetail(
+            regionActor,
+            SlgGetObjDetailAsk.newBuilder().setMapId(mapId).setObjId(goldMine._id).build(),
+        )
+        assertEquals(ErrorCode.ErrOk, detailAns.code)
+        assertEquals(guildId, detailAns.detail.brief.guildId)
+        assertEquals(guildName, detailAns.detail.occupyGuildName)
+
+        // 3) player2 出发前试图派兵抢夺盟友 player1 正在采集的金矿 -> 直接前置拒绝
+        val createAns = regionManager.handleCreateMarch(
+            regionActor,
+            SlgCreateMarchAsk.newBuilder()
+                .setMapId(mapId)
+                .setPlayerId(102L)
+                .setNickname("player2")
+                .setGameNodeId(1)
+                .setGuildId(guildId)
+                .setGuildName(guildName)
+                .setFromX(30)
+                .setFromY(20)
+                .setRequest(
+                    SlgMarchCreateReq.newBuilder()
+                        .setMarchType(SlgMarchType.SlgMarchGatherResource)
+                        .setTargetX(35)
+                        .setTargetY(25)
+                        .setTargetObjId(goldMine._id)
+                        .putUnitId2CountMap(11, 1000)
+                        .build(),
+                )
+                .build(),
+        )
+        assertEquals(ErrorCode.SlgTargetInvalid, createAns.code, "盟友正在采集的资源点不允许派兵抢夺")
+
+        // 4) 推进一次 RegionTick 使攻城部队和抢矿部队到达目标 -> 均因已成同盟而无损返城，不触发战斗、不顶替盟友采矿
+        regionManager.handleRegionTick(
+            regionActor,
+            SlgRegionTickAsk.newBuilder().setMapId(mapId).setRegionX(0).setRegionY(0).setTickSeq(0L).build(),
+        )
+        regionState.tickJob?.cancel()
+        assertEquals(
+            SlgTroopState.SlgTroopReturning_VALUE,
+            regionState.troopId2EntityMap[attackingCityTroop._id]!!.state,
+            "进攻方行军中途加入目标公会后，到达主城必须无损返城而非开战",
+        )
+        assertEquals(
+            SlgTroopState.SlgTroopReturning_VALUE,
+            regionState.troopId2EntityMap[contestingMineTroop._id]!!.state,
+            "到达盟友正在采集的资源点时，必须无损返城而非抢矿或顶替",
+        )
+        assertEquals(
+            allyGatheringTroop._id,
+            regionState.objId2EntityMap[goldMine._id]!!.gatheringTroopId,
+            "盟友正在采集的矿点归属不得被覆盖",
         )
         actorManager.onShutdown()
     }

@@ -225,7 +225,14 @@ class SlgRegionManager : IService {
         }
         val incoming = runCatching { json.decodeFromString(DbSlgTroop.serializer(), ask.troopJson) }.getOrNull() ?: return
         state.troopId2LastHandoverSeqMap[ask.troopId] = ask.handoverSeq
-        val localized = incoming.copy(regionX = state.regionX, regionY = state.regionY)
+        val liveGuildId = resolveLiveGuildId(incoming.ownerPlayerId, incoming.guildId)
+        val liveGuildName = resolveLiveGuildName(incoming.ownerPlayerId, incoming.guildName)
+        val localized = incoming.copy(
+            regionX = state.regionX,
+            regionY = state.regionY,
+            guildId = liveGuildId,
+            guildName = liveGuildName,
+        )
         placeTroopInState(state, localized, markDirty = true)
         val cellIdx = state.aoiGrid.cellIndexForWorld(localized.curX100 / 100, localized.curY100 / 100)
         aoiManager.broadcastTroopUpdate(state, localized, -1, cellIdx)
@@ -247,12 +254,21 @@ class SlgRegionManager : IService {
         val snapshot = aoiManager.subscribeViewport(state, ask)
         val myCity = slgWorldService.findCityByPlayerId(ask.playerId)
         if (myCity != null && ask.gameNodeId > 0) {
+            val nowMs = GameClock.nowMillis()
+            val myProtected = myCity.shieldEndTimeMs > nowMs || myCity.crossShadow
             for (troop in state.troopId2EntityMap.values) {
                 if (
+                    !myProtected &&
                     troop.state == SlgTroopState.SlgTroopMarching_VALUE &&
                     troop.marchType == SlgMarchType.SlgMarchAttackCity_VALUE &&
                     troop.targetObjId == myCity._id &&
-                    troop.ownerPlayerId != ask.playerId
+                    troop.ownerPlayerId != ask.playerId &&
+                    !isFriendlyFaction(
+                        troop.ownerPlayerId,
+                        resolveLiveGuildId(troop.ownerPlayerId, troop.guildId),
+                        ask.playerId,
+                        myCity.guildId,
+                    )
                 ) {
                     aoiManager.pushAttackWarn(state.mapId, ask.playerId, ask.gameNodeId, troop, active = true)
                 }
@@ -448,29 +464,91 @@ class SlgRegionManager : IService {
     }
 
     /*
-     功能：同步主城等级、战力、护盾与联盟归属变更。
+     功能：同步主城等级、战力、护盾与联盟归属变更，同时刷新本分块内该玩家在途部队的联盟归属并撤销已成友方/受保护目标的攻城预警。
      */
-    fun handleSyncCityState(actor: SlgRegionActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
+    suspend fun handleSyncCityState(actor: SlgRegionActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
         val state = actor.state
+        val nowMs = GameClock.nowMillis()
+        var handled = false
         val city = state.objId2EntityMap.values.firstOrNull {
             it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
-        } ?: return SlgSyncCityStateAnswer.newBuilder().setOk(false).build()
-        val safeMaxWallHp = ask.maxWallHp.coerceAtLeast(1000)
-        val safeWallHp = ask.wallHp.coerceIn(0, safeMaxWallHp)
-        val updated = city.copy(
-            level = ask.castleLevel.coerceAtLeast(1),
-            power = ask.power,
-            guildId = ask.guildId,
-            guildName = ask.guildName,
-            shieldEndTimeMs = ask.shieldEndTimeMs,
-            wallHp = safeWallHp,
-            maxWallHp = safeMaxWallHp,
-            burnEndTimeMs = if (safeWallHp >= safeMaxWallHp) 0L else city.burnEndTimeMs,
-        )
-        state.objId2EntityMap[city._id] = updated
-        state.dirtyObjIdSet.add(city._id)
-        aoiManager.broadcastObjUpdate(state, updated)
-        return SlgSyncCityStateAnswer.newBuilder().setOk(true).build()
+        }
+        if (city != null) {
+            val safeMaxWallHp = ask.maxWallHp.coerceAtLeast(1000)
+            val safeWallHp = ask.wallHp.coerceIn(0, safeMaxWallHp)
+            val updated = city.copy(
+                level = ask.castleLevel.coerceAtLeast(1),
+                power = ask.power,
+                guildId = ask.guildId,
+                guildName = ask.guildName,
+                shieldEndTimeMs = ask.shieldEndTimeMs,
+                wallHp = safeWallHp,
+                maxWallHp = safeMaxWallHp,
+                burnEndTimeMs = if (safeWallHp >= safeMaxWallHp) 0L else city.burnEndTimeMs,
+            )
+            state.objId2EntityMap[city._id] = updated
+            state.dirtyObjIdSet.add(city._id)
+            aoiManager.broadcastObjUpdate(state, updated)
+            handled = true
+
+            // 防守方加入进攻方联盟或开启护盾时，立即撤销本分块内针对该主城的攻城红光预警
+            val cityProtected = updated.shieldEndTimeMs > nowMs || updated.crossShadow
+            for (incoming in state.troopId2EntityMap.values) {
+                if (
+                    incoming.state == SlgTroopState.SlgTroopMarching_VALUE &&
+                    incoming.marchType == SlgMarchType.SlgMarchAttackCity_VALUE &&
+                    incoming.targetObjId == updated._id
+                ) {
+                    val atkGuildId = resolveLiveGuildId(incoming.ownerPlayerId, incoming.guildId)
+                    if (cityProtected || isFriendlyFaction(incoming.ownerPlayerId, atkGuildId, updated.ownerPlayerId, updated.guildId)) {
+                        notifyCityAttackWarn(state, incoming, active = false)
+                    }
+                }
+            }
+        }
+
+        // 同步刷新本分块内该玩家所有在外部队的最新联盟归属（涵盖同分块与跨分块行军）
+        val troopIds = state.troopId2EntityMap.keys.toList()
+        for (troopId in troopIds) {
+            val troop = state.troopId2EntityMap[troopId] ?: continue
+            if (troop.ownerPlayerId != ask.playerId) {
+                continue
+            }
+            if (troop.guildId == ask.guildId && troop.guildName == ask.guildName) {
+                continue
+            }
+            val updatedTroop = troop.copy(
+                guildId = ask.guildId,
+                guildName = ask.guildName,
+            )
+            state.troopId2EntityMap[troopId] = updatedTroop
+            state.dirtyTroopIdSet.add(troopId)
+            val cellIdx = state.aoiGrid.cellIndexForWorld(updatedTroop.curX100 / 100, updatedTroop.curY100 / 100)
+            aoiManager.broadcastTroopUpdate(state, updatedTroop, cellIdx, cellIdx)
+            if (
+                updatedTroop.state == SlgTroopState.SlgTroopMarching_VALUE ||
+                updatedTroop.state == SlgTroopState.SlgTroopReturning_VALUE
+            ) {
+                syncPassingLinesForTroop(updatedTroop, remove = false)
+            }
+            // 进攻方行军中途加入目标主城所在联盟时，立即撤销防守方攻城红光预警
+            if (
+                updatedTroop.state == SlgTroopState.SlgTroopMarching_VALUE &&
+                updatedTroop.marchType == SlgMarchType.SlgMarchAttackCity_VALUE &&
+                updatedTroop.targetObjId > 0L
+            ) {
+                val targetCity = state.objId2EntityMap[updatedTroop.targetObjId]
+                    ?: slgWorldService.findCityByObjId(updatedTroop.targetObjId)
+                if (targetCity != null &&
+                    isFriendlyFaction(updatedTroop.ownerPlayerId, updatedTroop.guildId, targetCity.ownerPlayerId, targetCity.guildId)
+                ) {
+                    notifyCityAttackWarn(state, updatedTroop, active = false)
+                }
+            }
+            handled = true
+        }
+
+        return SlgSyncCityStateAnswer.newBuilder().setOk(handled).build()
     }
 
     /*
@@ -503,10 +581,35 @@ class SlgRegionManager : IService {
                 }
             }
         }
-        if (req.marchType == SlgMarchType.SlgMarchAttackTroop && req.targetTroopId > 0L) {
+        if ((req.marchType == SlgMarchType.SlgMarchAttackTroop || req.marchType == SlgMarchType.SlgMarchRallyIntercept) &&
+            req.targetTroopId > 0L
+        ) {
             val targetTroop = state.troopId2EntityMap[req.targetTroopId]
-            if (targetTroop != null && isFriendlyFaction(ask.playerId, ask.guildId, targetTroop.ownerPlayerId, targetTroop.guildId)) {
+            if (targetTroop != null) {
+                val targetGuildId = resolveLiveGuildId(targetTroop.ownerPlayerId, targetTroop.guildId)
+                if (isFriendlyFaction(ask.playerId, ask.guildId, targetTroop.ownerPlayerId, targetGuildId)) {
+                    return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+                }
+            }
+        }
+        if (req.marchType == SlgMarchType.SlgMarchAttackBuilding && req.targetObjId > 0L) {
+            val targetBuilding = state.objId2EntityMap[req.targetObjId]
+            if (targetBuilding != null &&
+                isFriendlyFaction(ask.playerId, ask.guildId, targetBuilding.ownerPlayerId, targetBuilding.guildId)
+            ) {
                 return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+            }
+        }
+        if (req.marchType == SlgMarchType.SlgMarchGatherResource && req.targetObjId > 0L) {
+            val node = state.objId2EntityMap[req.targetObjId]
+            if (node != null && node.gatheringTroopId > 0L) {
+                val occupier = state.troopId2EntityMap[node.gatheringTroopId]
+                if (occupier != null && occupier.state == SlgTroopState.SlgTroopGathering_VALUE) {
+                    val occupierGuildId = resolveLiveGuildId(occupier.ownerPlayerId, occupier.guildId)
+                    if (isFriendlyFaction(ask.playerId, ask.guildId, occupier.ownerPlayerId, occupierGuildId)) {
+                        return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+                    }
+                }
             }
         }
         val terrain = slgWorldService.getTerrainMap()
@@ -958,6 +1061,7 @@ class SlgRegionManager : IService {
                 heroExpPending = troop.heroExpPending + (settle.troopId2HeroExpMap[troopId] ?: 0),
             )
             state.troopId2EntityMap[troopId] = updatedTroop
+            notifyCityAttackWarn(state, updatedTroop, active = false)
             if (remainUnits.values.sum() <= 0) {
                 // 全军重伤/溃败：直接走回城结算释放英雄
                 finishTroopReturn(state, updatedTroop)
@@ -1150,9 +1254,11 @@ class SlgRegionManager : IService {
 
     private suspend fun handleMarchArrival(
         state: SlgRegionActorState,
-        troop: DbSlgTroop,
+        rawTroop: DbSlgTroop,
         terrain: SlgTerrainMap,
     ) {
+        val troop = syncTroopGuildSnapshot(state, rawTroop)
+        val attackerGuildId = troop.guildId
         syncPassingLinesForTroop(troop, remove = true)
         when (troop.marchType) {
             SlgMarchType.SlgMarchMoveAndCamp_VALUE -> {
@@ -1169,11 +1275,15 @@ class SlgRegionManager : IService {
                     return
                 }
                 val occupier = if (node.gatheringTroopId > 0L) state.troopId2EntityMap[node.gatheringTroopId] else null
-                if (occupier != null && occupier.ownerPlayerId != troop.ownerPlayerId &&
-                    (occupier.guildId == 0L || occupier.guildId != troop.guildId)
-                ) {
+                if (occupier != null && occupier._id != troop._id) {
+                    val syncedOccupier = syncTroopGuildSnapshot(state, occupier)
+                    if (isFriendlyFaction(troop.ownerPlayerId, attackerGuildId, syncedOccupier.ownerPlayerId, syncedOccupier.guildId)) {
+                        // 矿点已被己方或盟友占领，不顶替、不交战，无损返城
+                        switchTroopToReturning(state, troop, terrain)
+                        return
+                    }
                     // 抢矿野外 PVP 战斗
-                    startPvpBattle(state, troop, occupier, battleKind = 2, targetObjId = node._id)
+                    startPvpBattle(state, troop, syncedOccupier, battleKind = 2, targetObjId = node._id)
                     return
                 }
                 val updatedNode = node.copy(gatheringTroopId = troop._id)
@@ -1199,8 +1309,9 @@ class SlgRegionManager : IService {
             }
             SlgMarchType.SlgMarchAttackTroop_VALUE,
             SlgMarchType.SlgMarchRallyIntercept_VALUE -> {
-                val enemy = state.troopId2EntityMap[troop.targetTroopId]
-                if (enemy == null || isFriendlyFaction(troop.ownerPlayerId, troop.guildId, enemy.ownerPlayerId, enemy.guildId)) {
+                val rawEnemy = state.troopId2EntityMap[troop.targetTroopId]
+                val enemy = if (rawEnemy != null) syncTroopGuildSnapshot(state, rawEnemy) else null
+                if (enemy == null || isFriendlyFaction(troop.ownerPlayerId, attackerGuildId, enemy.ownerPlayerId, enemy.guildId)) {
                     switchTroopToReturning(state, troop, terrain)
                     return
                 }
@@ -1222,15 +1333,22 @@ class SlgRegionManager : IService {
             SlgMarchType.SlgMarchRallyStart_VALUE -> {
                 val targetObj = state.objId2EntityMap[troop.targetObjId]
                 if (targetObj == null) {
+                    notifyCityAttackWarn(state, troop, active = false)
                     switchTroopToReturning(state, troop, terrain)
                     return
                 }
                 val now = GameClock.nowMillis()
-                if (targetObj.objType == ESlgMapObjType.city &&
-                    (isFriendlyFaction(troop.ownerPlayerId, troop.guildId, targetObj.ownerPlayerId, targetObj.guildId) ||
-                        targetObj.shieldEndTimeMs > now || targetObj.crossShadow)
-                ) {
-                    // 目标已成友方、开启和平护盾或跨服虚影保护，无损返城
+                val targetGuildId = if (targetObj.objType == ESlgMapObjType.city) {
+                    resolveLiveGuildId(targetObj.ownerPlayerId, targetObj.guildId)
+                } else {
+                    targetObj.guildId
+                }
+                val friendlyTarget = isFriendlyFaction(troop.ownerPlayerId, attackerGuildId, targetObj.ownerPlayerId, targetGuildId)
+                val cityProtected = targetObj.objType == ESlgMapObjType.city &&
+                    (targetObj.shieldEndTimeMs > now || targetObj.crossShadow)
+                if (friendlyTarget || cityProtected) {
+                    // 目标已成友方、开启和平护盾或跨服虚影保护，撤销攻城预警并无损返城
+                    notifyCityAttackWarn(state, troop, active = false)
                     switchTroopToReturning(state, troop, terrain)
                     return
                 }
@@ -1239,7 +1357,9 @@ class SlgRegionManager : IService {
             }
             SlgMarchType.SlgMarchAttackBuilding_VALUE -> {
                 val building = state.objId2EntityMap[troop.targetObjId]
-                if (building == null) {
+                if (building == null ||
+                    isFriendlyFaction(troop.ownerPlayerId, attackerGuildId, building.ownerPlayerId, building.guildId)
+                ) {
                     switchTroopToReturning(state, troop, terrain)
                     return
                 }
@@ -1247,6 +1367,21 @@ class SlgRegionManager : IService {
             }
             SlgMarchType.SlgMarchScout_VALUE -> {
                 val target = state.objId2EntityMap[troop.targetObjId]
+                val now = GameClock.nowMillis()
+                if (target != null) {
+                    val targetGuildId = if (target.objType == ESlgMapObjType.city) {
+                        resolveLiveGuildId(target.ownerPlayerId, target.guildId)
+                    } else {
+                        target.guildId
+                    }
+                    val friendlyTarget = isFriendlyFaction(troop.ownerPlayerId, attackerGuildId, target.ownerPlayerId, targetGuildId)
+                    val cityProtected = target.objType == ESlgMapObjType.city &&
+                        (target.shieldEndTimeMs > now || target.crossShadow)
+                    if (friendlyTarget || cityProtected) {
+                        switchTroopToReturning(state, troop, terrain)
+                        return
+                    }
+                }
                 val title = "【侦查报告】${target?.name ?: "坐标(${troop.targetX},${troop.targetY})"}"
                 val content = if (target != null) {
                     "目标：${target.name}（Lv.${target.level}），坐标(${target.x},${target.y})，" +
@@ -1533,6 +1668,32 @@ class SlgRegionManager : IService {
             heroSnapshots = troop.heroSnapshots,
             baseAttr = troop.attrSnapshot,
         )
+    }
+
+    private fun resolveLiveGuildId(playerId: Long, fallbackGuildId: Long): Long {
+        if (playerId <= 0L) {
+            return fallbackGuildId
+        }
+        return slgWorldService.findCityByPlayerId(playerId)?.guildId ?: fallbackGuildId
+    }
+
+    private fun resolveLiveGuildName(playerId: Long, fallbackGuildName: String): String {
+        if (playerId <= 0L) {
+            return fallbackGuildName
+        }
+        return slgWorldService.findCityByPlayerId(playerId)?.guildName ?: fallbackGuildName
+    }
+
+    private fun syncTroopGuildSnapshot(state: SlgRegionActorState, troop: DbSlgTroop): DbSlgTroop {
+        val liveGuildId = resolveLiveGuildId(troop.ownerPlayerId, troop.guildId)
+        val liveGuildName = resolveLiveGuildName(troop.ownerPlayerId, troop.guildName)
+        if (liveGuildId == troop.guildId && liveGuildName == troop.guildName) {
+            return troop
+        }
+        val synced = troop.copy(guildId = liveGuildId, guildName = liveGuildName)
+        state.troopId2EntityMap[troop._id] = synced
+        state.dirtyTroopIdSet.add(troop._id)
+        return synced
     }
 
     private fun isFriendlyFaction(
