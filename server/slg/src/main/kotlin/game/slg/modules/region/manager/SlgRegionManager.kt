@@ -301,24 +301,98 @@ class SlgRegionManager : IService {
     }
 
     /*
-     功能：在本 Region 内搜索距离指定坐标最近的匹配目标（雷达搜索子步骤）。
+     功能：在本 Region 内按「空闲矿优先 -> 距中心由近及远 -> 等级降序 -> ID 升序」搜索最优匹配目标，跳过近期已搜目标及己方/盟友采集中矿点。
      */
     fun handleSearchInRegion(actor: SlgRegionActor, ask: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
-        val best = actor.state.objId2EntityMap.values
-            .filter { obj ->
-                obj.objType == ask.objTypeValue && (ask.level <= 0 || obj.level == ask.level) && !obj.crossShadow
+        val state = actor.state
+        val isResourceSearch = ask.objTypeValue == ESlgMapObjType.farm_node ||
+            ask.objTypeValue == ESlgMapObjType.wood_node ||
+            ask.objTypeValue == ESlgMapObjType.stone_node ||
+            ask.objTypeValue == ESlgMapObjType.gold_node
+        val excludeIds = if (ask.excludeObjIdsCount > 0) ask.excludeObjIdsList.toHashSet() else emptySet()
+        val searcherGuildId = if (ask.playerId > 0L) resolveLiveGuildId(ask.playerId, 0L) else 0L
+
+        var bestObj: DbSlgMapObj? = null
+        var bestOccupied = false
+        var bestDistSq = Long.MAX_VALUE
+
+        for (obj in state.objId2EntityMap.values) {
+            if (obj.objType != ask.objTypeValue || obj.crossShadow) {
+                continue
             }
-            .minByOrNull { obj ->
-                hypot((obj.x - ask.originX).toDouble(), (obj.y - ask.originY).toDouble())
+            if (ask.level > 0 && obj.level != ask.level) {
+                continue
             }
-        if (best == null) {
-            return SlgSearchMapObjAnswer.newBuilder().setCode(ErrorCode.ErrOk).setFound(false).build()
+            if (obj._id in excludeIds) {
+                continue
+            }
+            var occupied = false
+            if (isResourceSearch) {
+                if (obj.remainResource <= 0L) {
+                    continue
+                }
+                if (obj.gatheringTroopId > 0L) {
+                    val occupier = state.troopId2EntityMap[obj.gatheringTroopId]
+                    if (occupier != null && occupier.state == SlgTroopState.SlgTroopGathering_VALUE) {
+                        if (ask.playerId > 0L) {
+                            val occupierGuildId = resolveLiveGuildId(occupier.ownerPlayerId, occupier.guildId)
+                            if (isFriendlyFaction(ask.playerId, searcherGuildId, occupier.ownerPlayerId, occupierGuildId)) {
+                                continue
+                            }
+                        }
+                        occupied = true
+                    }
+                }
+            }
+
+            val dx = (obj.x - ask.originX).toLong()
+            val dy = (obj.y - ask.originY).toLong()
+            val distSq = dx * dx + dy * dy
+            val better = bestObj == null || isBetterSearchCandidate(
+                candOccupied = occupied,
+                candDistSq = distSq,
+                candLevel = obj.level,
+                candObjId = obj._id,
+                bestOccupied = bestOccupied,
+                bestDistSq = bestDistSq,
+                bestLevel = bestObj.level,
+                bestObjId = bestObj._id,
+            )
+            if (better) {
+                bestObj = obj
+                bestOccupied = occupied
+                bestDistSq = distSq
+            }
         }
+        val chosen = bestObj ?: return SlgSearchMapObjAnswer.newBuilder().setCode(ErrorCode.ErrOk).setFound(false).build()
         return SlgSearchMapObjAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setFound(true)
-            .setTarget(aoiManager.toObjBrief(best))
+            .setTarget(aoiManager.toObjBrief(chosen))
+            .setTargetOccupied(bestOccupied)
             .build()
+    }
+
+    private fun isBetterSearchCandidate(
+        candOccupied: Boolean,
+        candDistSq: Long,
+        candLevel: Int,
+        candObjId: Long,
+        bestOccupied: Boolean,
+        bestDistSq: Long,
+        bestLevel: Int,
+        bestObjId: Long,
+    ): Boolean {
+        if (candOccupied != bestOccupied) {
+            return !candOccupied
+        }
+        if (candDistSq != bestDistSq) {
+            return candDistSq < bestDistSq
+        }
+        if (candLevel != bestLevel) {
+            return candLevel > bestLevel
+        }
+        return candObjId < bestObjId
     }
 
     /*

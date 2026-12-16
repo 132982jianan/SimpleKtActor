@@ -15,6 +15,7 @@ import game.common.service.registry.ServiceRegistry
 import game.common.xls.ESlgMapObjType
 import game.common.xls.Tables
 import game.proto.ErrorCode
+import game.proto.SlgMapObjType
 import game.proto.SlgMarchCreateReq
 import game.proto.SlgMarchType
 import game.proto.SlgTroopState
@@ -23,6 +24,7 @@ import game.rpc.proto.SlgCheckPlayerBusyAsk
 import game.rpc.proto.SlgCreateMarchAsk
 import game.rpc.proto.SlgGetObjDetailAsk
 import game.rpc.proto.SlgRegionTickAsk
+import game.rpc.proto.SlgSearchMapObjAsk
 import game.rpc.proto.SlgSyncCityStateAsk
 import game.rpc.proto.SlgWorldCoordInitAsk
 import game.rpc.proto.SlgWorldTroopIndexSyncAsk
@@ -617,5 +619,142 @@ class SlgWorldAndRecoveryTest {
             "盟友正在采集的矿点归属不得被覆盖",
         )
         actorManager.onShutdown()
+    }
+
+    @Test
+    fun radarSearchRotatesNearbyTargetsByDistanceAndExpiresViaCaffeine() = runBlocking<Unit> {
+        SingletonFactory.register(ServiceRegistry.scan("game.common", "game.slg"))
+        val actorManager = SingletonFactory.getInst(ActorManagerService::class.java)
+        SingletonFactory.getInst(SlgWorldCoordActorHandler::class.java).registerHandlers()
+        SingletonFactory.getInst(SlgRegionActorHandler::class.java).registerHandlers()
+
+        val regionManager = SingletonFactory.getInst(SlgRegionManager::class.java)
+        val coordManager = SingletonFactory.getInst(SlgWorldCoordManager::class.java)
+        val mapId = 77
+        val terrain = SlgTerrainMap(600)
+
+        // 原点位于 Region(0,0) 边界 (98, 50)，怪1在隔壁 Region(1,0) 仅距 5 格，怪2/怪3在 Region(0,0) 分别距 10 格与 15 格
+        val monster1 = DbSlgMapObj(
+            _id = 40001L,
+            mapId = mapId,
+            regionX = 1,
+            regionY = 0,
+            objType = ESlgMapObjType.monster,
+            configId = 201,
+            x = 103,
+            y = 50,
+            footprint = 1,
+            level = 5,
+            name = "荒野蛮族1",
+            garrisonTroops = 1500,
+        )
+        val monster2 = DbSlgMapObj(
+            _id = 40002L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            objType = ESlgMapObjType.monster,
+            configId = 201,
+            x = 88,
+            y = 50,
+            footprint = 1,
+            level = 5,
+            name = "荒野蛮族2",
+            garrisonTroops = 1500,
+        )
+        val monster3 = DbSlgMapObj(
+            _id = 40003L,
+            mapId = mapId,
+            regionX = 0,
+            regionY = 0,
+            objType = ESlgMapObjType.monster,
+            configId = 201,
+            x = 83,
+            y = 50,
+            footprint = 1,
+            level = 8,
+            name = "荒野蛮族3",
+            garrisonTroops = 2500,
+        )
+
+        // 直接初始化两个测试分块（不刷额外野怪，只放入精确的 3 只怪）
+        val state00 = SlgRegionActorState(mapId = mapId, regionX = 0, regionY = 0)
+        state00.objId2EntityMap[monster2._id] = monster2
+        state00.objId2EntityMap[monster3._id] = monster3
+        val state10 = SlgRegionActorState(mapId = mapId, regionX = 1, regionY = 0)
+        state10.objId2EntityMap[monster1._id] = monster1
+
+        // 借助反射向 pendingRegionId2StateMap 注入干净测试分块并通过 TickAsk 激活真实 RegionActor
+        val pendingField = SlgRegionManager::class.java.getDeclaredField("pendingRegionId2StateMap")
+        pendingField.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val pendingMap = pendingField.get(regionManager) as java.util.concurrent.ConcurrentHashMap<SlgRegionActorId, SlgRegionActorState>
+        pendingMap[SlgRegionActorId(mapId, 0, 0)] = state00
+        pendingMap[SlgRegionActorId(mapId, 1, 0)] = state10
+
+        actorManager.callProto<SlgRegionActorId, SlgRegionTickAsk, ActorAnswer>(
+            SlgRegionActorId(mapId, 0, 0),
+            SlgRegionTickAsk.newBuilder().setMapId(mapId).setRegionX(0).setRegionY(0).setTickSeq(0L).build(),
+        )
+        actorManager.callProto<SlgRegionActorId, SlgRegionTickAsk, ActorAnswer>(
+            SlgRegionActorId(mapId, 1, 0),
+            SlgRegionTickAsk.newBuilder().setMapId(mapId).setRegionX(1).setRegionY(0).setTickSeq(0L).build(),
+        )
+        state00.tickJob?.cancel()
+        state10.tickJob?.cancel()
+
+        // 其余未初始化分块不响应或跳过，保证测试环境只存在上述 3 只怪
+        val askP1 = SlgSearchMapObjAsk.newBuilder()
+            .setMapId(mapId)
+            .setOriginX(98)
+            .setOriginY(50)
+            .setObjType(SlgMapObjType.SlgMapObjMonster)
+            .setLevel(0)
+            .setPlayerId(1001L)
+            .build()
+        val askP2 = askP1.toBuilder().setPlayerId(1002L).build()
+
+        try {
+            // 1) 按距离由近及远依次轮询：怪1(跨分块5格) -> 怪2(10格) -> 怪3(15格)
+            val r1 = coordManager.searchMapObj(askP1)
+            assertTrue(r1.found)
+            assertEquals(monster1._id, r1.target.objId, "第1次搜索应精准跨分块命中最近的怪1")
+
+            // 其他玩家独立维度互不干扰
+            val p2r1 = coordManager.searchMapObj(askP2)
+            assertTrue(p2r1.found)
+            assertEquals(monster1._id, p2r1.target.objId, "其他玩家首次搜索也应命中怪1")
+
+            val r2 = coordManager.searchMapObj(askP1)
+            assertTrue(r2.found)
+            assertEquals(monster2._id, r2.target.objId, "第2次搜索应跳过怪1轮询到怪2")
+
+            val r3 = coordManager.searchMapObj(askP1)
+            assertTrue(r3.found)
+            assertEquals(monster3._id, r3.target.objId, "第3次搜索应跳过怪1/怪2轮询到怪3")
+
+            // 2) 全部搜完一轮后自动回绕，重新命中怪1
+            val r4 = coordManager.searchMapObj(askP1)
+            assertTrue(r4.found)
+            assertEquals(monster1._id, r4.target.objId, "轮询一圈后应自动重置并重新命中怪1")
+
+            // 3) 未过期前再次点击仍跳过怪1命中怪2
+            val r5 = coordManager.searchMapObj(askP1)
+            assertTrue(r5.found)
+            assertEquals(monster2._id, r5.target.objId, "未超时前应继续跳过怪1命中怪2")
+
+            // 4) 推进逻辑时钟超过 90 秒后，Caffeine 缓存自动过期，再次搜索重新回到最近的怪1
+            GameClock.gmUpdateServerTimeOffset(91_000L)
+            val rAfterExpire = coordManager.searchMapObj(askP1)
+            assertTrue(rAfterExpire.found)
+            assertEquals(monster1._id, rAfterExpire.target.objId, "超过 Caffeine TTL 后应能再次搜到怪1")
+        } finally {
+            GameClock.gmUpdateServerTimeOffset(0L, forceReset = true)
+            state00.stopped = true
+            state10.stopped = true
+            state00.tickJob?.cancel()
+            state10.tickJob?.cancel()
+            actorManager.onShutdown()
+        }
     }
 }

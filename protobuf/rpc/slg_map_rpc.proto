@@ -219,16 +219,19 @@ message SlgGetObjDetailAnswer {
 
 // 雷达搜索目标
 message SlgSearchMapObjAsk {
-  int32 mapId = 1;                 // 地图 ID
-  int32 originX = 2;               // 搜索中心 X
-  int32 originY = 3;               // 搜索中心 Y
-  proto.SlgMapObjType objType = 4; // 目标实体类型
-  int32 level = 5;                 // 目标等级
+  int32 mapId = 1;                  // 地图 ID
+  int32 originX = 2;                // 搜索中心 X
+  int32 originY = 3;                // 搜索中心 Y
+  proto.SlgMapObjType objType = 4;  // 目标实体类型
+  int32 level = 5;                  // 目标等级
+  int64 playerId = 6;               // 发起搜索的玩家 ID（按玩家维度轮询跳过近期已搜目标）
+  repeated int64 excludeObjIds = 7; // 近期已搜过需要跳过的目标实体 ID 列表
 }
 message SlgSearchMapObjAnswer {
   proto.ErrorCode code = 1;        // 错误码
   bool found = 2;                  // 是否找到
   proto.SlgMapObjBrief target = 3; // 最近目标摘要
+  bool targetOccupied = 4;         // 目标资源点是否正在被采集（用于空闲矿优先排序）
 }
 
 // ==================== 行军与集结 ====================

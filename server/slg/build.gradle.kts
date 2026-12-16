@@ -6,5 +6,6 @@ plugins {
 
 dependencies {
     api(project(":common"))
+    implementation(libs.com.github.ben.manes.caffeine.caffeine)
     testImplementation(kotlin("test-junit5"))
 }

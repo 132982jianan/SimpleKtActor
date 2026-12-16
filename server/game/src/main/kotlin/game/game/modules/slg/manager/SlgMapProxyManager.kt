@@ -335,6 +335,7 @@ object SlgMapProxyManager : IService {
                     .setOriginY(slg.cityY)
                     .setObjType(request.objType)
                     .setLevel(request.level)
+                    .setPlayerId(player.playerId)
                     .build(),
             )
         } ?: return SlgMapSearchResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()

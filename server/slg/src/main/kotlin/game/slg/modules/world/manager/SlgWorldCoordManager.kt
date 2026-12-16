@@ -79,8 +79,12 @@ import game.slg.modules.world.actor.SlgWorldCoordActor
 import game.slg.modules.world.actor.SlgWorldCoordActorId
 import game.slg.modules.world.actor.SlgWorldCoordActorState
 import game.slg.modules.world.model.SlgTerrainMap
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
+import com.github.benmanes.caffeine.cache.Ticker
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -116,6 +120,15 @@ class SlgWorldCoordManager : IService {
     private val objId2StrategicNodeReadMap = ConcurrentHashMap<Long, DbSlgMapObj>()
     private val guildId2TerritoryCenterReadMap = ConcurrentHashMap<Long, Pair<String, SlgTilePoint>>()
     private val watcherPlayerIdReadMap = ConcurrentHashMap<Long, Boolean>()
+
+    // 雷达搜索短期历史（Caffeine + GameClock 逻辑时钟）：按「玩家 + 地图 + 目标类型 + 等级」隔离，
+    // 连续点击搜索时自动按距离轮询下一个附近目标；超过 90 秒（或所有附近目标均已轮询完）后自动过期重新可搜到最近目标。
+    private val searchCacheTicker = Ticker { GameClock.nowMillis() * 1_000_000L }
+    private val playerSearchHistoryCache: Cache<SearchHistoryScopeKey, Cache<Long, Boolean>> = Caffeine.newBuilder()
+        .maximumSize(50_000)
+        .expireAfterAccess(5, TimeUnit.MINUTES)
+        .ticker(searchCacheTicker)
+        .build()
 
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
@@ -935,42 +948,175 @@ class SlgWorldCoordManager : IService {
     }
 
     /*
-     功能：雷达搜索周边最近的指定类型与等级目标（由近及远遍历分块）。
+     功能：雷达搜索周边匹配目标（由近及远排序 + Caffeine 记录近期已搜目标实现连续点击轮询，超时或轮询一圈后自动重新命中最近目标）。
      */
     suspend fun searchMapObj(ask: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
-        val (originRx, originRy) = slgRegionService.resolveRegionCoord(ask.originX, ask.originY)
-        val gridCount = SlgConfigModule.regionGridCount
-        val regionOrder = ArrayList<Pair<Int, Int>>(gridCount * gridCount)
-        for (ry in 0 until gridCount) {
-            for (rx in 0 until gridCount) {
-                regionOrder.add(rx to ry)
+        val visitedCache = if (ask.playerId > 0L) {
+            val scopeKey = SearchHistoryScopeKey(
+                playerId = ask.playerId,
+                mapId = ask.mapId,
+                objType = ask.objTypeValue,
+                level = ask.level,
+            )
+            playerSearchHistoryCache.get(scopeKey) {
+                Caffeine.newBuilder()
+                    .maximumSize(SEARCH_HISTORY_MAX_PER_SCOPE)
+                    .expireAfterWrite(SEARCH_HISTORY_EXPIRE_SECONDS, TimeUnit.SECONDS)
+                    .ticker(searchCacheTicker)
+                    .build()
+            }
+        } else {
+            null
+        }
+        visitedCache?.cleanUp()
+
+        val excludeIds = LinkedHashSet<Long>()
+        if (visitedCache != null) {
+            excludeIds.addAll(visitedCache.asMap().keys)
+        }
+        if (ask.excludeObjIdsCount > 0) {
+            excludeIds.addAll(ask.excludeObjIdsList)
+        }
+
+        var result = findBestSearchTarget(ask, excludeIds)
+        if (!result.found && excludeIds.isNotEmpty()) {
+            // 附近全部匹配目标本轮已轮询完毕：重置该玩家此类型搜索历史，重新从最近目标开始新一轮轮询
+            visitedCache?.invalidateAll()
+            val fallbackExcludes = if (ask.excludeObjIdsCount > 0) ask.excludeObjIdsList.toSet() else emptySet()
+            result = findBestSearchTarget(ask, fallbackExcludes)
+            if (!result.found && fallbackExcludes.isNotEmpty()) {
+                result = findBestSearchTarget(ask, emptySet())
             }
         }
-        regionOrder.sortBy { (rx, ry) -> hypot((rx - originRx).toDouble(), (ry - originRy).toDouble()) }
+        if (result.found && result.hasTarget() && result.target.objId > 0L) {
+            visitedCache?.put(result.target.objId, true)
+        }
+        return result
+    }
+
+    private suspend fun findBestSearchTarget(
+        ask: SlgSearchMapObjAsk,
+        excludeIds: Set<Long>,
+    ): SlgSearchMapObjAnswer {
+        val regionSize = SlgConfigModule.regionSize
+        val gridCount = SlgConfigModule.regionGridCount
+        val regionOrder = ArrayList<Triple<Int, Int, Double>>(gridCount * gridCount)
+        for (ry in 0 until gridCount) {
+            for (rx in 0 until gridCount) {
+                val minDist = minDistToRegion(ask.originX, ask.originY, rx, ry, regionSize)
+                regionOrder.add(Triple(rx, ry, minDist))
+            }
+        }
+        regionOrder.sortBy { it.third }
+
+        val regionAsk = ask.toBuilder()
+            .clearExcludeObjIds()
+            .addAllExcludeObjIds(excludeIds)
+            .build()
 
         var bestTarget: SlgMapObjBrief? = null
+        var bestOccupied = false
+        var bestDistSq = Long.MAX_VALUE
         var bestDist = Double.MAX_VALUE
-        for ((rx, ry) in regionOrder) {
+
+        for ((rx, ry, regionMinDist) in regionOrder) {
+            // 若已命中非占矿最优目标，且后续所有分块到原点的数学最短距离均大于当前最优距离，则精确剪枝
+            if (bestTarget != null && !bestOccupied && regionMinDist > bestDist) {
+                break
+            }
             val part = actorManagerService.callProto<SlgRegionActorId, SlgSearchMapObjAsk, SlgSearchMapObjAnswer>(
                 SlgRegionActorId(ask.mapId, rx, ry),
-                ask,
+                regionAsk,
             ) ?: continue
-            if (part.found) {
-                val d = hypot((part.target.x - ask.originX).toDouble(), (part.target.y - ask.originY).toDouble())
-                if (d < bestDist) {
-                    bestDist = d
-                    bestTarget = part.target
-                }
-                if (bestDist <= 60.0) {
-                    break
-                }
+            if (!part.found || !part.hasTarget()) {
+                continue
+            }
+            val cand = part.target
+            val dx = (cand.x - ask.originX).toLong()
+            val dy = (cand.y - ask.originY).toLong()
+            val distSq = dx * dx + dy * dy
+            val better = bestTarget == null || isBetterSearchCandidate(
+                candOccupied = part.targetOccupied,
+                candDistSq = distSq,
+                candLevel = cand.level,
+                candObjId = cand.objId,
+                bestOccupied = bestOccupied,
+                bestDistSq = bestDistSq,
+                bestLevel = bestTarget.level,
+                bestObjId = bestTarget.objId,
+            )
+            if (better) {
+                bestTarget = cand
+                bestOccupied = part.targetOccupied
+                bestDistSq = distSq
+                bestDist = hypot(dx.toDouble(), dy.toDouble())
             }
         }
         return if (bestTarget != null) {
-            SlgSearchMapObjAnswer.newBuilder().setCode(ErrorCode.ErrOk).setFound(true).setTarget(bestTarget).build()
+            SlgSearchMapObjAnswer.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setFound(true)
+                .setTarget(bestTarget)
+                .setTargetOccupied(bestOccupied)
+                .build()
         } else {
-            SlgSearchMapObjAnswer.newBuilder().setCode(ErrorCode.ErrOk).setFound(false).build()
+            SlgSearchMapObjAnswer.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setFound(false)
+                .build()
         }
+    }
+
+    private fun minDistToRegion(originX: Int, originY: Int, rx: Int, ry: Int, regionSize: Int): Double {
+        val minX = rx * regionSize
+        val maxX = minX + regionSize - 1
+        val minY = ry * regionSize
+        val maxY = minY + regionSize - 1
+        val dx = when {
+            originX < minX -> (minX - originX).toDouble()
+            originX > maxX -> (originX - maxX).toDouble()
+            else -> 0.0
+        }
+        val dy = when {
+            originY < minY -> (minY - originY).toDouble()
+            originY > maxY -> (originY - maxY).toDouble()
+            else -> 0.0
+        }
+        return hypot(dx, dy)
+    }
+
+    private fun isBetterSearchCandidate(
+        candOccupied: Boolean,
+        candDistSq: Long,
+        candLevel: Int,
+        candObjId: Long,
+        bestOccupied: Boolean,
+        bestDistSq: Long,
+        bestLevel: Int,
+        bestObjId: Long,
+    ): Boolean {
+        if (candOccupied != bestOccupied) {
+            return !candOccupied
+        }
+        if (candDistSq != bestDistSq) {
+            return candDistSq < bestDistSq
+        }
+        if (candLevel != bestLevel) {
+            return candLevel > bestLevel
+        }
+        return candObjId < bestObjId
+    }
+
+    private data class SearchHistoryScopeKey(
+        val playerId: Long,
+        val mapId: Int,
+        val objType: Int,
+        val level: Int,
+    )
+
+    companion object {
+        private const val SEARCH_HISTORY_EXPIRE_SECONDS = 90L
+        private const val SEARCH_HISTORY_MAX_PER_SCOPE = 32L
     }
 
     /*
