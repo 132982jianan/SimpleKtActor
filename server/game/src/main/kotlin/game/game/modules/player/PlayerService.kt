@@ -430,11 +430,11 @@ object PlayerService : IService {
     }
 
     /*
-     功能：受理 SLG 主城被攻破掠夺通知。
+     功能：受理 SLG 主城被攻破掠夺与城破飞城通知（在线走 PlayerActor，离线直接安全落库兜底）。
      */
     suspend fun callPlayerActorSlgCityPlundered(request: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
         return playerActorManager.callPlayerActorSlgCityPlundered(request)
-            ?: GameSlgCityPlunderedAnswer.newBuilder().setOk(false).build()
+            ?: slgService.applyOfflineCityPlundered(request)
     }
 
     /*

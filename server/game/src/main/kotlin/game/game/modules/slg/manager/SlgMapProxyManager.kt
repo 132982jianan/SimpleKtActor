@@ -29,6 +29,7 @@ import game.proto.SlgGuildHelpClickResp
 import game.proto.SlgGuildHelpListResp
 import game.proto.SlgGuildTechDonateReq
 import game.proto.SlgGuildTechDonateResp
+import game.proto.SlgMapObjType
 import game.proto.SlgMapSearchReq
 import game.proto.SlgMapSearchResp
 import game.proto.SlgMarchCreateReq
@@ -417,7 +418,7 @@ object SlgMapProxyManager : IService {
             return SlgMarchCreateResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         }
 
-        // 串行预扣空闲兵力与体力
+        // 串行预扣空闲兵力与体力（破盾延后到远端校验建队成功后再执行并同步大地图，避免目标开盾/友方被拒时误破盾）
         val prevSlgData = player.dbPlayer.slgData
         val nextIdle = prevSlgData.idleTroops.toMutableMap()
         for ((unitId, needCount) in unitMap) {
@@ -428,18 +429,11 @@ object SlgMapProxyManager : IService {
                 nextIdle[unitId] = left
             }
         }
-        // 攻城破盾
-        val nextShieldEnd = if (request.marchType == SlgMarchType.SlgMarchAttackCity || request.marchType == SlgMarchType.SlgMarchAttackTroop) {
-            0L
-        } else {
-            prevSlgData.shieldEndTimeMs
-        }
         player.dbPlayer = player.dbPlayer.copy(
             slgData = prevSlgData.copy(
                 idleTroops = nextIdle,
                 stamina = prevSlgData.stamina - staminaCost,
                 staminaUpdatedAtMs = GameClock.nowMillis(),
-                shieldEndTimeMs = nextShieldEnd,
             ),
         )
 
@@ -494,12 +488,22 @@ object SlgMapProxyManager : IService {
                 lockedHeroes[heroId] = h.copy(deployedTroopId = troopId)
             }
         }
+        val nowMs = GameClock.nowMillis()
+        // 主动对其他玩家发起 PvP（攻城/截击部队/集结攻城）立即破除自身和平护盾；打野怪/采矿/探索绝不破盾
+        val isPvpMarch = request.marchType == SlgMarchType.SlgMarchAttackCity ||
+            request.marchType == SlgMarchType.SlgMarchAttackTroop ||
+            request.marchType == SlgMarchType.SlgMarchRallyStart
+        val shieldBroken = isPvpMarch && player.dbPlayer.slgData.shieldEndTimeMs > nowMs
         player.dbPlayer = player.dbPlayer.copy(
             slgData = player.dbPlayer.slgData.copy(
                 heroes = lockedHeroes,
                 activeTroopIds = player.dbPlayer.slgData.activeTroopIds + troopId,
+                shieldEndTimeMs = if (shieldBroken) 0L else player.dbPlayer.slgData.shieldEndTimeMs,
             ),
         )
+        if (shieldBroken) {
+            syncCityStateToSlg(player)
+        }
         playerService.postToClient(
             player,
             SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
@@ -619,6 +623,33 @@ object SlgMapProxyManager : IService {
         val builder = SlgScoutResp.newBuilder().setCode(answer.code)
         if (answer.hasTroop()) {
             builder.setTroop(answer.troop)
+        }
+        // 侦查其他玩家主城也会主动破除自身和平护盾（侦查野怪/矿点不破盾）
+        if (answer.code == ErrorCode.ErrOk && request.targetObjId > 0L && player.dbPlayer.slgData.shieldEndTimeMs > GameClock.nowMillis()) {
+            val detailResp = runCatching {
+                Cluster.callSlgMap(slgNodeId) { stub ->
+                    stub.getObjDetail(
+                        SlgGetObjDetailAsk.newBuilder()
+                            .setMapId(mapId)
+                            .setObjId(request.targetObjId)
+                            .build(),
+                    )
+                }
+            }.getOrNull()
+            val targetBrief = if (detailResp != null && detailResp.hasDetail()) detailResp.detail.brief else null
+            if (targetBrief != null &&
+                targetBrief.objType == SlgMapObjType.SlgMapObjCity &&
+                targetBrief.ownerPlayerId != db._id
+            ) {
+                player.dbPlayer = player.dbPlayer.copy(
+                    slgData = player.dbPlayer.slgData.copy(shieldEndTimeMs = 0L),
+                )
+                syncCityStateToSlg(player)
+                playerService.postToClient(
+                    player,
+                    SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+                )
+            }
         }
         return builder.build()
     }
@@ -794,7 +825,13 @@ object SlgMapProxyManager : IService {
                     .setPlayerId(db._id)
                     .setGuildId(db.guildId)
                     .setGuildName(db.guildName)
-                    .setObjType(if (request.objType == 9) 9 else 8)
+                    .setObjType(
+                        if (request.objType == SlgMapObjType.SlgMapObjAllianceFort) {
+                            SlgMapObjType.SlgMapObjAllianceFort
+                        } else {
+                            SlgMapObjType.SlgMapObjAllianceFlag
+                        },
+                    )
                     .setX(request.x)
                     .setY(request.y)
                     .build(),
@@ -1198,9 +1235,29 @@ object SlgMapProxyManager : IService {
     }
 
     /*
-     功能：处理主城被敌军攻破时的非保护资源掠夺与城墙燃烧同步。
+     功能：处理主城被敌军攻破时的非保护资源掠夺、城墙燃烧与城破随机飞城同步（在线玩家）。
      */
     fun applyCityPlundered(player: Player, ask: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
+        if (ask.forcedRelocated) {
+            val resetHp = ask.resetWallHp.coerceAtLeast(1000)
+            player.dbPlayer = player.dbPlayer.copy(
+                slgData = player.dbPlayer.slgData.copy(
+                    cityX = ask.newCityX,
+                    cityY = ask.newCityY,
+                    wallHp = resetHp,
+                    burnEndTimeMs = 0L,
+                    shieldEndTimeMs = 0L,
+                ),
+            )
+            playerService.postToClient(
+                player,
+                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            )
+            return GameSlgCityPlunderedAnswer.newBuilder()
+                .setOk(true)
+                .setWallZeroed(true)
+                .build()
+        }
         val db = player.dbPlayer
         val protectCap = slgAttrTableManager.buildAttrPanel(db).warehouseProtectCap
         var remainCap = ask.plunderCap.coerceAtLeast(0L)
@@ -1234,6 +1291,67 @@ object SlgMapProxyManager : IService {
             player,
             SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
         )
+        return GameSlgCityPlunderedAnswer.newBuilder()
+            .setOk(true)
+            .putAllPlundered(plunderMap)
+            .setWallZeroed(nextWallHp <= 0)
+            .build()
+    }
+
+    /*
+     功能：守城玩家离线时直接更新 MongoDB 的被掠夺资源、城墙燃烧耐久与城破飞城坐标兜底。
+     */
+    suspend fun applyOfflineCityPlundered(ask: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
+        val dbPlayer = Db.dbPlayer.findOne(ask.defenderPlayerId)
+            ?: return GameSlgCityPlunderedAnswer.newBuilder().setOk(false).build()
+        if (ask.forcedRelocated) {
+            val resetHp = ask.resetWallHp.coerceAtLeast(1000)
+            val updated = dbPlayer.copy(
+                slgData = dbPlayer.slgData.copy(
+                    cityX = ask.newCityX,
+                    cityY = ask.newCityY,
+                    wallHp = resetHp,
+                    burnEndTimeMs = 0L,
+                    shieldEndTimeMs = 0L,
+                ),
+            )
+            Db.dbPlayer.replace(updated)
+            return GameSlgCityPlunderedAnswer.newBuilder()
+                .setOk(true)
+                .setWallZeroed(true)
+                .build()
+        }
+        val protectCap = slgAttrTableManager.buildAttrPanel(dbPlayer).warehouseProtectCap
+        var remainCap = ask.plunderCap.coerceAtLeast(0L)
+        val plunderMap = LinkedHashMap<Int, Long>()
+        val nextItems = dbPlayer.items.toMutableMap()
+        for (resId in listOf(
+            ItemConfigModule.ITEM_SLG_FOOD,
+            ItemConfigModule.ITEM_SLG_WOOD,
+            ItemConfigModule.ITEM_SLG_STONE,
+            ItemConfigModule.ITEM_SLG_GOLD,
+        )) {
+            if (remainCap <= 0L) {
+                break
+            }
+            val have = nextItems[resId] ?: 0L
+            val lootable = (have - protectCap).coerceAtLeast(0L)
+            val take = minOf(lootable, remainCap)
+            if (take > 0L) {
+                plunderMap[resId] = take
+                nextItems[resId] = (have - take).coerceAtLeast(0L)
+                remainCap -= take
+            }
+        }
+        val nextWallHp = (dbPlayer.slgData.wallHp - ask.wallDamage).coerceAtLeast(0)
+        val updated = dbPlayer.copy(
+            items = nextItems,
+            slgData = dbPlayer.slgData.copy(
+                wallHp = nextWallHp,
+                burnEndTimeMs = maxOf(dbPlayer.slgData.burnEndTimeMs, ask.burnEndTimeMs),
+            ),
+        )
+        Db.dbPlayer.replace(updated)
         return GameSlgCityPlunderedAnswer.newBuilder()
             .setOk(true)
             .putAllPlundered(plunderMap)

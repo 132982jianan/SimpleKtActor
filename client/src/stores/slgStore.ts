@@ -43,6 +43,7 @@ export const useSlgStore = defineStore('slg', () => {
   const selectedObjDetail = ref<ProtoView<proto.ISlgMapObjDetail> | null>(null)
   const selectedObjDetailFetchedAtMs = ref(0)
   const lastSearchTarget = ref<ProtoView<proto.ISlgMapObjBrief> | null>(null)
+  const searchBeacon = ref<{ objId: string; x: number; y: number; name: string; setAtMs: number } | null>(null)
 
   // ==================== 联盟战争 / 王座 / 迁服 / KvK ====================
   const guildHelps = ref<ProtoView<proto.ISlgGuildHelpItem>[]>([])
@@ -184,7 +185,7 @@ export const useSlgStore = defineStore('slg', () => {
     )
   }
 
-  function searchMapObj(objType: number, level = 0) {
+  function searchMapObj(objType: proto.SlgMapObjType, level = 0) {
     game.sendProto(
       proto.MsgId.MsgSlgMapSearchReq,
       proto.SlgMapSearchReq.encode({ objType, level }).finish(),
@@ -301,7 +302,7 @@ export const useSlgStore = defineStore('slg', () => {
     )
   }
 
-  function buildGuildFlag(objType: number, x: number, y: number) {
+  function buildGuildFlag(objType: proto.SlgMapObjType, x: number, y: number) {
     game.sendProto(
       proto.MsgId.MsgSlgGuildFlagBuildReq,
       proto.SlgGuildFlagBuildReq.encode({ objType, x, y }).finish(),
@@ -368,12 +369,30 @@ export const useSlgStore = defineStore('slg', () => {
     return true
   }
 
+  function setCoordBeacon(x: number, y: number, label = '') {
+    const cx = Math.max(0, Math.min(mapSize.value - 1, Math.round(x)))
+    const cy = Math.max(0, Math.min(mapSize.value - 1, Math.round(y)))
+    searchBeacon.value = {
+      objId: '',
+      x: cx,
+      y: cy,
+      name: label || `坐标 (${cx},${cy})`,
+      setAtMs: Date.now(),
+    }
+    jumpCameraTo(cx, cy, 1.18)
+  }
+
+  function clearSearchBeacon() {
+    searchBeacon.value = null
+  }
+
   function clearMapCaches() {
     mapObjs.value = {}
     mapTroops.value = {}
     marchLines.value = {}
     activeBattles.value = {}
     selectedObjDetail.value = null
+    searchBeacon.value = null
   }
 
   function onMessage(msgId: number, body: Uint8Array) {
@@ -399,8 +418,31 @@ export const useSlgStore = defineStore('slg', () => {
       case M.MsgSlgCityUpdatePush: {
         const push = decodeView(proto.SlgCityUpdatePush, body)
         if (push.city) {
+          const prev = citySnapshot.value
+          const nextMap = Number(push.city.currentMapId || push.city.sectorId || currentMapId.value)
+          const nextX = Number(push.city.cityX ?? 0)
+          const nextY = Number(push.city.cityY ?? 0)
+          const prevX = Number(prev?.cityX ?? 0)
+          const prevY = Number(prev?.cityY ?? 0)
+          const prevMap = Number(prev?.currentMapId || prev?.sectorId || currentMapId.value)
+          const wasBurningOrDamaged =
+            Boolean(prev) &&
+            (Number(prev?.burnEndTimeMs ?? 0) > Date.now() || Number(prev?.wallHp ?? 0) < Number(prev?.maxWallHp ?? 0))
+          const flewAway =
+            prevX > 0 &&
+            prevY > 0 &&
+            nextX > 0 &&
+            nextY > 0 &&
+            prevMap === nextMap &&
+            (prevX !== nextX || prevY !== nextY) &&
+            wasBurningOrDamaged &&
+            Number(push.city.burnEndTimeMs ?? 0) === 0
           citySnapshot.value = push.city
-          currentMapId.value = Number(push.city.currentMapId || push.city.sectorId || currentMapId.value)
+          currentMapId.value = nextMap
+          if (flewAway) {
+            jumpCameraTo(nextX, nextY, 1.1)
+            game.showToast(`城墙已攻破！您的主城被迫随机迁城至 (${nextX}, ${nextY})！`, true)
+          }
         }
         break
       }
@@ -570,7 +612,7 @@ export const useSlgStore = defineStore('slg', () => {
             const cleaned = { ...activeBattles.value }
             delete cleaned[bId]
             activeBattles.value = cleaned
-          }, 2200)
+          }, 1200)
         } else {
           next[bId] = {
             battleId: bId,
@@ -618,9 +660,20 @@ export const useSlgStore = defineStore('slg', () => {
         const resp = decodeView(proto.SlgMapSearchResp, body)
         if (!checkRespCode(resp.code)) return
         if (resp.found && resp.target) {
+          const targetId = String(resp.target.objId)
+          const tx = Number(resp.target.x)
+          const ty = Number(resp.target.y)
           lastSearchTarget.value = resp.target
-          jumpCameraTo(Number(resp.target.x), Number(resp.target.y), 1.18)
-          game.showToast(`雷达定位：${resp.target.name} (${resp.target.x},${resp.target.y})`, false)
+          mapObjs.value = { ...mapObjs.value, [targetId]: resp.target }
+          searchBeacon.value = {
+            objId: targetId,
+            x: tx,
+            y: ty,
+            name: String(resp.target.name || ''),
+            setAtMs: Date.now(),
+          }
+          jumpCameraTo(tx, ty, 1.18)
+          game.showToast(`雷达定位：${resp.target.name} (${tx},${ty})`, false)
         } else {
           game.showToast('周边暂无匹配目标', true)
         }
@@ -839,6 +892,9 @@ export const useSlgStore = defineStore('slg', () => {
     selectedObjDetail,
     selectedObjDetailFetchedAtMs,
     lastSearchTarget,
+    searchBeacon,
+    setCoordBeacon,
+    clearSearchBeacon,
     guildHelps,
     guildTechLevels,
     guildTechExp,

@@ -460,6 +460,10 @@ message GameSlgCityPlunderedAsk {
   int32 wallDamage = 3;       // 城墙耐久扣除值
   int64 burnEndTimeMs = 4;    // 城墙燃烧截止时间戳
   int64 plunderCap = 5;       // 攻方总负重上限
+  bool forcedRelocated = 6;   // 城墙耐久归零是否已触发强制随机飞城
+  int32 newCityX = 7;         // 飞城后的新主城 X 坐标
+  int32 newCityY = 8;         // 飞城后的新主城 Y 坐标
+  int32 resetWallHp = 9;      // 飞城后重置的满城墙耐久
 }
 message GameSlgCityPlunderedAnswer {
   bool ok = 1;                      // 是否处理成功

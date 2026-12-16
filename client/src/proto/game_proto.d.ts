@@ -48241,7 +48241,7 @@ export namespace proto {
     interface ISlgGuildFlagBuildReq {
 
         /** SlgGuildFlagBuildReq objType */
-        objType?: (number|null);
+        objType?: (proto.SlgMapObjType|null);
 
         /** SlgGuildFlagBuildReq x */
         x?: (number|null);
@@ -48260,7 +48260,7 @@ export namespace proto {
         constructor(properties?: proto.ISlgGuildFlagBuildReq);
 
         /** SlgGuildFlagBuildReq objType. */
-        public objType: number;
+        public objType: proto.SlgMapObjType;
 
         /** SlgGuildFlagBuildReq x. */
         public x: number;
@@ -51113,7 +51113,7 @@ export namespace proto {
         objId?: (number|Long|null);
 
         /** SlgStrategicNode objType */
-        objType?: (number|null);
+        objType?: (proto.SlgMapObjType|null);
 
         /** SlgStrategicNode name */
         name?: (string|null);
@@ -51144,7 +51144,7 @@ export namespace proto {
         public objId: (number|Long);
 
         /** SlgStrategicNode objType. */
-        public objType: number;
+        public objType: proto.SlgMapObjType;
 
         /** SlgStrategicNode name. */
         public name: string;
@@ -51915,7 +51915,7 @@ export namespace proto {
     interface ISlgMapSearchReq {
 
         /** SlgMapSearchReq objType */
-        objType?: (number|null);
+        objType?: (proto.SlgMapObjType|null);
 
         /** SlgMapSearchReq level */
         level?: (number|null);
@@ -51931,7 +51931,7 @@ export namespace proto {
         constructor(properties?: proto.ISlgMapSearchReq);
 
         /** SlgMapSearchReq objType. */
-        public objType: number;
+        public objType: proto.SlgMapObjType;
 
         /** SlgMapSearchReq level. */
         public level: number;
@@ -54532,6 +54532,24 @@ export namespace proto {
         public static getTypeUrl(typeUrlPrefix?: string): string;
     }
 
+    /** SlgMapObjType enum. */
+    enum SlgMapObjType {
+        SlgMapObjUnknown = 0,
+        SlgMapObjCity = 1,
+        SlgMapObjFarmNode = 2,
+        SlgMapObjWoodNode = 3,
+        SlgMapObjStoneNode = 4,
+        SlgMapObjGoldNode = 5,
+        SlgMapObjMonster = 6,
+        SlgMapObjEliteBoss = 7,
+        SlgMapObjAllianceFlag = 8,
+        SlgMapObjAllianceFort = 9,
+        SlgMapObjPassGate = 10,
+        SlgMapObjAltar = 11,
+        SlgMapObjWonder = 12,
+        SlgMapObjDiscovery = 13
+    }
+
     /** SlgMarchType enum. */
     enum SlgMarchType {
         SlgMarchUnknown = 0,
@@ -54673,7 +54691,7 @@ export namespace proto {
         objId?: (number|Long|null);
 
         /** SlgMapObjBrief objType */
-        objType?: (number|null);
+        objType?: (proto.SlgMapObjType|null);
 
         /** SlgMapObjBrief configId */
         configId?: (number|null);
@@ -54737,7 +54755,7 @@ export namespace proto {
         public objId: (number|Long);
 
         /** SlgMapObjBrief objType. */
-        public objType: number;
+        public objType: proto.SlgMapObjType;
 
         /** SlgMapObjBrief configId. */
         public configId: number;
@@ -54918,6 +54936,15 @@ export namespace proto {
 
         /** SlgMapObjDetail gatherRemainSec */
         gatherRemainSec?: (number|null);
+
+        /** SlgMapObjDetail wallHp */
+        wallHp?: (number|null);
+
+        /** SlgMapObjDetail maxWallHp */
+        maxWallHp?: (number|null);
+
+        /** SlgMapObjDetail burnEndTimeMs */
+        burnEndTimeMs?: (number|Long|null);
     }
 
     /** Represents a SlgMapObjDetail. */
@@ -54979,6 +55006,15 @@ export namespace proto {
 
         /** SlgMapObjDetail gatherRemainSec. */
         public gatherRemainSec: number;
+
+        /** SlgMapObjDetail wallHp. */
+        public wallHp: number;
+
+        /** SlgMapObjDetail maxWallHp. */
+        public maxWallHp: number;
+
+        /** SlgMapObjDetail burnEndTimeMs. */
+        public burnEndTimeMs: (number|Long);
 
         /**
          * Creates a new SlgMapObjDetail instance using the specified properties.

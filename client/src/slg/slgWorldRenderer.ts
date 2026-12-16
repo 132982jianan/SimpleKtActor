@@ -86,6 +86,7 @@ export interface SlgRenderInput {
   macro: ProtoView<proto.ISlgMacroMapPush> | null
   sprites: SlgSpriteAtlas
   showGridCoords?: boolean
+  searchBeacon?: { objId: string; x: number; y: number; name: string; setAtMs: number } | null
 }
 
 interface SmoothTroopPose {
@@ -200,6 +201,9 @@ export function renderSlgWorldFrame(input: SlgRenderInput) {
     renderMarchLinesLayer(input, smoothPoses)
     renderTroopsLayer(input, smoothPoses)
     renderBattleVfxLayer(input)
+    if (input.searchBeacon) {
+      renderSearchBeaconOverlay(input)
+    }
     if (input.showGridCoords) {
       renderGridCoordsTopOverlay(input, smoothPoses)
     }
@@ -523,7 +527,19 @@ function renderWorldSceneryAndObjectsLayer(input: SlgRenderInput) {
     } else if (item.kind === 'mountain') {
       drawMountainCluster(ctx, sx, sy, camera.zoom * (item.scaleVar ?? 1), !!item.flip, sprites)
     } else if (item.obj) {
-      drawMapObject(ctx, sx, sy, camera, item.obj, selectedObjId, myPlayerId, myGuildId, sprites, nowMs)
+      drawMapObject(
+        ctx,
+        sx,
+        sy,
+        camera,
+        item.obj,
+        selectedObjId,
+        myPlayerId,
+        myGuildId,
+        sprites,
+        nowMs,
+        input.serverTimeOffsetMs ?? 0,
+      )
     }
   }
 }
@@ -603,6 +619,16 @@ function drawMountainCluster(
  * 2) 全部 13 类实体均映射到高清 2.5D 透明精灵；
  * 3) 万国觉醒风尖角深橄榄铭牌 + 正下方银白金属六边形等级徽章！
  */
+function formatCanvasDuration(totalSec: number): string {
+  const sec = Math.max(0, Math.floor(totalSec))
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  const s = sec % 60
+  const pad = (v: number) => String(v).padStart(2, '0')
+  if (h > 0) return `${pad(h)}:${pad(m)}:${pad(s)}`
+  return `${pad(m)}:${pad(s)}`
+}
+
 function drawMapObject(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -614,11 +640,16 @@ function drawMapObject(
   myGuildId: string,
   sprites: SlgSpriteAtlas,
   nowMs: number,
+  serverTimeOffsetMs = 0,
 ) {
   const isSelected = selectedObjId === String(obj.objId)
   const objType = Number(obj.objType || 1)
   const fp = Number(obj.footprint || 1)
   const scale = camera.zoom * (0.76 + fp * 0.22)
+  const serverNowMs = nowMs + serverTimeOffsetMs
+  const isMyCity = objType === 1 && String(obj.ownerPlayerId) === myPlayerId && myPlayerId !== ''
+  const isAllyCity = objType === 1 && !isMyCity && Boolean(myGuildId) && String(obj.guildId) === myGuildId
+  const isEnemyCity = objType === 1 && !isMyCity && !isAllyCity
 
   // 1) 万国觉醒式左下斜向日光投射影 + 底部紧贴接触阴影（干净通透的立体感！）
   ctx.save()
@@ -647,8 +678,22 @@ function drawMapObject(
     ctx.restore()
   }
 
+  // 阵营识别底座光环（敌方主城鲜红、同盟盟友天蓝，一眼分辨敌我）
+  if (isEnemyCity || isAllyCity) {
+    ctx.save()
+    ctx.fillStyle = isEnemyCity ? 'rgba(239, 68, 68, 0.16)' : 'rgba(56, 189, 248, 0.16)'
+    ctx.strokeStyle = isEnemyCity ? 'rgba(248, 113, 113, 0.78)' : 'rgba(56, 189, 248, 0.78)'
+    ctx.lineWidth = Math.max(1.5, 2.2 * camera.zoom)
+    ctx.beginPath()
+    ctx.ellipse(sx, sy + 4 * scale, 31 * scale, 15 * scale, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.restore()
+  }
+
   // 主城和平护盾：先绘制底座地面光环（位于城堡背后，形成前后遮挡的真 3D 空间包裹感）
-  const hasPeaceShield = objType === 1 && Number(obj.shieldEndTimeMs || 0) > nowMs
+  const shieldEndMs = Number(obj.shieldEndTimeMs || 0)
+  const hasPeaceShield = objType === 1 && shieldEndMs > serverNowMs
   if (hasPeaceShield) {
     drawPeaceShieldBackRing(ctx, sx, sy, scale, nowMs)
   }
@@ -673,6 +718,59 @@ function drawMapObject(
   // 主城 3D 立体菲涅尔能量穹顶护盾（完整包裹城堡尖顶与城墙 + 六边形蜂窝扫光 + 玻璃弧面高光 + 上升护盾粒子）
   if (hasPeaceShield) {
     drawPeaceShieldFrontDome(ctx, sx, sy, scale, nowMs)
+    // 护盾穹顶上方紧凑剩余倒计时胶囊
+    if (camera.zoom >= 0.58) {
+      const remainSec = Math.max(1, Math.ceil((shieldEndMs - serverNowMs) / 1000))
+      const shieldText = `🛡 ${formatCanvasDuration(remainSec)}`
+      const fSize = Math.max(9, Math.round(10 * Math.min(camera.zoom, 1.15)))
+      ctx.save()
+      ctx.font = `800 ${fSize}px ui-monospace, SFMono-Regular, Consolas, monospace`
+      const tw = ctx.measureText(shieldText).width
+      const pw = tw + 12
+      const ph = fSize + 6
+      const py = sy - 74 * scale
+      ctx.fillStyle = 'rgba(8, 36, 56, 0.88)'
+      roundRect(ctx, sx - pw * 0.5, py, pw, ph, ph * 0.5)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)'
+      ctx.lineWidth = 1.2
+      ctx.stroke()
+      ctx.fillStyle = '#e0f2fe'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(shieldText, sx, py + ph * 0.53)
+      ctx.restore()
+    }
+  }
+
+  // 主城城墙耐久血条（仅受损或燃烧时在城堡上方显示，平时满血保持画面干净）
+  const wallRatio = Math.max(0, Math.min(1, Number(obj.hpRatioPermille ?? 1000) / 1000))
+  if (objType === 1 && (wallRatio < 0.999 || obj.burning) && camera.zoom >= 0.52) {
+    const barW = Math.max(52, 58 * Math.min(camera.zoom, 1.25))
+    const barH = 7
+    const bx = sx - barW * 0.5
+    const by = sy - (hasPeaceShield ? 84 : 62) * scale
+    ctx.save()
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'
+    roundRect(ctx, bx, by, barW, barH, 3.5)
+    ctx.fill()
+    ctx.strokeStyle = obj.burning ? 'rgba(251, 146, 60, 0.9)' : 'rgba(255, 255, 255, 0.25)'
+    ctx.lineWidth = 1
+    ctx.stroke()
+    const fillColor = wallRatio > 0.5 ? '#4ade80' : wallRatio > 0.25 ? '#f59e0b' : '#ef4444'
+    if (wallRatio > 0.005) {
+      ctx.fillStyle = fillColor
+      roundRect(ctx, bx + 1, by + 1, Math.max(3, (barW - 2) * wallRatio), barH - 2, 2.5)
+      ctx.fill()
+    }
+    if (obj.burning) {
+      ctx.font = '700 10px "PingFang SC", "Microsoft YaHei", sans-serif'
+      ctx.fillStyle = '#fb923c'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'bottom'
+      ctx.fillText(`🔥 ${Math.round(wallRatio * 100)}%`, sx, by - 2)
+    }
+    ctx.restore()
   }
 
   // 主城燃烧火焰粒子
@@ -685,12 +783,11 @@ function drawMapObject(
   }
   ctx.restore()
 
-  // 3) 万国觉醒风尖角暗橄榄铭牌 + 正下方银白金属六边形等级徽标
+  // 3) 万国觉醒风尖角铭牌（己方翠绿 / 同盟天蓝 / 敌对鲜红）+ 正下方银白金属六边形等级徽标
   if (camera.zoom >= 0.52) {
-    const isMyCity = String(obj.ownerPlayerId) === myPlayerId && myPlayerId !== ''
-    const isAllyCity = !isMyCity && myGuildId && String(obj.guildId) === myGuildId
     const rawName = (obj.name || '').replace(/^Lv\.\d+\s*/i, '') || defaultObjName(objType)
-    const displayName = obj.guildName ? `[${obj.guildName}]${rawName}` : rawName
+    const baseName = obj.guildName ? `[${obj.guildName}]${rawName}` : rawName
+    const displayName = isEnemyCity ? `⚔ ${baseName}` : baseName
     const levelText = String(Math.max(1, Number(obj.level || 1)))
 
     const fontSize = Math.max(10, Math.round(11.5 * Math.min(camera.zoom, 1.22)))
@@ -712,30 +809,40 @@ function drawMapObject(
     ctx.lineTo(sx - ribbonW * 0.5, ry + ribbonH * 0.5)
     ctx.closePath()
 
-    ctx.fillStyle = objType === 6 || objType === 7
-      ? 'rgba(66, 20, 18, 0.88)'
-      : objType === 12
-        ? 'rgba(72, 48, 12, 0.92)'
-        : 'rgba(34, 42, 24, 0.86)'
+    ctx.fillStyle = isEnemyCity
+      ? 'rgba(118, 20, 20, 0.92)'
+      : isAllyCity
+        ? 'rgba(14, 52, 78, 0.90)'
+        : objType === 6 || objType === 7
+          ? 'rgba(66, 20, 18, 0.88)'
+          : objType === 12
+            ? 'rgba(72, 48, 12, 0.92)'
+            : 'rgba(34, 42, 24, 0.86)'
     ctx.fill()
     ctx.strokeStyle = isMyCity
-      ? 'rgba(110, 231, 67, 0.55)'
-      : objType === 12
-        ? 'rgba(251, 191, 36, 0.75)'
-        : 'rgba(18, 24, 14, 0.75)'
-    ctx.lineWidth = 1
+      ? 'rgba(110, 231, 67, 0.65)'
+      : isAllyCity
+        ? 'rgba(56, 189, 248, 0.78)'
+        : isEnemyCity
+          ? 'rgba(248, 113, 113, 0.85)'
+          : objType === 12
+            ? 'rgba(251, 191, 36, 0.75)'
+            : 'rgba(18, 24, 14, 0.75)'
+    ctx.lineWidth = isEnemyCity || isAllyCity ? 1.4 : 1
     ctx.stroke()
 
-    // 铭牌文字（己方翠绿、盟友天蓝、野怪红橙、其余亮白）
+    // 铭牌文字（己方翠绿、盟友天蓝、敌对领主亮红、野怪红橙、其余亮白）
     ctx.fillStyle = isMyCity
       ? '#6ee743'
       : isAllyCity
         ? '#67e8f9'
-        : objType === 6 || objType === 7
-          ? '#fca5a5'
-          : objType === 12
-            ? '#fde047'
-            : '#f8fafc'
+        : isEnemyCity
+          ? '#fecaca'
+          : objType === 6 || objType === 7
+            ? '#fca5a5'
+            : objType === 12
+              ? '#fde047'
+              : '#f8fafc'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(displayName, sx, ry + ribbonH * 0.52)
@@ -1919,6 +2026,11 @@ function renderBattleVfxLayer(input: SlgRenderInput) {
       const { sx, sy } = worldToScreen(Number(u.x100) / 100, Number(u.y100) / 100, camera, width, height)
       unitPosMap.set(String(u.unitEntityId), { sx, sy })
 
+      // 战斗已结束或该单位已阵亡（currentTroops <= 0）：立即隐藏血条/怒气条/Buff，避免怪物消失后空血条悬空残留
+      if (battle.finished || Number(u.currentTroops ?? 0) <= 0) {
+        continue
+      }
+
       const bw = 54 * Math.min(camera.zoom, 1.3)
       const ratio = Math.max(0, Math.min(1, Number(u.currentTroops) / Math.max(1, Number(u.maxTroops))))
       const rageRatio = Math.max(0, Math.min(1, Number(u.rage) / 1000))
@@ -2310,6 +2422,80 @@ function renderGridCoordsTopOverlay(input: SlgRenderInput, smoothPoses: Map<stri
       ctx.fillText(tag, pt.sx, py + ph * 0.53)
     }
   }
+
+  ctx.restore()
+}
+
+/**
+ * 雷达搜索定位高亮：在搜索到的目标头顶绘制醒目跳动的金色向下箭头 + 地面脉冲定位光环
+ */
+function renderSearchBeaconOverlay(input: SlgRenderInput) {
+  const { ctx, width, height, camera, searchBeacon, nowMs } = input
+  if (!searchBeacon) return
+  const { sx, sy } = worldToScreen(searchBeacon.x, searchBeacon.y, camera, width, height)
+  if (sx < -120 || sx > width + 120 || sy < -160 || sy > height + 120) return
+
+  const scale = Math.max(0.75, Math.min(1.4, camera.zoom))
+  const pulse = (nowMs % 1200) / 1200
+  const bob = Math.sin(nowMs * 0.0085) * 7 * scale
+
+  ctx.save()
+
+  // 1) 地面呼吸脉冲金色定位光环
+  ctx.save()
+  ctx.translate(sx, sy + 4 * scale)
+  ctx.scale(1, 0.48)
+  const rOuter = (26 + pulse * 34) * scale
+  ctx.strokeStyle = `rgba(253, 224, 71, ${((1 - pulse) * 0.92).toFixed(2)})`
+  ctx.lineWidth = Math.max(2, 3 * scale)
+  ctx.beginPath()
+  ctx.arc(0, 0, rOuter, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)'
+  ctx.lineWidth = Math.max(1.8, 2.5 * scale)
+  ctx.beginPath()
+  ctx.arc(0, 0, 26 * scale, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+
+  // 2) 目标正上方立体金色向下箭头（带柔光与平滑上下弹跳）
+  const tipY = sy - 70 * scale + bob
+  const shaftW = 9 * scale
+  const shaftH = 18 * scale
+  const headW = 20 * scale
+  const headH = 18 * scale
+
+  ctx.save()
+  ctx.shadowColor = 'rgba(250, 204, 21, 0.85)'
+  ctx.shadowBlur = 14 * scale
+
+  ctx.beginPath()
+  ctx.moveTo(sx, tipY)
+  ctx.lineTo(sx - headW, tipY - headH)
+  ctx.lineTo(sx - shaftW, tipY - headH)
+  ctx.lineTo(sx - shaftW, tipY - headH - shaftH)
+  ctx.lineTo(sx + shaftW, tipY - headH - shaftH)
+  ctx.lineTo(sx + shaftW, tipY - headH)
+  ctx.lineTo(sx + headW, tipY - headH)
+  ctx.closePath()
+
+  const grad = ctx.createLinearGradient(sx, tipY - headH - shaftH, sx, tipY)
+  grad.addColorStop(0, '#fef08a')
+  grad.addColorStop(0.55, '#facc15')
+  grad.addColorStop(1, '#ea580c')
+  ctx.fillStyle = grad
+  ctx.fill()
+
+  ctx.lineWidth = Math.max(2, 2.4 * scale)
+  ctx.strokeStyle = '#451a03'
+  ctx.stroke()
+
+  // 顶部微高光
+  ctx.shadowBlur = 0
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
+  ctx.fillRect(sx - shaftW * 0.55, tipY - headH - shaftH + 2.5 * scale, shaftW * 1.1, 3.5 * scale)
+  ctx.restore()
 
   ctx.restore()
 }

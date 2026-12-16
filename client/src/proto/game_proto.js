@@ -251293,7 +251293,7 @@ export const proto = $root.proto = (() => {
          * Properties of a SlgGuildFlagBuildReq.
          * @memberof proto
          * @interface ISlgGuildFlagBuildReq
-         * @property {number|null} [objType] SlgGuildFlagBuildReq objType
+         * @property {proto.SlgMapObjType|null} [objType] SlgGuildFlagBuildReq objType
          * @property {number|null} [x] SlgGuildFlagBuildReq x
          * @property {number|null} [y] SlgGuildFlagBuildReq y
          */
@@ -251315,7 +251315,7 @@ export const proto = $root.proto = (() => {
 
         /**
          * SlgGuildFlagBuildReq objType.
-         * @member {number} objType
+         * @member {proto.SlgMapObjType} objType
          * @memberof proto.SlgGuildFlagBuildReq
          * @instance
          */
@@ -251478,8 +251478,25 @@ export const proto = $root.proto = (() => {
             if (long > $util.recursionLimit)
                 return "maximum nesting depth exceeded";
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                if (!$util.isInteger(message.objType))
-                    return "objType: integer expected";
+                switch (message.objType) {
+                default:
+                    return "objType: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                case 10:
+                case 11:
+                case 12:
+                case 13:
+                    break;
+                }
             if (message.x != null && Object.hasOwnProperty.call(message, "x"))
                 if (!$util.isInteger(message.x))
                     return "x: integer expected";
@@ -251507,8 +251524,70 @@ export const proto = $root.proto = (() => {
             if (long > $util.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
             let message = new $root.proto.SlgGuildFlagBuildReq();
-            if (object.objType != null)
-                message.objType = object.objType | 0;
+            switch (object.objType) {
+            default:
+                if (typeof object.objType === "number") {
+                    message.objType = object.objType;
+                    break;
+                }
+                break;
+            case "SlgMapObjUnknown":
+            case 0:
+                message.objType = 0;
+                break;
+            case "SlgMapObjCity":
+            case 1:
+                message.objType = 1;
+                break;
+            case "SlgMapObjFarmNode":
+            case 2:
+                message.objType = 2;
+                break;
+            case "SlgMapObjWoodNode":
+            case 3:
+                message.objType = 3;
+                break;
+            case "SlgMapObjStoneNode":
+            case 4:
+                message.objType = 4;
+                break;
+            case "SlgMapObjGoldNode":
+            case 5:
+                message.objType = 5;
+                break;
+            case "SlgMapObjMonster":
+            case 6:
+                message.objType = 6;
+                break;
+            case "SlgMapObjEliteBoss":
+            case 7:
+                message.objType = 7;
+                break;
+            case "SlgMapObjAllianceFlag":
+            case 8:
+                message.objType = 8;
+                break;
+            case "SlgMapObjAllianceFort":
+            case 9:
+                message.objType = 9;
+                break;
+            case "SlgMapObjPassGate":
+            case 10:
+                message.objType = 10;
+                break;
+            case "SlgMapObjAltar":
+            case 11:
+                message.objType = 11;
+                break;
+            case "SlgMapObjWonder":
+            case 12:
+                message.objType = 12;
+                break;
+            case "SlgMapObjDiscovery":
+            case 13:
+                message.objType = 13;
+                break;
+            }
             if (object.x != null)
                 message.x = object.x | 0;
             if (object.y != null)
@@ -251534,12 +251613,12 @@ export const proto = $root.proto = (() => {
                 throw Error("max depth exceeded");
             let object = {};
             if (options.defaults) {
-                object.objType = 0;
+                object.objType = options.enums === String ? "SlgMapObjUnknown" : 0;
                 object.x = 0;
                 object.y = 0;
             }
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                object.objType = message.objType;
+                object.objType = options.enums === String ? $root.proto.SlgMapObjType[message.objType] === undefined ? message.objType : $root.proto.SlgMapObjType[message.objType] : message.objType;
             if (message.x != null && Object.hasOwnProperty.call(message, "x"))
                 object.x = message.x;
             if (message.y != null && Object.hasOwnProperty.call(message, "y"))
@@ -268403,7 +268482,7 @@ export const proto = $root.proto = (() => {
          * @memberof proto
          * @interface ISlgStrategicNode
          * @property {number|Long|null} [objId] SlgStrategicNode objId
-         * @property {number|null} [objType] SlgStrategicNode objType
+         * @property {proto.SlgMapObjType|null} [objType] SlgStrategicNode objType
          * @property {string|null} [name] SlgStrategicNode name
          * @property {number|null} [x] SlgStrategicNode x
          * @property {number|null} [y] SlgStrategicNode y
@@ -268436,7 +268515,7 @@ export const proto = $root.proto = (() => {
 
         /**
          * SlgStrategicNode objType.
-         * @member {number} objType
+         * @member {proto.SlgMapObjType} objType
          * @memberof proto.SlgStrategicNode
          * @instance
          */
@@ -268650,8 +268729,25 @@ export const proto = $root.proto = (() => {
                 if (!$util.isInteger(message.objId) && !(message.objId && $util.isInteger(message.objId.low) && $util.isInteger(message.objId.high)))
                     return "objId: integer|Long expected";
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                if (!$util.isInteger(message.objType))
-                    return "objType: integer expected";
+                switch (message.objType) {
+                default:
+                    return "objType: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                case 10:
+                case 11:
+                case 12:
+                case 13:
+                    break;
+                }
             if (message.name != null && Object.hasOwnProperty.call(message, "name"))
                 if (!$util.isString(message.name))
                     return "name: string expected";
@@ -268697,8 +268793,70 @@ export const proto = $root.proto = (() => {
                     message.objId = object.objId;
                 else if (typeof object.objId === "object")
                     message.objId = new $util.LongBits(object.objId.low >>> 0, object.objId.high >>> 0).toNumber();
-            if (object.objType != null)
-                message.objType = object.objType | 0;
+            switch (object.objType) {
+            default:
+                if (typeof object.objType === "number") {
+                    message.objType = object.objType;
+                    break;
+                }
+                break;
+            case "SlgMapObjUnknown":
+            case 0:
+                message.objType = 0;
+                break;
+            case "SlgMapObjCity":
+            case 1:
+                message.objType = 1;
+                break;
+            case "SlgMapObjFarmNode":
+            case 2:
+                message.objType = 2;
+                break;
+            case "SlgMapObjWoodNode":
+            case 3:
+                message.objType = 3;
+                break;
+            case "SlgMapObjStoneNode":
+            case 4:
+                message.objType = 4;
+                break;
+            case "SlgMapObjGoldNode":
+            case 5:
+                message.objType = 5;
+                break;
+            case "SlgMapObjMonster":
+            case 6:
+                message.objType = 6;
+                break;
+            case "SlgMapObjEliteBoss":
+            case 7:
+                message.objType = 7;
+                break;
+            case "SlgMapObjAllianceFlag":
+            case 8:
+                message.objType = 8;
+                break;
+            case "SlgMapObjAllianceFort":
+            case 9:
+                message.objType = 9;
+                break;
+            case "SlgMapObjPassGate":
+            case 10:
+                message.objType = 10;
+                break;
+            case "SlgMapObjAltar":
+            case 11:
+                message.objType = 11;
+                break;
+            case "SlgMapObjWonder":
+            case 12:
+                message.objType = 12;
+                break;
+            case "SlgMapObjDiscovery":
+            case 13:
+                message.objType = 13;
+                break;
+            }
             if (object.name != null)
                 message.name = String(object.name);
             if (object.x != null)
@@ -268742,7 +268900,7 @@ export const proto = $root.proto = (() => {
                     object.objId = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
                     object.objId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
-                object.objType = 0;
+                object.objType = options.enums === String ? "SlgMapObjUnknown" : 0;
                 object.name = "";
                 object.x = 0;
                 object.y = 0;
@@ -268761,7 +268919,7 @@ export const proto = $root.proto = (() => {
                 else
                     object.objId = options.longs === String ? $util.Long.prototype.toString.call(message.objId) : options.longs === Number ? new $util.LongBits(message.objId.low >>> 0, message.objId.high >>> 0).toNumber() : message.objId;
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                object.objType = message.objType;
+                object.objType = options.enums === String ? $root.proto.SlgMapObjType[message.objType] === undefined ? message.objType : $root.proto.SlgMapObjType[message.objType] : message.objType;
             if (message.name != null && Object.hasOwnProperty.call(message, "name"))
                 object.name = message.name;
             if (message.x != null && Object.hasOwnProperty.call(message, "x"))
@@ -272429,7 +272587,7 @@ export const proto = $root.proto = (() => {
          * Properties of a SlgMapSearchReq.
          * @memberof proto
          * @interface ISlgMapSearchReq
-         * @property {number|null} [objType] SlgMapSearchReq objType
+         * @property {proto.SlgMapObjType|null} [objType] SlgMapSearchReq objType
          * @property {number|null} [level] SlgMapSearchReq level
          */
 
@@ -272450,7 +272608,7 @@ export const proto = $root.proto = (() => {
 
         /**
          * SlgMapSearchReq objType.
-         * @member {number} objType
+         * @member {proto.SlgMapObjType} objType
          * @memberof proto.SlgMapSearchReq
          * @instance
          */
@@ -272599,8 +272757,25 @@ export const proto = $root.proto = (() => {
             if (long > $util.recursionLimit)
                 return "maximum nesting depth exceeded";
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                if (!$util.isInteger(message.objType))
-                    return "objType: integer expected";
+                switch (message.objType) {
+                default:
+                    return "objType: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                case 10:
+                case 11:
+                case 12:
+                case 13:
+                    break;
+                }
             if (message.level != null && Object.hasOwnProperty.call(message, "level"))
                 if (!$util.isInteger(message.level))
                     return "level: integer expected";
@@ -272625,8 +272800,70 @@ export const proto = $root.proto = (() => {
             if (long > $util.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
             let message = new $root.proto.SlgMapSearchReq();
-            if (object.objType != null)
-                message.objType = object.objType | 0;
+            switch (object.objType) {
+            default:
+                if (typeof object.objType === "number") {
+                    message.objType = object.objType;
+                    break;
+                }
+                break;
+            case "SlgMapObjUnknown":
+            case 0:
+                message.objType = 0;
+                break;
+            case "SlgMapObjCity":
+            case 1:
+                message.objType = 1;
+                break;
+            case "SlgMapObjFarmNode":
+            case 2:
+                message.objType = 2;
+                break;
+            case "SlgMapObjWoodNode":
+            case 3:
+                message.objType = 3;
+                break;
+            case "SlgMapObjStoneNode":
+            case 4:
+                message.objType = 4;
+                break;
+            case "SlgMapObjGoldNode":
+            case 5:
+                message.objType = 5;
+                break;
+            case "SlgMapObjMonster":
+            case 6:
+                message.objType = 6;
+                break;
+            case "SlgMapObjEliteBoss":
+            case 7:
+                message.objType = 7;
+                break;
+            case "SlgMapObjAllianceFlag":
+            case 8:
+                message.objType = 8;
+                break;
+            case "SlgMapObjAllianceFort":
+            case 9:
+                message.objType = 9;
+                break;
+            case "SlgMapObjPassGate":
+            case 10:
+                message.objType = 10;
+                break;
+            case "SlgMapObjAltar":
+            case 11:
+                message.objType = 11;
+                break;
+            case "SlgMapObjWonder":
+            case 12:
+                message.objType = 12;
+                break;
+            case "SlgMapObjDiscovery":
+            case 13:
+                message.objType = 13;
+                break;
+            }
             if (object.level != null)
                 message.level = object.level | 0;
             return message;
@@ -272650,11 +272887,11 @@ export const proto = $root.proto = (() => {
                 throw Error("max depth exceeded");
             let object = {};
             if (options.defaults) {
-                object.objType = 0;
+                object.objType = options.enums === String ? "SlgMapObjUnknown" : 0;
                 object.level = 0;
             }
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                object.objType = message.objType;
+                object.objType = options.enums === String ? $root.proto.SlgMapObjType[message.objType] === undefined ? message.objType : $root.proto.SlgMapObjType[message.objType] : message.objType;
             if (message.level != null && Object.hasOwnProperty.call(message, "level"))
                 object.level = message.level;
             return object;
@@ -288301,6 +288538,44 @@ export const proto = $root.proto = (() => {
     })();
 
     /**
+     * SlgMapObjType enum.
+     * @name proto.SlgMapObjType
+     * @enum {number}
+     * @property {number} SlgMapObjUnknown=0 SlgMapObjUnknown value
+     * @property {number} SlgMapObjCity=1 SlgMapObjCity value
+     * @property {number} SlgMapObjFarmNode=2 SlgMapObjFarmNode value
+     * @property {number} SlgMapObjWoodNode=3 SlgMapObjWoodNode value
+     * @property {number} SlgMapObjStoneNode=4 SlgMapObjStoneNode value
+     * @property {number} SlgMapObjGoldNode=5 SlgMapObjGoldNode value
+     * @property {number} SlgMapObjMonster=6 SlgMapObjMonster value
+     * @property {number} SlgMapObjEliteBoss=7 SlgMapObjEliteBoss value
+     * @property {number} SlgMapObjAllianceFlag=8 SlgMapObjAllianceFlag value
+     * @property {number} SlgMapObjAllianceFort=9 SlgMapObjAllianceFort value
+     * @property {number} SlgMapObjPassGate=10 SlgMapObjPassGate value
+     * @property {number} SlgMapObjAltar=11 SlgMapObjAltar value
+     * @property {number} SlgMapObjWonder=12 SlgMapObjWonder value
+     * @property {number} SlgMapObjDiscovery=13 SlgMapObjDiscovery value
+     */
+    proto.SlgMapObjType = (function() {
+        const valuesById = {}, values = Object.create(valuesById);
+        values[valuesById[0] = "SlgMapObjUnknown"] = 0;
+        values[valuesById[1] = "SlgMapObjCity"] = 1;
+        values[valuesById[2] = "SlgMapObjFarmNode"] = 2;
+        values[valuesById[3] = "SlgMapObjWoodNode"] = 3;
+        values[valuesById[4] = "SlgMapObjStoneNode"] = 4;
+        values[valuesById[5] = "SlgMapObjGoldNode"] = 5;
+        values[valuesById[6] = "SlgMapObjMonster"] = 6;
+        values[valuesById[7] = "SlgMapObjEliteBoss"] = 7;
+        values[valuesById[8] = "SlgMapObjAllianceFlag"] = 8;
+        values[valuesById[9] = "SlgMapObjAllianceFort"] = 9;
+        values[valuesById[10] = "SlgMapObjPassGate"] = 10;
+        values[valuesById[11] = "SlgMapObjAltar"] = 11;
+        values[valuesById[12] = "SlgMapObjWonder"] = 12;
+        values[valuesById[13] = "SlgMapObjDiscovery"] = 13;
+        return values;
+    })();
+
+    /**
      * SlgMarchType enum.
      * @name proto.SlgMarchType
      * @enum {number}
@@ -288639,7 +288914,7 @@ export const proto = $root.proto = (() => {
          * @memberof proto
          * @interface ISlgMapObjBrief
          * @property {number|Long|null} [objId] SlgMapObjBrief objId
-         * @property {number|null} [objType] SlgMapObjBrief objType
+         * @property {proto.SlgMapObjType|null} [objType] SlgMapObjBrief objType
          * @property {number|null} [configId] SlgMapObjBrief configId
          * @property {number|null} [x] SlgMapObjBrief x
          * @property {number|null} [y] SlgMapObjBrief y
@@ -288683,7 +288958,7 @@ export const proto = $root.proto = (() => {
 
         /**
          * SlgMapObjBrief objType.
-         * @member {number} objType
+         * @member {proto.SlgMapObjType} objType
          * @memberof proto.SlgMapObjBrief
          * @instance
          */
@@ -289051,8 +289326,25 @@ export const proto = $root.proto = (() => {
                 if (!$util.isInteger(message.objId) && !(message.objId && $util.isInteger(message.objId.low) && $util.isInteger(message.objId.high)))
                     return "objId: integer|Long expected";
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                if (!$util.isInteger(message.objType))
-                    return "objType: integer expected";
+                switch (message.objType) {
+                default:
+                    return "objType: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                case 10:
+                case 11:
+                case 12:
+                case 13:
+                    break;
+                }
             if (message.configId != null && Object.hasOwnProperty.call(message, "configId"))
                 if (!$util.isInteger(message.configId))
                     return "configId: integer expected";
@@ -289131,8 +289423,70 @@ export const proto = $root.proto = (() => {
                     message.objId = object.objId;
                 else if (typeof object.objId === "object")
                     message.objId = new $util.LongBits(object.objId.low >>> 0, object.objId.high >>> 0).toNumber();
-            if (object.objType != null)
-                message.objType = object.objType | 0;
+            switch (object.objType) {
+            default:
+                if (typeof object.objType === "number") {
+                    message.objType = object.objType;
+                    break;
+                }
+                break;
+            case "SlgMapObjUnknown":
+            case 0:
+                message.objType = 0;
+                break;
+            case "SlgMapObjCity":
+            case 1:
+                message.objType = 1;
+                break;
+            case "SlgMapObjFarmNode":
+            case 2:
+                message.objType = 2;
+                break;
+            case "SlgMapObjWoodNode":
+            case 3:
+                message.objType = 3;
+                break;
+            case "SlgMapObjStoneNode":
+            case 4:
+                message.objType = 4;
+                break;
+            case "SlgMapObjGoldNode":
+            case 5:
+                message.objType = 5;
+                break;
+            case "SlgMapObjMonster":
+            case 6:
+                message.objType = 6;
+                break;
+            case "SlgMapObjEliteBoss":
+            case 7:
+                message.objType = 7;
+                break;
+            case "SlgMapObjAllianceFlag":
+            case 8:
+                message.objType = 8;
+                break;
+            case "SlgMapObjAllianceFort":
+            case 9:
+                message.objType = 9;
+                break;
+            case "SlgMapObjPassGate":
+            case 10:
+                message.objType = 10;
+                break;
+            case "SlgMapObjAltar":
+            case 11:
+                message.objType = 11;
+                break;
+            case "SlgMapObjWonder":
+            case 12:
+                message.objType = 12;
+                break;
+            case "SlgMapObjDiscovery":
+            case 13:
+                message.objType = 13;
+                break;
+            }
             if (object.configId != null)
                 message.configId = object.configId | 0;
             if (object.x != null)
@@ -289219,7 +289573,7 @@ export const proto = $root.proto = (() => {
                     object.objId = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
                     object.objId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
-                object.objType = 0;
+                object.objType = options.enums === String ? "SlgMapObjUnknown" : 0;
                 object.configId = 0;
                 object.x = 0;
                 object.y = 0;
@@ -289261,7 +289615,7 @@ export const proto = $root.proto = (() => {
                 else
                     object.objId = options.longs === String ? $util.Long.prototype.toString.call(message.objId) : options.longs === Number ? new $util.LongBits(message.objId.low >>> 0, message.objId.high >>> 0).toNumber() : message.objId;
             if (message.objType != null && Object.hasOwnProperty.call(message, "objType"))
-                object.objType = message.objType;
+                object.objType = options.enums === String ? $root.proto.SlgMapObjType[message.objType] === undefined ? message.objType : $root.proto.SlgMapObjType[message.objType] : message.objType;
             if (message.configId != null && Object.hasOwnProperty.call(message, "configId"))
                 object.configId = message.configId;
             if (message.x != null && Object.hasOwnProperty.call(message, "x"))
@@ -289369,6 +289723,9 @@ export const proto = $root.proto = (() => {
          * @property {number|Long|null} [gatherLoadCap] SlgMapObjDetail gatherLoadCap
          * @property {number|null} [gatherSpeedPerMin] SlgMapObjDetail gatherSpeedPerMin
          * @property {number|null} [gatherRemainSec] SlgMapObjDetail gatherRemainSec
+         * @property {number|null} [wallHp] SlgMapObjDetail wallHp
+         * @property {number|null} [maxWallHp] SlgMapObjDetail maxWallHp
+         * @property {number|Long|null} [burnEndTimeMs] SlgMapObjDetail burnEndTimeMs
          */
 
         /**
@@ -289523,6 +289880,30 @@ export const proto = $root.proto = (() => {
         SlgMapObjDetail.prototype.gatherRemainSec = 0;
 
         /**
+         * SlgMapObjDetail wallHp.
+         * @member {number} wallHp
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.wallHp = 0;
+
+        /**
+         * SlgMapObjDetail maxWallHp.
+         * @member {number} maxWallHp
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.maxWallHp = 0;
+
+        /**
+         * SlgMapObjDetail burnEndTimeMs.
+         * @member {number|Long} burnEndTimeMs
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.burnEndTimeMs = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
          * Creates a new SlgMapObjDetail instance using the specified properties.
          * @function create
          * @memberof proto.SlgMapObjDetail
@@ -289584,6 +289965,12 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 16, wireType 0 =*/128).int32(message.gatherSpeedPerMin);
             if (message.gatherRemainSec != null && Object.hasOwnProperty.call(message, "gatherRemainSec"))
                 writer.uint32(/* id 17, wireType 0 =*/136).int32(message.gatherRemainSec);
+            if (message.wallHp != null && Object.hasOwnProperty.call(message, "wallHp"))
+                writer.uint32(/* id 18, wireType 0 =*/144).int32(message.wallHp);
+            if (message.maxWallHp != null && Object.hasOwnProperty.call(message, "maxWallHp"))
+                writer.uint32(/* id 19, wireType 0 =*/152).int32(message.maxWallHp);
+            if (message.burnEndTimeMs != null && Object.hasOwnProperty.call(message, "burnEndTimeMs"))
+                writer.uint32(/* id 20, wireType 0 =*/160).int64(message.burnEndTimeMs);
             return writer;
         };
 
@@ -289702,6 +290089,18 @@ export const proto = $root.proto = (() => {
                         message.gatherRemainSec = reader.int32();
                         break;
                     }
+                case 18: {
+                        message.wallHp = reader.int32();
+                        break;
+                    }
+                case 19: {
+                        message.maxWallHp = reader.int32();
+                        break;
+                    }
+                case 20: {
+                        message.burnEndTimeMs = reader.int64();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -289799,6 +290198,15 @@ export const proto = $root.proto = (() => {
             if (message.gatherRemainSec != null && Object.hasOwnProperty.call(message, "gatherRemainSec"))
                 if (!$util.isInteger(message.gatherRemainSec))
                     return "gatherRemainSec: integer expected";
+            if (message.wallHp != null && Object.hasOwnProperty.call(message, "wallHp"))
+                if (!$util.isInteger(message.wallHp))
+                    return "wallHp: integer expected";
+            if (message.maxWallHp != null && Object.hasOwnProperty.call(message, "maxWallHp"))
+                if (!$util.isInteger(message.maxWallHp))
+                    return "maxWallHp: integer expected";
+            if (message.burnEndTimeMs != null && Object.hasOwnProperty.call(message, "burnEndTimeMs"))
+                if (!$util.isInteger(message.burnEndTimeMs) && !(message.burnEndTimeMs && $util.isInteger(message.burnEndTimeMs.low) && $util.isInteger(message.burnEndTimeMs.high)))
+                    return "burnEndTimeMs: integer|Long expected";
             return null;
         };
 
@@ -289906,6 +290314,19 @@ export const proto = $root.proto = (() => {
                 message.gatherSpeedPerMin = object.gatherSpeedPerMin | 0;
             if (object.gatherRemainSec != null)
                 message.gatherRemainSec = object.gatherRemainSec | 0;
+            if (object.wallHp != null)
+                message.wallHp = object.wallHp | 0;
+            if (object.maxWallHp != null)
+                message.maxWallHp = object.maxWallHp | 0;
+            if (object.burnEndTimeMs != null)
+                if ($util.Long)
+                    message.burnEndTimeMs = $util.Long.fromValue(object.burnEndTimeMs, false);
+                else if (typeof object.burnEndTimeMs === "string")
+                    message.burnEndTimeMs = parseInt(object.burnEndTimeMs, 10);
+                else if (typeof object.burnEndTimeMs === "number")
+                    message.burnEndTimeMs = object.burnEndTimeMs;
+                else if (typeof object.burnEndTimeMs === "object")
+                    message.burnEndTimeMs = new $util.LongBits(object.burnEndTimeMs.low >>> 0, object.burnEndTimeMs.high >>> 0).toNumber();
             return message;
         };
 
@@ -289972,6 +290393,13 @@ export const proto = $root.proto = (() => {
                     object.gatherLoadCap = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.gatherSpeedPerMin = 0;
                 object.gatherRemainSec = 0;
+                object.wallHp = 0;
+                object.maxWallHp = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.burnEndTimeMs = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.burnEndTimeMs = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
             }
             if (message.brief != null && Object.hasOwnProperty.call(message, "brief"))
                 object.brief = $root.proto.SlgMapObjBrief.toObject(message.brief, options, q + 1);
@@ -290042,6 +290470,17 @@ export const proto = $root.proto = (() => {
                 object.gatherSpeedPerMin = message.gatherSpeedPerMin;
             if (message.gatherRemainSec != null && Object.hasOwnProperty.call(message, "gatherRemainSec"))
                 object.gatherRemainSec = message.gatherRemainSec;
+            if (message.wallHp != null && Object.hasOwnProperty.call(message, "wallHp"))
+                object.wallHp = message.wallHp;
+            if (message.maxWallHp != null && Object.hasOwnProperty.call(message, "maxWallHp"))
+                object.maxWallHp = message.maxWallHp;
+            if (message.burnEndTimeMs != null && Object.hasOwnProperty.call(message, "burnEndTimeMs"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.burnEndTimeMs = typeof message.burnEndTimeMs === "number" ? BigInt(message.burnEndTimeMs) : $util.Long.fromBits(message.burnEndTimeMs.low >>> 0, message.burnEndTimeMs.high >>> 0, false).toBigInt();
+                else if (typeof message.burnEndTimeMs === "number")
+                    object.burnEndTimeMs = options.longs === String ? String(message.burnEndTimeMs) : message.burnEndTimeMs;
+                else
+                    object.burnEndTimeMs = options.longs === String ? $util.Long.prototype.toString.call(message.burnEndTimeMs) : options.longs === Number ? new $util.LongBits(message.burnEndTimeMs.low >>> 0, message.burnEndTimeMs.high >>> 0).toNumber() : message.burnEndTimeMs;
             return object;
         };
 

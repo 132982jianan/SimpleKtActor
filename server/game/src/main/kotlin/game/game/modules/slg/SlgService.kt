@@ -488,6 +488,13 @@ object SlgService : IService {
     }
 
     /*
+     功能：离线兜底处理 SLG 主城被掠夺、城墙燃烧与城破随机飞城。
+     */
+    suspend fun applyOfflineCityPlundered(ask: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
+        return slgMapProxyManager.applyOfflineCityPlundered(ask)
+    }
+
+    /*
      功能：在 PlayerActor 邮箱内应用盟友帮助队列减时。
      */
     fun applyGuildHelp(actor: PlayerActor, ask: GameSlgGuildHelpAppliedAsk): GameSlgGuildHelpAppliedAnswer {

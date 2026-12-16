@@ -33,8 +33,8 @@ message SlgObjDetailResp {
 
 // 雷达搜索周边指定类型与等级的野怪/资源田/Boss/奇遇
 message SlgMapSearchReq {
-  int32 objType = 1; // 目标实体类型（ESlgMapObjType）
-  int32 level = 2;   // 目标等级（0 表示任意等级）
+  SlgMapObjType objType = 1; // 目标实体类型
+  int32 level = 2;           // 目标等级（0 表示任意等级）
 }
 message SlgMapSearchResp {
   ErrorCode code = 1;         // 错误码
@@ -195,6 +195,24 @@ message SlgMacroMapPush {
 
 //////////下面是一些结构//////////
 
+// SLG 大地图实体类型枚举（与策划配置表 ESlgMapObjType 数值一致）
+enum SlgMapObjType {
+  SlgMapObjUnknown = 0;      // 未知实体
+  SlgMapObjCity = 1;         // 玩家主城（2x2）
+  SlgMapObjFarmNode = 2;     // 粮食采集点（1x1）
+  SlgMapObjWoodNode = 3;     // 木材采集点（1x1）
+  SlgMapObjStoneNode = 4;    // 石料采集点（1x1）
+  SlgMapObjGoldNode = 5;     // 金币采集点（1x1）
+  SlgMapObjMonster = 6;      // 荒野蛮族野怪（1x1）
+  SlgMapObjEliteBoss = 7;    // 暗焰巨龙 Boss（2x2）
+  SlgMapObjAllianceFlag = 8; // 联盟领地旗帜（1x1）
+  SlgMapObjAllianceFort = 9; // 联盟中心要塞（2x2）
+  SlgMapObjPassGate = 10;    // 跨河咽喉关隘（2x2）
+  SlgMapObjAltar = 11;       // 增益圣坛（2x2）
+  SlgMapObjWonder = 12;      // 中心帝国王座（4x4）
+  SlgMapObjDiscovery = 13;   // 远古遗迹探索点（1x1）
+}
+
 // SLG 14 种特色行军指令枚举
 enum SlgMarchType {
   SlgMarchUnknown = 0;           // 未知行军
@@ -234,24 +252,24 @@ message SlgTilePos {
 
 // 大地图静态实体轻量摘要（ViewportSimple）
 message SlgMapObjBrief {
-  int64 objId = 1;            // 实体唯一 ID
-  int32 objType = 2;          // 实体类型（ESlgMapObjType: 1~13）
-  int32 configId = 3;         // 配置 ID
-  int32 x = 4;                // 锚点 X 坐标
-  int32 y = 5;                // 锚点 Y 坐标
-  int32 footprint = 6;        // 占格尺寸（1/2/4）
-  int32 level = 7;            // 等级（主城等级/矿点等级/野怪等级）
-  string name = 8;            // 显示名称
-  int64 ownerPlayerId = 9;    // 归属玩家 ID（无主为 0）
-  string ownerName = 10;      // 归属玩家名
-  int64 guildId = 11;         // 归属联盟 ID（无联盟为 0）
-  string guildName = 12;      // 归属联盟简称
-  int32 homeSectorId = 13;    // 归属本服阵营（KvK 分色）
-  int64 shieldEndTimeMs = 14; // 和平护盾截止时间戳
-  bool burning = 15;          // 城墙是否着火燃烧中
-  bool crossShadow = 16;      // 是否为跨服战场保护虚影状态
-  int32 hpRatioPermille = 17; // 剩余血量/资源储量千分比（0~1000）
-  int64 battleId = 18;        // 正在进行的战斗 ID（未交战为 0）
+  int64 objId = 1;              // 实体唯一 ID
+  SlgMapObjType objType = 2;    // 实体类型
+  int32 configId = 3;           // 配置 ID
+  int32 x = 4;                  // 锚点 X 坐标
+  int32 y = 5;                  // 锚点 Y 坐标
+  int32 footprint = 6;          // 占格尺寸（1/2/4）
+  int32 level = 7;              // 等级（主城等级/矿点等级/野怪等级）
+  string name = 8;              // 显示名称
+  int64 ownerPlayerId = 9;      // 归属玩家 ID（无主为 0）
+  string ownerName = 10;        // 归属玩家名
+  int64 guildId = 11;           // 归属联盟 ID（无联盟为 0）
+  string guildName = 12;        // 归属联盟简称
+  int32 homeSectorId = 13;      // 归属本服阵营（KvK 分色）
+  int64 shieldEndTimeMs = 14;   // 和平护盾截止时间戳
+  bool burning = 15;            // 城墙是否着火燃烧中
+  bool crossShadow = 16;        // 是否为跨服战场保护虚影状态
+  int32 hpRatioPermille = 17;   // 剩余血量/资源储量千分比（0~1000）
+  int64 battleId = 18;          // 正在进行的战斗 ID（未交战为 0）
 }
 
 // 实体详情（按需查询）
@@ -273,6 +291,9 @@ message SlgMapObjDetail {
   int64 gatherLoadCap = 15;        // 当前采集部队最大负重上限
   int32 gatherSpeedPerMin = 16;    // 当前采集部队实际采集速率（单位/分钟，含加成）
   int32 gatherRemainSec = 17;      // 预计采集完成剩余秒数
+  int32 wallHp = 18;               // 主城当前城墙耐久
+  int32 maxWallHp = 19;            // 主城最大城墙耐久
+  int64 burnEndTimeMs = 20;        // 主城燃烧截止时间戳（未着火为 0）
 }
 
 // 大地图活跃部队轻量摘要

@@ -1,12 +1,16 @@
 package game.slg.modules.world.manager
 
 import game.common.actor.ActorManagerService
+import game.common.coroutine.Dispatcher
 import game.common.db.DbSlgMapObj
 import game.common.db.DbSlgTroop
 import game.common.db.model.slg.SlgTilePoint
 import game.common.modules.id.IdService
+import game.common.modules.player.PlayerOnlineService
 import game.common.modules.slg.config.SlgConfigModule
 import game.common.mongo.Db
+import game.common.nacos.NodeId
+import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
@@ -16,10 +20,16 @@ import game.proto.SlgMacroHotspot
 import game.proto.SlgMacroMapPush
 import game.proto.SlgMacroTerritory
 import game.proto.SlgMapObjBrief
+import game.proto.SlgMapObjType
 import game.proto.SlgStrategicNode
 import game.proto.SlgViewportSnapshotPush
 import game.proto.SlgWonderInfoResp
 import game.rpc.proto.ActorAnswer
+import game.rpc.proto.CenterMailSendPlayerAsk
+import game.rpc.proto.GameSlgCityPlunderedAsk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import game.rpc.proto.SlgAdminMapControlAnswer
 import game.rpc.proto.SlgAdminMapControlAsk
 import game.rpc.proto.SlgBuildGuildFlagAnswer
@@ -91,6 +101,8 @@ class SlgWorldCoordManager : IService {
     private var terrainMap: SlgTerrainMap = SlgTerrainMap()
 
     private val shuttingDown = AtomicBoolean(false)
+    private val flyAwayScope = CoroutineScope(SupervisorJob() + Dispatcher.Actor)
+    private val flyAwayInProgressSet = ConcurrentHashMap.newKeySet<Long>()
 
     // 启动期暂存初始权威状态，供 SlgWorldCoordActor 首次 protoRequestSpawn 认领
     private val mapId2PendingInitStateMap = ConcurrentHashMap<Int, SlgWorldCoordActorState>()
@@ -149,6 +161,92 @@ class SlgWorldCoordManager : IService {
      */
     fun findCityByPlayerId(playerId: Long): DbSlgMapObj? {
         return playerId2CityObjReadMap[playerId]
+    }
+
+    /*
+     功能：城墙耐久归零后异步触发强制随机飞城（脱离 RegionActor 邮箱避免反向同步死锁），恢复满耐久并通知在线/离线守城玩家。
+     */
+    fun triggerCityBurnoutFlyAwayAsync(
+        mapId: Int,
+        defenderPlayerId: Long,
+        attackerPlayerId: Long,
+        maxWallHp: Int,
+    ) {
+        if (defenderPlayerId <= 0L || !flyAwayInProgressSet.add(defenderPlayerId)) {
+            return
+        }
+        flyAwayScope.launch {
+            try {
+                val relocated = relocateCity(
+                    SlgRelocateCityAsk.newBuilder()
+                        .setMapId(mapId)
+                        .setPlayerId(defenderPlayerId)
+                        .setRelocateMode(1)
+                        .build(),
+                )
+                if (relocated.code != ErrorCode.ErrOk) {
+                    logger.warn { "城破随机飞城失败: mapId=$mapId, playerId=$defenderPlayerId, code=${relocated.code}" }
+                    return@launch
+                }
+                val citySnapshot = findCityByPlayerId(defenderPlayerId)
+                val resetHp = maxWallHp.coerceAtLeast(citySnapshot?.maxWallHp ?: 5000)
+                if (citySnapshot != null) {
+                    syncCityState(
+                        SlgSyncCityStateAsk.newBuilder()
+                            .setMapId(mapId)
+                            .setPlayerId(defenderPlayerId)
+                            .setCastleLevel(citySnapshot.level)
+                            .setPower(citySnapshot.power)
+                            .setGuildId(citySnapshot.guildId)
+                            .setGuildName(citySnapshot.guildName)
+                            .setShieldEndTimeMs(0L)
+                            .setWallHp(resetHp)
+                            .setMaxWallHp(resetHp)
+                            .build(),
+                    )
+                }
+                val liveGameNodeId = runCatching {
+                    PlayerOnlineService.getOnlineGameNodeId(defenderPlayerId)
+                }.getOrNull() ?: 1
+                runCatching {
+                    Cluster.callGame(NodeId(liveGameNodeId)) { gameStub ->
+                        gameStub.notifySlgCityPlundered(
+                            GameSlgCityPlunderedAsk.newBuilder()
+                                .setDefenderPlayerId(defenderPlayerId)
+                                .setAttackerPlayerId(attackerPlayerId)
+                                .setWallDamage(0)
+                                .setBurnEndTimeMs(0L)
+                                .setPlunderCap(0L)
+                                .setForcedRelocated(true)
+                                .setNewCityX(relocated.newX)
+                                .setNewCityY(relocated.newY)
+                                .setResetWallHp(resetHp)
+                                .build(),
+                        )
+                    }
+                }
+                Cluster.postCenter { centerStub ->
+                    centerStub.mailSendPlayer(
+                        CenterMailSendPlayerAsk.newBuilder()
+                            .addTargetPlayerIds(defenderPlayerId)
+                            .setTemplateKey("slg_city_flyaway")
+                            .setTitle("【城破飞城战报】主城被迫随机迁城")
+                            .setContent("您的城墙耐久已归零，主城已被攻破并强制随机迁城至 (${relocated.newX}, ${relocated.newY})，城墙耐久已恢复至 $resetHp。")
+                            .setExpireDays(7)
+                            .setShowOnly(true)
+                            .setMailCategory(1)
+                            .build(),
+                    )
+                }
+                logger.info {
+                    "SLG 主城城破触发强制随机飞城: mapId=$mapId, playerId=$defenderPlayerId, newPos=(${relocated.newX},${relocated.newY})"
+                }
+            } catch (ex: Throwable) {
+                logger.error(ex) { "城破随机飞城执行异常: mapId=$mapId, playerId=$defenderPlayerId" }
+            } finally {
+                flyAwayInProgressSet.remove(defenderPlayerId)
+            }
+        }
     }
 
     /*
@@ -988,7 +1086,7 @@ class SlgWorldCoordManager : IService {
             respBuilder.addNodes(
                 SlgStrategicNode.newBuilder()
                     .setObjId(node._id)
-                    .setObjType(node.objType)
+                    .setObjType(SlgMapObjType.forNumber(node.objType) ?: SlgMapObjType.SlgMapObjUnknown)
                     .setName(node.name)
                     .setX(node.x)
                     .setY(node.y)

@@ -103,6 +103,18 @@ class SlgWorldService : IService {
     }
 
     /*
+     功能：城墙耐久归零后异步触发强制随机飞城（避免在 RegionActor 邮箱内反向同步调用 WorldCoordActor）。
+     */
+    fun triggerCityBurnoutFlyAwayAsync(
+        mapId: Int,
+        defenderPlayerId: Long,
+        attackerPlayerId: Long,
+        maxWallHp: Int,
+    ) {
+        worldCoordManager.triggerCityBurnoutFlyAwayAsync(mapId, defenderPlayerId, attackerPlayerId, maxWallHp)
+    }
+
+    /*
      功能：异步单向通知 SlgWorldCoordActor 更新部队所在分块全局索引（严禁 Region 反向同步 call）。
      */
     fun updateTroopRegionIndex(troopId: Long, ownerPlayerId: Long, regionX: Int, regionY: Int) {

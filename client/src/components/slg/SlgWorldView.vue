@@ -34,18 +34,63 @@
             </div>
 
             <!-- 王国坐标条 (1服 X:75 Y:576 🔍 ⭐) -->
-            <div class="rok-coord-strip">
-              <span class="coord-server">{{ slg.currentMapId >= 10000 ? 'KvK战场' : `${slg.citySnapshot?.sectorId || 1}服` }}</span>
-              <span class="coord-xy">X:{{ Math.round(camera.centerX) }} Y:{{ Math.round(camera.centerY) }}</span>
-              <button class="coord-mini-btn" title="定位我的主城" @click="slg.jumpCameraTo(slg.myCityPos.x, slg.myCityPos.y, 1.05)">
-                <svg viewBox="0 0 20 20" class="svg-mini">
-                  <circle cx="8.5" cy="8.5" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
-                  <path d="M12.5 12.5L17 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
-              </button>
-              <button class="coord-star-btn" title="收藏当前坐标" @click="slg.addBookmark('标记点', Math.round(camera.centerX), Math.round(camera.centerY))">
-                ★
-              </button>
+            <div class="rok-coord-wrap">
+              <div class="rok-coord-strip">
+                <span class="coord-server">{{ slg.currentMapId >= 10000 ? 'KvK战场' : `${slg.citySnapshot?.sectorId || 1}服` }}</span>
+                <span class="coord-xy clickable" title="点击输入坐标快速跳转" @click="toggleCoordJump">
+                  X:{{ Math.round(camera.centerX) }} Y:{{ Math.round(camera.centerY) }}
+                </span>
+                <button class="coord-mini-btn" title="输入坐标快速跳转" @click="toggleCoordJump">
+                  <svg viewBox="0 0 20 20" class="svg-mini">
+                    <circle cx="8.5" cy="8.5" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="M12.5 12.5L17 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <button class="coord-star-btn" title="收藏当前坐标" @click="slg.addBookmark('标记点', Math.round(camera.centerX), Math.round(camera.centerY))">
+                  ★
+                </button>
+              </div>
+
+              <!-- 坐标定位跳转弹出框 -->
+              <transition name="fade-slide">
+                <div v-if="showCoordJump" class="rok-coord-popover" @click.stop>
+                  <div class="coord-pop-head">
+                    <span>🎯 坐标定位跳转</span>
+                    <button class="drawer-close" @click="showCoordJump = false">✕</button>
+                  </div>
+                  <div class="coord-pop-inputs">
+                    <label>
+                      <span>X</span>
+                      <input
+                        v-model.number="jumpInputX"
+                        type="number"
+                        :min="0"
+                        :max="slg.mapSize - 1"
+                        @keyup.enter="submitCoordJump"
+                      />
+                    </label>
+                    <label>
+                      <span>Y</span>
+                      <input
+                        v-model.number="jumpInputY"
+                        type="number"
+                        :min="0"
+                        :max="slg.mapSize - 1"
+                        @keyup.enter="submitCoordJump"
+                      />
+                    </label>
+                    <button class="coord-go-btn" @click="submitCoordJump">前往</button>
+                  </div>
+                  <div class="coord-pop-shortcuts">
+                    <button class="coord-shortcut-btn" @click="jumpToQuickCoord(slg.myCityPos.x, slg.myCityPos.y, '我的主城')">
+                      🏰 我的主城 ({{ slg.myCityPos.x }},{{ slg.myCityPos.y }})
+                    </button>
+                    <button class="coord-shortcut-btn" @click="jumpToQuickCoord(300, 300, '帝国王座')">
+                      👑 帝国王座 (300,300)
+                    </button>
+                  </div>
+                </div>
+              </transition>
             </div>
           </div>
 
@@ -80,15 +125,20 @@
       </div>
 
       <div class="rok-quick-chips">
-        <button class="rok-chip cyan" @click="slg.activatePeaceShield(50101)" title="开启 8 小时和平护盾">
+        <button
+          class="rok-chip cyan"
+          :class="{ shielded: myShieldRemainSec > 0 }"
+          @click="slg.activatePeaceShield(50101)"
+          :title="myShieldRemainSec > 0 ? `和平护盾剩余 ${formatDuration(myShieldRemainSec)}（点击可续期 8 小时）` : '开启 8 小时和平护盾'"
+        >
           <svg viewBox="0 0 20 20" class="svg-mini"><path d="M10 2l7 3v5c0 4.2-3 7.3-7 8.5C6 17.3 3 14.2 3 10V5l7-3z" fill="currentColor"/></svg>
-          护盾
+          {{ myShieldRemainSec > 0 ? formatDuration(myShieldRemainSec) : '护盾' }}
         </button>
         <button class="rok-chip slate" @click="slg.relocateCity(1)" title="随机迁城">
           <svg viewBox="0 0 20 20" class="svg-mini"><path d="M10 2a6 6 0 00-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 00-6-6zm0 8a2 2 0 110-4 2 2 0 010 4z" fill="currentColor"/></svg>
           迁城
         </button>
-        <button class="rok-chip gold" @click="slg.buildGuildFlag(8, Math.round(camera.centerX), Math.round(camera.centerY))" title="在当前视野中心插旗建领地">
+        <button class="rok-chip gold" @click="slg.buildGuildFlag(proto.SlgMapObjType.SlgMapObjAllianceFlag, Math.round(camera.centerX), Math.round(camera.centerY))" title="在当前视野中心插旗建领地">
           <svg viewBox="0 0 20 20" class="svg-mini"><path d="M4 2v16h2v-6h9l-2.2-3L15 6H6V2H4z" fill="currentColor"/></svg>
           插旗
         </button>
@@ -170,25 +220,25 @@
             <button class="drawer-close" @click="showRadarDrawer = false">✕</button>
           </div>
           <div class="radar-grid">
-            <button class="radar-tile" @click="doRadarSearch(6)">
+            <button class="radar-tile" @click="doRadarSearch(proto.SlgMapObjType.SlgMapObjMonster)">
               <span class="tile-ico">👹</span><span>荒野蛮族</span>
             </button>
-            <button class="radar-tile" @click="doRadarSearch(7)">
+            <button class="radar-tile" @click="doRadarSearch(proto.SlgMapObjType.SlgMapObjEliteBoss)">
               <span class="tile-ico">🐉</span><span>暗焰龙巢</span>
             </button>
-            <button class="radar-tile" @click="doRadarSearch(2)">
+            <button class="radar-tile" @click="doRadarSearch(proto.SlgMapObjType.SlgMapObjFarmNode)">
               <span class="tile-ico">🌾</span><span>丰饶农田</span>
             </button>
-            <button class="radar-tile" @click="doRadarSearch(3)">
+            <button class="radar-tile" @click="doRadarSearch(proto.SlgMapObjType.SlgMapObjWoodNode)">
               <span class="tile-ico">🪵</span><span>古林伐木</span>
             </button>
-            <button class="radar-tile" @click="doRadarSearch(4)">
+            <button class="radar-tile" @click="doRadarSearch(proto.SlgMapObjType.SlgMapObjStoneNode)">
               <span class="tile-ico">🪨</span><span>晶石矿脉</span>
             </button>
-            <button class="radar-tile" @click="doRadarSearch(5)">
+            <button class="radar-tile" @click="doRadarSearch(proto.SlgMapObjType.SlgMapObjGoldNode)">
               <span class="tile-ico">🪙</span><span>皇家金矿</span>
             </button>
-            <button class="radar-tile" @click="doRadarSearch(13)">
+            <button class="radar-tile" @click="doRadarSearch(proto.SlgMapObjType.SlgMapObjDiscovery)">
               <span class="tile-ico">✨</span><span>神秘遗迹</span>
             </button>
           </div>
@@ -338,11 +388,16 @@
             <strong>{{ cleanObjName(selectedObj) }}</strong>
             <small>
               坐标 ({{ selectedObj.x }}, {{ selectedObj.y }}) ·
-              {{ isSelectedMyCity ? '我的主城' : selectedObj.guildName ? `[${selectedObj.guildName}]` : '中立目标' }}
+              <span v-if="isSelectedMyCity" class="faction-tag mine">🟢 我的主城</span>
+              <span v-else-if="isSelectedAllyCity" class="faction-tag ally">🔵 同盟盟友 [{{ selectedObj.guildName }}]</span>
+              <span v-else-if="isSelectedEnemyCity" class="faction-tag enemy">
+                🔴 敌对领主{{ selectedObj.guildName ? ` [${selectedObj.guildName}]` : '（无联盟）' }}
+              </span>
+              <template v-else>{{ selectedObj.guildName ? `[${selectedObj.guildName}]` : '中立目标' }}</template>
             </small>
           </div>
         </div>
-        <button class="close-x" @click="selectedObjId = null">✕</button>
+        <button class="close-x" @click="selectedObjId = null; slg.clearSearchBeacon()">✕</button>
       </header>
 
       <!-- 资源点专属：储量 + 正在采集进度与预计完成时间 -->
@@ -403,7 +458,44 @@
         </div>
       </div>
 
-      <!-- 非资源目标简要详情（守军兵力 / 领主战力） -->
+      <!-- 玩家主城专属：和平护盾倒计时 + 城墙耐久血条 + 燃烧状态 + 战力 -->
+      <div v-else-if="selectedObj.objType === 1 && selectedCityInfo" class="inspect-city-panel">
+        <div v-if="selectedCityInfo.shieldRemainSec > 0" class="city-shield-banner">
+          <span>🛡 和平护盾保护中 · 剩余 <strong>{{ formatDuration(selectedCityInfo.shieldRemainSec) }}</strong></span>
+          <small v-if="isSelectedMyCity">打怪/采集不破盾，主动攻打或侦查其他玩家将立即破盾</small>
+        </div>
+
+        <div class="res-progress-block">
+          <div class="res-progress-label">
+            <span>🧱 城墙耐久</span>
+            <strong v-if="selectedCityInfo.maxWallHp > 0">
+              {{ selectedCityInfo.wallHp.toLocaleString() }} / {{ selectedCityInfo.maxWallHp.toLocaleString() }}
+              ({{ selectedCityInfo.wallPct }}%)
+            </strong>
+            <strong v-else>{{ selectedCityInfo.wallPct }}%</strong>
+          </div>
+          <div class="res-bar-track">
+            <div
+              class="res-bar-fill"
+              :class="selectedCityInfo.wallPct > 50 ? 'active' : selectedCityInfo.wallPct > 25 ? 'warn' : 'danger'"
+              :style="{ width: `${selectedCityInfo.wallPct}%` }"
+            />
+          </div>
+          <div v-if="selectedCityInfo.isBurning" class="city-burn-banner">
+            🔥 城墙燃烧中<template v-if="selectedCityInfo.burnRemainSec > 0"> · 剩余 {{ formatDuration(selectedCityInfo.burnRemainSec) }}</template>（耐久归零将被打飞随机迁城）
+          </div>
+        </div>
+
+        <div v-if="selectedCityInfo.power > 0" class="city-power-row">
+          <span>⚔ 领主战力：<strong>{{ selectedCityInfo.power.toLocaleString() }}</strong></span>
+        </div>
+
+        <div v-if="isSelectedEnemyCity && myShieldRemainSec > 0 && selectedCityInfo.shieldRemainSec <= 0" class="pvp-break-tip">
+          ⚠ 提示：您当前处于和平护盾中，攻打或侦查该敌方主城将立即破除自身护盾！
+        </div>
+      </div>
+
+      <!-- 非资源非主城目标简要详情（守军兵力 / 领主战力） -->
       <div
         v-else-if="selectedObjDetailMatch && (Number(selectedObjDetailMatch.garrisonTroopCount || 0) > 0 || Number(selectedObjDetailMatch.power || 0) > 0)"
         class="inspect-meta-strip"
@@ -460,7 +552,21 @@
             ⚔ 讨伐攻击
           </button>
           <button
-            v-if="selectedObj.objType === 1"
+            v-if="isSelectedAllyCity"
+            class="rok-act-btn cyan"
+            disabled
+          >
+            🤝 同盟友军（不可攻击）
+          </button>
+          <button
+            v-else-if="isSelectedEnemyCity && selectedCityInfo && selectedCityInfo.shieldRemainSec > 0"
+            class="rok-act-btn cyan"
+            disabled
+          >
+            🛡 目标护盾保护中（无法攻打）
+          </button>
+          <button
+            v-else-if="isSelectedEnemyCity"
             class="rok-act-btn red"
             @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchAttackCity, '攻打敌方主城')"
           >
@@ -481,13 +587,14 @@
             ✨ 探索遗迹
           </button>
           <button
-            v-if="selectedObj.objType === 7 || selectedObj.objType === 1 || selectedObj.objType === 12"
+            v-if="selectedObj.objType === 7 || selectedObj.objType === 12 || (isSelectedEnemyCity && !(selectedCityInfo && selectedCityInfo.shieldRemainSec > 0))"
             class="rok-act-btn gold"
             @click="openRallyCreate(selectedObj)"
           >
             🚩 发起集结
           </button>
           <button
+            v-if="!isSelectedAllyCity && !(isSelectedEnemyCity && selectedCityInfo && selectedCityInfo.shieldRemainSec > 0)"
             class="rok-act-btn slate"
             @click="slg.sendScout(Number(selectedObj.x), Number(selectedObj.y), Number(selectedObj.objId)); selectedObjId = null"
           >
@@ -609,6 +716,9 @@ const showMigrate = ref(false)
 const showKvk = ref(false)
 const showAllianceWar = ref(false)
 const showGridCoords = ref(false)
+const showCoordJump = ref(false)
+const jumpInputX = ref(300)
+const jumpInputY = ref(300)
 
 const marchDialog = ref<{
   mode: 'march' | 'rallyCreate' | 'rallyJoin'
@@ -774,6 +884,58 @@ const isSelectedMyCity = computed(() => {
     (slg.citySnapshot?.cityObjId && String(obj.objId) === String(slg.citySnapshot.cityObjId))
   )
 })
+const isSelectedAllyCity = computed(() => {
+  const obj = selectedObj.value
+  if (!obj || obj.objType !== 1 || isSelectedMyCity.value) return false
+  const myGuildId = String(game.myGuild?.guildId ?? '')
+  return Boolean(myGuildId && myGuildId !== '0' && String(obj.guildId ?? '') === myGuildId)
+})
+const isSelectedEnemyCity = computed(() => {
+  const obj = selectedObj.value
+  if (!obj || obj.objType !== 1) return false
+  return !isSelectedMyCity.value && !isSelectedAllyCity.value
+})
+const myShieldRemainSec = computed(() => {
+  const endMs = Number(slg.citySnapshot?.shieldEndTimeMs ?? 0)
+  const serverNow = uiNowMs.value + slg.serverTimeOffsetMs
+  return endMs > serverNow ? Math.ceil((endMs - serverNow) / 1000) : 0
+})
+const selectedCityInfo = computed(() => {
+  const obj = selectedObj.value
+  if (!obj || obj.objType !== 1) return null
+  const detail = selectedObjDetailMatch.value
+  const serverNow = uiNowMs.value + slg.serverTimeOffsetMs
+  const shieldEndMs = isSelectedMyCity.value
+    ? Math.max(Number(slg.citySnapshot?.shieldEndTimeMs ?? 0), Number(obj.shieldEndTimeMs ?? 0))
+    : Number(obj.shieldEndTimeMs ?? 0)
+  const shieldRemainSec = shieldEndMs > serverNow ? Math.ceil((shieldEndMs - serverNow) / 1000) : 0
+  const maxWallHp = isSelectedMyCity.value
+    ? Number(slg.citySnapshot?.maxWallHp ?? detail?.maxWallHp ?? 0)
+    : Number(detail?.maxWallHp ?? 0)
+  const wallHp = isSelectedMyCity.value
+    ? Number(slg.citySnapshot?.wallHp ?? detail?.wallHp ?? 0)
+    : Number(detail?.wallHp ?? 0)
+  const wallPct = maxWallHp > 0
+    ? Math.max(0, Math.min(100, Math.round((wallHp / maxWallHp) * 100)))
+    : Math.max(0, Math.min(100, Math.round(Number(obj.hpRatioPermille ?? 1000) / 10)))
+  const burnEndMs = isSelectedMyCity.value
+    ? Math.max(Number(slg.citySnapshot?.burnEndTimeMs ?? 0), Number(detail?.burnEndTimeMs ?? 0))
+    : Number(detail?.burnEndTimeMs ?? 0)
+  const burnRemainSec = burnEndMs > serverNow ? Math.ceil((burnEndMs - serverNow) / 1000) : 0
+  const isBurning = Boolean(obj.burning) || burnRemainSec > 0
+  const power = isSelectedMyCity.value
+    ? Number(slg.resources.power ?? detail?.power ?? 0)
+    : Number(detail?.power ?? 0)
+  return {
+    shieldRemainSec,
+    wallHp,
+    maxWallHp,
+    wallPct,
+    isBurning,
+    burnRemainSec,
+    power,
+  }
+})
 const castleLevel = computed(() => {
   const b = (slg.citySnapshot?.buildings ?? []).find(x => Number(x.buildingType) === 1)
   return Number(b?.level ?? 1)
@@ -792,6 +954,45 @@ watch(
     pushViewportSubscribe(true)
   },
 )
+
+watch(
+  () => slg.searchBeacon,
+  beacon => {
+    if (!beacon) return
+    // 搜索或坐标跳转定位到目标时强制居中；有实体 ID 时自动选中弹出详情卡
+    camera.centerX = beacon.x
+    camera.centerY = beacon.y
+    camera.zoom = 1.18
+    camera.targetZoom = 1.18
+    if (beacon.objId) {
+      selectedObjId.value = beacon.objId
+      slg.requestObjDetail(beacon.objId)
+    }
+    pushViewportSubscribe(true)
+  },
+)
+
+function toggleCoordJump() {
+  showCoordJump.value = !showCoordJump.value
+  if (showCoordJump.value) {
+    jumpInputX.value = Math.round(camera.centerX)
+    jumpInputY.value = Math.round(camera.centerY)
+  }
+}
+
+function submitCoordJump() {
+  const tx = Number.isFinite(jumpInputX.value) ? Math.max(0, Math.min(slg.mapSize - 1, Math.round(jumpInputX.value))) : 300
+  const ty = Number.isFinite(jumpInputY.value) ? Math.max(0, Math.min(slg.mapSize - 1, Math.round(jumpInputY.value))) : 300
+  jumpInputX.value = tx
+  jumpInputY.value = ty
+  showCoordJump.value = false
+  slg.setCoordBeacon(tx, ty)
+}
+
+function jumpToQuickCoord(x: number, y: number, label: string) {
+  showCoordJump.value = false
+  slg.setCoordBeacon(x, y, label)
+}
 
 function loadImg(url: string): HTMLImageElement {
   const img = new Image()
@@ -812,7 +1013,7 @@ function unitClassName(cls: number): string {
   return ['', '步兵团', '骑兵团', '弓兵团', '法术团'][cls] || '军团'
 }
 
-function doRadarSearch(objType: number) {
+function doRadarSearch(objType: proto.SlgMapObjType) {
   slg.searchMapObj(objType, 0)
   showRadarDrawer.value = false
 }
@@ -920,8 +1121,12 @@ function handleCanvasClick(sx: number, sy: number) {
     }
   }
   if (hitObj) {
-    selectedObjId.value = String(hitObj.objId)
-    slg.requestObjDetail(String(hitObj.objId))
+    const hitId = String(hitObj.objId)
+    if (slg.searchBeacon && slg.searchBeacon.objId !== hitId) {
+      slg.clearSearchBeacon()
+    }
+    selectedObjId.value = hitId
+    slg.requestObjDetail(hitId)
     return
   }
 
@@ -930,6 +1135,7 @@ function handleCanvasClick(sx: number, sy: number) {
     return
   }
   selectedObjId.value = null
+  slg.clearSearchBeacon()
 }
 
 function focusTroop(t: ProtoView<proto.ISlgTroopBrief>) {
@@ -1047,6 +1253,7 @@ function renderLoop() {
       macro: slg.macroMap,
       sprites,
       showGridCoords: showGridCoords.value,
+      searchBeacon: slg.searchBeacon,
     })
   }
   rafId = requestAnimationFrame(renderLoop)
@@ -1937,6 +2144,164 @@ onBeforeUnmount(() => {
 .rok-act-btn.cyan { background: linear-gradient(180deg, #0ea5e9, #0369a1); border-color: #7dd3fc; }
 .rok-act-btn.gold { background: linear-gradient(180deg, #f59e0b, #b45309); color: #1c130a; border-color: #fef08a; }
 .rok-act-btn.slate { background: linear-gradient(180deg, #475569, #334155); }
+.rok-act-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+.rok-coord-wrap {
+  position: relative;
+}
+.coord-xy.clickable {
+  cursor: pointer;
+}
+.coord-xy.clickable:hover {
+  color: #fde047;
+}
+.rok-coord-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 268px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(32, 42, 26, 0.97), rgba(16, 22, 14, 0.97));
+  border: 1.5px solid #d4a84f;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62);
+  z-index: 260;
+}
+.coord-pop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde047;
+  margin-bottom: 8px;
+}
+.coord-pop-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.coord-pop-inputs label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #cbd5e1;
+  flex: 1;
+}
+.coord-pop-inputs input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 168, 79, 0.45);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+}
+.coord-go-btn {
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid #fef08a;
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  color: #1c130a;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.coord-pop-shortcuts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.coord-shortcut-btn {
+  flex: 1;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.coord-shortcut-btn:hover {
+  border-color: #fde047;
+  color: #fef08a;
+}
+.rok-chip.cyan.shielded {
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  border-color: #bae6fd;
+}
+.faction-tag {
+  font-weight: 800;
+}
+.faction-tag.mine { color: #86efac; }
+.faction-tag.ally { color: #67e8f9; }
+.faction-tag.enemy { color: #fca5a5; }
+.inspect-city-panel {
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 18, 0.72);
+  border: 1px solid rgba(212, 168, 79, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.city-shield-banner {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  color: #e0f2fe;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.city-shield-banner strong {
+  color: #7dd3fc;
+}
+.city-shield-banner small {
+  color: #bae6fd;
+  font-size: 11px;
+}
+.res-bar-fill.warn {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+.res-bar-fill.danger {
+  background: linear-gradient(90deg, #dc2626, #f87171);
+}
+.city-burn-banner {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fb923c;
+}
+.city-power-row {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.city-power-row strong {
+  color: #fef08a;
+}
+.pvp-break-tip {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+}
 
 .fade-slide-enter-active,
 .fade-slide-leave-active {

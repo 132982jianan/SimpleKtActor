@@ -22,6 +22,7 @@ import game.common.xls.ESlgMapObjType
 import game.common.xls.ESlgUnitClass
 import game.proto.ErrorCode
 import game.proto.SlgMapObjBrief
+import game.proto.SlgMapObjType
 import game.proto.SlgMarchType
 import game.proto.SlgTroopState
 import game.rpc.proto.CenterMailSendPlayerAsk
@@ -180,6 +181,10 @@ class SlgRegionManager : IService {
         }
 
         state.tickCounter += 1
+        // 每 10 个 500ms 拍（约 5 秒）结算一次燃烧中主城的城墙耐久掉血，耐久归零自动触发强制随机飞城
+        if (state.tickCounter % 10 == 0) {
+            tickBurningCities(state, now)
+        }
         // 每 60 个 500ms 拍（30 秒）执行增量脏标刷盘并补齐缺失野怪与矿点配额
         if (state.tickCounter >= 60) {
             state.tickCounter = 0
@@ -285,7 +290,7 @@ class SlgRegionManager : IService {
     fun handleSearchInRegion(actor: SlgRegionActor, ask: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
         val best = actor.state.objId2EntityMap.values
             .filter { obj ->
-                obj.objType == ask.objType && (ask.level <= 0 || obj.level == ask.level) && !obj.crossShadow
+                obj.objType == ask.objTypeValue && (ask.level <= 0 || obj.level == ask.level) && !obj.crossShadow
             }
             .minByOrNull { obj ->
                 hypot((obj.x - ask.originX).toDouble(), (obj.y - ask.originY).toDouble())
@@ -441,14 +446,17 @@ class SlgRegionManager : IService {
         val city = state.objId2EntityMap.values.firstOrNull {
             it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
         } ?: return SlgSyncCityStateAnswer.newBuilder().setOk(false).build()
+        val safeMaxWallHp = ask.maxWallHp.coerceAtLeast(1000)
+        val safeWallHp = ask.wallHp.coerceIn(0, safeMaxWallHp)
         val updated = city.copy(
             level = ask.castleLevel.coerceAtLeast(1),
             power = ask.power,
             guildId = ask.guildId,
             guildName = ask.guildName,
             shieldEndTimeMs = ask.shieldEndTimeMs,
-            wallHp = ask.wallHp.coerceAtLeast(0),
-            maxWallHp = ask.maxWallHp.coerceAtLeast(1000),
+            wallHp = safeWallHp,
+            maxWallHp = safeMaxWallHp,
+            burnEndTimeMs = if (safeWallHp >= safeMaxWallHp) 0L else city.burnEndTimeMs,
         )
         state.objId2EntityMap[city._id] = updated
         state.dirtyObjIdSet.add(city._id)
@@ -465,6 +473,32 @@ class SlgRegionManager : IService {
         val totalTroops = req.unitId2CountMapMap.values.sum()
         if (totalTroops <= 0 && req.marchType != SlgMarchType.SlgMarchScout && req.marchType != SlgMarchType.SlgMarchAllianceTrade) {
             return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotEnough).build()
+        }
+        val nowMs = GameClock.nowMillis()
+        // 严格阵营与护盾前置校验：同联盟/自身友好不可攻打或侦查，有和平护盾或跨服虚影的敌方主城不可攻打或侦查
+        if (req.marchType == SlgMarchType.SlgMarchAttackCity ||
+            req.marchType == SlgMarchType.SlgMarchRallyStart ||
+            req.marchType == SlgMarchType.SlgMarchScout
+        ) {
+            val targetCity = if (req.targetObjId > 0L) {
+                slgWorldService.findCityByObjId(req.targetObjId)
+            } else {
+                null
+            }
+            if (targetCity != null) {
+                if (isFriendlyFaction(ask.playerId, ask.guildId, targetCity.ownerPlayerId, targetCity.guildId)) {
+                    return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+                }
+                if (targetCity.shieldEndTimeMs > nowMs || targetCity.crossShadow) {
+                    return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTargetShielded).build()
+                }
+            }
+        }
+        if (req.marchType == SlgMarchType.SlgMarchAttackTroop && req.targetTroopId > 0L) {
+            val targetTroop = state.troopId2EntityMap[req.targetTroopId]
+            if (targetTroop != null && isFriendlyFaction(ask.playerId, ask.guildId, targetTroop.ownerPlayerId, targetTroop.guildId)) {
+                return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
+            }
         }
         val terrain = slgWorldService.getTerrainMap()
         val isScout = req.marchType == SlgMarchType.SlgMarchScout
@@ -761,7 +795,8 @@ class SlgRegionManager : IService {
     suspend fun handleBuildGuildFlag(actor: SlgRegionActor, ask: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
         val state = actor.state
         val terrain = slgWorldService.getTerrainMap()
-        val footprint = if (ask.objType == ESlgMapObjType.alliance_fort) 2 else 1
+        val isAllianceFort = ask.objType == SlgMapObjType.SlgMapObjAllianceFort
+        val footprint = if (isAllianceFort) 2 else 1
         if (!isSlotFreeInRegion(state, terrain, ask.x, ask.y, footprint)) {
             return SlgBuildGuildFlagAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
         }
@@ -771,13 +806,13 @@ class SlgRegionManager : IService {
             mapId = state.mapId,
             regionX = state.regionX,
             regionY = state.regionY,
-            objType = ask.objType,
-            configId = if (ask.objType == ESlgMapObjType.alliance_fort) 901 else 801,
+            objType = ask.objTypeValue,
+            configId = if (isAllianceFort) 901 else 801,
             x = ask.x,
             y = ask.y,
             footprint = footprint,
             level = 1,
-            name = if (ask.objType == ESlgMapObjType.alliance_fort) "${ask.guildName}要塞" else "${ask.guildName}领地旗帜",
+            name = if (isAllianceFort) "${ask.guildName}要塞" else "${ask.guildName}领地旗帜",
             ownerPlayerId = ask.playerId,
             guildId = ask.guildId,
             guildName = ask.guildName,
@@ -820,25 +855,39 @@ class SlgRegionManager : IService {
                 targetObj.objType == ESlgMapObjType.city && settle.attackerWon -> {
                     val now = GameClock.nowMillis()
                     val burnEnd = now + 30 * 60_000L
-                    val plunderResp = Cluster.callGame(NodeId(1)) { gameStub ->
-                        gameStub.notifySlgCityPlundered(
-                            GameSlgCityPlunderedAsk.newBuilder()
-                                .setDefenderPlayerId(targetObj.ownerPlayerId)
-                                .setAttackerPlayerId(settle.newOwnerPlayerId)
-                                .setWallDamage(1200)
-                                .setBurnEndTimeMs(burnEnd)
-                                .setPlunderCap(50000L)
-                                .build(),
-                        )
-                    }
+                    val wallDamage = maxOf(2000, (targetObj.maxWallHp * 35) / 100)
+                    val newWallHp = (targetObj.wallHp - wallDamage).coerceAtLeast(0)
+                    val defenderGameNodeId = runCatching {
+                        PlayerOnlineService.getOnlineGameNodeId(targetObj.ownerPlayerId)
+                    }.getOrNull() ?: 1
+                    val plunderResp = runCatching {
+                        Cluster.callGame(NodeId(defenderGameNodeId)) { gameStub ->
+                            gameStub.notifySlgCityPlundered(
+                                GameSlgCityPlunderedAsk.newBuilder()
+                                    .setDefenderPlayerId(targetObj.ownerPlayerId)
+                                    .setAttackerPlayerId(settle.newOwnerPlayerId)
+                                    .setWallDamage(wallDamage)
+                                    .setBurnEndTimeMs(burnEnd)
+                                    .setPlunderCap(50000L)
+                                    .build(),
+                            )
+                        }
+                    }.getOrNull()
                     if (plunderResp != null) {
                         plunderItems = plunderResp.plunderedMap
                     }
-                    val newWallHp = (targetObj.wallHp - 1200).coerceAtLeast(0)
                     val updatedCity = targetObj.copy(wallHp = newWallHp, burnEndTimeMs = burnEnd)
                     state.objId2EntityMap[targetObj._id] = updatedCity
                     state.dirtyObjIdSet.add(targetObj._id)
                     aoiManager.broadcastObjUpdate(state, updatedCity)
+                    if (newWallHp <= 0) {
+                        slgWorldService.triggerCityBurnoutFlyAwayAsync(
+                            mapId = state.mapId,
+                            defenderPlayerId = targetObj.ownerPlayerId,
+                            attackerPlayerId = settle.newOwnerPlayerId,
+                            maxWallHp = targetObj.maxWallHp,
+                        )
+                    }
                 }
                 targetObj.objType in listOf(
                     ESlgMapObjType.pass_gate,
@@ -1142,7 +1191,7 @@ class SlgRegionManager : IService {
             SlgMarchType.SlgMarchAttackTroop_VALUE,
             SlgMarchType.SlgMarchRallyIntercept_VALUE -> {
                 val enemy = state.troopId2EntityMap[troop.targetTroopId]
-                if (enemy == null) {
+                if (enemy == null || isFriendlyFaction(troop.ownerPlayerId, troop.guildId, enemy.ownerPlayerId, enemy.guildId)) {
                     switchTroopToReturning(state, troop, terrain)
                     return
                 }
@@ -1168,8 +1217,11 @@ class SlgRegionManager : IService {
                     return
                 }
                 val now = GameClock.nowMillis()
-                if (targetObj.objType == ESlgMapObjType.city && (targetObj.shieldEndTimeMs > now || targetObj.crossShadow)) {
-                    // 目标开启和平护盾或跨服虚影保护，无损返城
+                if (targetObj.objType == ESlgMapObjType.city &&
+                    (isFriendlyFaction(troop.ownerPlayerId, troop.guildId, targetObj.ownerPlayerId, targetObj.guildId) ||
+                        targetObj.shieldEndTimeMs > now || targetObj.crossShadow)
+                ) {
+                    // 目标已成友方、开启和平护盾或跨服虚影保护，无损返城
                     switchTroopToReturning(state, troop, terrain)
                     return
                 }
@@ -1472,6 +1524,41 @@ class SlgRegionManager : IService {
             heroSnapshots = troop.heroSnapshots,
             baseAttr = troop.attrSnapshot,
         )
+    }
+
+    private fun isFriendlyFaction(
+        myPlayerId: Long,
+        myGuildId: Long,
+        targetPlayerId: Long,
+        targetGuildId: Long,
+    ): Boolean {
+        if (targetPlayerId > 0L && myPlayerId == targetPlayerId) {
+            return true
+        }
+        return myGuildId > 0L && targetGuildId == myGuildId
+    }
+
+    private fun tickBurningCities(state: SlgRegionActorState, now: Long) {
+        val objIds = state.objId2EntityMap.keys.toList()
+        for (objId in objIds) {
+            val obj = state.objId2EntityMap[objId] ?: continue
+            if (obj.objType != ESlgMapObjType.city || obj.burnEndTimeMs <= now || obj.wallHp <= 0) {
+                continue
+            }
+            val nextWallHp = (obj.wallHp - 100).coerceAtLeast(0)
+            val updatedCity = obj.copy(wallHp = nextWallHp)
+            state.objId2EntityMap[objId] = updatedCity
+            state.dirtyObjIdSet.add(objId)
+            aoiManager.broadcastObjUpdate(state, updatedCity)
+            if (nextWallHp <= 0) {
+                slgWorldService.triggerCityBurnoutFlyAwayAsync(
+                    mapId = state.mapId,
+                    defenderPlayerId = obj.ownerPlayerId,
+                    attackerPlayerId = 0L,
+                    maxWallHp = obj.maxWallHp,
+                )
+            }
+        }
     }
 
     private fun releaseGatheringNodeIfHeld(state: SlgRegionActorState, troop: DbSlgTroop) {

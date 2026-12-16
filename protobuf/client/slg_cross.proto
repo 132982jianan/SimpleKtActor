@@ -6,6 +6,7 @@ option java_package = "game.proto";
 option java_multiple_files = true;
 
 import "error.proto";
+import "slg_map.proto";
 
 // 查询联盟待帮助队列列表
 message SlgGuildHelpListReq {}
@@ -37,9 +38,9 @@ message SlgGuildTechDonateResp {
 
 // 放置联盟领地旗帜或要塞
 message SlgGuildFlagBuildReq {
-  int32 objType = 1; // 8=联盟领地旗帜 9=联盟要塞
-  int32 x = 2;       // 放置 X 坐标
-  int32 y = 3;       // 放置 Y 坐标
+  SlgMapObjType objType = 1; // 联盟领地旗帜或联盟要塞
+  int32 x = 2;               // 放置 X 坐标
+  int32 y = 3;               // 放置 Y 坐标
 }
 message SlgGuildFlagBuildResp {
   ErrorCode code = 1; // 错误码
@@ -213,12 +214,12 @@ message SlgRallyInfo {
 
 // 关隘与圣坛战略据点摘要
 message SlgStrategicNode {
-  int64 objId = 1;         // 实体 ID
-  int32 objType = 2;       // 10=关隘 11=圣坛 12=王座
-  string name = 3;         // 名称
-  int32 x = 4;             // X 坐标
-  int32 y = 5;             // Y 坐标
-  int64 ownerGuildId = 6;  // 占领联盟 ID
+  int64 objId = 1;           // 实体 ID
+  SlgMapObjType objType = 2; // 战略据点类型（关隘/圣坛/王座）
+  string name = 3;           // 名称
+  int32 x = 4;               // X 坐标
+  int32 y = 5;               // Y 坐标
+  int64 ownerGuildId = 6;    // 占领联盟 ID
   string ownerGuildName = 7; // 占领联盟名
 }
 

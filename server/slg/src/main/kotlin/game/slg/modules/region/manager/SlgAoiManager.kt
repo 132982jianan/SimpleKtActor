@@ -15,6 +15,7 @@ import game.proto.SlgAttackWarnPush
 import game.proto.SlgMapDeltaPush
 import game.proto.SlgMapObjBrief
 import game.proto.SlgMapObjDetail
+import game.proto.SlgMapObjType
 import game.proto.SlgMarchLine
 import game.proto.SlgMarchType
 import game.proto.SlgTilePos
@@ -51,7 +52,7 @@ class SlgAoiManager : IService {
         }
         return SlgMapObjBrief.newBuilder()
             .setObjId(obj._id)
-            .setObjType(obj.objType)
+            .setObjType(SlgMapObjType.forNumber(obj.objType) ?: SlgMapObjType.SlgMapObjUnknown)
             .setConfigId(obj.configId)
             .setX(obj.x)
             .setY(obj.y)
@@ -88,6 +89,9 @@ class SlgAoiManager : IService {
             .setPower(obj.power)
             .setResourceItemId(resourceItemId)
             .setBaseGatherRatePerMin(baseGatherRatePerMin)
+            .setWallHp(obj.wallHp)
+            .setMaxWallHp(obj.maxWallHp)
+            .setBurnEndTimeMs(obj.burnEndTimeMs)
         if (obj.gatheringTroopId > 0L) {
             val gatheringTroop = state.troopId2EntityMap[obj.gatheringTroopId]
             if (gatheringTroop != null && gatheringTroop.state == SlgTroopState.SlgTroopGathering_VALUE) {
