@@ -50,47 +50,6 @@
                   ★
                 </button>
               </div>
-
-              <!-- 坐标定位跳转弹出框 -->
-              <transition name="fade-slide">
-                <div v-if="showCoordJump" class="rok-coord-popover" @click.stop>
-                  <div class="coord-pop-head">
-                    <span>🎯 坐标定位跳转</span>
-                    <button class="drawer-close" @click="showCoordJump = false">✕</button>
-                  </div>
-                  <div class="coord-pop-inputs">
-                    <label>
-                      <span>X</span>
-                      <input
-                        v-model.number="jumpInputX"
-                        type="number"
-                        :min="0"
-                        :max="slg.mapSize - 1"
-                        @keyup.enter="submitCoordJump"
-                      />
-                    </label>
-                    <label>
-                      <span>Y</span>
-                      <input
-                        v-model.number="jumpInputY"
-                        type="number"
-                        :min="0"
-                        :max="slg.mapSize - 1"
-                        @keyup.enter="submitCoordJump"
-                      />
-                    </label>
-                    <button class="coord-go-btn" @click="submitCoordJump">前往</button>
-                  </div>
-                  <div class="coord-pop-shortcuts">
-                    <button class="coord-shortcut-btn" @click="jumpToQuickCoord(slg.myCityPos.x, slg.myCityPos.y, '我的主城')">
-                      🏰 我的主城 ({{ slg.myCityPos.x }},{{ slg.myCityPos.y }})
-                    </button>
-                    <button class="coord-shortcut-btn" @click="jumpToQuickCoord(300, 300, '帝国王座')">
-                      👑 帝国王座 (300,300)
-                    </button>
-                  </div>
-                </div>
-              </transition>
             </div>
           </div>
 
@@ -610,6 +569,89 @@
       </div>
     </div>
 
+    <!-- ==================== 选中空地操作浮卡（定点迁城 / 扎营 / 插旗 / 收藏） ==================== -->
+    <div v-else-if="selectedTile" class="rok-inspect-card">
+      <header class="inspect-head">
+        <div class="inspect-title-box">
+          <span class="inspect-lv-hex">📍</span>
+          <div>
+            <strong>空地 ({{ selectedTile.x }}, {{ selectedTile.y }})</strong>
+            <small>无实体占据 · 黄色虚线框为 2×2 主城迁城落点预览</small>
+          </div>
+        </div>
+        <button class="close-x" @click="selectedTile = null">✕</button>
+      </header>
+      <div class="inspect-actions">
+        <button
+          class="rok-act-btn gold"
+          @click="slg.relocateCity(2, selectedTile.x, selectedTile.y); selectedTile = null"
+        >
+          🏰 定点迁城至此
+        </button>
+        <button
+          class="rok-act-btn green"
+          @click="openMarchToEmptyTile(selectedTile.x, selectedTile.y)"
+        >
+          ⛺ 行军扎营
+        </button>
+        <button
+          class="rok-act-btn cyan"
+          @click="slg.buildGuildFlag(proto.SlgMapObjType.SlgMapObjAllianceFlag, selectedTile.x, selectedTile.y); selectedTile = null"
+        >
+          🚩 在此插旗
+        </button>
+        <button
+          class="rok-act-btn slate"
+          @click="slg.addBookmark(`空地(${selectedTile.x},${selectedTile.y})`, selectedTile.x, selectedTile.y); selectedTile = null"
+        >
+          ⭐ 收藏坐标
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 坐标定位跳转居中弹窗 ==================== -->
+    <transition name="fade-slide">
+      <div v-if="showCoordJump" class="rok-coord-backdrop" @click="showCoordJump = false">
+        <div class="rok-coord-modal" @click.stop>
+          <div class="coord-pop-head">
+            <span>🎯 坐标定位跳转</span>
+            <button class="drawer-close" @click="showCoordJump = false">✕</button>
+          </div>
+          <div class="coord-pop-inputs">
+            <label>
+              <span>X</span>
+              <input
+                v-model.number="jumpInputX"
+                type="number"
+                :min="0"
+                :max="slg.mapSize - 1"
+                @keyup.enter="submitCoordJump"
+              />
+            </label>
+            <label>
+              <span>Y</span>
+              <input
+                v-model.number="jumpInputY"
+                type="number"
+                :min="0"
+                :max="slg.mapSize - 1"
+                @keyup.enter="submitCoordJump"
+              />
+            </label>
+            <button class="coord-go-btn" @click="submitCoordJump">前往</button>
+          </div>
+          <div class="coord-pop-shortcuts">
+            <button class="coord-shortcut-btn" @click="jumpToQuickCoord(slg.myCityPos.x, slg.myCityPos.y, '我的主城')">
+              🏰 我的主城 ({{ slg.myCityPos.x }},{{ slg.myCityPos.y }})
+            </button>
+            <button class="coord-shortcut-btn" @click="jumpToQuickCoord(300, 300, '帝国王座')">
+              👑 帝国王座 (300,300)
+            </button>
+          </div>
+        </div>
+      </div>
+    </transition>
+
     <!-- ==================== 2.5D 万国觉醒风内城视图 ==================== -->
     <SlgInnerCityView
       v-if="slg.viewMode === 'city'"
@@ -708,6 +750,7 @@ const slg = useSlgStore()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const selectedObjId = ref<string | null>(null)
+const selectedTile = ref<{ x: number; y: number } | null>(null)
 const selectedTroopId = ref<string | null>(null)
 const showRadarDrawer = ref(false)
 const showHeroes = ref(false)
@@ -1125,6 +1168,7 @@ function handleCanvasClick(sx: number, sy: number) {
     if (slg.searchBeacon && slg.searchBeacon.objId !== hitId) {
       slg.clearSearchBeacon()
     }
+    selectedTile.value = null
     selectedObjId.value = hitId
     slg.requestObjDetail(hitId)
     return
@@ -1132,10 +1176,12 @@ function handleCanvasClick(sx: number, sy: number) {
 
   if (selectedTroopId.value) {
     slg.redirectMarch(selectedTroopId.value, tx, ty, 0, 0, true)
+    selectedTile.value = null
     return
   }
   selectedObjId.value = null
   slg.clearSearchBeacon()
+  selectedTile.value = { x: tx, y: ty }
 }
 
 function focusTroop(t: ProtoView<proto.ISlgTroopBrief>) {
@@ -1210,6 +1256,17 @@ function openMoveCamp() {
   }
 }
 
+function openMarchToEmptyTile(tx: number, ty: number) {
+  marchDialog.value = {
+    mode: 'march',
+    title: `行军扎营 → (${tx}, ${ty})`,
+    marchType: proto.SlgMarchType.SlgMarchMoveAndCamp,
+    targetX: tx,
+    targetY: ty,
+  }
+  selectedTile.value = null
+}
+
 function renderLoop() {
   // 丝滑指数插值缩放（无跳跃、无顿挫）
   const diff = camera.targetZoom - camera.zoom
@@ -1254,6 +1311,7 @@ function renderLoop() {
       sprites,
       showGridCoords: showGridCoords.value,
       searchBeacon: slg.searchBeacon,
+      selectedTile: selectedTile.value,
     })
   }
   rafId = requestAnimationFrame(renderLoop)
@@ -2157,17 +2215,22 @@ onBeforeUnmount(() => {
 .coord-xy.clickable:hover {
   color: #fde047;
 }
-.rok-coord-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  width: 268px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(32, 42, 26, 0.97), rgba(16, 22, 14, 0.97));
-  border: 1.5px solid #d4a84f;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62);
-  z-index: 260;
+.rok-coord-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 12, 8, 0.45);
+  backdrop-filter: blur(2px);
+}
+.rok-coord-modal {
+  width: min(340px, 90vw);
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(34, 44, 28, 0.98), rgba(16, 22, 14, 0.98));
+  border: 2px solid #d4a84f;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72);
 }
 .coord-pop-head {
   display: flex;

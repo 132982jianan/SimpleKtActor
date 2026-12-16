@@ -87,6 +87,7 @@ export interface SlgRenderInput {
   sprites: SlgSpriteAtlas
   showGridCoords?: boolean
   searchBeacon?: { objId: string; x: number; y: number; name: string; setAtMs: number } | null
+  selectedTile?: { x: number; y: number } | null
 }
 
 interface SmoothTroopPose {
@@ -203,6 +204,9 @@ export function renderSlgWorldFrame(input: SlgRenderInput) {
     renderBattleVfxLayer(input)
     if (input.searchBeacon) {
       renderSearchBeaconOverlay(input)
+    }
+    if (input.selectedTile) {
+      renderSelectedTilePreview(input)
     }
     if (input.showGridCoords) {
       renderGridCoordsTopOverlay(input, smoothPoses)
@@ -1284,6 +1288,9 @@ function renderMarchLinesLayer(input: SlgRenderInput, smoothPoses: Map<string, S
     } else if (isAlly) {
       color = '#38bdf8' // 盟友天蓝
       glow = 'rgba(14, 165, 233, 0.34)'
+    } else if (!isMine) {
+      color = '#f87171' // 敌对领主绯红
+      glow = 'rgba(220, 38, 38, 0.36)'
     }
 
     // 若部队当前在视野内，行军箭头从部队 60fps 实时位置出发指向前方终点（身后的轨迹自然消退，更像万国觉醒！）
@@ -2497,5 +2504,49 @@ function renderSearchBeaconOverlay(input: SlgRenderInput) {
   ctx.fillRect(sx - shaftW * 0.55, tipY - headH - shaftH + 2.5 * scale, shaftW * 1.1, 3.5 * scale)
   ctx.restore()
 
+  ctx.restore()
+}
+
+/**
+ * 点击空地后的 2×2 定点迁城/扎营选格预览框
+ */
+function renderSelectedTilePreview(input: SlgRenderInput) {
+  const { ctx, width, height, camera, selectedTile, nowMs } = input
+  if (!selectedTile) return
+  const pulse = 0.72 + Math.sin(nowMs * 0.008) * 0.22
+  ctx.save()
+  // 1) 主城 2×2 落脚范围预览
+  traceTileRectDiamond(ctx, selectedTile.x - 0.5, selectedTile.y - 0.5, 2, 2, camera, width, height)
+  ctx.fillStyle = `rgba(250, 204, 21, ${(0.18 * pulse).toFixed(2)})`
+  ctx.fill()
+  ctx.strokeStyle = `rgba(253, 224, 71, ${pulse.toFixed(2)})`
+  ctx.lineWidth = 2.2
+  ctx.setLineDash([6, 4])
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  // 2) 锚点 1×1 格高亮
+  traceTileRectDiamond(ctx, selectedTile.x - 0.5, selectedTile.y - 0.5, 1, 1, camera, width, height)
+  ctx.strokeStyle = '#fef08a'
+  ctx.lineWidth = 1.6
+  ctx.stroke()
+
+  const pt = worldToScreen(selectedTile.x, selectedTile.y, camera, width, height)
+  ctx.font = '800 11px ui-monospace, SFMono-Regular, Consolas, monospace'
+  const label = `📍 (${selectedTile.x}, ${selectedTile.y}) · 2×2`
+  const tw = ctx.measureText(label).width
+  const pw = tw + 12
+  const ph = 18
+  const py = pt.sy - 32 * Math.max(0.7, camera.zoom)
+  ctx.fillStyle = 'rgba(20, 28, 16, 0.92)'
+  roundRect(ctx, pt.sx - pw * 0.5, py, pw, ph, 5)
+  ctx.fill()
+  ctx.strokeStyle = '#fde047'
+  ctx.lineWidth = 1.2
+  ctx.stroke()
+  ctx.fillStyle = '#fef08a'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(label, pt.sx, py + ph * 0.54)
   ctx.restore()
 }

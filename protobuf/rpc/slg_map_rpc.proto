@@ -102,6 +102,10 @@ message SlgSpawnCityAsk {
   int64 shieldEndTimeMs = 10; // 当前护盾截止时间
   int32 wallHp = 11;          // 当前城墙耐久
   int32 maxWallHp = 12;       // 最大城墙耐久
+  int64 reuseCityObjId = 13;  // 跨分块迁城复用原主城实体 ID（0 表示新分配）
+  int32 preferredX = 14;      // 定点迁城指定落点 X 坐标
+  int32 preferredY = 15;      // 定点迁城指定落点 Y 坐标
+  bool usePreferredPos = 16;  // true=严格校验指定坐标 2x2 空闲，被占返回 SlgTileBlocked
 }
 message SlgSpawnCityAnswer {
   proto.ErrorCode code = 1; // 错误码
@@ -112,9 +116,10 @@ message SlgSpawnCityAnswer {
 
 // 永久迁服原子摘城
 message SlgRemoveCityForMigrateAsk {
-  int32 mapId = 1;    // 原服大地图 ID
-  int64 playerId = 2; // 玩家 ID
+  int32 mapId = 1;      // 原服大地图 ID
+  int64 playerId = 2;   // 玩家 ID
   bool forceRemove = 3; // KvK 退场或结算强制摘除临时城
+  bool skipDbDelete = 4; // 跨分块迁城复用原实体 ID 时仅从旧分块内存摘除，不删除 DB 文档
 }
 message SlgRemoveCityForMigrateAnswer {
   proto.ErrorCode code = 1; // 错误码

@@ -322,9 +322,16 @@ class SlgRegionManager : IService {
                 .build()
         }
         val terrain = slgWorldService.getTerrainMap()
-        val slot = findFreeSlotInRegion(state, terrain, footprint = 2)
-            ?: return SlgSpawnCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
-        val cityObjId = idService.newSlgMapObjId()
+        val slot = if (ask.usePreferredPos) {
+            if (!isSlotFreeInRegion(state, terrain, ask.preferredX, ask.preferredY, 2, ignoreObjId = ask.reuseCityObjId)) {
+                return SlgSpawnCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
+            }
+            SlgTilePoint(ask.preferredX, ask.preferredY)
+        } else {
+            findFreeSlotInRegion(state, terrain, footprint = 2)
+                ?: return SlgSpawnCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
+        }
+        val cityObjId = if (ask.reuseCityObjId > 0L) ask.reuseCityObjId else idService.newSlgMapObjId()
         val city = DbSlgMapObj(
             _id = cityObjId,
             mapId = state.mapId,
@@ -375,8 +382,10 @@ class SlgRegionManager : IService {
                 return SlgRemoveCityForMigrateAnswer.newBuilder().setCode(ErrorCode.SlgMigrateHasMarch).build()
             }
         }
-        removeObjFromState(state, city)
-        Db.dbSlgMapObj.delete(city._id)
+        removeObjFromState(state, city, recordDbDelete = !ask.skipDbDelete)
+        if (!ask.skipDbDelete) {
+            Db.dbSlgMapObj.delete(city._id)
+        }
         aoiManager.broadcastObjRemoved(state, city._id, city.x, city.y)
         return SlgRemoveCityForMigrateAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -425,7 +434,7 @@ class SlgRegionManager : IService {
         }
         val oldX = city.x
         val oldY = city.y
-        removeObjFromState(state, city)
+        removeObjFromState(state, city, recordDbDelete = false)
         val moved = city.copy(x = newSlot.x, y = newSlot.y)
         placeObjInState(state, moved, markDirty = true)
         Db.dbSlgMapObj.replace(moved)
@@ -698,7 +707,7 @@ class SlgRegionManager : IService {
         state.dirtyTroopIdSet.add(troop._id)
         val cellIdx = state.aoiGrid.cellIndexForWorld(curTileX, curTileY)
         aoiManager.broadcastTroopUpdate(state, updated, cellIdx, cellIdx)
-        syncPassingLinesForTroop(updated, remove = false)
+        replacePassingLinesForTroop(troop, updated)
         return SlgRedirectMarchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setTroop(aoiManager.toTroopBrief(updated, state))
@@ -1611,7 +1620,7 @@ class SlgRegionManager : IService {
         state.dirtyTroopIdSet.add(troop._id)
         val cellIdx = state.aoiGrid.cellIndexForWorld(curX, curY)
         aoiManager.broadcastTroopUpdate(state, returning, cellIdx, cellIdx)
-        syncPassingLinesForTroop(returning, remove = false)
+        replacePassingLinesForTroop(troop, returning)
         return returning
     }
 
@@ -1627,21 +1636,75 @@ class SlgRegionManager : IService {
         slgWorldService.deliverTroopReturnWithOfflineFallback(troop)
     }
 
+    private fun resolveLineTouchedRegions(troop: DbSlgTroop): Set<Pair<Int, Int>> {
+        val regionSize = SlgConfigModule.regionSize
+        val gridCount = SlgConfigModule.regionGridCount
+        val touchedRegions = LinkedHashSet<Pair<Int, Int>>()
+        val waypoints = troop.waypoints
+        for (idx in waypoints.indices) {
+            val wp = waypoints[idx]
+            val rx = (wp.x / regionSize).coerceIn(0, gridCount - 1)
+            val ry = (wp.y / regionSize).coerceIn(0, gridCount - 1)
+            touchedRegions.add(rx to ry)
+            if (idx + 1 < waypoints.size) {
+                val nextWp = waypoints[idx + 1]
+                val dist = hypot((nextWp.x - wp.x).toDouble(), (nextWp.y - wp.y).toDouble())
+                val steps = (dist / 25.0).toInt().coerceAtLeast(1)
+                for (step in 1 until steps) {
+                    val ratio = step.toDouble() / steps.toDouble()
+                    val sx = (wp.x + (nextWp.x - wp.x) * ratio).toInt()
+                    val sy = (wp.y + (nextWp.y - wp.y) * ratio).toInt()
+                    touchedRegions.add(
+                        (sx / regionSize).coerceIn(0, gridCount - 1) to (sy / regionSize).coerceIn(0, gridCount - 1),
+                    )
+                }
+            }
+        }
+        if (troop.targetX > 0 || troop.targetY > 0) {
+            touchedRegions.add(
+                (troop.targetX / regionSize).coerceIn(0, gridCount - 1) to
+                    (troop.targetY / regionSize).coerceIn(0, gridCount - 1),
+            )
+        }
+        touchedRegions.add(troop.regionX.coerceIn(0, gridCount - 1) to troop.regionY.coerceIn(0, gridCount - 1))
+        return touchedRegions
+    }
+
+    private fun replacePassingLinesForTroop(oldTroop: DbSlgTroop, newTroop: DbSlgTroop) {
+        val oldRegions = resolveLineTouchedRegions(oldTroop)
+        val newRegions = if (newTroop.waypoints.size >= 2) resolveLineTouchedRegions(newTroop) else emptySet()
+        for ((rx, ry) in oldRegions - newRegions) {
+            actorManagerService.postProto(
+                SlgRegionActorId(oldTroop.mapId, rx, ry),
+                SlgLineSegmentSyncAsk.newBuilder()
+                    .setMapId(oldTroop.mapId)
+                    .setTroopId(oldTroop._id)
+                    .setRemove(true)
+                    .setLineJson("")
+                    .build(),
+            )
+        }
+        if (newRegions.isNotEmpty()) {
+            val lineJson = json.encodeToString(aoiManager.buildLineOverlay(newTroop))
+            for ((rx, ry) in newRegions) {
+                actorManagerService.postProto(
+                    SlgRegionActorId(newTroop.mapId, rx, ry),
+                    SlgLineSegmentSyncAsk.newBuilder()
+                        .setMapId(newTroop.mapId)
+                        .setTroopId(newTroop._id)
+                        .setRemove(false)
+                        .setLineJson(lineJson)
+                        .build(),
+                )
+            }
+        }
+    }
+
     private fun syncPassingLinesForTroop(troop: DbSlgTroop, remove: Boolean) {
         if (troop.waypoints.size < 2 && !remove) {
             return
         }
-        val regionSize = SlgConfigModule.regionSize
-        val gridCount = SlgConfigModule.regionGridCount
-        val touchedRegions = LinkedHashSet<Pair<Int, Int>>()
-        for (wp in troop.waypoints) {
-            val rx = (wp.x / regionSize).coerceIn(0, gridCount - 1)
-            val ry = (wp.y / regionSize).coerceIn(0, gridCount - 1)
-            touchedRegions.add(rx to ry)
-        }
-        if (touchedRegions.isEmpty()) {
-            touchedRegions.add(troop.regionX to troop.regionY)
-        }
+        val touchedRegions = resolveLineTouchedRegions(troop)
         val lineJson = if (remove) "" else json.encodeToString(aoiManager.buildLineOverlay(troop))
         for ((rx, ry) in touchedRegions) {
             actorManagerService.postProto(
@@ -1754,7 +1817,11 @@ class SlgRegionManager : IService {
         }
     }
 
-    private fun removeObjFromState(state: SlgRegionActorState, obj: DbSlgMapObj) {
+    private fun removeObjFromState(
+        state: SlgRegionActorState,
+        obj: DbSlgMapObj,
+        recordDbDelete: Boolean = true,
+    ) {
         state.objId2EntityMap.remove(obj._id)
         val regionSize = state.aoiGrid.regionSize
         val baseX = state.regionX * regionSize
@@ -1772,7 +1839,9 @@ class SlgRegionManager : IService {
         }
         state.aoiGrid.getCellForWorld(obj.x, obj.y).objectIds.remove(obj._id)
         state.dirtyObjIdSet.remove(obj._id)
-        state.deletedObjIdSet.add(obj._id)
+        if (recordDbDelete) {
+            state.deletedObjIdSet.add(obj._id)
+        }
     }
 
     private fun placeTroopInState(state: SlgRegionActorState, troop: DbSlgTroop, markDirty: Boolean) {

@@ -588,8 +588,8 @@ class SlgWorldCoordManager : IService {
             return answer
         }
 
-        // 跨分块迁城：先在新分块落城，成功后再摘除旧分块主城，确保绝不丢失主城
-        val spawnAsk = SlgSpawnCityAsk.newBuilder()
+        // 跨分块迁城：复用原 city._id 在新分块落城并原地原子覆盖 MongoDB（避免唯一索引 E11000 冲突），成功后再从旧分块内存摘除
+        val spawnAskBuilder = SlgSpawnCityAsk.newBuilder()
             .setMapId(ask.mapId)
             .setPlayerId(ask.playerId)
             .setNickname(city.ownerName)
@@ -601,10 +601,16 @@ class SlgWorldCoordManager : IService {
             .setShieldEndTimeMs(city.shieldEndTimeMs)
             .setWallHp(city.wallHp)
             .setMaxWallHp(city.maxWallHp)
-            .build()
+            .setReuseCityObjId(city._id)
+        if (ask.relocateMode == 2) {
+            spawnAskBuilder
+                .setPreferredX(ask.targetX)
+                .setPreferredY(ask.targetY)
+                .setUsePreferredPos(true)
+        }
         val spawned = actorManagerService.callProto<SlgRegionActorId, SlgSpawnCityAsk, SlgSpawnCityAnswer>(
             SlgRegionActorId(ask.mapId, targetRx, targetRy),
-            spawnAsk,
+            spawnAskBuilder.build(),
         )
         if (spawned == null || spawned.code != ErrorCode.ErrOk) {
             return SlgRelocateCityAnswer.newBuilder().setCode(spawned?.code ?: ErrorCode.SlgTileBlocked).build()
@@ -615,6 +621,7 @@ class SlgWorldCoordManager : IService {
                 .setMapId(ask.mapId)
                 .setPlayerId(ask.playerId)
                 .setForceRemove(true)
+                .setSkipDbDelete(true)
                 .build(),
         )
         state.objId2RegionPairMap.remove(city._id)
