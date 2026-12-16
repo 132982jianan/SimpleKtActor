@@ -122,7 +122,7 @@ object AccountActorManager : IService {
             AccountActorId::class,
             GameKickAccountAsk.newBuilder()
                 .setReason(LogoutReason.LogoutServerShutdown)
-                .setMessage("大厅服务器正在关闭维护")
+                .setMessage("游戏服务器正在关闭维护")
                 .build(),
         )
     }

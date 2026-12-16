@@ -80,10 +80,12 @@ export interface SlgRenderInput {
   selectedTroopId: string | null
   objs: ProtoView<proto.ISlgMapObjBrief>[]
   troops: ProtoView<proto.ISlgTroopBrief>[]
+  troopSyncAtMs?: Record<string, number>
   lines: ProtoView<proto.ISlgMarchLine>[]
   battles: SlgBattleRenderFrame[]
   macro: ProtoView<proto.ISlgMacroMapPush> | null
   sprites: SlgSpriteAtlas
+  showGridCoords?: boolean
 }
 
 interface SmoothTroopPose {
@@ -191,10 +193,16 @@ export function renderSlgWorldFrame(input: SlgRenderInput) {
     renderSmoothMeadowGround(input)
     renderSmoothRiversAndRoads(input)
     renderTerritoryLayer(input)
+    if (input.showGridCoords) {
+      renderGridCoordsBaseLayer(input)
+    }
     renderWorldSceneryAndObjectsLayer(input)
     renderMarchLinesLayer(input, smoothPoses)
     renderTroopsLayer(input, smoothPoses)
     renderBattleVfxLayer(input)
+    if (input.showGridCoords) {
+      renderGridCoordsTopOverlay(input, smoothPoses)
+    }
     ctx.restore()
   }
 
@@ -1302,13 +1310,35 @@ function renderTroopsLayer(input: SlgRenderInput, smoothPoses: Map<string, Smoot
     const uClass = Number(t.primaryUnitClass || 1)
     const cur = Number(t.currentTroops ?? 0)
 
-    // 采集中 / 驻防中：士兵进入资源点或建筑内部并隐藏兵模，仅在目标点绘制柔和采集特效与状态铭牌
+    // 采集中 / 驻防中：士兵进入资源点或建筑内部并隐藏兵模，仅在目标点绘制柔和采集特效、实时已采量与进度条
     if (stateNum === proto.SlgTroopState.SlgTroopGathering) {
       const gx = Number(t.targetX || (Number(t.curX ?? 0) / 100))
       const gy = Number(t.targetY || (Number(t.curY ?? 0) / 100))
       const gPt = worldToScreen(gx, gy, camera, width, height)
       if (gPt.sx >= -120 && gPt.sx <= width + 120 && gPt.sy >= -120 && gPt.sy <= height + 120) {
-        drawGatheringNodeVfx(ctx, gPt.sx, gPt.sy, scale, isMine, isAlly, isSelected, cur, nowMs, camera.zoom)
+        const syncedAt = input.troopSyncAtMs?.[troopId] ?? nowMs
+        const elapsedSec = Math.max(0, Math.min(30, (nowMs - syncedAt) / 1000))
+        const ratePerMin = Number(t.gatherRatePerMin ?? 0)
+        const baseCarried = Number(t.carriedAmount ?? 0)
+        const loadCap = Number(t.loadCap ?? 0)
+        const liveCarried = loadCap > 0
+          ? Math.min(loadCap, Math.floor(baseCarried + (ratePerMin / 60) * elapsedSec))
+          : Math.floor(baseCarried + (ratePerMin / 60) * elapsedSec)
+        drawGatheringNodeVfx(
+          ctx,
+          gPt.sx,
+          gPt.sy,
+          scale,
+          isMine,
+          isAlly,
+          isSelected,
+          cur,
+          Number(t.carriedResourceItemId ?? 0),
+          liveCarried,
+          loadCap,
+          nowMs,
+          camera.zoom,
+        )
       }
       continue
     }
@@ -1474,8 +1504,21 @@ function resolveEightWayArrow(ux: number, uy: number): string {
 }
 
 /**
- * 资源点采集中特效：士兵进入矿点/农田后隐藏兵模，仅在建筑本身叠加旋转采集光环 + 上升丰收粒子 + 悬浮采集中铭牌。
+ * 资源点采集中特效：士兵进入矿点/农田后隐藏兵模，仅在建筑本身叠加旋转采集光环 + 上升丰收粒子 + 悬浮采集进度铭牌。
  */
+function resolveResourceEmoji(itemId: number): string {
+  if (itemId === 50001) return '🌾'
+  if (itemId === 50002) return '🪵'
+  if (itemId === 50003) return '🪨'
+  if (itemId === 50004) return '🪙'
+  return '⛏'
+}
+
+function formatCompactGather(n: number): string {
+  if (n >= 10000) return `${(n / 1000).toFixed(1)}k`
+  return n.toLocaleString()
+}
+
 function drawGatheringNodeVfx(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -1485,6 +1528,9 @@ function drawGatheringNodeVfx(
   isAlly: boolean,
   isSelected: boolean,
   troopCount: number,
+  resourceItemId: number,
+  carriedAmount: number,
+  loadCap: number,
   nowMs: number,
   zoom: number,
 ) {
@@ -1527,19 +1573,24 @@ function drawGatheringNodeVfx(
     ctx.fill()
   }
 
-  // 3) 建筑顶部轻摇悬浮的“⛏ 采集中”状态标牌
+  // 3) 建筑顶部轻摇悬浮的“⛏ 采集中 + 资源量 + 进度条”状态标牌
   if (zoom >= 0.5) {
     const floatBob = Math.sin(nowMs * 0.004) * 2.5 * scale
-    const label = `⛏ 采集中 · ${troopCount.toLocaleString()}`
+    const resEmoji = resolveResourceEmoji(resourceItemId)
+    const hasProgress = loadCap > 0
+    const progressRatio = hasProgress ? Math.max(0, Math.min(1, carriedAmount / loadCap)) : 0
+    const label = hasProgress
+      ? `${resEmoji} ${formatCompactGather(carriedAmount)} / ${formatCompactGather(loadCap)} · ${Math.round(progressRatio * 100)}%`
+      : `⛏ 采集中 · ${troopCount.toLocaleString()}`
     const fSize = Math.max(9, Math.round(10.5 * Math.min(zoom, 1.2)))
     ctx.font = `800 ${fSize}px "PingFang SC", "Microsoft YaHei", sans-serif`
     const tw = ctx.measureText(label).width
-    const pw = tw + 16
-    const ph = fSize + 8
-    const py = sy - 58 * scale + floatBob
+    const pw = Math.max(tw + 16, hasProgress ? 96 : 0)
+    const ph = hasProgress ? (fSize + 15) : (fSize + 8)
+    const py = sy - 62 * scale + floatBob
 
-    ctx.fillStyle = 'rgba(18, 28, 16, 0.9)'
-    roundRect(ctx, sx - pw * 0.5, py, pw, ph, ph * 0.5)
+    ctx.fillStyle = 'rgba(18, 28, 16, 0.92)'
+    roundRect(ctx, sx - pw * 0.5, py, pw, ph, hasProgress ? 8 : ph * 0.5)
     ctx.fill()
     ctx.strokeStyle = accent
     ctx.lineWidth = 1.4
@@ -1548,7 +1599,22 @@ function drawGatheringNodeVfx(
     ctx.fillStyle = '#fef08a'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(label, sx, py + ph * 0.53)
+    ctx.fillText(label, sx, py + (hasProgress ? fSize * 0.72 : ph * 0.53))
+
+    if (hasProgress) {
+      const barW = pw - 14
+      const barH = 4
+      const bx = sx - barW * 0.5
+      const by = py + ph - 7
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)'
+      roundRect(ctx, bx, by, barW, barH, 2)
+      ctx.fill()
+      if (progressRatio > 0.005) {
+        ctx.fillStyle = accent
+        roundRect(ctx, bx, by, Math.max(4, barW * progressRatio), barH, 2)
+        ctx.fill()
+      }
+    }
   }
   ctx.restore()
 }
@@ -2034,4 +2100,216 @@ function roundRect(
   ctx.lineTo(x, y + radius)
   ctx.quadraticCurveTo(x, y, x + radius, y)
   ctx.closePath()
+}
+
+function resolveFootprintDebugColor(objType: number): { fill: string; stroke: string; badge: string } {
+  if (objType === 1) return { fill: 'rgba(56, 189, 248, 0.24)', stroke: '#38bdf8', badge: '#bae6fd' }
+  if (objType >= 2 && objType <= 5) return { fill: 'rgba(74, 222, 128, 0.24)', stroke: '#4ade80', badge: '#bbf7d0' }
+  if (objType === 6 || objType === 7) return { fill: 'rgba(248, 113, 113, 0.25)', stroke: '#f87171', badge: '#fecaca' }
+  if (objType === 13) return { fill: 'rgba(192, 132, 252, 0.25)', stroke: '#c084fc', badge: '#e9d5ff' }
+  return { fill: 'rgba(251, 191, 36, 0.24)', stroke: '#fbbf24', badge: '#fef08a' }
+}
+
+function traceTileRectDiamond(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  wTiles: number,
+  hTiles: number,
+  camera: SlgCameraState,
+  width: number,
+  height: number,
+) {
+  const p0 = worldToScreen(x0, y0, camera, width, height)
+  const p1 = worldToScreen(x0 + wTiles, y0, camera, width, height)
+  const p2 = worldToScreen(x0 + wTiles, y0 + hTiles, camera, width, height)
+  const p3 = worldToScreen(x0, y0 + hTiles, camera, width, height)
+  ctx.beginPath()
+  ctx.moveTo(p0.sx, p0.sy)
+  ctx.lineTo(p1.sx, p1.sy)
+  ctx.lineTo(p2.sx, p2.sy)
+  ctx.lineTo(p3.sx, p3.sy)
+  ctx.closePath()
+}
+
+/**
+ * 调试/战术网格底层：绘制视野内等距 1×1 格线、格点坐标与实体逐格占格高亮（与服务端 placeObjInState 100% 一致）
+ */
+function renderGridCoordsBaseLayer(input: SlgRenderInput) {
+  const { ctx, width, height, camera, mapSize, objs } = input
+  const bounds = computeVisibleWorldBounds(camera, width, height, mapSize)
+  const minX = Math.max(0, bounds.minX)
+  const maxX = Math.min(mapSize - 1, bounds.maxX)
+  const minY = Math.max(0, bounds.minY)
+  const maxY = Math.min(mapSize - 1, bounds.maxY)
+
+  ctx.save()
+
+  // 1) 等距网格线（大视野自动抽稀，防止卡顿和糊成一片）
+  const lineStep = camera.zoom >= 0.48 ? 1 : 5
+  const startLineX = Math.floor(minX / lineStep) * lineStep
+  const startLineY = Math.floor(minY / lineStep) * lineStep
+
+  for (let x = startLineX; x <= maxX + 1; x += lineStep) {
+    const major = x % 5 === 0
+    const a = worldToScreen(x - 0.5, minY - 0.5, camera, width, height)
+    const b = worldToScreen(x - 0.5, maxY + 0.5, camera, width, height)
+    ctx.strokeStyle = major ? 'rgba(15, 23, 42, 0.38)' : 'rgba(15, 23, 42, 0.18)'
+    ctx.lineWidth = major ? 1.2 : 0.8
+    ctx.beginPath()
+    ctx.moveTo(a.sx, a.sy)
+    ctx.lineTo(b.sx, b.sy)
+    ctx.stroke()
+  }
+  for (let y = startLineY; y <= maxY + 1; y += lineStep) {
+    const major = y % 5 === 0
+    const a = worldToScreen(minX - 0.5, y - 0.5, camera, width, height)
+    const b = worldToScreen(maxX + 0.5, y - 0.5, camera, width, height)
+    ctx.strokeStyle = major ? 'rgba(15, 23, 42, 0.38)' : 'rgba(15, 23, 42, 0.18)'
+    ctx.lineWidth = major ? 1.2 : 0.8
+    ctx.beginPath()
+    ctx.moveTo(a.sx, a.sy)
+    ctx.lineTo(b.sx, b.sy)
+    ctx.stroke()
+  }
+
+  // 2) 静态实体逐格占格高亮（obj.x .. obj.x + footprint - 1, obj.y .. obj.y + footprint - 1）
+  for (const obj of objs) {
+    const ox = Number(obj.x ?? 0)
+    const oy = Number(obj.y ?? 0)
+    const fp = Math.max(1, Number(obj.footprint || 1))
+    if (ox + fp < minX || ox > maxX || oy + fp < minY || oy > maxY) continue
+    const palette = resolveFootprintDebugColor(Number(obj.objType || 0))
+    for (let dy = 0; dy < fp; dy++) {
+      for (let dx = 0; dx < fp; dx++) {
+        traceTileRectDiamond(ctx, ox + dx - 0.5, oy + dy - 0.5, 1, 1, camera, width, height)
+        ctx.fillStyle = palette.fill
+        ctx.fill()
+        ctx.strokeStyle = palette.stroke
+        ctx.lineWidth = 1.1
+        ctx.stroke()
+      }
+    }
+  }
+
+  // 3) 格点坐标文本（按缩放自适应步长，保证清爽可读不叠字）
+  const labelStep = camera.zoom >= 1.05 ? 1 : camera.zoom >= 0.72 ? 2 : camera.zoom >= 0.48 ? 5 : 10
+  const startLabelX = Math.floor(minX / labelStep) * labelStep
+  const startLabelY = Math.floor(minY / labelStep) * labelStep
+  const fSize = Math.max(8, Math.min(11, Math.round(9.5 * camera.zoom)))
+  ctx.font = `700 ${fSize}px ui-monospace, SFMono-Regular, Consolas, monospace`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  for (let ty = startLabelY; ty <= maxY; ty += labelStep) {
+    for (let tx = startLabelX; tx <= maxX; tx += labelStep) {
+      const pt = worldToScreen(tx, ty, camera, width, height)
+      if (pt.sx < -40 || pt.sx > width + 40 || pt.sy < -20 || pt.sy > height + 20) continue
+      const text = `${tx},${ty}`
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.58)'
+      ctx.fillText(text, pt.sx + 0.8, pt.sy + 0.8)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)'
+      ctx.fillText(text, pt.sx, pt.sy)
+    }
+  }
+
+  ctx.restore()
+}
+
+/**
+ * 调试/战术网格顶层：在建筑与部队上方绘制外框占格边界、占格尺寸标签与部队当前落点格
+ */
+function renderGridCoordsTopOverlay(input: SlgRenderInput, smoothPoses: Map<string, SmoothTroopPose>) {
+  const { ctx, width, height, camera, mapSize, objs, troops } = input
+  const bounds = computeVisibleWorldBounds(camera, width, height, mapSize)
+  const minX = Math.max(0, bounds.minX)
+  const maxX = Math.min(mapSize - 1, bounds.maxX)
+  const minY = Math.max(0, bounds.minY)
+  const maxY = Math.min(mapSize - 1, bounds.maxY)
+
+  ctx.save()
+
+  // 1) 每个实体的整体占格外轮廓 + "(x,y) · fp×fp" 标牌
+  for (const obj of objs) {
+    const ox = Number(obj.x ?? 0)
+    const oy = Number(obj.y ?? 0)
+    const fp = Math.max(1, Number(obj.footprint || 1))
+    if (ox + fp < minX || ox > maxX || oy + fp < minY || oy > maxY) continue
+    const palette = resolveFootprintDebugColor(Number(obj.objType || 0))
+
+    traceTileRectDiamond(ctx, ox - 0.5, oy - 0.5, fp, fp, camera, width, height)
+    ctx.strokeStyle = palette.stroke
+    ctx.lineWidth = 2
+    ctx.setLineDash([5, 3])
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    if (camera.zoom >= 0.55) {
+      const centerPt = worldToScreen(ox + (fp - 1) * 0.5, oy + (fp - 1) * 0.5, camera, width, height)
+      if (centerPt.sx < -80 || centerPt.sx > width + 80 || centerPt.sy < -40 || centerPt.sy > height + 40) continue
+      const tag = fp > 1
+        ? `(${ox},${oy})~(${ox + fp - 1},${oy + fp - 1}) · ${fp}×${fp}`
+        : `(${ox},${oy}) · 1×1`
+      ctx.font = '700 10px ui-monospace, SFMono-Regular, Consolas, monospace'
+      const tw = ctx.measureText(tag).width
+      const pw = tw + 10
+      const ph = 16
+      const py = centerPt.sy + 26 * Math.max(0.65, camera.zoom)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)'
+      roundRect(ctx, centerPt.sx - pw * 0.5, py, pw, ph, 4)
+      ctx.fill()
+      ctx.strokeStyle = palette.stroke
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.fillStyle = palette.badge
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(tag, centerPt.sx, py + ph * 0.53)
+    }
+  }
+
+  // 2) 每支部队当前落点格高亮 + 精确坐标标签
+  for (const t of troops) {
+    const troopId = String(t.troopId)
+    const stateNum = Number(t.state || 0)
+    const pose = smoothPoses.get(troopId)
+    const wx = stateNum === proto.SlgTroopState.SlgTroopGathering
+      ? Number(t.targetX || (Number(t.curX ?? 0) / 100))
+      : (pose ? pose.wx : Number(t.curX ?? 0) / 100)
+    const wy = stateNum === proto.SlgTroopState.SlgTroopGathering
+      ? Number(t.targetY || (Number(t.curY ?? 0) / 100))
+      : (pose ? pose.wy : Number(t.curY ?? 0) / 100)
+    const tileX = Math.round(wx)
+    const tileY = Math.round(wy)
+    if (tileX < minX || tileX > maxX || tileY < minY || tileY > maxY) continue
+
+    traceTileRectDiamond(ctx, tileX - 0.5, tileY - 0.5, 1, 1, camera, width, height)
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.22)'
+    ctx.fill()
+    ctx.strokeStyle = '#fde047'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    if (camera.zoom >= 0.55) {
+      const pt = worldToScreen(wx, wy, camera, width, height)
+      const tag = `部队 格(${tileX},${tileY}) [${wx.toFixed(1)},${wy.toFixed(1)}]`
+      ctx.font = '700 10px ui-monospace, SFMono-Regular, Consolas, monospace'
+      const tw = ctx.measureText(tag).width
+      const pw = tw + 10
+      const ph = 16
+      const py = pt.sy + 14 * Math.max(0.65, camera.zoom)
+      ctx.fillStyle = 'rgba(28, 25, 23, 0.88)'
+      roundRect(ctx, pt.sx - pw * 0.5, py, pw, ph, 4)
+      ctx.fill()
+      ctx.strokeStyle = '#fde047'
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.fillStyle = '#fef08a'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(tag, pt.sx, py + ph * 0.53)
+    }
+  }
+
+  ctx.restore()
 }

@@ -275,7 +275,7 @@ class SlgRegionManager : IService {
             ?: return SlgGetObjDetailAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
         return SlgGetObjDetailAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setDetail(aoiManager.toObjDetail(obj))
+            .setDetail(aoiManager.toObjDetail(actor.state, obj))
             .build()
     }
 
@@ -564,7 +564,7 @@ class SlgRegionManager : IService {
 
         return SlgCreateMarchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setTroop(aoiManager.toTroopBrief(troop))
+            .setTroop(aoiManager.toTroopBrief(troop, state))
             .build()
     }
 
@@ -627,7 +627,7 @@ class SlgRegionManager : IService {
             }
             return SlgRedirectMarchAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setTroop(aoiManager.toTroopBrief(troop))
+                .setTroop(aoiManager.toTroopBrief(troop, state))
                 .build()
         }
         val terrain = slgWorldService.getTerrainMap()
@@ -646,6 +646,7 @@ class SlgRegionManager : IService {
             (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
         val travelMs = ((distance / speedTilesPerSec.coerceAtLeast(0.8)) * 1000.0).toLong().coerceAtLeast(1000L)
         val now = GameClock.nowMillis()
+        releaseGatheringNodeIfHeld(state, troop)
         val updated = troop.copy(
             state = SlgTroopState.SlgTroopMarching_VALUE,
             targetX = ask.request.targetX,
@@ -666,7 +667,7 @@ class SlgRegionManager : IService {
         syncPassingLinesForTroop(updated, remove = false)
         return SlgRedirectMarchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setTroop(aoiManager.toTroopBrief(updated))
+            .setTroop(aoiManager.toTroopBrief(updated, state))
             .build()
     }
 
@@ -695,7 +696,7 @@ class SlgRegionManager : IService {
         aoiManager.broadcastTroopUpdate(state, updated, cellIdx, cellIdx)
         return SlgSpeedupMarchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setTroop(aoiManager.toTroopBrief(updated))
+            .setTroop(aoiManager.toTroopBrief(updated, state))
             .build()
     }
 
@@ -717,14 +718,14 @@ class SlgRegionManager : IService {
             )
             return SlgRecallMarchAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setTroop(aoiManager.toTroopBrief(troop))
+                .setTroop(aoiManager.toTroopBrief(troop, state))
                 .build()
         }
         notifyCityAttackWarn(state, troop, active = false)
         val returning = switchTroopToReturning(state, troop, slgWorldService.getTerrainMap())
         return SlgRecallMarchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setTroop(aoiManager.toTroopBrief(returning))
+            .setTroop(aoiManager.toTroopBrief(returning, state))
             .build()
     }
 
@@ -1341,6 +1342,12 @@ class SlgRegionManager : IService {
             val updatedNode = node.copy(remainResource = newNodeRemain)
             state.objId2EntityMap[node._id] = updatedNode
             state.dirtyObjIdSet.add(node._id)
+            // 每 10 拍（约 5 秒）低频校偏广播一次采集中的矿点与部队进度，避免 2Hz 刷屏并确保前端实时精准
+            if (state.tickCounter % 10 == 0) {
+                aoiManager.broadcastObjUpdate(state, updatedNode)
+                val cellIdx = state.aoiGrid.cellIndexForWorld(updatedTroop.curX100 / 100, updatedTroop.curY100 / 100)
+                aoiManager.broadcastTroopUpdate(state, updatedTroop, cellIdx, cellIdx)
+            }
         }
     }
 
@@ -1467,11 +1474,25 @@ class SlgRegionManager : IService {
         )
     }
 
+    private fun releaseGatheringNodeIfHeld(state: SlgRegionActorState, troop: DbSlgTroop) {
+        if (troop.targetObjId <= 0L) {
+            return
+        }
+        val prevNode = state.objId2EntityMap[troop.targetObjId] ?: return
+        if (prevNode.gatheringTroopId == troop._id) {
+            val releasedNode = prevNode.copy(gatheringTroopId = 0L)
+            state.objId2EntityMap[prevNode._id] = releasedNode
+            state.dirtyObjIdSet.add(prevNode._id)
+            aoiManager.broadcastObjUpdate(state, releasedNode)
+        }
+    }
+
     private fun switchTroopToReturning(
         state: SlgRegionActorState,
         troop: DbSlgTroop,
         terrain: SlgTerrainMap,
     ): DbSlgTroop {
+        releaseGatheringNodeIfHeld(state, troop)
         val curX = troop.curX100 / 100
         val curY = troop.curY100 / 100
         val waypoints = SlgAStarPathfinder.findPath(

@@ -54888,6 +54888,36 @@ export namespace proto {
 
         /** SlgMapObjDetail power */
         power?: (number|Long|null);
+
+        /** SlgMapObjDetail resourceItemId */
+        resourceItemId?: (number|null);
+
+        /** SlgMapObjDetail baseGatherRatePerMin */
+        baseGatherRatePerMin?: (number|null);
+
+        /** SlgMapObjDetail gatheringTroopId */
+        gatheringTroopId?: (number|Long|null);
+
+        /** SlgMapObjDetail gatheringPlayerId */
+        gatheringPlayerId?: (number|Long|null);
+
+        /** SlgMapObjDetail gatheringPlayerName */
+        gatheringPlayerName?: (string|null);
+
+        /** SlgMapObjDetail gatheringTroopCount */
+        gatheringTroopCount?: (number|null);
+
+        /** SlgMapObjDetail gatheredAmount */
+        gatheredAmount?: (number|Long|null);
+
+        /** SlgMapObjDetail gatherLoadCap */
+        gatherLoadCap?: (number|Long|null);
+
+        /** SlgMapObjDetail gatherSpeedPerMin */
+        gatherSpeedPerMin?: (number|null);
+
+        /** SlgMapObjDetail gatherRemainSec */
+        gatherRemainSec?: (number|null);
     }
 
     /** Represents a SlgMapObjDetail. */
@@ -54919,6 +54949,36 @@ export namespace proto {
 
         /** SlgMapObjDetail power. */
         public power: (number|Long);
+
+        /** SlgMapObjDetail resourceItemId. */
+        public resourceItemId: number;
+
+        /** SlgMapObjDetail baseGatherRatePerMin. */
+        public baseGatherRatePerMin: number;
+
+        /** SlgMapObjDetail gatheringTroopId. */
+        public gatheringTroopId: (number|Long);
+
+        /** SlgMapObjDetail gatheringPlayerId. */
+        public gatheringPlayerId: (number|Long);
+
+        /** SlgMapObjDetail gatheringPlayerName. */
+        public gatheringPlayerName: string;
+
+        /** SlgMapObjDetail gatheringTroopCount. */
+        public gatheringTroopCount: number;
+
+        /** SlgMapObjDetail gatheredAmount. */
+        public gatheredAmount: (number|Long);
+
+        /** SlgMapObjDetail gatherLoadCap. */
+        public gatherLoadCap: (number|Long);
+
+        /** SlgMapObjDetail gatherSpeedPerMin. */
+        public gatherSpeedPerMin: number;
+
+        /** SlgMapObjDetail gatherRemainSec. */
+        public gatherRemainSec: number;
 
         /**
          * Creates a new SlgMapObjDetail instance using the specified properties.
@@ -55066,6 +55126,21 @@ export namespace proto {
 
         /** SlgTroopBrief waypoints */
         waypoints?: (proto.ISlgTilePos[]|null);
+
+        /** SlgTroopBrief carriedResourceItemId */
+        carriedResourceItemId?: (number|null);
+
+        /** SlgTroopBrief carriedAmount */
+        carriedAmount?: (number|Long|null);
+
+        /** SlgTroopBrief loadCap */
+        loadCap?: (number|Long|null);
+
+        /** SlgTroopBrief gatherRatePerMin */
+        gatherRatePerMin?: (number|null);
+
+        /** SlgTroopBrief targetObjId */
+        targetObjId?: (number|Long|null);
     }
 
     /** Represents a SlgTroopBrief. */
@@ -55142,6 +55217,21 @@ export namespace proto {
 
         /** SlgTroopBrief waypoints. */
         public waypoints: proto.ISlgTilePos[];
+
+        /** SlgTroopBrief carriedResourceItemId. */
+        public carriedResourceItemId: number;
+
+        /** SlgTroopBrief carriedAmount. */
+        public carriedAmount: (number|Long);
+
+        /** SlgTroopBrief loadCap. */
+        public loadCap: (number|Long);
+
+        /** SlgTroopBrief gatherRatePerMin. */
+        public gatherRatePerMin: number;
+
+        /** SlgTroopBrief targetObjId. */
+        public targetObjId: (number|Long);
 
         /**
          * Creates a new SlgTroopBrief instance using the specified properties.

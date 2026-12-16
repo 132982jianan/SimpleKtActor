@@ -56,6 +56,14 @@
               <span>{{ Math.round(camera.zoom * 100) }}%</span>
               <button @click="adjustZoom(1.28)" title="放大战术视野">＋</button>
             </span>
+            <button
+              class="rok-grid-toggle"
+              :class="{ active: showGridCoords }"
+              title="显示或隐藏大地图格子坐标、实体占格范围及部队落点格"
+              @click="showGridCoords = !showGridCoords"
+            >
+              ⊞ 网格坐标
+            </button>
           </div>
         </div>
       </div>
@@ -112,8 +120,40 @@
             <span class="troop-state">{{ troopStateLabel(Number(t.state || 0)) }}</span>
           </div>
           <div class="troop-sub">兵力 {{ Number(t.currentTroops ?? 0).toLocaleString() }}</div>
+          <template v-if="Number(t.state || 0) === proto.SlgTroopState.SlgTroopGathering">
+            <div class="dock-gather-box">
+              <div class="dock-gather-row">
+                <span>
+                  {{ resourceMeta(t.carriedResourceItemId).icon }}
+                  {{ resourceMeta(t.carriedResourceItemId).name }}
+                  {{ getLiveTroopGather(t).carried.toLocaleString() }}
+                  <template v-if="getLiveTroopGather(t).loadCap > 0">
+                    / {{ formatCompact(getLiveTroopGather(t).loadCap) }}
+                  </template>
+                </span>
+                <span class="dock-gather-eta">
+                  {{ getLiveTroopGather(t).remainSec > 0 ? `剩 ${formatDuration(getLiveTroopGather(t).remainSec)}` : `${getLiveTroopGather(t).pct}%` }}
+                </span>
+              </div>
+              <div v-if="getLiveTroopGather(t).loadCap > 0" class="dock-gather-bar">
+                <div class="dock-gather-fill" :style="{ width: `${getLiveTroopGather(t).pct}%` }" />
+              </div>
+            </div>
+          </template>
+          <div
+            v-else-if="Number(t.state || 0) === proto.SlgTroopState.SlgTroopReturning && Number(t.carriedAmount ?? 0) > 0"
+            class="dock-return-loot"
+          >
+            携带 {{ resourceMeta(t.carriedResourceItemId).icon }} {{ Number(t.carriedAmount ?? 0).toLocaleString() }} 返城中
+          </div>
           <div class="troop-ops">
-            <button class="op-btn gold" @click.stop="slg.speedupMarch(String(t.troopId))">⚡加速</button>
+            <button
+              v-if="Number(t.state || 0) !== proto.SlgTroopState.SlgTroopGathering"
+              class="op-btn gold"
+              @click.stop="slg.speedupMarch(String(t.troopId))"
+            >
+              ⚡加速
+            </button>
             <button class="op-btn red" @click.stop="slg.recallMarch(String(t.troopId))">↩撤军</button>
           </div>
         </div>
@@ -304,6 +344,78 @@
         </div>
         <button class="close-x" @click="selectedObjId = null">✕</button>
       </header>
+
+      <!-- 资源点专属：储量 + 正在采集进度与预计完成时间 -->
+      <div v-if="isResourceNode(selectedObj.objType) && selectedResourceInfo" class="inspect-res-panel">
+        <div class="res-meta-row">
+          <span class="res-tag" :style="{ color: selectedResourceInfo.res.color }">
+            {{ selectedResourceInfo.res.icon }} 产出：{{ selectedResourceInfo.res.name }}
+          </span>
+          <span v-if="selectedResourceInfo.baseRate > 0" class="res-rate">
+            基础速率 {{ selectedResourceInfo.baseRate.toLocaleString() }}/分
+          </span>
+        </div>
+
+        <div class="res-progress-block">
+          <div class="res-progress-label">
+            <span>矿点储量</span>
+            <strong v-if="selectedResourceInfo.total > 0">
+              {{ selectedResourceInfo.remain.toLocaleString() }} / {{ selectedResourceInfo.total.toLocaleString() }}
+              ({{ selectedResourceInfo.remainPct }}%)
+            </strong>
+            <strong v-else>读取储量中...</strong>
+          </div>
+          <div class="res-bar-track">
+            <div class="res-bar-fill reserve" :style="{ width: `${selectedResourceInfo.remainPct}%` }" />
+          </div>
+        </div>
+
+        <div v-if="selectedResourceInfo.isGathering" class="gather-live-card">
+          <div class="gather-live-head">
+            <span class="gather-who">
+              ⛏ 采集中 ·
+              <strong>
+                {{ selectedResourceInfo.isMyGathering ? '我的部队' : (selectedResourceInfo.gatheringPlayerName || '领主部队') }}
+              </strong>
+              <small v-if="selectedResourceInfo.gatheringTroopCount > 0">
+                ({{ selectedResourceInfo.gatheringTroopCount.toLocaleString() }} 兵)
+              </small>
+            </span>
+            <span v-if="selectedResourceInfo.speedPerMin > 0" class="gather-speed">
+              {{ selectedResourceInfo.speedPerMin.toLocaleString() }}/分
+            </span>
+          </div>
+          <div class="res-bar-track lg">
+            <div class="res-bar-fill active" :style="{ width: `${selectedResourceInfo.gatherPct}%` }" />
+          </div>
+          <div class="gather-live-foot">
+            <span>
+              已采集 {{ selectedResourceInfo.res.icon }}
+              <strong>{{ selectedResourceInfo.gathered.toLocaleString() }}</strong>
+              <template v-if="selectedResourceInfo.sessionTarget > 0">
+                / {{ selectedResourceInfo.sessionTarget.toLocaleString() }} ({{ selectedResourceInfo.gatherPct }}%)
+              </template>
+            </span>
+            <span class="gather-eta">
+              {{ selectedResourceInfo.remainSec > 0 ? `预计剩余 ${formatDuration(selectedResourceInfo.remainSec)}` : '即将完成' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 非资源目标简要详情（守军兵力 / 领主战力） -->
+      <div
+        v-else-if="selectedObjDetailMatch && (Number(selectedObjDetailMatch.garrisonTroopCount || 0) > 0 || Number(selectedObjDetailMatch.power || 0) > 0)"
+        class="inspect-meta-strip"
+      >
+        <span v-if="Number(selectedObjDetailMatch.garrisonTroopCount || 0) > 0">
+          🛡 守军兵力：<strong>{{ Number(selectedObjDetailMatch.garrisonTroopCount).toLocaleString() }}</strong>
+        </span>
+        <span v-if="Number(selectedObjDetailMatch.power || 0) > 0">
+          ⚔ 领主战力：<strong>{{ Number(selectedObjDetailMatch.power).toLocaleString() }}</strong>
+        </span>
+      </div>
+
       <div class="inspect-actions">
         <!-- 点击自己主城：专属内城 / 护盾 / 迁城入口，绝不显示侦查或集结自己 -->
         <template v-if="isSelectedMyCity">
@@ -326,11 +438,19 @@
 
         <template v-else>
           <button
-            v-if="isResourceNode(selectedObj.objType)"
-            class="rok-act-btn green"
-            @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchGatherResource, '派出部队采集')"
+            v-if="isResourceNode(selectedObj.objType) && selectedResourceInfo?.isMyGathering && selectedResourceInfo.gatheringTroopId"
+            class="rok-act-btn red"
+            @click="slg.recallMarch(selectedResourceInfo.gatheringTroopId); selectedObjId = null"
           >
-            🌾 采集资源
+            ↩ 撤回部队（带回已采资源）
+          </button>
+          <button
+            v-else-if="isResourceNode(selectedObj.objType)"
+            class="rok-act-btn"
+            :class="selectedResourceInfo?.isGathering ? 'red' : 'green'"
+            @click="openMarchForObj(selectedObj, proto.SlgMarchType.SlgMarchGatherResource, selectedResourceInfo?.isGathering ? '派出部队抢夺矿点' : '派出部队采集')"
+          >
+            {{ selectedResourceInfo?.isGathering ? '⚔ 抢夺矿点' : '🌾 采集资源' }}
           </button>
           <button
             v-if="selectedObj.objType === 6 || selectedObj.objType === 7"
@@ -488,6 +608,7 @@ const showFormation = ref(false)
 const showMigrate = ref(false)
 const showKvk = ref(false)
 const showAllianceWar = ref(false)
+const showGridCoords = ref(false)
 
 const marchDialog = ref<{
   mode: 'march' | 'rallyCreate' | 'rallyJoin'
@@ -509,12 +630,142 @@ const camera = reactive<SlgCameraState>({
 const sprites: SlgSpriteAtlas = {}
 let rafId = 0
 let subTimer: ReturnType<typeof setTimeout> | null = null
+let uiClockTimer: ReturnType<typeof setInterval> | null = null
+const uiNowMs = ref(Date.now())
 let dragging = false
 let dragMoved = false
 let lastDragX = 0
 let lastDragY = 0
 
 const selectedObj = computed(() => (selectedObjId.value ? slg.mapObjs[selectedObjId.value] ?? null : null))
+const selectedObjDetailMatch = computed(() => {
+  if (!selectedObjId.value || !slg.selectedObjDetail) return null
+  return String(slg.selectedObjDetail.brief?.objId ?? '') === selectedObjId.value ? slg.selectedObjDetail : null
+})
+
+function resourceMeta(itemId?: number | null, objType?: number | null): { icon: string; name: string; color: string } {
+  const id = Number(itemId || 0)
+  const ot = Number(objType || 0)
+  if (id === 50001 || ot === 2) return { icon: '🌾', name: '粮食', color: '#86efac' }
+  if (id === 50002 || ot === 3) return { icon: '🪵', name: '木材', color: '#fbbf24' }
+  if (id === 50003 || ot === 4) return { icon: '🪨', name: '石料', color: '#93c5fd' }
+  if (id === 50004 || ot === 5) return { icon: '🪙', name: '金币', color: '#fde047' }
+  return { icon: '⛏', name: '资源', color: '#fef08a' }
+}
+
+function formatDuration(totalSec: number): string {
+  const sec = Math.max(0, Math.floor(totalSec))
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  const s = sec % 60
+  const pad = (v: number) => String(v).padStart(2, '0')
+  if (h > 0) return `${h}:${pad(m)}:${pad(s)}`
+  return `${pad(m)}:${pad(s)}`
+}
+
+function getLiveTroopGather(t: ProtoView<proto.ISlgTroopBrief>) {
+  const tid = String(t.troopId)
+  const syncedAt = slg.troopSyncAtMs[tid] ?? uiNowMs.value
+  const elapsedSec = Math.max(0, Math.min(30, (uiNowMs.value - syncedAt) / 1000))
+  const ratePerMin = Number(t.gatherRatePerMin ?? 0)
+  const baseCarried = Number(t.carriedAmount ?? 0)
+  const loadCap = Number(t.loadCap ?? 0)
+  const carried = loadCap > 0
+    ? Math.min(loadCap, Math.floor(baseCarried + (ratePerMin / 60) * elapsedSec))
+    : Math.floor(baseCarried + (ratePerMin / 60) * elapsedSec)
+  const pct = loadCap > 0 ? Math.min(100, Math.round((carried / loadCap) * 100)) : 0
+  const remainCap = loadCap > 0 ? Math.max(0, loadCap - carried) : 0
+  const remainSec = ratePerMin > 0 && remainCap > 0 ? Math.ceil(remainCap / (ratePerMin / 60)) : 0
+  return { carried, loadCap, pct, ratePerMin, remainSec }
+}
+
+const selectedResourceInfo = computed(() => {
+  const obj = selectedObj.value
+  if (!obj || !isResourceNode(obj.objType)) return null
+  const detail = selectedObjDetailMatch.value
+  const res = resourceMeta(detail?.resourceItemId, obj.objType)
+
+  // 优先使用详情中的采集部队信息，详情未返回时用视野内同目标采集部队兜底
+  const fallbackTroop = Object.values(slg.mapTroops).find(
+    t =>
+      Number(t.state || 0) === proto.SlgTroopState.SlgTroopGathering &&
+      (String(t.targetObjId || '') === String(obj.objId) ||
+        (Number(t.targetX) === Number(obj.x) && Number(t.targetY) === Number(obj.y))),
+  )
+
+  const detailTroopId = detail && Number(detail.gatheringTroopId || 0) > 0 ? String(detail.gatheringTroopId) : ''
+  const gatheringTroopId = detailTroopId || (fallbackTroop ? String(fallbackTroop.troopId) : '')
+  const isGathering = Boolean(gatheringTroopId)
+  const gatheringPlayerId = detailTroopId
+    ? String(detail?.gatheringPlayerId ?? '')
+    : (fallbackTroop ? String(fallbackTroop.ownerPlayerId ?? '') : '')
+  const isMyGathering = isGathering && game.myPlayerId !== '' && gatheringPlayerId === game.myPlayerId
+  const gatheringPlayerName = detailTroopId
+    ? String(detail?.gatheringPlayerName ?? '')
+    : String(fallbackTroop?.ownerName ?? '')
+  const gatheringTroopCount = detailTroopId
+    ? Number(detail?.gatheringTroopCount ?? 0)
+    : Number(fallbackTroop?.currentTroops ?? 0)
+
+  const total = Number(detail?.totalResource ?? 0)
+  const baseRate = Number(detail?.baseGatherRatePerMin ?? 0)
+  const speedPerMin = detailTroopId
+    ? Number(detail?.gatherSpeedPerMin ?? baseRate)
+    : Number(fallbackTroop?.gatherRatePerMin ?? baseRate)
+  const loadCap = detailTroopId
+    ? Number(detail?.gatherLoadCap ?? 0)
+    : Number(fallbackTroop?.loadCap ?? 0)
+
+  const fetchedAt = detailTroopId
+    ? (slg.selectedObjDetailFetchedAtMs || uiNowMs.value)
+    : (fallbackTroop ? (slg.troopSyncAtMs[String(fallbackTroop.troopId)] ?? uiNowMs.value) : uiNowMs.value)
+  const elapsedSec = isGathering ? Math.max(0, Math.min(30, (uiNowMs.value - fetchedAt) / 1000)) : 0
+  const deltaGain = speedPerMin > 0 ? Math.floor((speedPerMin / 60) * elapsedSec) : 0
+
+  const baseRemain = Number(detail?.remainResource ?? 0)
+  const baseGathered = detailTroopId
+    ? Number(detail?.gatheredAmount ?? 0)
+    : Number(fallbackTroop?.carriedAmount ?? 0)
+
+  const maxTakeFromNode = total > 0 ? baseRemain : Number.MAX_SAFE_INTEGER
+  const maxTakeByCap = loadCap > 0 ? Math.max(0, loadCap - baseGathered) : Number.MAX_SAFE_INTEGER
+  const actualDelta = Math.min(deltaGain, maxTakeFromNode, maxTakeByCap)
+
+  const remain = total > 0 ? Math.max(0, baseRemain - actualDelta) : 0
+  const remainPct = total > 0
+    ? Math.max(0, Math.min(100, Math.round((remain / total) * 100)))
+    : Math.max(0, Math.min(100, Math.round(Number(obj.hpRatioPermille ?? 1000) / 10)))
+
+  const gathered = baseGathered + actualDelta
+  const sessionTarget = loadCap > 0
+    ? (total > 0 ? Math.min(loadCap, baseGathered + baseRemain) : loadCap)
+    : (total > 0 ? baseGathered + baseRemain : 0)
+  const gatherPct = sessionTarget > 0 ? Math.max(0, Math.min(100, Math.round((gathered / sessionTarget) * 100))) : 0
+
+  const remainToFinish = sessionTarget > 0 ? Math.max(0, sessionTarget - gathered) : 0
+  const remainSec = speedPerMin > 0 && remainToFinish > 0
+    ? Math.ceil(remainToFinish / (speedPerMin / 60))
+    : Math.max(0, Number(detail?.gatherRemainSec ?? 0) - Math.floor(elapsedSec))
+
+  return {
+    res,
+    total,
+    remain,
+    remainPct,
+    baseRate,
+    isGathering,
+    isMyGathering,
+    gatheringTroopId,
+    gatheringPlayerName,
+    gatheringTroopCount,
+    gathered,
+    loadCap,
+    sessionTarget,
+    gatherPct,
+    speedPerMin,
+    remainSec,
+  }
+})
 const isSelectedMyCity = computed(() => {
   const obj = selectedObj.value
   if (!obj || obj.objType !== 1) return false
@@ -683,6 +934,17 @@ function handleCanvasClick(sx: number, sy: number) {
 
 function focusTroop(t: ProtoView<proto.ISlgTroopBrief>) {
   selectedTroopId.value = String(t.troopId)
+  if (Number(t.state || 0) === proto.SlgTroopState.SlgTroopGathering) {
+    const gx = Number(t.targetX || (Number(t.curX ?? 0) / 100))
+    const gy = Number(t.targetY || (Number(t.curY ?? 0) / 100))
+    slg.jumpCameraTo(gx, gy, 1.15)
+    if (Number(t.targetObjId || 0) > 0) {
+      const oid = String(t.targetObjId)
+      selectedObjId.value = oid
+      slg.requestObjDetail(oid)
+    }
+    return
+  }
   slg.jumpCameraTo(Number(t.curX ?? 0) / 100, Number(t.curY ?? 0) / 100, 1.15)
 }
 
@@ -779,10 +1041,12 @@ function renderLoop() {
       selectedTroopId: selectedTroopId.value,
       objs: Object.values(slg.mapObjs),
       troops: Object.values(slg.mapTroops),
+      troopSyncAtMs: slg.troopSyncAtMs,
       lines: Object.values(slg.marchLines),
       battles: Object.values(slg.activeBattles),
       macro: slg.macroMap,
       sprites,
+      showGridCoords: showGridCoords.value,
     })
   }
   rafId = requestAnimationFrame(renderLoop)
@@ -827,6 +1091,17 @@ onMounted(() => {
     camera.centerY = slg.myCityPos.y
   }
   pushViewportSubscribe(true)
+  uiClockTimer = setInterval(() => {
+    uiNowMs.value = Date.now()
+    if (
+      selectedObjId.value &&
+      selectedObj.value &&
+      isResourceNode(selectedObj.value.objType) &&
+      uiNowMs.value - slg.selectedObjDetailFetchedAtMs >= 10000
+    ) {
+      slg.requestObjDetail(selectedObjId.value)
+    }
+  }, 1000)
   rafId = requestAnimationFrame(renderLoop)
 })
 
@@ -834,6 +1109,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeCanvas)
   cancelAnimationFrame(rafId)
   if (subTimer) clearTimeout(subTimer)
+  if (uiClockTimer) clearInterval(uiClockTimer)
 })
 </script>
 
@@ -1028,6 +1304,27 @@ onBeforeUnmount(() => {
   cursor: pointer;
   padding: 0 3px;
 }
+.rok-grid-toggle {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.rok-grid-toggle:hover {
+  border-color: #fde047;
+  color: #fef08a;
+}
+.rok-grid-toggle.active {
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.28), rgba(202, 138, 4, 0.32));
+  border-color: #fde047;
+  color: #fef08a;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+}
 
 /* ==================== 右上角：万国觉醒风清爽资源栏 ==================== */
 .rok-top-right {
@@ -1159,6 +1456,40 @@ onBeforeUnmount(() => {
   font-size: 11px;
   color: #cbd5e1;
   margin: 2px 0 5px;
+}
+.dock-gather-box {
+  margin: 2px 0 6px;
+}
+.dock-gather-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: #fef08a;
+  margin-bottom: 3px;
+}
+.dock-gather-eta {
+  color: #86efac;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dock-gather-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.dock-gather-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #fde047);
+  transition: width 0.4s ease;
+}
+.dock-return-loot {
+  font-size: 10.5px;
+  color: #fde047;
+  margin: 0 0 5px;
 }
 .troop-ops {
   display: flex;
@@ -1480,6 +1811,116 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+}
+.inspect-res-panel {
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 18, 0.72);
+  border: 1px solid rgba(212, 168, 79, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.res-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+.res-tag {
+  font-weight: 800;
+}
+.res-rate {
+  color: #cbd5e1;
+  font-size: 11.5px;
+}
+.res-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.res-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+.res-progress-label strong {
+  color: #f8fafc;
+}
+.res-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.res-bar-track.lg {
+  height: 8px;
+}
+.res-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+.res-bar-fill.reserve {
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+}
+.res-bar-fill.active {
+  background: linear-gradient(90deg, #22c55e, #a3e635, #fde047);
+}
+.gather-live-card {
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gather-live-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #dcfce7;
+}
+.gather-who small {
+  color: #bbf7d0;
+  margin-left: 3px;
+}
+.gather-speed {
+  color: #fde047;
+  font-weight: 800;
+  font-size: 11.5px;
+}
+.gather-live-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+.gather-live-foot strong {
+  color: #fef08a;
+}
+.gather-eta {
+  color: #86efac;
+  font-weight: 800;
+}
+.inspect-meta-strip {
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.inspect-meta-strip strong {
+  color: #fef08a;
 }
 .rok-act-btn {
   padding: 7px 13px;

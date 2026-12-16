@@ -35,11 +35,13 @@ export const useSlgStore = defineStore('slg', () => {
   // ==================== 大地图 AOI 状态 ====================
   const mapObjs = ref<Record<string, ProtoView<proto.ISlgMapObjBrief>>>({})
   const mapTroops = ref<Record<string, ProtoView<proto.ISlgTroopBrief>>>({})
+  const troopSyncAtMs = ref<Record<string, number>>({})
   const marchLines = ref<Record<string, ProtoView<proto.ISlgMarchLine>>>({})
   const activeBattles = ref<Record<string, SlgBattleRenderFrame>>({})
   const macroMap = ref<ProtoView<proto.ISlgMacroMapPush> | null>(null)
   const attackWarnings = ref<ProtoView<proto.ISlgAttackWarnPush>[]>([])
   const selectedObjDetail = ref<ProtoView<proto.ISlgMapObjDetail> | null>(null)
+  const selectedObjDetailFetchedAtMs = ref(0)
   const lastSearchTarget = ref<ProtoView<proto.ISlgMapObjBrief> | null>(null)
 
   // ==================== 联盟战争 / 王座 / 迁服 / KvK ====================
@@ -172,6 +174,10 @@ export const useSlgStore = defineStore('slg', () => {
   }
 
   function requestObjDetail(objId: string) {
+    if (selectedObjDetail.value && String(selectedObjDetail.value.brief?.objId ?? '') !== objId) {
+      selectedObjDetail.value = null
+      selectedObjDetailFetchedAtMs.value = 0
+    }
     game.sendProto(
       proto.MsgId.MsgSlgObjDetailReq,
       proto.SlgObjDetailReq.encode({ mapId: currentMapId.value, objId: Number(objId) }).finish(),
@@ -495,9 +501,13 @@ export const useSlgStore = defineStore('slg', () => {
           ? Object.fromEntries((snap.objs ?? []).map(o => [String(o.objId), o]))
           : nextObjs
 
+        const nowTs = Date.now()
         const nextTroops: Record<string, ProtoView<proto.ISlgTroopBrief>> = {}
+        const nextTroopSync: Record<string, number> = {}
         for (const t of snap.troops ?? []) {
-          nextTroops[String(t.troopId)] = t
+          const tid = String(t.troopId)
+          nextTroops[tid] = t
+          nextTroopSync[tid] = nowTs
         }
         const nextLines: Record<string, ProtoView<proto.ISlgMarchLine>> = {}
         for (const l of snap.lines ?? []) {
@@ -505,23 +515,34 @@ export const useSlgStore = defineStore('slg', () => {
         }
         mapObjs.value = finalObjs
         mapTroops.value = nextTroops
+        troopSyncAtMs.value = nextTroopSync
         marchLines.value = nextLines
         break
       }
       case M.MsgSlgMapDeltaPush: {
         const delta = decodeView(proto.SlgMapDeltaPush, body)
-        const srvMs = Number(delta.serverTimeMs || Date.now())
+        const nowTs = Date.now()
+        const srvMs = Number(delta.serverTimeMs || nowTs)
         serverTimeMs.value = srvMs
-        serverTimeOffsetMs.value = srvMs - Date.now()
+        serverTimeOffsetMs.value = srvMs - nowTs
         const objs = { ...mapObjs.value }
         for (const id of delta.leaveObjIds ?? []) delete objs[String(id)]
         for (const o of delta.enterObjs ?? []) objs[String(o.objId)] = o
         mapObjs.value = objs
 
         const troops = { ...mapTroops.value }
-        for (const id of delta.leaveTroopIds ?? []) delete troops[String(id)]
-        for (const t of delta.enterTroops ?? []) troops[String(t.troopId)] = t
+        const syncMap = { ...troopSyncAtMs.value }
+        for (const id of delta.leaveTroopIds ?? []) {
+          delete troops[String(id)]
+          delete syncMap[String(id)]
+        }
+        for (const t of delta.enterTroops ?? []) {
+          const tid = String(t.troopId)
+          troops[tid] = t
+          syncMap[tid] = nowTs
+        }
         mapTroops.value = troops
+        troopSyncAtMs.value = syncMap
 
         const lines = { ...marchLines.value }
         for (const id of delta.leaveLineIds ?? []) delete lines[String(id)]
@@ -589,6 +610,7 @@ export const useSlgStore = defineStore('slg', () => {
         const resp = decodeView(proto.SlgObjDetailResp, body)
         if (checkRespCode(resp.code) && resp.detail) {
           selectedObjDetail.value = resp.detail
+          selectedObjDetailFetchedAtMs.value = Date.now()
         }
         break
       }
@@ -607,28 +629,36 @@ export const useSlgStore = defineStore('slg', () => {
       case M.MsgSlgMarchCreateResp: {
         const resp = decodeView(proto.SlgMarchCreateResp, body)
         if (checkRespCode(resp.code, '部队已出征！') && resp.troop) {
-          mapTroops.value = { ...mapTroops.value, [String(resp.troop.troopId)]: resp.troop }
+          const tid = String(resp.troop.troopId)
+          mapTroops.value = { ...mapTroops.value, [tid]: resp.troop }
+          troopSyncAtMs.value = { ...troopSyncAtMs.value, [tid]: Date.now() }
         }
         break
       }
       case M.MsgSlgMarchRedirectResp: {
         const resp = decodeView(proto.SlgMarchRedirectResp, body)
         if (checkRespCode(resp.code, '部队已改道/切换战术') && resp.troop) {
-          mapTroops.value = { ...mapTroops.value, [String(resp.troop.troopId)]: resp.troop }
+          const tid = String(resp.troop.troopId)
+          mapTroops.value = { ...mapTroops.value, [tid]: resp.troop }
+          troopSyncAtMs.value = { ...troopSyncAtMs.value, [tid]: Date.now() }
         }
         break
       }
       case M.MsgSlgMarchSpeedupResp: {
         const resp = decodeView(proto.SlgMarchSpeedupResp, body)
         if (checkRespCode(resp.code, '行军加速生效') && resp.troop) {
-          mapTroops.value = { ...mapTroops.value, [String(resp.troop.troopId)]: resp.troop }
+          const tid = String(resp.troop.troopId)
+          mapTroops.value = { ...mapTroops.value, [tid]: resp.troop }
+          troopSyncAtMs.value = { ...troopSyncAtMs.value, [tid]: Date.now() }
         }
         break
       }
       case M.MsgSlgMarchRecallResp: {
         const resp = decodeView(proto.SlgMarchRecallResp, body)
         if (checkRespCode(resp.code, '部队已开始返城') && resp.troop) {
-          mapTroops.value = { ...mapTroops.value, [String(resp.troop.troopId)]: resp.troop }
+          const tid = String(resp.troop.troopId)
+          mapTroops.value = { ...mapTroops.value, [tid]: resp.troop }
+          troopSyncAtMs.value = { ...troopSyncAtMs.value, [tid]: Date.now() }
         }
         break
       }
@@ -801,11 +831,13 @@ export const useSlgStore = defineStore('slg', () => {
     serverTimeOffsetMs,
     mapObjs,
     mapTroops,
+    troopSyncAtMs,
     marchLines,
     activeBattles,
     macroMap,
     attackWarnings,
     selectedObjDetail,
+    selectedObjDetailFetchedAtMs,
     lastSearchTarget,
     guildHelps,
     guildTechLevels,

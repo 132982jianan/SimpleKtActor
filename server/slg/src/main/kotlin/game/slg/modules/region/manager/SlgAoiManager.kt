@@ -5,7 +5,9 @@ import game.common.time.GameClock
 import game.common.db.DbSlgMapObj
 import game.common.db.DbSlgTroop
 import game.common.modules.slg.config.SlgConfigModule
+import game.common.modules.slg.config.SlgMapConfigModule
 import game.common.nacos.NodeId
+import kotlin.math.ceil
 import game.common.rpc.Cluster
 import game.common.service.IService
 import game.proto.MsgId
@@ -70,10 +72,13 @@ class SlgAoiManager : IService {
     }
 
     /*
-     功能：将持久化静态实体转换为详情协议结构 SlgMapObjDetail。
+     功能：将持久化静态实体转换为详情协议结构 SlgMapObjDetail（附带矿点产出资源与当前采集部队实时进度）。
      */
-    fun toObjDetail(obj: DbSlgMapObj): SlgMapObjDetail {
-        return SlgMapObjDetail.newBuilder()
+    fun toObjDetail(state: SlgRegionActorState, obj: DbSlgMapObj): SlgMapObjDetail {
+        val mapObjConfig = SlgMapConfigModule.getConfig(obj.configId)
+        val resourceItemId = mapObjConfig?.resourceItemId ?: 0
+        val baseGatherRatePerMin = mapObjConfig?.gatherRatePerMin ?: 0
+        val builder = SlgMapObjDetail.newBuilder()
             .setBrief(toObjBrief(obj))
             .setRemainResource(obj.remainResource)
             .setTotalResource(obj.totalResource)
@@ -81,13 +86,54 @@ class SlgAoiManager : IService {
             .setBuildProgressPermille(obj.buildProgressPermille)
             .setOccupyGuildName(obj.guildName)
             .setPower(obj.power)
-            .build()
+            .setResourceItemId(resourceItemId)
+            .setBaseGatherRatePerMin(baseGatherRatePerMin)
+        if (obj.gatheringTroopId > 0L) {
+            val gatheringTroop = state.troopId2EntityMap[obj.gatheringTroopId]
+            if (gatheringTroop != null && gatheringTroop.state == SlgTroopState.SlgTroopGathering_VALUE) {
+                val speedMult = (10000 + gatheringTroop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
+                val effectiveRatePerMin = (baseGatherRatePerMin.coerceAtLeast(1).toDouble() * speedMult).toInt().coerceAtLeast(1)
+                val gatheredAmount = gatheringTroop.carriedItems.values.sum()
+                val remainLoadCap = (gatheringTroop.loadCap - gatheredAmount).coerceAtLeast(0L)
+                val remainGatherTarget = minOf(remainLoadCap, obj.remainResource.coerceAtLeast(0L))
+                val remainSeconds = if (remainGatherTarget <= 0L) {
+                    0
+                } else {
+                    ceil(remainGatherTarget.toDouble() / (effectiveRatePerMin.toDouble() / 60.0)).toInt().coerceAtLeast(1)
+                }
+                builder.setGatheringTroopId(gatheringTroop._id)
+                    .setGatheringPlayerId(gatheringTroop.ownerPlayerId)
+                    .setGatheringPlayerName(gatheringTroop.ownerName)
+                    .setGatheringTroopCount(gatheringTroop.unitId2CountMap.values.sum())
+                    .setGatheredAmount(gatheredAmount)
+                    .setGatherLoadCap(gatheringTroop.loadCap)
+                    .setGatherSpeedPerMin(effectiveRatePerMin)
+                    .setGatherRemainSec(remainSeconds)
+            }
+        }
+        return builder.build()
     }
 
     /*
-     功能：将持久化部队文档转换为客户端展示用 SlgTroopBrief。
+     功能：将持久化部队文档转换为客户端展示用 SlgTroopBrief（附带负重、已采资源与采集速率）。
      */
-    fun toTroopBrief(troop: DbSlgTroop): SlgTroopBrief {
+    fun toTroopBrief(troop: DbSlgTroop, state: SlgRegionActorState? = null): SlgTroopBrief {
+        val carriedEntry = troop.carriedItems.entries.firstOrNull { it.value > 0L }
+        val carriedAmount = troop.carriedItems.values.sum()
+        val targetMapObj = if (troop.targetObjId > 0L && state != null) {
+            state.objId2EntityMap[troop.targetObjId]
+        } else {
+            null
+        }
+        val targetMapConfig = targetMapObj?.let { SlgMapConfigModule.getConfig(it.configId) }
+        val carriedResourceItemId = carriedEntry?.key ?: (targetMapConfig?.resourceItemId ?: 0)
+        val gatherRatePerMin = if (troop.state == SlgTroopState.SlgTroopGathering_VALUE) {
+            val baseRate = (targetMapConfig?.gatherRatePerMin ?: 300).toDouble()
+            val speedMult = (10000 + troop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
+            (baseRate * speedMult).toInt().coerceAtLeast(1)
+        } else {
+            0
+        }
         val builder = SlgTroopBrief.newBuilder()
             .setTroopId(troop._id)
             .setOwnerPlayerId(troop.ownerPlayerId)
@@ -110,6 +156,11 @@ class SlgAoiManager : IService {
             .setRallyId(troop.rallyId)
             .setDepartTimeMs(troop.departTimeMs)
             .setArriveTimeMs(troop.arriveTimeMs)
+            .setCarriedResourceItemId(carriedResourceItemId)
+            .setCarriedAmount(carriedAmount)
+            .setLoadCap(troop.loadCap)
+            .setGatherRatePerMin(gatherRatePerMin)
+            .setTargetObjId(troop.targetObjId)
         for (wp in troop.waypoints) {
             builder.addWaypoints(SlgTilePos.newBuilder().setX(wp.x).setY(wp.y).build())
         }
@@ -209,7 +260,7 @@ class SlgAoiManager : IService {
                 if (seenTroopIds.add(troopId)) {
                     val troop = state.troopId2EntityMap[troopId]
                     if (troop != null) {
-                        snapshot.addTroops(toTroopBrief(troop))
+                        snapshot.addTroops(toTroopBrief(troop, state))
                     }
                 }
             }
@@ -320,7 +371,7 @@ class SlgAoiManager : IService {
         if (newWatchers.isNotEmpty()) {
             val delta = SlgMapDeltaPush.newBuilder()
                 .setMapId(state.mapId)
-                .addEnterTroops(toTroopBrief(troop))
+                .addEnterTroops(toTroopBrief(troop, state))
                 .setServerTimeMs(GameClock.nowMillis())
                 .build()
             batchPushToWatchers(state, newWatchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())

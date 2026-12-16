@@ -263,32 +263,47 @@ message SlgMapObjDetail {
   int32 buildProgressPermille = 5; // 旗帜/要塞建造进度千分比
   string occupyGuildName = 6;      // 当前占领联盟名称
   int64 power = 7;                 // 领主战力
+  int32 resourceItemId = 8;        // 矿点产出资源道具 ID（50001粮/50002木/50003石/50004金）
+  int32 baseGatherRatePerMin = 9;  // 矿点基础采集速率（单位/分钟）
+  int64 gatheringTroopId = 10;     // 当前正在采集的部队 ID（空闲为 0）
+  int64 gatheringPlayerId = 11;    // 当前正在采集的玩家 ID（空闲为 0）
+  string gatheringPlayerName = 12; // 当前正在采集的领主名称
+  int32 gatheringTroopCount = 13;  // 当前采集部队兵力
+  int64 gatheredAmount = 14;       // 当前采集部队已采集资源量
+  int64 gatherLoadCap = 15;        // 当前采集部队最大负重上限
+  int32 gatherSpeedPerMin = 16;    // 当前采集部队实际采集速率（单位/分钟，含加成）
+  int32 gatherRemainSec = 17;      // 预计采集完成剩余秒数
 }
 
 // 大地图活跃部队轻量摘要
 message SlgTroopBrief {
-  int64 troopId = 1;              // 部队唯一 ID
-  int64 ownerPlayerId = 2;        // 所属玩家 ID
-  string ownerName = 3;           // 所属玩家昵称
-  int64 guildId = 4;              // 所属联盟 ID
-  int32 homeSectorId = 5;         // 所属本服 ID
-  SlgMarchType marchType = 6;     // 行军类型
-  SlgTroopState state = 7;        // 当前状态
-  int32 primaryUnitClass = 8;     // 主导兵种类别（1步 2骑 3弓 4法）
-  int32 leadHeroId = 9;           // 主将英雄 ID
-  repeated int32 heroIds = 10;    // 参战英雄列表
-  int32 curX = 11;                // 当前逻辑 X 坐标（x100 精度支持平滑插值）
-  int32 curY = 12;                // 当前逻辑 Y 坐标（x100 精度支持平滑插值）
-  int32 targetX = 13;             // 目标 X 坐标
-  int32 targetY = 14;             // 目标 Y 坐标
-  int32 currentTroops = 15;       // 当前存活兵力
-  int32 maxTroops = 16;           // 出征初始兵力
-  int32 attackRangeX100 = 17;     // 有效攻击射程（x100 格，步骑150 弓450 法500）
-  int64 battleId = 18;            // 当前所在战斗 ID（非交战为 0）
-  int64 rallyId = 19;             // 关联集结 ID
-  int64 departTimeMs = 20;        // 出发时间戳
-  int64 arriveTimeMs = 21;        // 预计到达时间戳
+  int64 troopId = 1;                  // 部队唯一 ID
+  int64 ownerPlayerId = 2;            // 所属玩家 ID
+  string ownerName = 3;               // 所属玩家昵称
+  int64 guildId = 4;                  // 所属联盟 ID
+  int32 homeSectorId = 5;             // 所属本服 ID
+  SlgMarchType marchType = 6;         // 行军类型
+  SlgTroopState state = 7;            // 当前状态
+  int32 primaryUnitClass = 8;         // 主导兵种类别（1步 2骑 3弓 4法）
+  int32 leadHeroId = 9;               // 主将英雄 ID
+  repeated int32 heroIds = 10;        // 参战英雄列表
+  int32 curX = 11;                    // 当前逻辑 X 坐标（x100 精度支持平滑插值）
+  int32 curY = 12;                    // 当前逻辑 Y 坐标（x100 精度支持平滑插值）
+  int32 targetX = 13;                 // 目标 X 坐标
+  int32 targetY = 14;                 // 目标 Y 坐标
+  int32 currentTroops = 15;           // 当前存活兵力
+  int32 maxTroops = 16;               // 出征初始兵力
+  int32 attackRangeX100 = 17;         // 有效攻击射程（x100 格，步骑150 弓450 法500）
+  int64 battleId = 18;                // 当前所在战斗 ID（非交战为 0）
+  int64 rallyId = 19;                 // 关联集结 ID
+  int64 departTimeMs = 20;            // 出发时间戳
+  int64 arriveTimeMs = 21;            // 预计到达时间戳
   repeated SlgTilePos waypoints = 22; // 寻路拐点序列（LOS + A* + String-Pulling）
+  int32 carriedResourceItemId = 23;   // 当前采集或携带的资源道具 ID（无为 0）
+  int64 carriedAmount = 24;           // 当前已采集或携带的资源总量
+  int64 loadCap = 25;                 // 部队最大负重上限
+  int32 gatherRatePerMin = 26;        // 采集中时的实际每分钟采集速率（非采集为 0）
+  int64 targetObjId = 27;             // 当前目标实体 ID（采集中指向所在矿点 ID）
 }
 
 // 穿格行军光轨摘要（维度二 AOI）

@@ -289359,6 +289359,16 @@ export const proto = $root.proto = (() => {
          * @property {number|null} [buildProgressPermille] SlgMapObjDetail buildProgressPermille
          * @property {string|null} [occupyGuildName] SlgMapObjDetail occupyGuildName
          * @property {number|Long|null} [power] SlgMapObjDetail power
+         * @property {number|null} [resourceItemId] SlgMapObjDetail resourceItemId
+         * @property {number|null} [baseGatherRatePerMin] SlgMapObjDetail baseGatherRatePerMin
+         * @property {number|Long|null} [gatheringTroopId] SlgMapObjDetail gatheringTroopId
+         * @property {number|Long|null} [gatheringPlayerId] SlgMapObjDetail gatheringPlayerId
+         * @property {string|null} [gatheringPlayerName] SlgMapObjDetail gatheringPlayerName
+         * @property {number|null} [gatheringTroopCount] SlgMapObjDetail gatheringTroopCount
+         * @property {number|Long|null} [gatheredAmount] SlgMapObjDetail gatheredAmount
+         * @property {number|Long|null} [gatherLoadCap] SlgMapObjDetail gatherLoadCap
+         * @property {number|null} [gatherSpeedPerMin] SlgMapObjDetail gatherSpeedPerMin
+         * @property {number|null} [gatherRemainSec] SlgMapObjDetail gatherRemainSec
          */
 
         /**
@@ -289433,6 +289443,86 @@ export const proto = $root.proto = (() => {
         SlgMapObjDetail.prototype.power = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
 
         /**
+         * SlgMapObjDetail resourceItemId.
+         * @member {number} resourceItemId
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.resourceItemId = 0;
+
+        /**
+         * SlgMapObjDetail baseGatherRatePerMin.
+         * @member {number} baseGatherRatePerMin
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.baseGatherRatePerMin = 0;
+
+        /**
+         * SlgMapObjDetail gatheringTroopId.
+         * @member {number|Long} gatheringTroopId
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatheringTroopId = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * SlgMapObjDetail gatheringPlayerId.
+         * @member {number|Long} gatheringPlayerId
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatheringPlayerId = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * SlgMapObjDetail gatheringPlayerName.
+         * @member {string} gatheringPlayerName
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatheringPlayerName = "";
+
+        /**
+         * SlgMapObjDetail gatheringTroopCount.
+         * @member {number} gatheringTroopCount
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatheringTroopCount = 0;
+
+        /**
+         * SlgMapObjDetail gatheredAmount.
+         * @member {number|Long} gatheredAmount
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatheredAmount = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * SlgMapObjDetail gatherLoadCap.
+         * @member {number|Long} gatherLoadCap
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatherLoadCap = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * SlgMapObjDetail gatherSpeedPerMin.
+         * @member {number} gatherSpeedPerMin
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatherSpeedPerMin = 0;
+
+        /**
+         * SlgMapObjDetail gatherRemainSec.
+         * @member {number} gatherRemainSec
+         * @memberof proto.SlgMapObjDetail
+         * @instance
+         */
+        SlgMapObjDetail.prototype.gatherRemainSec = 0;
+
+        /**
          * Creates a new SlgMapObjDetail instance using the specified properties.
          * @function create
          * @memberof proto.SlgMapObjDetail
@@ -289474,6 +289564,26 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 6, wireType 2 =*/50).string(message.occupyGuildName);
             if (message.power != null && Object.hasOwnProperty.call(message, "power"))
                 writer.uint32(/* id 7, wireType 0 =*/56).int64(message.power);
+            if (message.resourceItemId != null && Object.hasOwnProperty.call(message, "resourceItemId"))
+                writer.uint32(/* id 8, wireType 0 =*/64).int32(message.resourceItemId);
+            if (message.baseGatherRatePerMin != null && Object.hasOwnProperty.call(message, "baseGatherRatePerMin"))
+                writer.uint32(/* id 9, wireType 0 =*/72).int32(message.baseGatherRatePerMin);
+            if (message.gatheringTroopId != null && Object.hasOwnProperty.call(message, "gatheringTroopId"))
+                writer.uint32(/* id 10, wireType 0 =*/80).int64(message.gatheringTroopId);
+            if (message.gatheringPlayerId != null && Object.hasOwnProperty.call(message, "gatheringPlayerId"))
+                writer.uint32(/* id 11, wireType 0 =*/88).int64(message.gatheringPlayerId);
+            if (message.gatheringPlayerName != null && Object.hasOwnProperty.call(message, "gatheringPlayerName"))
+                writer.uint32(/* id 12, wireType 2 =*/98).string(message.gatheringPlayerName);
+            if (message.gatheringTroopCount != null && Object.hasOwnProperty.call(message, "gatheringTroopCount"))
+                writer.uint32(/* id 13, wireType 0 =*/104).int32(message.gatheringTroopCount);
+            if (message.gatheredAmount != null && Object.hasOwnProperty.call(message, "gatheredAmount"))
+                writer.uint32(/* id 14, wireType 0 =*/112).int64(message.gatheredAmount);
+            if (message.gatherLoadCap != null && Object.hasOwnProperty.call(message, "gatherLoadCap"))
+                writer.uint32(/* id 15, wireType 0 =*/120).int64(message.gatherLoadCap);
+            if (message.gatherSpeedPerMin != null && Object.hasOwnProperty.call(message, "gatherSpeedPerMin"))
+                writer.uint32(/* id 16, wireType 0 =*/128).int32(message.gatherSpeedPerMin);
+            if (message.gatherRemainSec != null && Object.hasOwnProperty.call(message, "gatherRemainSec"))
+                writer.uint32(/* id 17, wireType 0 =*/136).int32(message.gatherRemainSec);
             return writer;
         };
 
@@ -289552,6 +289662,46 @@ export const proto = $root.proto = (() => {
                         message.power = reader.int64();
                         break;
                     }
+                case 8: {
+                        message.resourceItemId = reader.int32();
+                        break;
+                    }
+                case 9: {
+                        message.baseGatherRatePerMin = reader.int32();
+                        break;
+                    }
+                case 10: {
+                        message.gatheringTroopId = reader.int64();
+                        break;
+                    }
+                case 11: {
+                        message.gatheringPlayerId = reader.int64();
+                        break;
+                    }
+                case 12: {
+                        message.gatheringPlayerName = reader.string();
+                        break;
+                    }
+                case 13: {
+                        message.gatheringTroopCount = reader.int32();
+                        break;
+                    }
+                case 14: {
+                        message.gatheredAmount = reader.int64();
+                        break;
+                    }
+                case 15: {
+                        message.gatherLoadCap = reader.int64();
+                        break;
+                    }
+                case 16: {
+                        message.gatherSpeedPerMin = reader.int32();
+                        break;
+                    }
+                case 17: {
+                        message.gatherRemainSec = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -289619,6 +289769,36 @@ export const proto = $root.proto = (() => {
             if (message.power != null && Object.hasOwnProperty.call(message, "power"))
                 if (!$util.isInteger(message.power) && !(message.power && $util.isInteger(message.power.low) && $util.isInteger(message.power.high)))
                     return "power: integer|Long expected";
+            if (message.resourceItemId != null && Object.hasOwnProperty.call(message, "resourceItemId"))
+                if (!$util.isInteger(message.resourceItemId))
+                    return "resourceItemId: integer expected";
+            if (message.baseGatherRatePerMin != null && Object.hasOwnProperty.call(message, "baseGatherRatePerMin"))
+                if (!$util.isInteger(message.baseGatherRatePerMin))
+                    return "baseGatherRatePerMin: integer expected";
+            if (message.gatheringTroopId != null && Object.hasOwnProperty.call(message, "gatheringTroopId"))
+                if (!$util.isInteger(message.gatheringTroopId) && !(message.gatheringTroopId && $util.isInteger(message.gatheringTroopId.low) && $util.isInteger(message.gatheringTroopId.high)))
+                    return "gatheringTroopId: integer|Long expected";
+            if (message.gatheringPlayerId != null && Object.hasOwnProperty.call(message, "gatheringPlayerId"))
+                if (!$util.isInteger(message.gatheringPlayerId) && !(message.gatheringPlayerId && $util.isInteger(message.gatheringPlayerId.low) && $util.isInteger(message.gatheringPlayerId.high)))
+                    return "gatheringPlayerId: integer|Long expected";
+            if (message.gatheringPlayerName != null && Object.hasOwnProperty.call(message, "gatheringPlayerName"))
+                if (!$util.isString(message.gatheringPlayerName))
+                    return "gatheringPlayerName: string expected";
+            if (message.gatheringTroopCount != null && Object.hasOwnProperty.call(message, "gatheringTroopCount"))
+                if (!$util.isInteger(message.gatheringTroopCount))
+                    return "gatheringTroopCount: integer expected";
+            if (message.gatheredAmount != null && Object.hasOwnProperty.call(message, "gatheredAmount"))
+                if (!$util.isInteger(message.gatheredAmount) && !(message.gatheredAmount && $util.isInteger(message.gatheredAmount.low) && $util.isInteger(message.gatheredAmount.high)))
+                    return "gatheredAmount: integer|Long expected";
+            if (message.gatherLoadCap != null && Object.hasOwnProperty.call(message, "gatherLoadCap"))
+                if (!$util.isInteger(message.gatherLoadCap) && !(message.gatherLoadCap && $util.isInteger(message.gatherLoadCap.low) && $util.isInteger(message.gatherLoadCap.high)))
+                    return "gatherLoadCap: integer|Long expected";
+            if (message.gatherSpeedPerMin != null && Object.hasOwnProperty.call(message, "gatherSpeedPerMin"))
+                if (!$util.isInteger(message.gatherSpeedPerMin))
+                    return "gatherSpeedPerMin: integer expected";
+            if (message.gatherRemainSec != null && Object.hasOwnProperty.call(message, "gatherRemainSec"))
+                if (!$util.isInteger(message.gatherRemainSec))
+                    return "gatherRemainSec: integer expected";
             return null;
         };
 
@@ -289678,6 +289858,54 @@ export const proto = $root.proto = (() => {
                     message.power = object.power;
                 else if (typeof object.power === "object")
                     message.power = new $util.LongBits(object.power.low >>> 0, object.power.high >>> 0).toNumber();
+            if (object.resourceItemId != null)
+                message.resourceItemId = object.resourceItemId | 0;
+            if (object.baseGatherRatePerMin != null)
+                message.baseGatherRatePerMin = object.baseGatherRatePerMin | 0;
+            if (object.gatheringTroopId != null)
+                if ($util.Long)
+                    message.gatheringTroopId = $util.Long.fromValue(object.gatheringTroopId, false);
+                else if (typeof object.gatheringTroopId === "string")
+                    message.gatheringTroopId = parseInt(object.gatheringTroopId, 10);
+                else if (typeof object.gatheringTroopId === "number")
+                    message.gatheringTroopId = object.gatheringTroopId;
+                else if (typeof object.gatheringTroopId === "object")
+                    message.gatheringTroopId = new $util.LongBits(object.gatheringTroopId.low >>> 0, object.gatheringTroopId.high >>> 0).toNumber();
+            if (object.gatheringPlayerId != null)
+                if ($util.Long)
+                    message.gatheringPlayerId = $util.Long.fromValue(object.gatheringPlayerId, false);
+                else if (typeof object.gatheringPlayerId === "string")
+                    message.gatheringPlayerId = parseInt(object.gatheringPlayerId, 10);
+                else if (typeof object.gatheringPlayerId === "number")
+                    message.gatheringPlayerId = object.gatheringPlayerId;
+                else if (typeof object.gatheringPlayerId === "object")
+                    message.gatheringPlayerId = new $util.LongBits(object.gatheringPlayerId.low >>> 0, object.gatheringPlayerId.high >>> 0).toNumber();
+            if (object.gatheringPlayerName != null)
+                message.gatheringPlayerName = String(object.gatheringPlayerName);
+            if (object.gatheringTroopCount != null)
+                message.gatheringTroopCount = object.gatheringTroopCount | 0;
+            if (object.gatheredAmount != null)
+                if ($util.Long)
+                    message.gatheredAmount = $util.Long.fromValue(object.gatheredAmount, false);
+                else if (typeof object.gatheredAmount === "string")
+                    message.gatheredAmount = parseInt(object.gatheredAmount, 10);
+                else if (typeof object.gatheredAmount === "number")
+                    message.gatheredAmount = object.gatheredAmount;
+                else if (typeof object.gatheredAmount === "object")
+                    message.gatheredAmount = new $util.LongBits(object.gatheredAmount.low >>> 0, object.gatheredAmount.high >>> 0).toNumber();
+            if (object.gatherLoadCap != null)
+                if ($util.Long)
+                    message.gatherLoadCap = $util.Long.fromValue(object.gatherLoadCap, false);
+                else if (typeof object.gatherLoadCap === "string")
+                    message.gatherLoadCap = parseInt(object.gatherLoadCap, 10);
+                else if (typeof object.gatherLoadCap === "number")
+                    message.gatherLoadCap = object.gatherLoadCap;
+                else if (typeof object.gatherLoadCap === "object")
+                    message.gatherLoadCap = new $util.LongBits(object.gatherLoadCap.low >>> 0, object.gatherLoadCap.high >>> 0).toNumber();
+            if (object.gatherSpeedPerMin != null)
+                message.gatherSpeedPerMin = object.gatherSpeedPerMin | 0;
+            if (object.gatherRemainSec != null)
+                message.gatherRemainSec = object.gatherRemainSec | 0;
             return message;
         };
 
@@ -289718,6 +289946,32 @@ export const proto = $root.proto = (() => {
                     object.power = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
                     object.power = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.resourceItemId = 0;
+                object.baseGatherRatePerMin = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.gatheringTroopId = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.gatheringTroopId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.gatheringPlayerId = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.gatheringPlayerId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.gatheringPlayerName = "";
+                object.gatheringTroopCount = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.gatheredAmount = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.gatheredAmount = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.gatherLoadCap = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.gatherLoadCap = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.gatherSpeedPerMin = 0;
+                object.gatherRemainSec = 0;
             }
             if (message.brief != null && Object.hasOwnProperty.call(message, "brief"))
                 object.brief = $root.proto.SlgMapObjBrief.toObject(message.brief, options, q + 1);
@@ -289748,6 +290002,46 @@ export const proto = $root.proto = (() => {
                     object.power = options.longs === String ? String(message.power) : message.power;
                 else
                     object.power = options.longs === String ? $util.Long.prototype.toString.call(message.power) : options.longs === Number ? new $util.LongBits(message.power.low >>> 0, message.power.high >>> 0).toNumber() : message.power;
+            if (message.resourceItemId != null && Object.hasOwnProperty.call(message, "resourceItemId"))
+                object.resourceItemId = message.resourceItemId;
+            if (message.baseGatherRatePerMin != null && Object.hasOwnProperty.call(message, "baseGatherRatePerMin"))
+                object.baseGatherRatePerMin = message.baseGatherRatePerMin;
+            if (message.gatheringTroopId != null && Object.hasOwnProperty.call(message, "gatheringTroopId"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.gatheringTroopId = typeof message.gatheringTroopId === "number" ? BigInt(message.gatheringTroopId) : $util.Long.fromBits(message.gatheringTroopId.low >>> 0, message.gatheringTroopId.high >>> 0, false).toBigInt();
+                else if (typeof message.gatheringTroopId === "number")
+                    object.gatheringTroopId = options.longs === String ? String(message.gatheringTroopId) : message.gatheringTroopId;
+                else
+                    object.gatheringTroopId = options.longs === String ? $util.Long.prototype.toString.call(message.gatheringTroopId) : options.longs === Number ? new $util.LongBits(message.gatheringTroopId.low >>> 0, message.gatheringTroopId.high >>> 0).toNumber() : message.gatheringTroopId;
+            if (message.gatheringPlayerId != null && Object.hasOwnProperty.call(message, "gatheringPlayerId"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.gatheringPlayerId = typeof message.gatheringPlayerId === "number" ? BigInt(message.gatheringPlayerId) : $util.Long.fromBits(message.gatheringPlayerId.low >>> 0, message.gatheringPlayerId.high >>> 0, false).toBigInt();
+                else if (typeof message.gatheringPlayerId === "number")
+                    object.gatheringPlayerId = options.longs === String ? String(message.gatheringPlayerId) : message.gatheringPlayerId;
+                else
+                    object.gatheringPlayerId = options.longs === String ? $util.Long.prototype.toString.call(message.gatheringPlayerId) : options.longs === Number ? new $util.LongBits(message.gatheringPlayerId.low >>> 0, message.gatheringPlayerId.high >>> 0).toNumber() : message.gatheringPlayerId;
+            if (message.gatheringPlayerName != null && Object.hasOwnProperty.call(message, "gatheringPlayerName"))
+                object.gatheringPlayerName = message.gatheringPlayerName;
+            if (message.gatheringTroopCount != null && Object.hasOwnProperty.call(message, "gatheringTroopCount"))
+                object.gatheringTroopCount = message.gatheringTroopCount;
+            if (message.gatheredAmount != null && Object.hasOwnProperty.call(message, "gatheredAmount"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.gatheredAmount = typeof message.gatheredAmount === "number" ? BigInt(message.gatheredAmount) : $util.Long.fromBits(message.gatheredAmount.low >>> 0, message.gatheredAmount.high >>> 0, false).toBigInt();
+                else if (typeof message.gatheredAmount === "number")
+                    object.gatheredAmount = options.longs === String ? String(message.gatheredAmount) : message.gatheredAmount;
+                else
+                    object.gatheredAmount = options.longs === String ? $util.Long.prototype.toString.call(message.gatheredAmount) : options.longs === Number ? new $util.LongBits(message.gatheredAmount.low >>> 0, message.gatheredAmount.high >>> 0).toNumber() : message.gatheredAmount;
+            if (message.gatherLoadCap != null && Object.hasOwnProperty.call(message, "gatherLoadCap"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.gatherLoadCap = typeof message.gatherLoadCap === "number" ? BigInt(message.gatherLoadCap) : $util.Long.fromBits(message.gatherLoadCap.low >>> 0, message.gatherLoadCap.high >>> 0, false).toBigInt();
+                else if (typeof message.gatherLoadCap === "number")
+                    object.gatherLoadCap = options.longs === String ? String(message.gatherLoadCap) : message.gatherLoadCap;
+                else
+                    object.gatherLoadCap = options.longs === String ? $util.Long.prototype.toString.call(message.gatherLoadCap) : options.longs === Number ? new $util.LongBits(message.gatherLoadCap.low >>> 0, message.gatherLoadCap.high >>> 0).toNumber() : message.gatherLoadCap;
+            if (message.gatherSpeedPerMin != null && Object.hasOwnProperty.call(message, "gatherSpeedPerMin"))
+                object.gatherSpeedPerMin = message.gatherSpeedPerMin;
+            if (message.gatherRemainSec != null && Object.hasOwnProperty.call(message, "gatherRemainSec"))
+                object.gatherRemainSec = message.gatherRemainSec;
             return object;
         };
 
@@ -289808,6 +290102,11 @@ export const proto = $root.proto = (() => {
          * @property {number|Long|null} [departTimeMs] SlgTroopBrief departTimeMs
          * @property {number|Long|null} [arriveTimeMs] SlgTroopBrief arriveTimeMs
          * @property {Array.<proto.ISlgTilePos>|null} [waypoints] SlgTroopBrief waypoints
+         * @property {number|null} [carriedResourceItemId] SlgTroopBrief carriedResourceItemId
+         * @property {number|Long|null} [carriedAmount] SlgTroopBrief carriedAmount
+         * @property {number|Long|null} [loadCap] SlgTroopBrief loadCap
+         * @property {number|null} [gatherRatePerMin] SlgTroopBrief gatherRatePerMin
+         * @property {number|Long|null} [targetObjId] SlgTroopBrief targetObjId
          */
 
         /**
@@ -290004,6 +290303,46 @@ export const proto = $root.proto = (() => {
         SlgTroopBrief.prototype.waypoints = $util.emptyArray;
 
         /**
+         * SlgTroopBrief carriedResourceItemId.
+         * @member {number} carriedResourceItemId
+         * @memberof proto.SlgTroopBrief
+         * @instance
+         */
+        SlgTroopBrief.prototype.carriedResourceItemId = 0;
+
+        /**
+         * SlgTroopBrief carriedAmount.
+         * @member {number|Long} carriedAmount
+         * @memberof proto.SlgTroopBrief
+         * @instance
+         */
+        SlgTroopBrief.prototype.carriedAmount = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * SlgTroopBrief loadCap.
+         * @member {number|Long} loadCap
+         * @memberof proto.SlgTroopBrief
+         * @instance
+         */
+        SlgTroopBrief.prototype.loadCap = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * SlgTroopBrief gatherRatePerMin.
+         * @member {number} gatherRatePerMin
+         * @memberof proto.SlgTroopBrief
+         * @instance
+         */
+        SlgTroopBrief.prototype.gatherRatePerMin = 0;
+
+        /**
+         * SlgTroopBrief targetObjId.
+         * @member {number|Long} targetObjId
+         * @memberof proto.SlgTroopBrief
+         * @instance
+         */
+        SlgTroopBrief.prototype.targetObjId = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
          * Creates a new SlgTroopBrief instance using the specified properties.
          * @function create
          * @memberof proto.SlgTroopBrief
@@ -290080,6 +290419,16 @@ export const proto = $root.proto = (() => {
             if (message.waypoints != null && message.waypoints.length)
                 for (let i = 0; i < message.waypoints.length; ++i)
                     $root.proto.SlgTilePos.encode(message.waypoints[i], writer.uint32(/* id 22, wireType 2 =*/178).fork(), q + 1).ldelim();
+            if (message.carriedResourceItemId != null && Object.hasOwnProperty.call(message, "carriedResourceItemId"))
+                writer.uint32(/* id 23, wireType 0 =*/184).int32(message.carriedResourceItemId);
+            if (message.carriedAmount != null && Object.hasOwnProperty.call(message, "carriedAmount"))
+                writer.uint32(/* id 24, wireType 0 =*/192).int64(message.carriedAmount);
+            if (message.loadCap != null && Object.hasOwnProperty.call(message, "loadCap"))
+                writer.uint32(/* id 25, wireType 0 =*/200).int64(message.loadCap);
+            if (message.gatherRatePerMin != null && Object.hasOwnProperty.call(message, "gatherRatePerMin"))
+                writer.uint32(/* id 26, wireType 0 =*/208).int32(message.gatherRatePerMin);
+            if (message.targetObjId != null && Object.hasOwnProperty.call(message, "targetObjId"))
+                writer.uint32(/* id 27, wireType 0 =*/216).int64(message.targetObjId);
             return writer;
         };
 
@@ -290233,6 +290582,26 @@ export const proto = $root.proto = (() => {
                         message.waypoints.push($root.proto.SlgTilePos.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
+                case 23: {
+                        message.carriedResourceItemId = reader.int32();
+                        break;
+                    }
+                case 24: {
+                        message.carriedAmount = reader.int64();
+                        break;
+                    }
+                case 25: {
+                        message.loadCap = reader.int64();
+                        break;
+                    }
+                case 26: {
+                        message.gatherRatePerMin = reader.int32();
+                        break;
+                    }
+                case 27: {
+                        message.targetObjId = reader.int64();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -290382,6 +290751,21 @@ export const proto = $root.proto = (() => {
                         return "waypoints." + error;
                 }
             }
+            if (message.carriedResourceItemId != null && Object.hasOwnProperty.call(message, "carriedResourceItemId"))
+                if (!$util.isInteger(message.carriedResourceItemId))
+                    return "carriedResourceItemId: integer expected";
+            if (message.carriedAmount != null && Object.hasOwnProperty.call(message, "carriedAmount"))
+                if (!$util.isInteger(message.carriedAmount) && !(message.carriedAmount && $util.isInteger(message.carriedAmount.low) && $util.isInteger(message.carriedAmount.high)))
+                    return "carriedAmount: integer|Long expected";
+            if (message.loadCap != null && Object.hasOwnProperty.call(message, "loadCap"))
+                if (!$util.isInteger(message.loadCap) && !(message.loadCap && $util.isInteger(message.loadCap.low) && $util.isInteger(message.loadCap.high)))
+                    return "loadCap: integer|Long expected";
+            if (message.gatherRatePerMin != null && Object.hasOwnProperty.call(message, "gatherRatePerMin"))
+                if (!$util.isInteger(message.gatherRatePerMin))
+                    return "gatherRatePerMin: integer expected";
+            if (message.targetObjId != null && Object.hasOwnProperty.call(message, "targetObjId"))
+                if (!$util.isInteger(message.targetObjId) && !(message.targetObjId && $util.isInteger(message.targetObjId.low) && $util.isInteger(message.targetObjId.high)))
+                    return "targetObjId: integer|Long expected";
             return null;
         };
 
@@ -290613,6 +290997,37 @@ export const proto = $root.proto = (() => {
                     message.waypoints[i] = $root.proto.SlgTilePos.fromObject(object.waypoints[i], long + 1);
                 }
             }
+            if (object.carriedResourceItemId != null)
+                message.carriedResourceItemId = object.carriedResourceItemId | 0;
+            if (object.carriedAmount != null)
+                if ($util.Long)
+                    message.carriedAmount = $util.Long.fromValue(object.carriedAmount, false);
+                else if (typeof object.carriedAmount === "string")
+                    message.carriedAmount = parseInt(object.carriedAmount, 10);
+                else if (typeof object.carriedAmount === "number")
+                    message.carriedAmount = object.carriedAmount;
+                else if (typeof object.carriedAmount === "object")
+                    message.carriedAmount = new $util.LongBits(object.carriedAmount.low >>> 0, object.carriedAmount.high >>> 0).toNumber();
+            if (object.loadCap != null)
+                if ($util.Long)
+                    message.loadCap = $util.Long.fromValue(object.loadCap, false);
+                else if (typeof object.loadCap === "string")
+                    message.loadCap = parseInt(object.loadCap, 10);
+                else if (typeof object.loadCap === "number")
+                    message.loadCap = object.loadCap;
+                else if (typeof object.loadCap === "object")
+                    message.loadCap = new $util.LongBits(object.loadCap.low >>> 0, object.loadCap.high >>> 0).toNumber();
+            if (object.gatherRatePerMin != null)
+                message.gatherRatePerMin = object.gatherRatePerMin | 0;
+            if (object.targetObjId != null)
+                if ($util.Long)
+                    message.targetObjId = $util.Long.fromValue(object.targetObjId, false);
+                else if (typeof object.targetObjId === "string")
+                    message.targetObjId = parseInt(object.targetObjId, 10);
+                else if (typeof object.targetObjId === "number")
+                    message.targetObjId = object.targetObjId;
+                else if (typeof object.targetObjId === "object")
+                    message.targetObjId = new $util.LongBits(object.targetObjId.low >>> 0, object.targetObjId.high >>> 0).toNumber();
             return message;
         };
 
@@ -290686,6 +291101,23 @@ export const proto = $root.proto = (() => {
                     object.arriveTimeMs = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
                     object.arriveTimeMs = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.carriedResourceItemId = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.carriedAmount = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.carriedAmount = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.loadCap = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.loadCap = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.gatherRatePerMin = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.targetObjId = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.targetObjId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
             }
             if (message.troopId != null && Object.hasOwnProperty.call(message, "troopId"))
                 if (typeof BigInt !== "undefined" && options.longs === BigInt)
@@ -290772,6 +291204,31 @@ export const proto = $root.proto = (() => {
                 for (let j = 0; j < message.waypoints.length; ++j)
                     object.waypoints[j] = $root.proto.SlgTilePos.toObject(message.waypoints[j], options, q + 1);
             }
+            if (message.carriedResourceItemId != null && Object.hasOwnProperty.call(message, "carriedResourceItemId"))
+                object.carriedResourceItemId = message.carriedResourceItemId;
+            if (message.carriedAmount != null && Object.hasOwnProperty.call(message, "carriedAmount"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.carriedAmount = typeof message.carriedAmount === "number" ? BigInt(message.carriedAmount) : $util.Long.fromBits(message.carriedAmount.low >>> 0, message.carriedAmount.high >>> 0, false).toBigInt();
+                else if (typeof message.carriedAmount === "number")
+                    object.carriedAmount = options.longs === String ? String(message.carriedAmount) : message.carriedAmount;
+                else
+                    object.carriedAmount = options.longs === String ? $util.Long.prototype.toString.call(message.carriedAmount) : options.longs === Number ? new $util.LongBits(message.carriedAmount.low >>> 0, message.carriedAmount.high >>> 0).toNumber() : message.carriedAmount;
+            if (message.loadCap != null && Object.hasOwnProperty.call(message, "loadCap"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.loadCap = typeof message.loadCap === "number" ? BigInt(message.loadCap) : $util.Long.fromBits(message.loadCap.low >>> 0, message.loadCap.high >>> 0, false).toBigInt();
+                else if (typeof message.loadCap === "number")
+                    object.loadCap = options.longs === String ? String(message.loadCap) : message.loadCap;
+                else
+                    object.loadCap = options.longs === String ? $util.Long.prototype.toString.call(message.loadCap) : options.longs === Number ? new $util.LongBits(message.loadCap.low >>> 0, message.loadCap.high >>> 0).toNumber() : message.loadCap;
+            if (message.gatherRatePerMin != null && Object.hasOwnProperty.call(message, "gatherRatePerMin"))
+                object.gatherRatePerMin = message.gatherRatePerMin;
+            if (message.targetObjId != null && Object.hasOwnProperty.call(message, "targetObjId"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.targetObjId = typeof message.targetObjId === "number" ? BigInt(message.targetObjId) : $util.Long.fromBits(message.targetObjId.low >>> 0, message.targetObjId.high >>> 0, false).toBigInt();
+                else if (typeof message.targetObjId === "number")
+                    object.targetObjId = options.longs === String ? String(message.targetObjId) : message.targetObjId;
+                else
+                    object.targetObjId = options.longs === String ? $util.Long.prototype.toString.call(message.targetObjId) : options.longs === Number ? new $util.LongBits(message.targetObjId.low >>> 0, message.targetObjId.high >>> 0).toNumber() : message.targetObjId;
             return object;
         };
 
