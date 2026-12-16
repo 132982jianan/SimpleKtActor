@@ -611,7 +611,14 @@
 
     <!-- ==================== 坐标定位跳转居中弹窗 ==================== -->
     <transition name="fade-slide">
-      <div v-if="showCoordJump" class="rok-coord-backdrop" @click="showCoordJump = false">
+      <div
+        v-if="showCoordJump"
+        class="rok-coord-backdrop"
+        @click.stop
+        @mousedown.stop
+        @mouseup.stop
+        @wheel.stop.prevent
+      >
         <div class="rok-coord-modal" @click.stop>
           <div class="coord-pop-head">
             <span>🎯 坐标定位跳转</span>

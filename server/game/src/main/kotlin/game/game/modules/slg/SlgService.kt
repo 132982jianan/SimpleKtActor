@@ -101,7 +101,15 @@ object SlgService : IService {
         slgCityManager.ensureInitialized(event.player)
         slgCityManager.settleCompletedQueuesAndStamina(event.player)
         slgMapProxyManager.ensureCitySpawned(event.player)
+        slgMapProxyManager.syncCityStateToSlg(event.player)
         slgMapProxyManager.reconcilePlayerTroopsOnLogin(event.player)
+    }
+
+    /*
+     功能：将玩家最新主城等级、战力、护盾与联盟归属立即同步至所在 SLG 节点并广播大地图。
+     */
+    suspend fun syncCityStateToSlg(player: Player) {
+        slgMapProxyManager.syncCityStateToSlg(player)
     }
 
     private fun onPlayerSyncModuleData(event: PlayerSyncModuleDataEventData) {

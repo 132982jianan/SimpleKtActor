@@ -10,6 +10,7 @@ import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.player.PlayerService
 import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
+import game.game.modules.slg.SlgService
 import game.proto.ChatChannel
 import game.proto.ChatHistoryResp
 import game.proto.ChatSendReq
@@ -69,8 +70,11 @@ object GuildService : IService {
     private val playerService: PlayerService
         get() = SingletonFactory.getInst(PlayerService::class.java)
 
+    private val slgService: SlgService
+        get() = SingletonFactory.getInst(SlgService::class.java)
+
     /*
-     功能：将公会变更写入在线玩家主档并推送最新资料。
+     功能：将公会变更写入在线玩家主档、推送最新资料并立即同步 SLG 大地图主城联盟归属。
      */
     suspend fun syncPlayerGuild(
         actor: PlayerActor,
@@ -86,6 +90,7 @@ object GuildService : IService {
         )
 
         playerService.postPlayerInfoSync(state)
+        slgService.syncCityStateToSlg(state)
     }
 
     /*
