@@ -1,6 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.ddzmatch.actor.DdzMatchActor
 import game.center.modules.ddzmatch.DdzMatchService
 import game.center.modules.ddzmatch.actor.DdzMatchActorId
 import game.center.modules.ddzmatch.actor.DdzMatchActorState
@@ -30,18 +29,18 @@ class DdzMatchActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.DdzMatchActor）查询当前各斗地主场次排队人数。
-            protoRequestSpawn<CenterDdzQueueStatsAsk, CenterDdzQueueStatsAnswer> { actor, spawning ->
-                ddzMatchService.handleDdzQueueStats(actor, spawning)
+            protoRequestSpawn<CenterDdzQueueStatsAsk, CenterDdzQueueStatsAnswer> { actor ->
+                ddzMatchService.handleDdzQueueStats(actor)
             }
 
             //功能：（Game.PlayerActor -> Center.DdzMatchActor）将玩家加入指定斗地主场次 3 人 FIFO 队列并尝试成局建房。
-            protoRequestSpawn<CenterJoinDdzMatchAsk, CenterJoinDdzMatchAnswer> { actor, spawning ->
-                ddzMatchService.handleDdzMatchJoinQueue(actor, this, spawning)
+            protoRequestSpawn<CenterJoinDdzMatchAsk, CenterJoinDdzMatchAnswer> { actor ->
+                ddzMatchService.handleDdzMatchJoinQueue(actor, this)
             }
 
             //功能：（Game.PlayerActor 或 Center.CenterRpcImpl -> Center.DdzMatchActor）将玩家移出斗地主匹配队列。
-            protoRequestSpawn<CenterCancelDdzMatchAsk, CenterCancelDdzMatchAnswer> { actor, spawning ->
-                ddzMatchService.handleDdzMatchCancelQueue(actor, this, spawning)
+            protoRequestSpawn<CenterCancelDdzMatchAsk, CenterCancelDdzMatchAnswer> { actor ->
+                ddzMatchService.handleDdzMatchCancelQueue(actor, this)
             }
         }
     }

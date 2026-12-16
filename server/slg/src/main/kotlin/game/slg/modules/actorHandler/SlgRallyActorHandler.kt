@@ -37,7 +37,7 @@ class SlgRallyActorHandler : IActorHandler {
             }
 
             // 功能：（SlgRallyManager 定时器 -> SlgRallyActor）集结倒计时到点发车或初始 Spawn。
-            protoRequestSpawn<SlgRallyTickAsk, ActorAnswer> { actor, _ ->
+            protoRequestSpawn<SlgRallyTickAsk, ActorAnswer> { actor ->
                 slgRallyService.handleLaunchTick(actor, this)
                 ActorAnswer.newBuilder().setOk(true).build()
             }

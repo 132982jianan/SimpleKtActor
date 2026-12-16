@@ -24,9 +24,8 @@ object SlgMapRouteService : IService {
     fun handleRegisterMapNode(
         actor: SlgMapRouteActor,
         ask: CenterSlgRegisterMapNodeAsk,
-        spawning: Boolean,
     ): CenterSlgRegisterMapNodeAnswer {
-        return slgMapRouteManager.handleRegisterMapNode(actor, ask, spawning)
+        return slgMapRouteManager.handleRegisterMapNode(actor, ask)
     }
 
     /*
@@ -35,9 +34,8 @@ object SlgMapRouteService : IService {
     fun handleResolveMapNode(
         actor: SlgMapRouteActor,
         ask: CenterSlgResolveMapNodeAsk,
-        spawning: Boolean,
     ): CenterSlgResolveMapNodeAnswer {
-        return slgMapRouteManager.handleResolveMapNode(actor, ask, spawning)
+        return slgMapRouteManager.handleResolveMapNode(actor, ask)
     }
 
     /*

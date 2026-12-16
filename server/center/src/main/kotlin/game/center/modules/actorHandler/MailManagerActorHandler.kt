@@ -40,58 +40,49 @@ class MailManagerActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.MailManagerActor）为玩家拉取个人收件箱列表并自动合并新增全服邮件模板。
-            protoRequestSpawn<CenterMailListAsk, CenterMailListAnswer> { actor, spawning ->
-                mailService.ensureMailManagerState(actor, spawning)
+            protoRequestSpawn<CenterMailListAsk, CenterMailListAnswer> { actor ->
                 mailService.handleMailManagerListForPlayer(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.MailManagerActor）为登录玩家合并新增全服邮件并返回邮箱红点摘要。
-            protoRequestSpawn<CenterMailSummaryAsk, CenterMailSummaryAnswer> { actor, spawning ->
-                mailService.ensureMailManagerState(actor, spawning)
+            protoRequestSpawn<CenterMailSummaryAsk, CenterMailSummaryAnswer> { actor ->
                 mailService.handleMailManagerSummaryForPlayer(actor, this)
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（CenterStart.start -> Center.MailManagerActor）启动时从 MongoDB 加载活跃全服邮件模板并启动定期清理。
-            protoRequestSpawn<MailManagerInitAsk, ActorAnswer> { actor, spawning ->
-                mailService.handleMailManagerInit(actor, spawning)
-                ActorAnswer.newBuilder().setOk(true).build()
+            protoRequestSpawn<MailManagerInitAsk, ActorAnswer> { actor ->
+                mailService.handleMailManagerInit(actor)
             }
 
             //功能：（Center.MailManagerActorManager 定时器 -> Center.MailManagerActor）每小时定期清理已过期的个人与全服邮件。
             protoRequest<MailManagerCleanTickAsk, ActorAnswer> { actor ->
-                mailService.handleMailManagerCleanExpired(actor, CenterMailCleanExpiredAsk.getDefaultInstance())
-                ActorAnswer.newBuilder().setOk(true).build()
+                mailService.handleMailManagerCleanTick(actor)
             }
 
             //功能：（Game.PlayerActor / Room.BallRoomActor / Insight -> Center.MailManagerActor）定向向指定玩家列表发送系统或运维邮件。
-            protoRequestSpawn<CenterMailSendPlayerAsk, CenterMailSendPlayerAnswer> { actor, spawning ->
-                mailService.ensureMailManagerState(actor, spawning)
-                mailService.handleMailManagerSendPlayer(this)
+            protoRequestSpawn<CenterMailSendPlayerAsk, CenterMailSendPlayerAnswer> { actor ->
+                mailService.handleMailManagerSendPlayer(actor, this)
             }
 
             //功能：（Insight -> Center.MailManagerActor）发布全服邮件模板并广播在线红点提示。
-            protoRequestSpawn<CenterMailSendGlobalAsk, CenterMailSendGlobalAnswer> { actor, spawning ->
-                mailService.ensureMailManagerState(actor, spawning)
+            protoRequestSpawn<CenterMailSendGlobalAsk, CenterMailSendGlobalAnswer> { actor ->
                 mailService.handleMailManagerSendGlobal(actor, this)
             }
 
             //功能：（Insight -> Center.MailManagerActor）查询当前所有有效全服邮件模板列表。
-            protoRequestSpawn<CenterMailListGlobalAsk, CenterMailListGlobalAnswer> { actor, spawning ->
-                mailService.ensureMailManagerState(actor, spawning)
+            protoRequestSpawn<CenterMailListGlobalAsk, CenterMailListGlobalAnswer> { actor ->
                 mailService.handleMailManagerListGlobal(actor)
             }
 
             //功能：（Insight -> Center.MailManagerActor）撤回指定全服邮件模板。
-            protoRequestSpawn<CenterMailDeleteGlobalAsk, CenterMailDeleteGlobalAnswer> { actor, spawning ->
-                mailService.ensureMailManagerState(actor, spawning)
+            protoRequestSpawn<CenterMailDeleteGlobalAsk, CenterMailDeleteGlobalAnswer> { actor ->
                 mailService.handleMailManagerDeleteGlobal(actor, this)
             }
 
             //功能：（Common.MailArchiveService -> Center.MailManagerActor）GM 重置时钟前按旧逻辑时间清理过期邮件防复活。
-            protoRequestSpawn<CenterMailCleanExpiredAsk, CenterMailCleanExpiredAnswer> { actor, spawning ->
-                mailService.ensureMailManagerState(actor, spawning)
+            protoRequestSpawn<CenterMailCleanExpiredAsk, CenterMailCleanExpiredAnswer> { actor ->
                 mailService.handleMailManagerCleanExpired(actor, this)
             }
         }

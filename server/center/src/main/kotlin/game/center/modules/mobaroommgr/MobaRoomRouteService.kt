@@ -144,9 +144,8 @@ object MobaRoomRouteService : IService {
     fun handleMobaRoomMgrRegister(
         actor: MobaRoomMgrActor,
         request: MobaRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): MobaRoomMgrRegisterAnswer {
-        return mobaRoomMgrActorManager.handleRegisterRoom(actor, request, spawning)
+        return mobaRoomMgrActorManager.handleRegisterRoom(actor, request)
     }
 
     /*
@@ -155,9 +154,8 @@ object MobaRoomRouteService : IService {
     fun handleMobaRoomMgrQueryPlayer(
         actor: MobaRoomMgrActor,
         request: MobaRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): MobaRoomMgrQueryPlayerAnswer {
-        return mobaRoomMgrActorManager.handleQueryPlayerRoom(actor, request, spawning)
+        return mobaRoomMgrActorManager.handleQueryPlayerRoom(actor, request)
     }
 
     /*
@@ -166,9 +164,8 @@ object MobaRoomRouteService : IService {
     fun handleMobaRoomMgrRoomFinished(
         actor: MobaRoomMgrActor,
         request: CenterMobaRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterMobaRoomFinishedAnswer {
-        return mobaRoomMgrActorManager.handleRoomFinished(actor, request, spawning)
+        return mobaRoomMgrActorManager.handleRoomFinished(actor, request)
     }
 
     /*
@@ -177,9 +174,8 @@ object MobaRoomRouteService : IService {
     suspend fun handleMobaRoomMgrStartBotGame(
         actor: MobaRoomMgrActor,
         request: CenterMobaStartBotAsk,
-        spawning: Boolean,
     ): CenterMobaStartBotAnswer {
-        return mobaRoomMgrActorManager.handleStartBotGame(actor, request, spawning)
+        return mobaRoomMgrActorManager.handleStartBotGame(actor, request)
     }
 
     /*
@@ -188,9 +184,8 @@ object MobaRoomRouteService : IService {
     suspend fun handleCustomCreate(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomCreateAsk,
-        spawning: Boolean,
     ): CenterMobaCustomCreateAnswer {
-        return mobaCustomLobbyManager.handleCustomCreate(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomCreate(actor, request)
     }
 
     /*
@@ -199,9 +194,8 @@ object MobaRoomRouteService : IService {
     suspend fun handleCustomInvite(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomInviteAsk,
-        spawning: Boolean,
     ): CenterMobaCustomInviteAnswer {
-        return mobaCustomLobbyManager.handleCustomInvite(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomInvite(actor, request)
     }
 
     /*
@@ -210,9 +204,8 @@ object MobaRoomRouteService : IService {
     suspend fun handleCustomJoin(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomJoinAsk,
-        spawning: Boolean,
     ): CenterMobaCustomJoinAnswer {
-        return mobaCustomLobbyManager.handleCustomJoin(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomJoin(actor, request)
     }
 
     /*
@@ -221,9 +214,8 @@ object MobaRoomRouteService : IService {
     fun handleCustomLeave(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomLeaveAsk,
-        spawning: Boolean,
     ): CenterMobaCustomLeaveAnswer {
-        return mobaCustomLobbyManager.handleCustomLeave(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomLeave(actor, request)
     }
 
     /*
@@ -232,9 +224,8 @@ object MobaRoomRouteService : IService {
     fun handleCustomSwitchSeat(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomSwitchSeatAsk,
-        spawning: Boolean,
     ): CenterMobaCustomSwitchSeatAnswer {
-        return mobaCustomLobbyManager.handleCustomSwitchSeat(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomSwitchSeat(actor, request)
     }
 
     /*
@@ -243,9 +234,8 @@ object MobaRoomRouteService : IService {
     fun handleCustomSetting(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomSettingAsk,
-        spawning: Boolean,
     ): CenterMobaCustomSettingAnswer {
-        return mobaCustomLobbyManager.handleCustomSetting(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomSetting(actor, request)
     }
 
     /*
@@ -254,9 +244,8 @@ object MobaRoomRouteService : IService {
     suspend fun handleCustomStart(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomStartAsk,
-        spawning: Boolean,
     ): CenterMobaCustomStartAnswer {
-        return mobaCustomLobbyManager.handleCustomStart(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomStart(actor, request)
     }
 
     /*
@@ -265,9 +254,8 @@ object MobaRoomRouteService : IService {
     fun handleCustomChatHistory(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatHistoryAsk,
-        spawning: Boolean,
     ): CenterMobaCustomChatHistoryAnswer {
-        return mobaCustomLobbyManager.handleCustomChatHistory(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomChatHistory(actor, request)
     }
 
     /*
@@ -276,8 +264,7 @@ object MobaRoomRouteService : IService {
     fun handleCustomChatSend(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatSendAsk,
-        spawning: Boolean,
     ): CenterMobaCustomChatSendAnswer {
-        return mobaCustomLobbyManager.handleCustomChatSend(actor, request, spawning)
+        return mobaCustomLobbyManager.handleCustomChatSend(actor, request)
     }
 }

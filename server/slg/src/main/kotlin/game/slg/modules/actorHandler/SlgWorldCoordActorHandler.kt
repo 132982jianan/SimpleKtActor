@@ -40,7 +40,7 @@ class SlgWorldCoordActorHandler : IActorHandler {
     override fun registerHandlers() {
         actorManagerService.serve<SlgWorldCoordActorId, SlgWorldCoordActorState> {
             // 功能：（SlgWorldCoordManager.initWorld -> SlgWorldCoordActor）启动装配权威状态并发布只读投影。
-            protoRequestSpawn<SlgWorldCoordInitAsk, ActorAnswer> { actor, _ ->
+            protoRequestSpawn<SlgWorldCoordInitAsk, ActorAnswer> { actor ->
                 slgWorldService.handleWorldCoordInit(actor, this)
                 ActorAnswer.newBuilder().setOk(true).build()
             }

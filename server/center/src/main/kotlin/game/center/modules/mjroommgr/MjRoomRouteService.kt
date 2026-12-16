@@ -48,9 +48,8 @@ object MjRoomRouteService : IService {
     fun handleMjRoomRouteRegister(
         actor: MjRoomMgrActor,
         request: MjRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): MjRoomMgrRegisterAnswer {
-        return mjRoomMgrActorManager.handleMjRoomRouteRegister(actor, request, spawning)
+        return mjRoomMgrActorManager.handleMjRoomRouteRegister(actor, request)
     }
 
     /*
@@ -59,9 +58,8 @@ object MjRoomRouteService : IService {
     fun handleMjRoomRouteRemove(
         actor: MjRoomMgrActor,
         request: CenterMjRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterMjRoomFinishedAnswer {
-        return mjRoomMgrActorManager.handleMjRoomRouteRemove(actor, request, spawning)
+        return mjRoomMgrActorManager.handleMjRoomRouteRemove(actor, request)
     }
 
     /*
@@ -70,8 +68,7 @@ object MjRoomRouteService : IService {
     fun handleMjRoomRouteQueryPlayer(
         actor: MjRoomMgrActor,
         request: MjRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): MjRoomMgrQueryPlayerAnswer {
-        return mjRoomMgrActorManager.handleMjRoomRouteQueryPlayer(actor, request, spawning)
+        return mjRoomMgrActorManager.handleMjRoomRouteQueryPlayer(actor, request)
     }
 }

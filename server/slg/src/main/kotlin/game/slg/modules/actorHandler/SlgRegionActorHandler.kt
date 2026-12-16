@@ -56,7 +56,7 @@ class SlgRegionActorHandler : IActorHandler {
     override fun registerHandlers() {
         actorManagerService.serve<SlgRegionActorId, SlgRegionActorState> {
             // 功能：（SlgRegionManager 定时器 -> SlgRegionActor）2Hz 行军、采集、刷怪与 30s 脏盘节拍。
-            protoRequestSpawn<SlgRegionTickAsk, ActorAnswer> { actor, _ ->
+            protoRequestSpawn<SlgRegionTickAsk, ActorAnswer> { actor ->
                 slgRegionService.handleRegionTick(actor, this)
                 ActorAnswer.newBuilder().setOk(true).build()
             }

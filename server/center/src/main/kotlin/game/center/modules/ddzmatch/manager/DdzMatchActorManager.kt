@@ -71,11 +71,8 @@ object DdzMatchActorManager : IService {
 
     private val logger = KotlinLogging.logger {}
 
-    private fun getOrCreateState(
-        actor: DdzMatchActor,
-        spawning: Boolean,
-    ): DdzMatchActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: DdzMatchActor): DdzMatchActorState {
+        if (!actor.hasState()) {
             actor.state = DdzMatchActorState()
         }
         return actor.state
@@ -84,11 +81,8 @@ object DdzMatchActorManager : IService {
     /*
      功能：返回当前各场次正在排队人数快照。
      */
-    fun handleDdzQueueStats(
-        actor: DdzMatchActor,
-        spawning: Boolean,
-    ): CenterDdzQueueStatsAnswer {
-        val state = getOrCreateState(actor, spawning)
+    fun handleDdzQueueStats(actor: DdzMatchActor): CenterDdzQueueStatsAnswer {
+        val state = ensureState(actor)
         val builder = CenterDdzQueueStatsAnswer.newBuilder()
         for ((tierId, queue) in state.tierId2MatchQueueMap) {
             if (queue.isNotEmpty()) {
@@ -104,9 +98,8 @@ object DdzMatchActorManager : IService {
     suspend fun handleDdzMatchJoinQueue(
         actor: DdzMatchActor,
         request: CenterJoinDdzMatchAsk,
-        spawning: Boolean,
     ): CenterJoinDdzMatchAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val playerId = request.brief.playerId
         val tierId = request.tierId
         val tierConfig = DdzConfigModule.getEnabledTier(tierId)
@@ -207,9 +200,8 @@ object DdzMatchActorManager : IService {
     fun handleDdzMatchCancelQueue(
         actor: DdzMatchActor,
         request: CenterCancelDdzMatchAsk,
-        spawning: Boolean,
     ): CenterCancelDdzMatchAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val tierId = state.playerId2TierIdMap.remove(request.playerId)
         val removed = if (tierId != null) {
             state.tierId2MatchQueueMap[tierId]?.remove(request.playerId) != null

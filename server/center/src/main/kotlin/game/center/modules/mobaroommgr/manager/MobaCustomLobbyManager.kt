@@ -183,9 +183,8 @@ object MobaCustomLobbyManager : IService {
     suspend fun handleCustomCreate(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomCreateAsk,
-        spawning: Boolean,
     ): CenterMobaCustomCreateAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val ownerId = request.brief.playerId
         if (state.playerId2ActiveRoomIdMap.containsKey(ownerId) || state.playerId2CustomLobbyIdMap.containsKey(ownerId)) {
             return createAnswer(ErrorCode.MatchAlreadyInRoom, null)
@@ -222,9 +221,8 @@ object MobaCustomLobbyManager : IService {
     suspend fun handleCustomInvite(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomInviteAsk,
-        spawning: Boolean,
     ): CenterMobaCustomInviteAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val inviterId = request.inviterPlayerId
         val targetId = request.targetPlayerId
         if (targetId <= 0L || targetId == inviterId) {
@@ -289,9 +287,8 @@ object MobaCustomLobbyManager : IService {
     suspend fun handleCustomJoin(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomJoinAsk,
-        spawning: Boolean,
     ): CenterMobaCustomJoinAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val playerId = request.brief.playerId
         if (state.playerId2ActiveRoomIdMap.containsKey(playerId) || state.playerId2CustomLobbyIdMap.containsKey(playerId)) {
             return joinAnswer(ErrorCode.MatchAlreadyInRoom, null)
@@ -321,9 +318,8 @@ object MobaCustomLobbyManager : IService {
     fun handleCustomLeave(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomLeaveAsk,
-        spawning: Boolean,
     ): CenterMobaCustomLeaveAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val playerId = request.playerId
         val lobbyId = state.playerId2CustomLobbyIdMap.remove(playerId)
             ?: return CenterMobaCustomLeaveAnswer.newBuilder()
@@ -357,9 +353,8 @@ object MobaCustomLobbyManager : IService {
     fun handleCustomSwitchSeat(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomSwitchSeatAsk,
-        spawning: Boolean,
     ): CenterMobaCustomSwitchSeatAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val playerId = request.playerId
         val targetSeat = request.targetSeat
         if (targetSeat !in 0..9) {
@@ -389,9 +384,8 @@ object MobaCustomLobbyManager : IService {
     fun handleCustomSetting(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomSettingAsk,
-        spawning: Boolean,
     ): CenterMobaCustomSettingAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val ownerId = request.playerId
         val lobbyId = state.playerId2CustomLobbyIdMap[ownerId]
             ?: return settingAnswer(ErrorCode.MobaCustomLobbyNotFound)
@@ -443,9 +437,8 @@ object MobaCustomLobbyManager : IService {
     suspend fun handleCustomStart(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomStartAsk,
-        spawning: Boolean,
     ): CenterMobaCustomStartAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val ownerId = request.playerId
         val lobbyId = state.playerId2CustomLobbyIdMap[ownerId]
             ?: return startAnswer(ErrorCode.MobaCustomLobbyNotFound, 0L, 0)
@@ -539,9 +532,8 @@ object MobaCustomLobbyManager : IService {
     fun handleCustomChatHistory(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatHistoryAsk,
-        spawning: Boolean,
     ): CenterMobaCustomChatHistoryAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val lobbyId = state.playerId2CustomLobbyIdMap[request.playerId]
             ?: return CenterMobaCustomChatHistoryAnswer.newBuilder()
                 .setResponse(ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom).build())
@@ -568,9 +560,8 @@ object MobaCustomLobbyManager : IService {
     fun handleCustomChatSend(
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatSendAsk,
-        spawning: Boolean,
     ): CenterMobaCustomChatSendAnswer {
-        val state = mobaRoomMgrActorManager.getOrCreateState(actor, spawning)
+        val state = mobaRoomMgrActorManager.ensureState(actor)
         val lobbyId = state.playerId2CustomLobbyIdMap[request.playerId]
             ?: return CenterMobaCustomChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build())

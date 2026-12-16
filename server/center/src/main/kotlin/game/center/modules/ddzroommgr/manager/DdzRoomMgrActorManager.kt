@@ -26,11 +26,8 @@ object DdzRoomMgrActorManager : IService {
 
     private val logger = KotlinLogging.logger {}
 
-    private fun getOrCreateState(
-        actor: DdzRoomMgrActor,
-        spawning: Boolean,
-    ): DdzRoomMgrActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: DdzRoomMgrActor): DdzRoomMgrActorState {
+        if (!actor.hasState()) {
             actor.state = DdzRoomMgrActorState()
         }
         return actor.state
@@ -42,9 +39,8 @@ object DdzRoomMgrActorManager : IService {
     fun handleDdzRoomRouteRegister(
         actor: DdzRoomMgrActor,
         request: DdzRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): DdzRoomMgrRegisterAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val route = DdzRoomRouteInfo(
             roomId = request.roomId,
             roomNodeId = NodeId(request.roomNodeId),
@@ -67,9 +63,8 @@ object DdzRoomMgrActorManager : IService {
     fun handleDdzRoomRouteRemove(
         actor: DdzRoomMgrActor,
         request: CenterDdzRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterDdzRoomFinishedAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val removedRoute = state.roomId2DdzRoomRouteMap.remove(request.roomId)
         val playerIdsToRemove = removedRoute?.playerIds ?: request.playerIdsList
         for (playerId in playerIdsToRemove) {
@@ -87,9 +82,8 @@ object DdzRoomMgrActorManager : IService {
     fun handleDdzRoomRouteQueryPlayer(
         actor: DdzRoomMgrActor,
         request: DdzRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): DdzRoomMgrQueryPlayerAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val roomId = state.playerId2DdzRoomIdMap[request.playerId]
         val route = if (roomId != null) {
             state.roomId2DdzRoomRouteMap[roomId]

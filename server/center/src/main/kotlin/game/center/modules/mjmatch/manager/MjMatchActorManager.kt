@@ -71,11 +71,8 @@ object MjMatchActorManager : IService {
 
     private val logger = KotlinLogging.logger {}
 
-    private fun getOrCreateState(
-        actor: MjMatchActor,
-        spawning: Boolean,
-    ): MjMatchActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: MjMatchActor): MjMatchActorState {
+        if (!actor.hasState()) {
             actor.state = MjMatchActorState()
         }
         return actor.state
@@ -84,11 +81,8 @@ object MjMatchActorManager : IService {
     /*
      功能：返回当前各麻将场次正在排队人数快照。
      */
-    fun handleMjQueueStats(
-        actor: MjMatchActor,
-        spawning: Boolean,
-    ): CenterMjQueueStatsAnswer {
-        val state = getOrCreateState(actor, spawning)
+    fun handleMjQueueStats(actor: MjMatchActor): CenterMjQueueStatsAnswer {
+        val state = ensureState(actor)
         val builder = CenterMjQueueStatsAnswer.newBuilder()
         for ((tierId, queue) in state.tierId2MatchQueueMap) {
             if (queue.isNotEmpty()) {
@@ -104,9 +98,8 @@ object MjMatchActorManager : IService {
     suspend fun handleMjMatchJoinQueue(
         actor: MjMatchActor,
         request: CenterJoinMjMatchAsk,
-        spawning: Boolean,
     ): CenterJoinMjMatchAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val playerId = request.brief.playerId
         val tierId = request.tierId
         val tierConfig = MjConfigModule.getEnabledTier(tierId)
@@ -207,9 +200,8 @@ object MjMatchActorManager : IService {
     fun handleMjMatchCancelQueue(
         actor: MjMatchActor,
         request: CenterCancelMjMatchAsk,
-        spawning: Boolean,
     ): CenterCancelMjMatchAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val tierId = state.playerId2TierIdMap.remove(request.playerId)
         val removed = if (tierId != null) {
             state.tierId2MatchQueueMap[tierId]?.remove(request.playerId) != null

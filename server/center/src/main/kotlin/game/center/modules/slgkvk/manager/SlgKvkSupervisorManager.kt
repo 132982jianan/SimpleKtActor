@@ -77,15 +77,15 @@ object SlgKvkSupervisorManager : IService {
     private val logger = KotlinLogging.logger {}
 
     /*
-     功能：启动时从 MongoDB 加载或初始化 KvK 赛季状态（默认直接进入 Fighting 阶段便于全功能开放体验），并启动周期巡检。
+     功能：确保 SlgKvkSupervisorActor 状态已初始化，首次访问时从 MongoDB 加载或初始化 KvK 赛季状态并启动周期巡检。
      */
-    suspend fun handleInit(actor: SlgKvkSupervisorActor, spawning: Boolean) {
-        if (spawning || !actor.hasState()) {
+    private suspend fun ensureLoaded(actor: SlgKvkSupervisorActor): SlgKvkSupervisorActorState {
+        if (!actor.hasState()) {
             actor.state = SlgKvkSupervisorActorState()
         }
         val state = actor.state
         if (state.initialized) {
-            return
+            return state
         }
         val cfg = SlgKvkConfigModule.defaultSeasonConfig
         val stored = Db.dbSlgKvkState.findOne(1)
@@ -126,6 +126,7 @@ object SlgKvkSupervisorManager : IService {
             state.tickJob = null
         }
         logger.info { "SlgKvkSupervisorActor 初始化完成: seasonId=${initDoc.seasonId}, phase=${initDoc.phase}" }
+        return state
     }
 
     /*
@@ -149,12 +150,8 @@ object SlgKvkSupervisorManager : IService {
     suspend fun handleGetInfo(
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkGetInfoAsk,
-        spawning: Boolean,
     ): CenterSlgKvkGetInfoAnswer {
-        if (spawning || !actor.hasState() || !actor.state.initialized) {
-            handleInit(actor, spawning)
-        }
-        val db = actor.state.dbState
+        val db = ensureLoaded(actor).dbState
         val cfg = SlgKvkConfigModule.getSeason(db.seasonId) ?: SlgKvkConfigModule.defaultSeasonConfig
         val sectors = sectorService.listAllSectors().associateBy { it._id }
         val builder = CenterSlgKvkGetInfoAnswer.newBuilder()
@@ -186,12 +183,9 @@ object SlgKvkSupervisorManager : IService {
     suspend fun handleReportScore(
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkReportScoreAsk,
-        spawning: Boolean,
     ): CenterSlgKvkReportScoreAnswer {
-        if (spawning || !actor.hasState() || !actor.state.initialized) {
-            handleInit(actor, spawning)
-        }
-        val db = actor.state.dbState
+        val state = ensureLoaded(actor)
+        val db = state.dbState
         val nextSectorMap = db.sectorScores.toMutableMap()
         val prevSector = nextSectorMap[ask.sectorId] ?: SlgKvkSectorRecord(ask.sectorId)
         nextSectorMap[ask.sectorId] = prevSector.copy(
@@ -216,12 +210,9 @@ object SlgKvkSupervisorManager : IService {
     suspend fun handleAdminAdvancePhase(
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkAdminAdvanceAsk,
-        spawning: Boolean,
     ): CenterSlgKvkAdminAdvanceAnswer {
-        if (spawning || !actor.hasState() || !actor.state.initialized) {
-            handleInit(actor, spawning)
-        }
-        val currentPhase = actor.state.dbState.phase
+        val state = ensureLoaded(actor)
+        val currentPhase = state.dbState.phase
         val targetPhase = if (ask.targetPhase in 0..4) {
             ask.targetPhase
         } else {

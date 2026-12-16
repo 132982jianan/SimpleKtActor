@@ -41,6 +41,21 @@ class ActorRegistryBuilder<ActorId : ActorIdBase, ActorState : ActorStateBase<Ac
     }
 
     inline fun <reified Ask : MessageLite, reified Answer : MessageLite> protoRequestSpawn(
+        noinline func: suspend Ask.(Actor<ActorId, ActorState>) -> Answer,
+    ) {
+        registerProto(
+            Ask::class,
+            Answer::class,
+            ActorTask<ActorId, ActorState, Answer, Ask>(
+                spawn = true,
+                request = true,
+            ) { actor, req, _ ->
+                req.func(actor)
+            },
+        )
+    }
+
+    inline fun <reified Ask : MessageLite, reified Answer : MessageLite> protoRequestSpawn(
         noinline func: suspend Ask.(Actor<ActorId, ActorState>, Boolean) -> Answer,
     ) {
         registerProto(

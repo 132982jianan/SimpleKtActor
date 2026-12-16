@@ -27,13 +27,13 @@ class SlgMapRouteActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Slg.SlgStart -> Center.SlgMapRouteActor）注册或注销大地图 mapId -> slgNodeId 权威路由。
-            protoRequestSpawn<CenterSlgRegisterMapNodeAsk, CenterSlgRegisterMapNodeAnswer> { actor, spawning ->
-                slgMapRouteService.handleRegisterMapNode(actor, this, spawning)
+            protoRequestSpawn<CenterSlgRegisterMapNodeAsk, CenterSlgRegisterMapNodeAnswer> { actor ->
+                slgMapRouteService.handleRegisterMapNode(actor, this)
             }
 
             //功能：（Game.SlgMapProxyManager / Insight -> Center.SlgMapRouteActor）解析指定大地图对应的 SLG 节点 ID。
-            protoRequestSpawn<CenterSlgResolveMapNodeAsk, CenterSlgResolveMapNodeAnswer> { actor, spawning ->
-                slgMapRouteService.handleResolveMapNode(actor, this, spawning)
+            protoRequestSpawn<CenterSlgResolveMapNodeAsk, CenterSlgResolveMapNodeAnswer> { actor ->
+                slgMapRouteService.handleResolveMapNode(actor, this)
             }
         }
     }

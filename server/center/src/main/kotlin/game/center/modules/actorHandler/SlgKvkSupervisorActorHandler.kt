@@ -31,24 +31,23 @@ class SlgKvkSupervisorActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Game.SlgKvkProxyManager / Center.CenterStart -> Center.SlgKvkSupervisorActor）查询跨服 KvK 赛程阶段与三域阵营积分。
-            protoRequestSpawn<CenterSlgKvkGetInfoAsk, CenterSlgKvkGetInfoAnswer> { actor, spawning ->
-                slgKvkService.handleGetInfo(actor, this, spawning)
+            protoRequestSpawn<CenterSlgKvkGetInfoAsk, CenterSlgKvkGetInfoAnswer> { actor ->
+                slgKvkService.handleGetInfo(actor, this)
             }
 
             //功能：（Slg.SlgBattleActor / Slg.SlgWorldCoordActor -> Center.SlgKvkSupervisorActor）累加跨服战场击杀与王座占领积分。
-            protoRequestSpawn<CenterSlgKvkReportScoreAsk, CenterSlgKvkReportScoreAnswer> { actor, spawning ->
-                slgKvkService.handleReportScore(actor, this, spawning)
+            protoRequestSpawn<CenterSlgKvkReportScoreAsk, CenterSlgKvkReportScoreAnswer> { actor ->
+                slgKvkService.handleReportScore(actor, this)
             }
 
             //功能：（Insight.SlgKvkPhaseController -> Center.SlgKvkSupervisorActor）运维手动推进或切换跨服 KvK 赛季阶段。
-            protoRequestSpawn<CenterSlgKvkAdminAdvanceAsk, CenterSlgKvkAdminAdvanceAnswer> { actor, spawning ->
-                slgKvkService.handleAdminAdvancePhase(actor, this, spawning)
+            protoRequestSpawn<CenterSlgKvkAdminAdvanceAsk, CenterSlgKvkAdminAdvanceAnswer> { actor ->
+                slgKvkService.handleAdminAdvancePhase(actor, this)
             }
 
             //功能：（Center.SlgKvkSupervisorManager -> Center.SlgKvkSupervisorActor）按分布式时钟周期巡检并自动推进 KvK 阶段。
             protoRequest<SlgKvkSupervisorTickAsk, ActorAnswer> { actor ->
                 slgKvkService.handleTick(actor)
-                ActorAnswer.newBuilder().setOk(true).build()
             }
         }
     }

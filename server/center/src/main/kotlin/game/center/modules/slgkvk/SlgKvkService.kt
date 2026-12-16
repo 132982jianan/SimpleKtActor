@@ -6,6 +6,7 @@ import game.center.modules.slgkvk.manager.SlgKvkSupervisorManager
 import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
+import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterSlgKvkAdminAdvanceAnswer
 import game.rpc.proto.CenterSlgKvkAdminAdvanceAsk
 import game.rpc.proto.CenterSlgKvkGetInfoAnswer
@@ -36,8 +37,9 @@ object SlgKvkService : IService {
     /*
      功能：在 SlgKvkSupervisorActor 邮箱内执行定时推进巡检。
      */
-    suspend fun handleTick(actor: SlgKvkSupervisorActor) {
+    suspend fun handleTick(actor: SlgKvkSupervisorActor): ActorAnswer {
         slgKvkSupervisorManager.handleTick(actor)
+        return ActorAnswer.newBuilder().setOk(true).build()
     }
 
     /*
@@ -46,9 +48,8 @@ object SlgKvkService : IService {
     suspend fun handleGetInfo(
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkGetInfoAsk,
-        spawning: Boolean,
     ): CenterSlgKvkGetInfoAnswer {
-        return slgKvkSupervisorManager.handleGetInfo(actor, ask, spawning)
+        return slgKvkSupervisorManager.handleGetInfo(actor, ask)
     }
 
     /*
@@ -57,9 +58,8 @@ object SlgKvkService : IService {
     suspend fun handleReportScore(
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkReportScoreAsk,
-        spawning: Boolean,
     ): CenterSlgKvkReportScoreAnswer {
-        return slgKvkSupervisorManager.handleReportScore(actor, ask, spawning)
+        return slgKvkSupervisorManager.handleReportScore(actor, ask)
     }
 
     /*
@@ -68,9 +68,8 @@ object SlgKvkService : IService {
     suspend fun handleAdminAdvancePhase(
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkAdminAdvanceAsk,
-        spawning: Boolean,
     ): CenterSlgKvkAdminAdvanceAnswer {
-        return slgKvkSupervisorManager.handleAdminAdvancePhase(actor, ask, spawning)
+        return slgKvkSupervisorManager.handleAdminAdvancePhase(actor, ask)
     }
 
     /*

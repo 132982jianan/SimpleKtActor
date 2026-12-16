@@ -74,11 +74,8 @@ object FishRoomRouteService : IService {
     /*
      功能：在 FishRoomMgrActor 邮箱内统计各场次房间数与人数。
      */
-    fun handleFishRoomTierStats(
-        actor: FishRoomMgrActor,
-        spawning: Boolean,
-    ): CenterFishTierStatsAnswer {
-        return fishRoomMgrActorManager.handleFishRoomTierStats(actor, spawning)
+    fun handleFishRoomTierStats(actor: FishRoomMgrActor): CenterFishTierStatsAnswer {
+        return fishRoomMgrActorManager.handleFishRoomTierStats(actor)
     }
 
     /*
@@ -87,9 +84,8 @@ object FishRoomRouteService : IService {
     fun handleFishRoomList(
         actor: FishRoomMgrActor,
         request: CenterFishRoomListAsk,
-        spawning: Boolean,
     ): CenterFishRoomListAnswer {
-        return fishRoomMgrActorManager.handleFishRoomList(actor, request, spawning)
+        return fishRoomMgrActorManager.handleFishRoomList(actor, request)
     }
 
     /*
@@ -98,9 +94,8 @@ object FishRoomRouteService : IService {
     suspend fun handleFishRoomEnter(
         actor: FishRoomMgrActor,
         request: CenterEnterFishRoomAsk,
-        spawning: Boolean,
     ): CenterEnterFishRoomAnswer {
-        return fishRoomMgrActorManager.handleFishRoomEnter(actor, request, spawning)
+        return fishRoomMgrActorManager.handleFishRoomEnter(actor, request)
     }
 
     /*
@@ -109,9 +104,8 @@ object FishRoomRouteService : IService {
     fun handleFishRoomSyncStats(
         actor: FishRoomMgrActor,
         request: CenterSyncFishRoomStatsAsk,
-        spawning: Boolean,
     ): CenterSyncFishRoomStatsAnswer {
-        return fishRoomMgrActorManager.handleFishRoomSyncStats(actor, request, spawning)
+        return fishRoomMgrActorManager.handleFishRoomSyncStats(actor, request)
     }
 
     /*
@@ -120,9 +114,8 @@ object FishRoomRouteService : IService {
     fun handleFishRoomClosed(
         actor: FishRoomMgrActor,
         request: CenterFishRoomClosedAsk,
-        spawning: Boolean,
     ): CenterFishRoomClosedAnswer {
-        return fishRoomMgrActorManager.handleFishRoomClosed(actor, request, spawning)
+        return fishRoomMgrActorManager.handleFishRoomClosed(actor, request)
     }
 
     /*
@@ -131,8 +124,7 @@ object FishRoomRouteService : IService {
     fun handleFishRoomQueryPlayer(
         actor: FishRoomMgrActor,
         request: FishRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): FishRoomMgrQueryPlayerAnswer {
-        return fishRoomMgrActorManager.handleFishRoomQueryPlayer(actor, request, spawning)
+        return fishRoomMgrActorManager.handleFishRoomQueryPlayer(actor, request)
     }
 }

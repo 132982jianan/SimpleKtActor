@@ -1,6 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.auction.actor.AuctionActor
 import game.center.modules.auction.AuctionService
 import game.center.modules.auction.actor.AuctionActorId
 import game.center.modules.auction.actor.AuctionActorState
@@ -39,44 +38,44 @@ class AuctionActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.AuctionActor）查询拍卖市场列表、我的挂单与公共成交记录。
-            protoRequestSpawn<CenterAuctionListAsk, CenterAuctionListAnswer> { actor, _ ->
+            protoRequestSpawn<CenterAuctionListAsk, CenterAuctionListAnswer> { actor ->
                 auctionService.handleAuctionList(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.AuctionActor）校验单人挂单上限并登记新上架积分商品。
-            protoRequestSpawn<CenterAuctionCreateAsk, CenterAuctionCreateAnswer> { actor, _ ->
+            protoRequestSpawn<CenterAuctionCreateAsk, CenterAuctionCreateAnswer> { actor ->
                 auctionService.handleAuctionCreate(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.AuctionActor）校验归属并主动下架在售商品。
-            protoRequestSpawn<CenterAuctionCancelAsk, CenterAuctionCancelAnswer> { actor, _ ->
+            protoRequestSpawn<CenterAuctionCancelAsk, CenterAuctionCancelAnswer> { actor ->
                 auctionService.handleAuctionCancel(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.AuctionActor）原子购买积分商品并落库公共成交记录。
-            protoRequestSpawn<CenterAuctionBuyAsk, CenterAuctionBuyAnswer> { actor, _ ->
+            protoRequestSpawn<CenterAuctionBuyAsk, CenterAuctionBuyAnswer> { actor ->
                 auctionService.handleAuctionBuy(actor, this)
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.CenterStart.start -> Center.AuctionActor）启动时从 MongoDB 加载在售商品与最近公共成交记录。
-            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor, _ ->
+            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor ->
                 auctionService.handleAuctionInit(actor)
             }
 
             //功能：（Game.PlayerActor 登录同步 -> Center.AuctionActor）认领卖家离线期间尚未入账的成交收益。
-            protoRequestSpawn<CenterAuctionClaimPendingAsk, CenterAuctionClaimPendingAnswer> { actor, _ ->
+            protoRequestSpawn<CenterAuctionClaimPendingAsk, CenterAuctionClaimPendingAnswer> { actor ->
                 auctionService.handleAuctionClaimPending(actor, this)
             }
 
             //功能：（Game.PlayerActor 登录同步 -> Center.AuctionActor）确认离线待结收益入账结果并更新数据库标记。
-            protoRequestSpawn<CenterAuctionConfirmPendingAsk, CenterAuctionConfirmPendingAnswer> { actor, _ ->
+            protoRequestSpawn<CenterAuctionConfirmPendingAsk, CenterAuctionConfirmPendingAnswer> { actor ->
                 auctionService.handleAuctionConfirmPending(actor, this)
             }
 
             //功能：（Center.AuctionActorManager -> Center.AuctionActor）回写在线卖家收益派发结果并释放结算占用。
-            protoRequestSpawn<AuctionFinishPayoutAsk, ActorAnswer> { actor, _ ->
+            protoRequestSpawn<AuctionFinishPayoutAsk, ActorAnswer> { actor ->
                 auctionService.handleAuctionFinishPayout(actor, this)
             }
         }

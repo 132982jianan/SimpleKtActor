@@ -31,20 +31,17 @@ class BallMatchActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.BallMatchActor）查询各球球场次当前排队人数与在玩人数。
-            protoRequestSpawn<CenterBallTierStatsAsk, CenterBallTierStatsAnswer> { actor, spawning ->
-                ballMatchService.ensureBallMatchState(actor, spawning)
+            protoRequestSpawn<CenterBallTierStatsAsk, CenterBallTierStatsAnswer> { actor ->
                 ballMatchService.handleBallMatchTierStats(actor)
             }
 
             //功能：（Game.PlayerActor -> Center.BallMatchActor）加入指定场次球球匹配队列。
-            protoRequestSpawn<CenterBallMatchStartAsk, CenterBallMatchStartAnswer> { actor, spawning ->
-                ballMatchService.ensureBallMatchState(actor, spawning)
+            protoRequestSpawn<CenterBallMatchStartAsk, CenterBallMatchStartAnswer> { actor ->
                 ballMatchService.handleBallMatchJoin(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.BallMatchActor）取消球球匹配队列并返回退费确认。
-            protoRequestSpawn<CenterBallMatchCancelAsk, CenterBallMatchCancelAnswer> { actor, spawning ->
-                ballMatchService.ensureBallMatchState(actor, spawning)
+            protoRequestSpawn<CenterBallMatchCancelAsk, CenterBallMatchCancelAnswer> { actor ->
                 ballMatchService.handleBallMatchCancel(actor, this)
             }
 
@@ -53,7 +50,6 @@ class BallMatchActorHandler : IActorHandler {
             //功能：（Center.BallMatchActorManager 倒计时调度 -> Center.BallMatchActor）最短等待倒计时到点补 AI 开房。
             protoRequest<BallMatchCountdownAsk, ActorAnswer> { actor ->
                 ballMatchService.handleBallMatchCountdown(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
             }
         }
     }

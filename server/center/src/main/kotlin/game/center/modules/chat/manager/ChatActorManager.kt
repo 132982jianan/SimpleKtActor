@@ -37,14 +37,22 @@ object ChatActorManager : IService {
     private val friendService: FriendService
         get() = SingletonFactory.getInst(FriendService::class.java)
 
+    private fun ensureState(actor: ChatActor): ChatActorState {
+        if (!actor.hasState()) {
+            actor.state = ChatActorState()
+        }
+        return actor.state
+    }
+
     /*
      功能：校验频道和发送内容，保存聊天记录并推送给接收玩家。
      */
     suspend fun handleChatSend(
-        state: ChatActorState,
+        actor: ChatActor,
         senderId: Long,
         request: ChatSendReq,
     ): ChatSendResp {
+        val state = ensureState(actor)
         val content = request.content.trim()
         if (content.isEmpty()) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
@@ -142,10 +150,11 @@ object ChatActorManager : IService {
      功能：按频道读取本服世界聊天、跨服战区聊天或指定私聊会话的最近消息。
      */
     suspend fun handleChatHistory(
-        state: ChatActorState,
+        actor: ChatActor,
         playerId: Long,
         request: ChatHistoryReq,
     ): ChatHistoryResp {
+        val state = ensureState(actor)
         return when (request.channel) {
             ChatChannel.ChatWorld -> {
                 val brief = try {

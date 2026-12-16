@@ -1,8 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.chat.actor.ChatActor
-import game.center.modules.friend.actor.FriendActor
-import game.center.modules.friend.actor.FriendManagerActor
 import game.center.modules.friend.FriendService
 import game.center.modules.friend.actor.FriendActorId
 import game.center.modules.friend.actor.FriendActorState
@@ -48,77 +45,60 @@ class FriendActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.FriendActor）发起好友申请。
-            protoRequestSpawn<CenterFriendApplyAsk, CenterFriendApplyAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                val response = friendService.handleFriendApply(actor.state, request)
-                CenterFriendApplyAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterFriendApplyAsk, CenterFriendApplyAnswer> { actor ->
+                friendService.handleFriendApply(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.FriendActor）获取好友申请列表。
-            protoRequestSpawn<CenterFriendApplyListAsk, CenterFriendApplyListAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                val response = friendService.handleFriendApplyList(actor.state)
-                CenterFriendApplyListAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterFriendApplyListAsk, CenterFriendApplyListAnswer> { actor ->
+                friendService.handleFriendApplyList(actor)
             }
 
             //功能：（Game.PlayerActor -> Center.FriendActor）删除好友。
-            protoRequestSpawn<CenterFriendDeleteAsk, CenterFriendDeleteAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                val response = friendService.handleFriendDelete(actor.state, request)
-                CenterFriendDeleteAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterFriendDeleteAsk, CenterFriendDeleteAnswer> { actor ->
+                friendService.handleFriendDelete(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.FriendActor）审批好友申请。
-            protoRequestSpawn<CenterFriendHandleApplyAsk, CenterFriendHandleApplyAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                val response = friendService.handleFriendApplyDecision(actor.state, request)
-                CenterFriendHandleApplyAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterFriendHandleApplyAsk, CenterFriendHandleApplyAnswer> { actor ->
+                friendService.handleFriendApplyDecision(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.FriendActor）获取好友列表。
-            protoRequestSpawn<CenterFriendListAsk, CenterFriendListAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                val response = friendService.handleFriendList(actor.state)
-                CenterFriendListAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterFriendListAsk, CenterFriendListAnswer> { actor ->
+                friendService.handleFriendList(actor)
             }
 
             //功能：（经 Game 转发）向指定好友送豆，校验当日送礼额度及是否已向对方送过。
-            protoRequestSpawn<CenterFriendSendGiftAsk, CenterFriendSendGiftAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                friendService.handleSendGift(actor.state, targetPlayerId)
+            protoRequestSpawn<CenterFriendSendGiftAsk, CenterFriendSendGiftAnswer> { actor ->
+                friendService.handleSendGift(actor, this)
             }
 
             //功能：（经 Game 转发）领取指定好友的待领礼物，返回领取份数，供 Game 计算并发放豆子。
-            protoRequestSpawn<CenterFriendClaimGiftAsk, CenterFriendClaimGiftAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                friendService.handleClaimGift(actor.state, fromPlayerId)
+            protoRequestSpawn<CenterFriendClaimGiftAsk, CenterFriendClaimGiftAnswer> { actor ->
+                friendService.handleClaimGift(actor, this)
             }
 
             //功能：（经 Game 转发）在当日领取额度内批量收礼，返回本次领取份数和当日累计次数。
-            protoRequestSpawn<CenterFriendOneKeyClaimAsk, CenterFriendOneKeyClaimAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                friendService.handleOneKeyClaim(actor.state)
+            protoRequestSpawn<CenterFriendOneKeyClaimAsk, CenterFriendOneKeyClaimAnswer> { actor ->
+                friendService.handleOneKeyClaim(actor)
             }
 
             //功能：（经 Game 转发）按本次可送数量和当日限额，向尚未送过礼的好友批量送豆。
-            protoRequestSpawn<CenterFriendOneKeySendAsk, CenterFriendOneKeySendAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                friendService.handleOneKeySend(actor.state, maxSendCount)
+            protoRequestSpawn<CenterFriendOneKeySendAsk, CenterFriendOneKeySendAnswer> { actor ->
+                friendService.handleOneKeySend(actor, this)
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.FriendActor / Center.FriendActorManager -> Center.FriendActor）将对端的好友申请、审批、删除或送礼变更同步到本玩家的好友记录。
-            protoRequestSpawn<FriendInternalSyncAsk, FriendInternalSyncAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                val applied = friendService.handleFriendInternalSync(actor.state, this)
-                FriendInternalSyncAnswer.newBuilder().setOk(applied).build()
+            protoRequestSpawn<FriendInternalSyncAsk, FriendInternalSyncAnswer> { actor ->
+                friendService.handleFriendInternalSync(actor, this)
             }
 
             //功能：（Center.FriendManagerActor 或 Center.ChatActor -> Center.FriendActor）返回好友和双向待审批申请的 ID，供好友推荐过滤及私聊关系校验使用。
-            protoRequestSpawn<FriendRelationSnapshotAsk, FriendRelationSnapshotAnswer> { actor, spawning ->
-                friendService.loadFriendStateIfNeeded(actor, spawning)
-                friendService.handleFriendRelationSnapshot(actor.state)
+            protoRequestSpawn<FriendRelationSnapshotAsk, FriendRelationSnapshotAnswer> { actor ->
+                friendService.handleFriendRelationSnapshot(actor)
             }
         }
     }

@@ -27,11 +27,8 @@ object GomokuRoomMgrActorManager : IService {
     // 模块日志
     private val logger = KotlinLogging.logger {}
 
-    /*
-     功能：取得 Actor 的当前状态，首次投递时初始化状态。
-     */
-    private fun getOrCreateState(actor: GomokuRoomMgrActor, spawning: Boolean): GomokuRoomMgrActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: GomokuRoomMgrActor): GomokuRoomMgrActorState {
+        if (!actor.hasState()) {
             actor.state = GomokuRoomMgrActorState()
         }
         return actor.state
@@ -43,9 +40,8 @@ object GomokuRoomMgrActorManager : IService {
     fun handleGomokuRoomRouteRegister(
         actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): GomokuRoomMgrRegisterAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val roomRoute = GomokuRoomRouteInfo(request.roomId, NodeId(request.roomNodeId), request.playerIdsList)
         state.roomId2RoomRouteInfoMap[request.roomId] = roomRoute
         for (playerId in request.playerIdsList) {
@@ -61,9 +57,8 @@ object GomokuRoomMgrActorManager : IService {
     fun handleGomokuRoomRouteRemove(
         actor: GomokuRoomMgrActor,
         request: CenterGomokuRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterGomokuRoomFinishedAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val removedRoomRoute = state.roomId2RoomRouteInfoMap.remove(request.roomId)
         val playerIdsToRemove = removedRoomRoute?.playerIds ?: request.playerIdsList
         for (playerId in playerIdsToRemove) {
@@ -81,9 +76,8 @@ object GomokuRoomMgrActorManager : IService {
     fun handleGomokuRoomRouteQueryPlayer(
         actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): GomokuRoomMgrQueryPlayerAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val roomId = state.playerId2RoomIdMap[request.playerId]
         val roomRoute = if (roomId != null) {
             state.roomId2RoomRouteInfoMap[roomId]

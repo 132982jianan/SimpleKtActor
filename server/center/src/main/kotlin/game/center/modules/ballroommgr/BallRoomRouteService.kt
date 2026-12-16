@@ -68,13 +68,6 @@ object BallRoomRouteService : IService {
     }
 
     /*
-     功能：在 BallRoomMgrActor 邮箱内确保状态已初始化。
-     */
-    fun ensureBallRoomMgrState(actor: BallRoomMgrActor, spawning: Boolean) {
-        manager.ensureState(actor, spawning)
-    }
-
-    /*
      功能：在 BallRoomMgrActor 邮箱内登记新建球球房间。
      */
     fun handleBallRoomMgrRegister(actor: BallRoomMgrActor, ask: BallRoomMgrRegisterAsk): BallRoomMgrRegisterAnswer {

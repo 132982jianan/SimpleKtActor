@@ -1,7 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.ddzmatch.actor.DdzMatchActor
-import game.center.modules.ddzroommgr.actor.DdzRoomMgrActor
 import game.center.modules.ddzroommgr.DdzRoomRouteService
 import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorId
 import game.center.modules.ddzroommgr.actor.DdzRoomMgrActorState
@@ -31,18 +29,18 @@ class DdzRoomMgrActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.DdzMatchActor -> Center.DdzRoomMgrActor）登记新建斗地主房间路由与三方玩家索引。
-            protoRequestSpawn<DdzRoomMgrRegisterAsk, DdzRoomMgrRegisterAnswer> { actor, spawning ->
-                ddzRoomRouteService.handleDdzRoomRouteRegister(actor, this, spawning)
+            protoRequestSpawn<DdzRoomMgrRegisterAsk, DdzRoomMgrRegisterAnswer> { actor ->
+                ddzRoomRouteService.handleDdzRoomRouteRegister(actor, this)
             }
 
             //功能：（Room.DdzRoomActor -> Center.DdzRoomMgrActor）终局时清理斗地主房间路由索引。
-            protoRequestSpawn<CenterDdzRoomFinishedAsk, CenterDdzRoomFinishedAnswer> { actor, spawning ->
-                ddzRoomRouteService.handleDdzRoomRouteRemove(actor, this, spawning)
+            protoRequestSpawn<CenterDdzRoomFinishedAsk, CenterDdzRoomFinishedAnswer> { actor ->
+                ddzRoomRouteService.handleDdzRoomRouteRemove(actor, this)
             }
 
             //功能：（Center.CenterRpcImpl、Center.MatchActor 或 Center.DdzMatchActor -> Center.DdzRoomMgrActor）查询玩家当前所在斗地主房间路由。
-            protoRequestSpawn<DdzRoomMgrQueryPlayerAsk, DdzRoomMgrQueryPlayerAnswer> { actor, spawning ->
-                ddzRoomRouteService.handleDdzRoomRouteQueryPlayer(actor, this, spawning)
+            protoRequestSpawn<DdzRoomMgrQueryPlayerAsk, DdzRoomMgrQueryPlayerAnswer> { actor ->
+                ddzRoomRouteService.handleDdzRoomRouteQueryPlayer(actor, this)
             }
         }
     }

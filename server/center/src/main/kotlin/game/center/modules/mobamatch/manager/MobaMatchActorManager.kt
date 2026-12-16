@@ -80,11 +80,8 @@ object MobaMatchActorManager : IService {
     private val ballRoomRouteService: BallRoomRouteService
         get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
 
-    private fun getOrCreateState(
-        actor: MobaMatchActor,
-        spawning: Boolean,
-    ): MobaMatchActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: MobaMatchActor): MobaMatchActorState {
+        if (!actor.hasState()) {
             actor.state = MobaMatchActorState()
         }
         return actor.state
@@ -121,11 +118,8 @@ object MobaMatchActorManager : IService {
     /*
      功能：在 MobaMatchActor 邮箱内返回当前排队人数快照。
      */
-    fun handleModeStats(
-        actor: MobaMatchActor,
-        spawning: Boolean,
-    ): CenterMobaModeStatsAnswer {
-        val state = getOrCreateState(actor, spawning)
+    fun handleModeStats(actor: MobaMatchActor): CenterMobaModeStatsAnswer {
+        val state = ensureState(actor)
         return CenterMobaModeStatsAnswer.newBuilder()
             .setPvpQueueSize(state.queueList.size)
             .build()
@@ -137,9 +131,8 @@ object MobaMatchActorManager : IService {
     suspend fun handleMatchStart(
         actor: MobaMatchActor,
         request: CenterMobaMatchStartAsk,
-        spawning: Boolean,
     ): CenterMobaMatchStartAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val playerId = request.brief.playerId
         val modeConfig = MobaConfigModule.getModeConfig(MobaConfigModule.MODE_PVP_MATCH)
         if (modeConfig == null || !modeConfig.enabled) {
@@ -206,9 +199,8 @@ object MobaMatchActorManager : IService {
     fun handleMatchCancel(
         actor: MobaMatchActor,
         request: CenterMobaMatchCancelAsk,
-        spawning: Boolean,
     ): CenterMobaMatchCancelAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val removedEntry = state.playerId2QueueEntryMap.remove(request.playerId)
             ?: return CenterMobaMatchCancelAnswer.newBuilder()
                 .setCode(ErrorCode.MatchNotInQueue)
@@ -233,9 +225,8 @@ object MobaMatchActorManager : IService {
     suspend fun handleFillCheckTimeout(
         actor: MobaMatchActor,
         checkSeq: Long,
-        spawning: Boolean,
     ) {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         if (checkSeq != state.fillCheckSeq || state.queueList.isEmpty()) {
             return
         }

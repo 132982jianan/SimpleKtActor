@@ -45,11 +45,8 @@ object MjMatchService : IService {
     /*
      功能：在 MjMatchActor 邮箱内统计并返回各麻将场次当前排队人数。
      */
-    fun handleMjQueueStats(
-        actor: MjMatchActor,
-        spawning: Boolean,
-    ): CenterMjQueueStatsAnswer {
-        return mjMatchActorManager.handleMjQueueStats(actor, spawning)
+    fun handleMjQueueStats(actor: MjMatchActor): CenterMjQueueStatsAnswer {
+        return mjMatchActorManager.handleMjQueueStats(actor)
     }
 
     /*
@@ -58,9 +55,8 @@ object MjMatchService : IService {
     suspend fun handleMjMatchJoinQueue(
         actor: MjMatchActor,
         request: CenterJoinMjMatchAsk,
-        spawning: Boolean,
     ): CenterJoinMjMatchAnswer {
-        return mjMatchActorManager.handleMjMatchJoinQueue(actor, request, spawning)
+        return mjMatchActorManager.handleMjMatchJoinQueue(actor, request)
     }
 
     /*
@@ -69,8 +65,7 @@ object MjMatchService : IService {
     fun handleMjMatchCancelQueue(
         actor: MjMatchActor,
         request: CenterCancelMjMatchAsk,
-        spawning: Boolean,
     ): CenterCancelMjMatchAnswer {
-        return mjMatchActorManager.handleMjMatchCancelQueue(actor, request, spawning)
+        return mjMatchActorManager.handleMjMatchCancelQueue(actor, request)
     }
 }

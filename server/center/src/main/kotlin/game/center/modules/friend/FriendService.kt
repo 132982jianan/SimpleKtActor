@@ -45,6 +45,7 @@ import game.rpc.proto.CenterFriendSearchAnswer
 import game.rpc.proto.CenterFriendSearchAsk
 import game.rpc.proto.CenterFriendSendGiftAnswer
 import game.rpc.proto.CenterFriendSendGiftAsk
+import game.rpc.proto.FriendInternalSyncAnswer
 import game.rpc.proto.FriendInternalSyncAsk
 import game.rpc.proto.FriendRelationSnapshotAnswer
 
@@ -101,99 +102,109 @@ object FriendService : IService {
     /*
      功能：校验目标玩家和当前关系，向对方发起好友申请。
      */
-    suspend fun handleFriendApply(state: FriendActorState, request: FriendApplyReq): FriendApplyResp {
-        return friendActorManager.handleFriendApply(state, request)
+    suspend fun handleFriendApply(actor: FriendActor, ask: CenterFriendApplyAsk): CenterFriendApplyAnswer {
+        val response = friendActorManager.handleFriendApply(actor, ask.request)
+        return CenterFriendApplyAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：返回收到的好友申请及申请人的资料。
      */
-    suspend fun handleFriendApplyList(state: FriendActorState): FriendApplyListResp {
-        return friendActorManager.handleFriendApplyList(state)
+    suspend fun handleFriendApplyList(actor: FriendActor): CenterFriendApplyListAnswer {
+        val response = friendActorManager.handleFriendApplyList(actor)
+        return CenterFriendApplyListAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：解除好友关系并通知对方同步。
      */
-    suspend fun handleFriendDelete(state: FriendActorState, request: FriendDeleteReq): FriendDeleteResp {
-        return friendActorManager.handleFriendDelete(state, request)
+    suspend fun handleFriendDelete(actor: FriendActor, ask: CenterFriendDeleteAsk): CenterFriendDeleteAnswer {
+        val response = friendActorManager.handleFriendDelete(actor, ask.request)
+        return CenterFriendDeleteAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：处理对好友申请的通过或拒绝，并同步双方状态。
      */
-    suspend fun handleFriendApplyDecision(state: FriendActorState, request: FriendHandleApplyReq): FriendHandleApplyResp {
-        return friendActorManager.handleFriendApplyDecision(state, request)
+    suspend fun handleFriendApplyDecision(
+        actor: FriendActor,
+        ask: CenterFriendHandleApplyAsk,
+    ): CenterFriendHandleApplyAnswer {
+        val response = friendActorManager.handleFriendApplyDecision(actor, ask.request)
+        return CenterFriendHandleApplyAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：读取好友列表并附上玩家资料和在线状态。
      */
-    suspend fun handleFriendList(state: FriendActorState): FriendListResp {
-        return friendActorManager.handleFriendList(state)
+    suspend fun handleFriendList(actor: FriendActor): CenterFriendListAnswer {
+        val response = friendActorManager.handleFriendList(actor)
+        return CenterFriendListAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：根据可推荐玩家和配置数量返回好友候选列表。
      */
-    suspend fun handleFriendRecommend(selfId: Long): FriendRecommendResp {
-        return friendQueryManager.handleFriendRecommend(selfId)
+    suspend fun handleFriendRecommend(
+        actor: FriendManagerActor,
+        ask: CenterFriendRecommendAsk,
+    ): CenterFriendRecommendAnswer {
+        val response = friendQueryManager.handleFriendRecommend(actor, ask.playerId)
+        return CenterFriendRecommendAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：按玩家 ID 或昵称搜索玩家并排除自己。
      */
-    suspend fun handleFriendSearch(selfId: Long, request: FriendSearchReq): FriendSearchResp {
-        return friendQueryManager.handleFriendSearch(selfId, request)
-    }
-
-    /*
-     功能：首次访问时为好友 Actor 装载玩家的关系数据。
-     */
-    suspend fun loadFriendStateIfNeeded(actor: FriendActor, spawning: Boolean) {
-        friendActorManager.ensureLoaded(actor, spawning)
+    suspend fun handleFriendSearch(
+        actor: FriendManagerActor,
+        ask: CenterFriendSearchAsk,
+    ): CenterFriendSearchAnswer {
+        val response = friendQueryManager.handleFriendSearch(actor, ask.playerId, ask.request)
+        return CenterFriendSearchAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：核对待领礼物及当日额度，返回实际领取数量供 Game 入账。
      */
-    suspend fun handleClaimGift(state: FriendActorState, fromPlayerId: Long): CenterFriendClaimGiftAnswer {
-        return friendActorManager.handleClaimGift(state, fromPlayerId)
+    suspend fun handleClaimGift(actor: FriendActor, ask: CenterFriendClaimGiftAsk): CenterFriendClaimGiftAnswer {
+        return friendActorManager.handleClaimGift(actor, ask.fromPlayerId)
     }
 
     /*
      功能：在目标玩家的好友 Actor 中应用对端的关系或礼物变更。
      */
-    suspend fun handleFriendInternalSync(state: FriendActorState, req: FriendInternalSyncAsk): Boolean {
-        return friendActorManager.handleInternalSync(state, req)
+    suspend fun handleFriendInternalSync(actor: FriendActor, ask: FriendInternalSyncAsk): FriendInternalSyncAnswer {
+        val applied = friendActorManager.handleInternalSync(actor, ask)
+        return FriendInternalSyncAnswer.newBuilder().setOk(applied).build()
     }
 
     /*
      功能：批量领取待收礼物，并受每日领礼额度限制。
      */
-    suspend fun handleOneKeyClaim(state: FriendActorState): CenterFriendOneKeyClaimAnswer {
-        return friendActorManager.handleOneKeyClaim(state)
+    suspend fun handleOneKeyClaim(actor: FriendActor): CenterFriendOneKeyClaimAnswer {
+        return friendActorManager.handleOneKeyClaim(actor)
     }
 
     /*
      功能：根据当日剩余额度和可支付份数给好友分发送礼。
      */
-    suspend fun handleOneKeySend(state: FriendActorState, maxSendCount: Int): CenterFriendOneKeySendAnswer {
-        return friendActorManager.handleOneKeySend(state, maxSendCount)
+    suspend fun handleOneKeySend(actor: FriendActor, ask: CenterFriendOneKeySendAsk): CenterFriendOneKeySendAnswer {
+        return friendActorManager.handleOneKeySend(actor, ask.maxSendCount)
     }
 
     /*
      功能：检查好友关系及当日送礼限制，记录赠送并同步收礼方。
      */
-    suspend fun handleSendGift(state: FriendActorState, targetPlayerId: Long): CenterFriendSendGiftAnswer {
-        return friendActorManager.handleSendGift(state, targetPlayerId)
+    suspend fun handleSendGift(actor: FriendActor, ask: CenterFriendSendGiftAsk): CenterFriendSendGiftAnswer {
+        return friendActorManager.handleSendGift(actor, ask.targetPlayerId)
     }
 
     /*
      功能：返回当前好友关系快照，供查询和推荐使用。
      */
-    fun handleFriendRelationSnapshot(state: FriendActorState): FriendRelationSnapshotAnswer {
-        return friendActorManager.handleFriendRelationSnapshot(state)
+    suspend fun handleFriendRelationSnapshot(actor: FriendActor): FriendRelationSnapshotAnswer {
+        return friendActorManager.handleFriendRelationSnapshot(actor)
     }
 
     /*

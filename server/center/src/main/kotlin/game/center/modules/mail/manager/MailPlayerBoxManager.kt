@@ -68,15 +68,16 @@ object MailPlayerBoxManager : IService {
     private val logger = KotlinLogging.logger {}
 
     /*
-     功能：懒加载单玩家未过期的个人邮件列表并刷新空闲卸载定时器。
+     功能：确保 MailActor 状态已初始化并从 MongoDB 懒加载未过期个人邮件，同时刷新空闲卸载计时。
      */
-    suspend fun ensureLoaded(actor: MailActor, spawning: Boolean) {
+    private suspend fun ensureLoaded(actor: MailActor): MailActorState {
         val playerId = actor.actorId.playerId
-        if (spawning || !actor.hasState()) {
-            actor.state = MailActorState(playerId = playerId)
+        if (!actor.hasState()) {
+            val state = MailActorState(playerId = playerId)
+            actor.state = state
             actor.onClose {
-                actor.state.idleTimerJob?.cancel()
-                actor.state.idleTimerJob = null
+                state.idleTimerJob?.cancel()
+                state.idleTimerJob = null
             }
         }
         val state = actor.state
@@ -94,6 +95,7 @@ object MailPlayerBoxManager : IService {
             state.loaded = true
         }
         touchActive(actor)
+        return state
     }
 
     /*
@@ -144,7 +146,7 @@ object MailPlayerBoxManager : IService {
      功能：向个人收件箱投递 1 封新邮件，落盘后执行 100 封上限淘汰并向在线玩家实时推送红点。
      */
     suspend fun handleDeliverMail(actor: MailActor, ask: MailActorDeliverAsk): MailActorDeliverAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         purgeExpiredInMemory(state, GameClock.nowMillis())
         val mailId = idService.newMailId()
         val rewardList = ask.rewardsList.map { MailRewardEntry.fromProto(it) }
@@ -198,7 +200,7 @@ object MailPlayerBoxManager : IService {
         actor: MailActor,
         ask: MailActorListWithGlobalsAsk,
     ): CenterMailListAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
         mergeGlobalMails(state, ask.newGlobalMailsList)
@@ -229,7 +231,7 @@ object MailPlayerBoxManager : IService {
         actor: MailActor,
         ask: MailActorSummaryWithGlobalsAsk,
     ): CenterMailSummaryAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
         mergeGlobalMails(state, ask.newGlobalMailsList)
@@ -246,7 +248,7 @@ object MailPlayerBoxManager : IService {
      功能：将指定个人邮件标记为已读并持久化。
      */
     suspend fun handleRead(actor: MailActor, request: MailReadReq): MailReadResp {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
         val existingDoc = state.mailId2DocMap[request.mailId]
@@ -273,7 +275,7 @@ object MailPlayerBoxManager : IService {
      功能：切换指定个人邮件的锁定/解锁状态（锁定邮件免疫单删、一键删除与 100 封上限淘汰）。
      */
     suspend fun handleLock(actor: MailActor, request: MailLockReq): MailLockResp {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
         val existingDoc = state.mailId2DocMap[request.mailId]
@@ -301,7 +303,7 @@ object MailPlayerBoxManager : IService {
      功能：切换指定个人邮件的收藏星标状态。
      */
     suspend fun handleMark(actor: MailActor, request: MailMarkReq): MailMarkResp {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
         val existingDoc = state.mailId2DocMap[request.mailId]
@@ -329,7 +331,7 @@ object MailPlayerBoxManager : IService {
      功能：两阶段无锁领奖阶段一：串行校验并标记邮件已读已领，返回待入账的合并附件列表。
      */
     suspend fun handleClaim(actor: MailActor, request: MailClaimReq): MailClaimResp {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val now = GameClock.now()
         val nowMillis = now.toEpochMilliseconds()
         purgeExpiredInMemory(state, nowMillis)
@@ -404,7 +406,7 @@ object MailPlayerBoxManager : IService {
      功能：单删或一键删除已读已领且未锁定的邮件，绝对保护已锁定与未领附件邮件。
      */
     suspend fun handleDelete(actor: MailActor, request: MailDeleteReq): MailDeleteResp {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
 

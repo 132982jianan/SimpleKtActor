@@ -57,11 +57,8 @@ object FishRoomMgrActorManager : IService {
     private val mjRoomRouteService: MjRoomRouteService
         get() = SingletonFactory.getInst(MjRoomRouteService::class.java)
 
-    private fun getOrCreateState(
-        actor: FishRoomMgrActor,
-        spawning: Boolean,
-    ): FishRoomMgrActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: FishRoomMgrActor): FishRoomMgrActorState {
+        if (!actor.hasState()) {
             actor.state = FishRoomMgrActorState()
         }
         return actor.state
@@ -70,11 +67,8 @@ object FishRoomMgrActorManager : IService {
     /*
      功能：统计各捕鱼场次当前活跃房间数与在座/观战总人数。
      */
-    fun handleFishRoomTierStats(
-        actor: FishRoomMgrActor,
-        spawning: Boolean,
-    ): CenterFishTierStatsAnswer {
-        val state = getOrCreateState(actor, spawning)
+    fun handleFishRoomTierStats(actor: FishRoomMgrActor): CenterFishTierStatsAnswer {
+        val state = ensureState(actor)
         val builder = CenterFishTierStatsAnswer.newBuilder()
         for ((tierId, roomIds) in state.tierId2RoomIdSetMap) {
             var activeRooms = 0
@@ -98,9 +92,8 @@ object FishRoomMgrActorManager : IService {
     fun handleFishRoomList(
         actor: FishRoomMgrActor,
         request: CenterFishRoomListAsk,
-        spawning: Boolean,
     ): CenterFishRoomListAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val tierConfig = FishConfigModule.getEnabledTier(request.tierId)
             ?: return CenterFishRoomListAnswer.newBuilder()
                 .setCode(ErrorCode.FishTierNotFound)
@@ -125,9 +118,8 @@ object FishRoomMgrActorManager : IService {
     suspend fun handleFishRoomEnter(
         actor: FishRoomMgrActor,
         request: CenterEnterFishRoomAsk,
-        spawning: Boolean,
     ): CenterEnterFishRoomAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val playerId = request.playerId
 
         // 1. 单向只读校验：不得与五子棋、斗地主或麻将对局冲突
@@ -260,9 +252,8 @@ object FishRoomMgrActorManager : IService {
     fun handleFishRoomSyncStats(
         actor: FishRoomMgrActor,
         request: CenterSyncFishRoomStatsAsk,
-        spawning: Boolean,
     ): CenterSyncFishRoomStatsAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val summary = state.roomId2FishRoomSummaryMap[request.roomId]
         if (summary != null) {
             summary.seatedCount = request.seatedCount.coerceAtLeast(0)
@@ -282,9 +273,8 @@ object FishRoomMgrActorManager : IService {
     fun handleFishRoomClosed(
         actor: FishRoomMgrActor,
         request: CenterFishRoomClosedAsk,
-        spawning: Boolean,
     ): CenterFishRoomClosedAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val removed = state.roomId2FishRoomSummaryMap.remove(request.roomId)
         if (removed != null) {
             state.tierId2RoomIdSetMap[removed.tierId]?.remove(request.roomId)
@@ -310,9 +300,8 @@ object FishRoomMgrActorManager : IService {
     fun handleFishRoomQueryPlayer(
         actor: FishRoomMgrActor,
         request: FishRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): FishRoomMgrQueryPlayerAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val roomId = state.playerId2FishRoomIdMap[request.playerId]
         val summary = if (roomId != null) {
             state.roomId2FishRoomSummaryMap[roomId]

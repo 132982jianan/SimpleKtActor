@@ -33,32 +33,27 @@ class BallRoomMgrActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.BallMatchActor -> Center.BallRoomMgrActor）登记新建球球房间及参战真人路由。
-            protoRequestSpawn<BallRoomMgrRegisterAsk, BallRoomMgrRegisterAnswer> { actor, spawning ->
-                ballRoomRouteService.ensureBallRoomMgrState(actor, spawning)
+            protoRequestSpawn<BallRoomMgrRegisterAsk, BallRoomMgrRegisterAnswer> { actor ->
                 ballRoomRouteService.handleBallRoomMgrRegister(actor, this)
             }
 
             //功能：（CenterRpcImpl / 各玩法匹配 Actor -> Center.BallRoomMgrActor）查询玩家当前是否处于活跃球球房间中。
-            protoRequestSpawn<BallRoomMgrQueryPlayerAsk, BallRoomMgrQueryPlayerAnswer> { actor, spawning ->
-                ballRoomRouteService.ensureBallRoomMgrState(actor, spawning)
+            protoRequestSpawn<BallRoomMgrQueryPlayerAsk, BallRoomMgrQueryPlayerAnswer> { actor ->
                 ballRoomRouteService.handleBallRoomMgrQueryPlayer(actor, this)
             }
 
             //功能：（Center.BallMatchActor -> Center.BallRoomMgrActor）查询各球球场次当前在玩真人总人数。
-            protoRequestSpawn<BallRoomMgrTierPlayingStatsAsk, BallRoomMgrTierPlayingStatsAnswer> { actor, spawning ->
-                ballRoomRouteService.ensureBallRoomMgrState(actor, spawning)
+            protoRequestSpawn<BallRoomMgrTierPlayingStatsAsk, BallRoomMgrTierPlayingStatsAnswer> { actor ->
                 ballRoomRouteService.handleBallRoomMgrTierPlayingStats(actor)
             }
 
             //功能：（Room.BallRoomActor -> Center.BallRoomMgrActor）玩家主动离房时注销个人球球路由。
-            protoRequestSpawn<CenterBallPlayerLeftRoomAsk, CenterBallPlayerLeftRoomAnswer> { actor, spawning ->
-                ballRoomRouteService.ensureBallRoomMgrState(actor, spawning)
+            protoRequestSpawn<CenterBallPlayerLeftRoomAsk, CenterBallPlayerLeftRoomAnswer> { actor ->
                 ballRoomRouteService.handleBallRoomMgrPlayerLeft(actor, this)
             }
 
             //功能：（Room.BallRoomActor -> Center.BallRoomMgrActor）球球房间终局或停服时注销全房路由。
-            protoRequestSpawn<CenterBallRoomFinishedAsk, CenterBallRoomFinishedAnswer> { actor, spawning ->
-                ballRoomRouteService.ensureBallRoomMgrState(actor, spawning)
+            protoRequestSpawn<CenterBallRoomFinishedAsk, CenterBallRoomFinishedAnswer> { actor ->
                 ballRoomRouteService.handleBallRoomMgrRoomFinished(actor, this)
             }
         }

@@ -48,9 +48,8 @@ object GomokuRoomRouteService : IService {
     fun handleGomokuRoomRouteRegister(
         actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): GomokuRoomMgrRegisterAnswer {
-        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRegister(actor, request, spawning)
+        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRegister(actor, request)
     }
 
     /*
@@ -59,9 +58,8 @@ object GomokuRoomRouteService : IService {
     fun handleGomokuRoomRouteQueryPlayer(
         actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): GomokuRoomMgrQueryPlayerAnswer {
-        return gomokuRoomMgrActorManager.handleGomokuRoomRouteQueryPlayer(actor, request, spawning)
+        return gomokuRoomMgrActorManager.handleGomokuRoomRouteQueryPlayer(actor, request)
     }
 
     /*
@@ -70,8 +68,7 @@ object GomokuRoomRouteService : IService {
     fun handleGomokuRoomRouteRemove(
         actor: GomokuRoomMgrActor,
         request: CenterGomokuRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterGomokuRoomFinishedAnswer {
-        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRemove(actor, request, spawning)
+        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRemove(actor, request)
     }
 }

@@ -76,7 +76,7 @@ class BallRoomActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.BallMatchActor -> Room.BallRoomActor）创建纯内存球球房间并启动 20Hz 物理与 AOI 引擎。
-            protoRequestSpawn<BallRoomCreateAsk, BallRoomCreateAnswer> { actor, _ ->
+            protoRequestSpawn<BallRoomCreateAsk, BallRoomCreateAnswer> { actor ->
                 ballRoomService.handleBallRoomCreate(actor, this)
             }
 

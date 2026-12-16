@@ -1,8 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.ddzmatch.actor.DdzMatchActor
-import game.center.modules.mjmatch.actor.MjMatchActor
-import game.center.modules.mjroommgr.actor.MjRoomMgrActor
 import game.center.modules.mjroommgr.MjRoomRouteService
 import game.center.modules.mjroommgr.actor.MjRoomMgrActorId
 import game.center.modules.mjroommgr.actor.MjRoomMgrActorState
@@ -32,18 +29,18 @@ class MjRoomMgrActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.MjMatchActor -> Center.MjRoomMgrActor）登记新建麻将房间路由与四方玩家索引。
-            protoRequestSpawn<MjRoomMgrRegisterAsk, MjRoomMgrRegisterAnswer> { actor, spawning ->
-                mjRoomRouteService.handleMjRoomRouteRegister(actor, this, spawning)
+            protoRequestSpawn<MjRoomMgrRegisterAsk, MjRoomMgrRegisterAnswer> { actor ->
+                mjRoomRouteService.handleMjRoomRouteRegister(actor, this)
             }
 
             //功能：（Room.MjRoomActor -> Center.MjRoomMgrActor）终局时清理麻将房间路由索引。
-            protoRequestSpawn<CenterMjRoomFinishedAsk, CenterMjRoomFinishedAnswer> { actor, spawning ->
-                mjRoomRouteService.handleMjRoomRouteRemove(actor, this, spawning)
+            protoRequestSpawn<CenterMjRoomFinishedAsk, CenterMjRoomFinishedAnswer> { actor ->
+                mjRoomRouteService.handleMjRoomRouteRemove(actor, this)
             }
 
             //功能：（Center.CenterRpcImpl、Center.MatchActor、Center.DdzMatchActor 或 Center.MjMatchActor -> Center.MjRoomMgrActor）查询玩家当前所在麻将房间路由。
-            protoRequestSpawn<MjRoomMgrQueryPlayerAsk, MjRoomMgrQueryPlayerAnswer> { actor, spawning ->
-                mjRoomRouteService.handleMjRoomRouteQueryPlayer(actor, this, spawning)
+            protoRequestSpawn<MjRoomMgrQueryPlayerAsk, MjRoomMgrQueryPlayerAnswer> { actor ->
+                mjRoomRouteService.handleMjRoomRouteQueryPlayer(actor, this)
             }
         }
     }

@@ -46,6 +46,7 @@ import game.rpc.proto.CenterMailSummaryAnswer
 import game.rpc.proto.CenterMailSummaryAsk
 import game.rpc.proto.MailActorDeliverAnswer
 import game.rpc.proto.MailActorDeliverAsk
+import game.rpc.proto.MailActorEvictExpiredAsk
 import game.rpc.proto.MailActorIdleCheckAsk
 import game.rpc.proto.MailActorListWithGlobalsAsk
 import game.rpc.proto.MailActorSummaryWithGlobalsAsk
@@ -173,17 +174,19 @@ object MailService : IService {
     // ==================== MailManagerActor 邮箱内处理入口 ====================
 
     /*
-     功能：在 MailManagerActor 邮箱内确保状态已初始化。
+     功能：在 MailManagerActor 邮箱内执行启动数据库加载与定时清理调度。
      */
-    fun ensureMailManagerState(actor: MailManagerActor, spawning: Boolean) {
-        mailManagerActorManager.ensureState(actor, spawning)
+    suspend fun handleMailManagerInit(actor: MailManagerActor): ActorAnswer {
+        mailManagerActorManager.handleInitFromDatabase(actor)
+        return ActorAnswer.newBuilder().setOk(true).build()
     }
 
     /*
-     功能：在 MailManagerActor 邮箱内执行启动数据库加载与定时清理调度。
+     功能：在 MailManagerActor 邮箱内响应每小时定时清理触发。
      */
-    suspend fun handleMailManagerInit(actor: MailManagerActor, spawning: Boolean) {
-        mailManagerActorManager.handleInitFromDatabase(actor, spawning)
+    suspend fun handleMailManagerCleanTick(actor: MailManagerActor): ActorAnswer {
+        mailManagerActorManager.handleCleanExpired(actor, CenterMailCleanExpiredAsk.getDefaultInstance())
+        return ActorAnswer.newBuilder().setOk(true).build()
     }
 
     /*
@@ -209,7 +212,7 @@ object MailService : IService {
     /*
      功能：在 MailManagerActor 邮箱内处理全服邮件列表查询。
      */
-    fun handleMailManagerListGlobal(actor: MailManagerActor): CenterMailListGlobalAnswer {
+    suspend fun handleMailManagerListGlobal(actor: MailManagerActor): CenterMailListGlobalAnswer {
         return mailManagerActorManager.handleListGlobal(actor)
     }
 
@@ -226,8 +229,11 @@ object MailService : IService {
     /*
      功能：在 MailManagerActor 邮箱内处理系统/运维定向发件。
      */
-    suspend fun handleMailManagerSendPlayer(ask: CenterMailSendPlayerAsk): CenterMailSendPlayerAnswer {
-        return mailManagerActorManager.handleSendPlayer(ask)
+    suspend fun handleMailManagerSendPlayer(
+        actor: MailManagerActor,
+        ask: CenterMailSendPlayerAsk,
+    ): CenterMailSendPlayerAnswer {
+        return mailManagerActorManager.handleSendPlayer(actor, ask)
     }
 
     /*
@@ -253,24 +259,19 @@ object MailService : IService {
     // ==================== MailActor 邮箱内处理入口 ====================
 
     /*
-     功能：在 MailActor 邮箱内懒加载玩家收件箱。
-     */
-    suspend fun ensureMailBoxLoaded(actor: MailActor, spawning: Boolean) {
-        mailPlayerBoxManager.ensureLoaded(actor, spawning)
-    }
-
-    /*
      功能：在 MailActor 邮箱内处理空闲超时卸载检查。
      */
-    fun handleMailActorIdleCheck(actor: MailActor, ask: MailActorIdleCheckAsk) {
+    fun handleMailActorIdleCheck(actor: MailActor, ask: MailActorIdleCheckAsk): ActorAnswer {
         mailPlayerBoxManager.handleIdleCheck(actor, ask)
+        return ActorAnswer.newBuilder().setOk(true).build()
     }
 
     /*
      功能：在 MailActor 邮箱内剔除已过期邮件。
      */
-    fun handleMailActorEvictExpired(actor: MailActor, cutoffMillis: Long) {
-        mailPlayerBoxManager.handleEvictExpired(actor, cutoffMillis)
+    fun handleMailActorEvictExpired(actor: MailActor, ask: MailActorEvictExpiredAsk): ActorAnswer {
+        mailPlayerBoxManager.handleEvictExpired(actor, ask.cutoffMillis)
+        return ActorAnswer.newBuilder().setOk(true).build()
     }
 
     /*
@@ -303,35 +304,40 @@ object MailService : IService {
     /*
      功能：在 MailActor 邮箱内处理标记已读。
      */
-    suspend fun handleMailActorRead(actor: MailActor, request: MailReadReq): MailReadResp {
-        return mailPlayerBoxManager.handleRead(actor, request)
+    suspend fun handleMailActorRead(actor: MailActor, ask: CenterMailReadAsk): CenterMailReadAnswer {
+        val response = mailPlayerBoxManager.handleRead(actor, ask.request)
+        return CenterMailReadAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：在 MailActor 邮箱内处理锁定/解锁切换。
      */
-    suspend fun handleMailActorLock(actor: MailActor, request: MailLockReq): MailLockResp {
-        return mailPlayerBoxManager.handleLock(actor, request)
+    suspend fun handleMailActorLock(actor: MailActor, ask: CenterMailLockAsk): CenterMailLockAnswer {
+        val response = mailPlayerBoxManager.handleLock(actor, ask.request)
+        return CenterMailLockAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：在 MailActor 邮箱内处理收藏/取消收藏切换。
      */
-    suspend fun handleMailActorMark(actor: MailActor, request: MailMarkReq): MailMarkResp {
-        return mailPlayerBoxManager.handleMark(actor, request)
+    suspend fun handleMailActorMark(actor: MailActor, ask: CenterMailMarkAsk): CenterMailMarkAnswer {
+        val response = mailPlayerBoxManager.handleMark(actor, ask.request)
+        return CenterMailMarkAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：在 MailActor 邮箱内处理单封或一键领奖。
      */
-    suspend fun handleMailActorClaim(actor: MailActor, request: MailClaimReq): MailClaimResp {
-        return mailPlayerBoxManager.handleClaim(actor, request)
+    suspend fun handleMailActorClaim(actor: MailActor, ask: CenterMailClaimAsk): CenterMailClaimAnswer {
+        val response = mailPlayerBoxManager.handleClaim(actor, ask.request)
+        return CenterMailClaimAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：在 MailActor 邮箱内处理单删或一键删除邮件。
      */
-    suspend fun handleMailActorDelete(actor: MailActor, request: MailDeleteReq): MailDeleteResp {
-        return mailPlayerBoxManager.handleDelete(actor, request)
+    suspend fun handleMailActorDelete(actor: MailActor, ask: CenterMailDeleteAsk): CenterMailDeleteAnswer {
+        val response = mailPlayerBoxManager.handleDelete(actor, ask.request)
+        return CenterMailDeleteAnswer.newBuilder().setResponse(response).build()
     }
 }

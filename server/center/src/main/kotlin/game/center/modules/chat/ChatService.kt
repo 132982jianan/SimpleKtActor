@@ -33,22 +33,22 @@ object ChatService : IService {
      功能：按频道读取本服世界聊天、跨服战区聊天或指定私聊会话的最近消息。
      */
     suspend fun handleChatHistory(
-        state: ChatActorState,
-        playerId: Long,
-        request: ChatHistoryReq,
-    ): ChatHistoryResp {
-        return chatActorManager.handleChatHistory(state, playerId, request)
+        actor: ChatActor,
+        ask: CenterChatHistoryAsk,
+    ): CenterChatHistoryAnswer {
+        val response = chatActorManager.handleChatHistory(actor, ask.playerId, ask.request)
+        return CenterChatHistoryAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验频道和发送内容，保存聊天记录并推送给接收玩家。
      */
     suspend fun handleChatSend(
-        state: ChatActorState,
-        senderId: Long,
-        request: ChatSendReq,
-    ): ChatSendResp {
-        return chatActorManager.handleChatSend(state, senderId, request)
+        actor: ChatActor,
+        ask: CenterChatSendAsk,
+    ): CenterChatSendAnswer {
+        val response = chatActorManager.handleChatSend(actor, ask.playerId, ask.request)
+        return CenterChatSendAnswer.newBuilder().setResponse(response).build()
     }
 
     /*

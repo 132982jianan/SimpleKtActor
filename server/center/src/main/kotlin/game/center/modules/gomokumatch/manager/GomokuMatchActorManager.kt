@@ -70,11 +70,8 @@ object GomokuMatchActorManager : IService {
     private val ballRoomRouteService: BallRoomRouteService
         get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
 
-    /*
-     功能：取得 Actor 的当前状态，首次投递时初始化状态。
-     */
-    private fun getOrCreateState(actor: GomokuMatchActor, spawning: Boolean): GomokuMatchActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: GomokuMatchActor): GomokuMatchActorState {
+        if (!actor.hasState()) {
             actor.state = GomokuMatchActorState()
         }
         return actor.state
@@ -86,10 +83,8 @@ object GomokuMatchActorManager : IService {
     suspend fun handleGomokuMatchJoinQueue(
         actor: GomokuMatchActor,
         request: CenterJoinGomokuMatchAsk,
-        spawning: Boolean,
     ): CenterJoinGomokuMatchAnswer {
-        val state = getOrCreateState(actor, spawning)
-        return handleJoin(state, request)
+        return handleJoin(ensureState(actor), request)
     }
 
     /*
@@ -98,9 +93,8 @@ object GomokuMatchActorManager : IService {
     fun handleGomokuMatchCancelQueue(
         actor: GomokuMatchActor,
         request: CenterCancelGomokuMatchAsk,
-        spawning: Boolean,
     ): CenterCancelGomokuMatchAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val removedFromQueue = state.playerId2MatchEntryMap.remove(request.playerId) != null
         return CenterCancelGomokuMatchAnswer.newBuilder()
             .setCode(if (removedFromQueue) ErrorCode.ErrOk else ErrorCode.MatchNotInQueue)

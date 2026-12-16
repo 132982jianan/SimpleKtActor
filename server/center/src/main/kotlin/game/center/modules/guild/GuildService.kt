@@ -114,37 +114,39 @@ object GuildService : IService {
     /*
      功能：返回当前公会的最近聊天记录。
      */
-    fun handleGuildChatHistory(state: GuildActorState): ChatHistoryResp {
-        return guildActorManager.handleGuildChatHistory(state)
+    fun handleGuildChatHistory(actor: GuildActor): CenterGuildChatHistoryAnswer {
+        val response = guildActorManager.handleGuildChatHistory(actor.state)
+        return CenterGuildChatHistoryAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验公会聊天内容，保存记录并推送给公会成员。
      */
     suspend fun handleGuildChatSend(
-        state: GuildActorState,
-        senderId: Long,
-        request: ChatSendReq,
-    ): ChatSendResp {
-        return guildActorManager.handleGuildChatSend(state, senderId, request)
+        actor: GuildActor,
+        ask: CenterGuildChatSendAsk,
+    ): CenterGuildChatSendAnswer {
+        val response = guildActorManager.handleGuildChatSend(actor.state, ask.playerId, ask.request)
+        return CenterGuildChatSendAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验申请人和公会容量，按入会设置直接接纳或记录申请。
      */
-    suspend fun handleGuildApply(state: GuildActorState, applicantId: Long): GuildApplyResp {
-        return guildActorManager.handleGuildApply(state, applicantId)
+    suspend fun handleGuildApply(actor: GuildActor, ask: CenterGuildApplyAsk): CenterGuildApplyAnswer {
+        val response = guildActorManager.handleGuildApply(actor.state, ask.playerId)
+        return CenterGuildApplyAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验会名和玩家归属，建立公会并将创建者登记为会长。
      */
     suspend fun handleGuildCreate(
-        state: GuildManagerActorState,
-        playerId: Long,
-        request: GuildCreateReq,
-    ): GuildCreateResp {
-        return guildIndexManager.handleGuildCreate(state, playerId, request)
+        actor: GuildManagerActor,
+        ask: CenterGuildCreateAsk,
+    ): CenterGuildCreateAnswer {
+        val response = guildIndexManager.handleGuildCreate(actor, ask.playerId, ask.request)
+        return CenterGuildCreateAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
@@ -152,100 +154,103 @@ object GuildService : IService {
      */
     suspend fun handleGuildDisband(
         actor: GuildActor,
-        operatorId: Long,
-    ): GuildDisbandResp {
-        return guildActorManager.handleGuildDisband(actor, operatorId)
+        ask: CenterGuildDisbandAsk,
+    ): CenterGuildDisbandAnswer {
+        val response = guildActorManager.handleGuildDisband(actor, ask.playerId)
+        return CenterGuildDisbandAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验管理权限并处理入会申请，通过时提交全局入会裁决。
      */
     suspend fun handleGuildApplyApproval(
-        state: GuildActorState,
-        operatorId: Long,
-        request: GuildHandleApplyReq,
-    ): GuildHandleApplyResp {
-        return guildActorManager.handleGuildApplyApproval(state, operatorId, request)
+        actor: GuildActor,
+        ask: CenterGuildHandleApplyAsk,
+    ): CenterGuildHandleApplyAnswer {
+        val response = guildActorManager.handleGuildApplyApproval(actor.state, ask.playerId, ask.request)
+        return CenterGuildHandleApplyAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：返回当前公会的成员、申请等详情。
      */
-    suspend fun handleGuildInfo(state: GuildActorState): GuildInfoResp {
-        return guildActorManager.handleGuildInfo(state)
+    suspend fun handleGuildInfo(actor: GuildActor): CenterGuildInfoAnswer {
+        val response = guildActorManager.handleGuildInfo(actor.state)
+        return CenterGuildInfoAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验操作者权限，移除目标成员并同步其公会归属。
      */
     suspend fun handleGuildKick(
-        state: GuildActorState,
-        operatorId: Long,
-        request: GuildKickReq,
-    ): GuildKickResp {
-        return guildActorManager.handleGuildKick(state, operatorId, request)
+        actor: GuildActor,
+        ask: CenterGuildKickAsk,
+    ): CenterGuildKickAnswer {
+        val response = guildActorManager.handleGuildKick(actor.state, ask.playerId, ask.request)
+        return CenterGuildKickAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：处理成员主动退会并更新公会归属。
      */
-    suspend fun handleGuildLeave(state: GuildActorState, playerId: Long): GuildLeaveResp {
-        return guildActorManager.handleGuildLeave(state, playerId)
+    suspend fun handleGuildLeave(actor: GuildActor, ask: CenterGuildLeaveAsk): CenterGuildLeaveAnswer {
+        val response = guildActorManager.handleGuildLeave(actor.state, ask.playerId)
+        return CenterGuildLeaveAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：根据筛选条件查询同区服公会索引，返回本服公会列表。
      */
     suspend fun handleGuildList(
-        state: GuildManagerActorState,
-        playerId: Long,
-        request: GuildListReq,
-    ): GuildListResp {
-        return guildIndexManager.handleGuildList(state, playerId, request)
+        actor: GuildManagerActor,
+        ask: CenterGuildListAsk,
+    ): CenterGuildListAnswer {
+        val response = guildIndexManager.handleGuildList(actor, ask.playerId, ask.request)
+        return CenterGuildListAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验操作者权限并更新成员职级。
      */
     suspend fun handleGuildSetRole(
-        state: GuildActorState,
-        operatorId: Long,
-        request: GuildSetRoleReq,
-    ): GuildSetRoleResp {
-        return guildActorManager.handleGuildSetRole(state, operatorId, request)
+        actor: GuildActor,
+        ask: CenterGuildSetRoleAsk,
+    ): CenterGuildSetRoleAnswer {
+        val response = guildActorManager.handleGuildSetRole(actor.state, ask.playerId, ask.request)
+        return CenterGuildSetRoleAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：将会长职级转交给指定成员并刷新公会资料。
      */
     suspend fun handleGuildTransfer(
-        state: GuildActorState,
-        operatorId: Long,
-        request: GuildTransferReq,
-    ): GuildTransferResp {
-        return guildActorManager.handleGuildTransfer(state, operatorId, request)
+        actor: GuildActor,
+        ask: CenterGuildTransferAsk,
+    ): CenterGuildTransferAnswer {
+        val response = guildActorManager.handleGuildTransfer(actor.state, ask.playerId, ask.request)
+        return CenterGuildTransferAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验管理权限并更新公会公告。
      */
     suspend fun handleGuildUpdateNotice(
-        state: GuildActorState,
-        operatorId: Long,
-        request: GuildUpdateNoticeReq,
-    ): GuildUpdateNoticeResp {
-        return guildActorManager.handleGuildUpdateNotice(state, operatorId, request)
+        actor: GuildActor,
+        ask: CenterGuildUpdateNoticeAsk,
+    ): CenterGuildUpdateNoticeAnswer {
+        val response = guildActorManager.handleGuildUpdateNotice(actor.state, ask.playerId, ask.request)
+        return CenterGuildUpdateNoticeAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
      功能：校验管理权限并更新公会入会设置。
      */
     suspend fun handleGuildUpdateSetting(
-        state: GuildActorState,
-        operatorId: Long,
-        request: GuildUpdateSettingReq,
-    ): GuildUpdateSettingResp {
-        return guildActorManager.handleGuildUpdateSetting(state, operatorId, request)
+        actor: GuildActor,
+        ask: CenterGuildUpdateSettingAsk,
+    ): CenterGuildUpdateSettingAnswer {
+        val response = guildActorManager.handleGuildUpdateSetting(actor.state, ask.playerId, ask.request)
+        return CenterGuildUpdateSettingAnswer.newBuilder().setResponse(response).build()
     }
 
     /*
@@ -274,9 +279,8 @@ object GuildService : IService {
     suspend fun handleGuildManagerCommitJoin(
         actor: GuildManagerActor,
         request: GuildCommitJoinAsk,
-        spawning: Boolean,
     ): GuildCommitJoinAnswer {
-        return guildIndexManager.handleGuildManagerCommitJoin(actor, request, spawning)
+        return guildIndexManager.handleGuildManagerCommitJoin(actor, request)
     }
 
     /*
@@ -294,9 +298,8 @@ object GuildService : IService {
     fun handleGuildManagerLookupPlayerGuild(
         actor: GuildManagerActor,
         request: GuildPlayerLookupAsk,
-        spawning: Boolean,
     ): GuildPlayerLookupAnswer {
-        return guildIndexManager.handleGuildManagerLookupPlayerGuild(actor, request, spawning)
+        return guildIndexManager.handleGuildManagerLookupPlayerGuild(actor, request)
     }
 
     /*
@@ -305,9 +308,8 @@ object GuildService : IService {
     fun handleGuildManagerRecordApply(
         actor: GuildManagerActor,
         request: GuildRecordApplyAsk,
-        spawning: Boolean,
     ): GuildRecordApplyAnswer {
-        return guildIndexManager.handleGuildManagerRecordApply(actor, request, spawning)
+        return guildIndexManager.handleGuildManagerRecordApply(actor, request)
     }
 
     /*
@@ -316,9 +318,8 @@ object GuildService : IService {
     suspend fun handleGuildManagerSyncIndex(
         actor: GuildManagerActor,
         request: GuildManagerSyncAsk,
-        spawning: Boolean,
     ): GuildManagerSyncAnswer {
-        return guildIndexManager.handleGuildManagerSyncIndex(actor, request, spawning)
+        return guildIndexManager.handleGuildManagerSyncIndex(actor, request)
     }
 
     /*
@@ -537,20 +538,20 @@ object GuildService : IService {
      功能：在 GuildActor 邮箱内处理 SLG 联盟帮助队列操作。
      */
     suspend fun handleSlgGuildHelpOp(
-        state: GuildActorState,
+        actor: GuildActor,
         request: CenterSlgGuildHelpOpAsk,
     ): CenterSlgGuildHelpOpAnswer {
-        return guildActorManager.handleSlgGuildHelpOp(state, request)
+        return guildActorManager.handleSlgGuildHelpOp(actor.state, request)
     }
 
     /*
      功能：在 GuildActor 邮箱内处理 SLG 联盟科技捐献。
      */
     suspend fun handleSlgGuildTechDonate(
-        state: GuildActorState,
+        actor: GuildActor,
         request: CenterSlgGuildTechDonateAsk,
     ): CenterSlgGuildTechDonateAnswer {
-        return guildActorManager.handleSlgGuildTechDonate(state, request)
+        return guildActorManager.handleSlgGuildTechDonate(actor.state, request)
     }
 
     /*

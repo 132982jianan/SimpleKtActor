@@ -6,6 +6,7 @@ import game.center.modules.ballmatch.manager.BallMatchActorManager
 import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
+import game.rpc.proto.ActorAnswer
 import game.rpc.proto.BallMatchCountdownAsk
 import game.rpc.proto.CenterBallMatchCancelAnswer
 import game.rpc.proto.CenterBallMatchCancelAsk
@@ -49,13 +50,6 @@ object BallMatchService : IService {
     }
 
     /*
-     功能：在 BallMatchActor 邮箱内确保状态已初始化。
-     */
-    fun ensureBallMatchState(actor: BallMatchActor, spawning: Boolean) {
-        manager.ensureState(actor, spawning)
-    }
-
-    /*
      功能：在 BallMatchActor 邮箱内查询各场次排队与在玩人数。
      */
     suspend fun handleBallMatchTierStats(actor: BallMatchActor): CenterBallTierStatsAnswer {
@@ -79,7 +73,8 @@ object BallMatchService : IService {
     /*
      功能：在 BallMatchActor 邮箱内处理开房短倒计时触发事件。
      */
-    suspend fun handleBallMatchCountdown(actor: BallMatchActor, ask: BallMatchCountdownAsk) {
+    suspend fun handleBallMatchCountdown(actor: BallMatchActor, ask: BallMatchCountdownAsk): ActorAnswer {
         manager.handleCountdownFire(actor, ask)
+        return ActorAnswer.newBuilder().setOk(true).build()
     }
 }

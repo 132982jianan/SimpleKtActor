@@ -39,9 +39,8 @@ object GomokuMatchService : IService {
     fun handleGomokuMatchCancelQueue(
         actor: GomokuMatchActor,
         request: CenterCancelGomokuMatchAsk,
-        spawning: Boolean,
     ): CenterCancelGomokuMatchAnswer {
-        return gomokuMatchActorManager.handleGomokuMatchCancelQueue(actor, request, spawning)
+        return gomokuMatchActorManager.handleGomokuMatchCancelQueue(actor, request)
     }
 
     /*
@@ -50,8 +49,7 @@ object GomokuMatchService : IService {
     suspend fun handleGomokuMatchJoinQueue(
         actor: GomokuMatchActor,
         request: CenterJoinGomokuMatchAsk,
-        spawning: Boolean,
     ): CenterJoinGomokuMatchAnswer {
-        return gomokuMatchActorManager.handleGomokuMatchJoinQueue(actor, request, spawning)
+        return gomokuMatchActorManager.handleGomokuMatchJoinQueue(actor, request)
     }
 }

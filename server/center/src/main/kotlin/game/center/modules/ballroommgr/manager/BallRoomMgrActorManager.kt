@@ -22,17 +22,18 @@ object BallRoomMgrActorManager : IService {
     /*
      功能：确保 BallRoomMgrActor 状态已初始化。
      */
-    fun ensureState(actor: BallRoomMgrActor, spawning: Boolean) {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: BallRoomMgrActor): BallRoomMgrActorState {
+        if (!actor.hasState()) {
             actor.state = BallRoomMgrActorState()
         }
+        return actor.state
     }
 
     /*
      功能：登记新建球球房间及参战真人玩家路由映射。
      */
     fun handleRegisterRoom(actor: BallRoomMgrActor, ask: BallRoomMgrRegisterAsk): BallRoomMgrRegisterAnswer {
-        val state = actor.state
+        val state = ensureState(actor)
         val playerSet = LinkedHashSet<Long>(ask.playerIdsList)
         val routeInfo = BallRoomRouteInfo(
             roomId = ask.roomId,
@@ -51,7 +52,7 @@ object BallRoomMgrActorManager : IService {
      功能：查询指定玩家当前是否处于活跃球球房间中。
      */
     fun handleQueryPlayer(actor: BallRoomMgrActor, ask: BallRoomMgrQueryPlayerAsk): BallRoomMgrQueryPlayerAnswer {
-        val state = actor.state
+        val state = ensureState(actor)
         val roomId = state.playerId2RoomIdMap[ask.playerId]
             ?: return BallRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
         val routeInfo = state.roomId2RouteInfoMap[roomId]
@@ -71,7 +72,7 @@ object BallRoomMgrActorManager : IService {
      功能：玩家主动退房时注销其个人球球房间路由。
      */
     fun handlePlayerLeftRoom(actor: BallRoomMgrActor, ask: CenterBallPlayerLeftRoomAsk): CenterBallPlayerLeftRoomAnswer {
-        val state = actor.state
+        val state = ensureState(actor)
         val currentRoomId = state.playerId2RoomIdMap[ask.playerId]
         if (currentRoomId == ask.roomId) {
             state.playerId2RoomIdMap.remove(ask.playerId)
@@ -84,7 +85,7 @@ object BallRoomMgrActorManager : IService {
      功能：球球房间结束或销毁时注销整个房间及全部残留玩家路由。
      */
     fun handleRoomFinished(actor: BallRoomMgrActor, ask: CenterBallRoomFinishedAsk): CenterBallRoomFinishedAnswer {
-        val state = actor.state
+        val state = ensureState(actor)
         val removedRoute = state.roomId2RouteInfoMap.remove(ask.roomId)
         if (removedRoute != null) {
             for (playerId in removedRoute.playerIdSet) {
@@ -105,8 +106,9 @@ object BallRoomMgrActorManager : IService {
      功能：统计各球球场次当前在线在玩真人人数。
      */
     fun handleTierPlayingStats(actor: BallRoomMgrActor): BallRoomMgrTierPlayingStatsAnswer {
+        val state = ensureState(actor)
         val tierId2CountMap = LinkedHashMap<Int, Int>()
-        for (routeInfo in actor.state.roomId2RouteInfoMap.values) {
+        for (routeInfo in state.roomId2RouteInfoMap.values) {
             tierId2CountMap[routeInfo.tierId] = (tierId2CountMap[routeInfo.tierId] ?: 0) + routeInfo.playerIdSet.size
         }
         return BallRoomMgrTierPlayingStatsAnswer.newBuilder()

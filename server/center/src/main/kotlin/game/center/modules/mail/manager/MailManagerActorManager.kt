@@ -69,13 +69,15 @@ object MailManagerActorManager : IService {
     private val logger = KotlinLogging.logger {}
 
     /*
-     功能：启动时从 MongoDB 加载所有未过期的全服邮件模板并启动每小时定时清理调度器。
+     功能：确保 MailManagerActor 状态已初始化，首次访问时从 MongoDB 加载活跃全服邮件模板并启动每小时定时清理调度器。
      */
-    suspend fun handleInitFromDatabase(actor: MailManagerActor, spawning: Boolean) {
-        ensureState(actor, spawning)
+    private suspend fun ensureLoaded(actor: MailManagerActor): MailManagerActorState {
+        if (!actor.hasState()) {
+            actor.state = MailManagerActorState()
+        }
         val state = actor.state
         if (state.initialized) {
-            return
+            return state
         }
         val nowMillis = GameClock.nowMillis()
         val loadedGlobals = Db.dbGlobalMail.findMany(
@@ -101,6 +103,14 @@ object MailManagerActorManager : IService {
             state.cleanTimerJob = null
         }
         logger.info { "MailManagerActor 初始化完成: activeGlobalMails=${state.globalMailId2DocMap.size}" }
+        return state
+    }
+
+    /*
+     功能：响应启动预热通知，确保全服邮件模板已加载并启动每小时定时清理调度器。
+     */
+    suspend fun handleInitFromDatabase(actor: MailManagerActor) {
+        ensureLoaded(actor)
     }
 
     /*
@@ -110,7 +120,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailCleanExpiredAsk,
     ): CenterMailCleanExpiredAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val cutoffMillis = if (ask.cutoffMillis > 0L) ask.cutoffMillis else GameClock.nowMillis()
         val cutoffDate = Date(cutoffMillis)
 
@@ -144,7 +154,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailSendGlobalAsk,
     ): CenterMailSendGlobalAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val title = ask.title.trim()
         val content = ask.content.trim()
         if (title.isEmpty() || content.isEmpty()) {
@@ -195,8 +205,8 @@ object MailManagerActorManager : IService {
     /*
      功能：查询当前所有未过期的全服邮件模板列表。
      */
-    fun handleListGlobal(actor: MailManagerActor): CenterMailListGlobalAnswer {
-        val state = actor.state
+    suspend fun handleListGlobal(actor: MailManagerActor): CenterMailListGlobalAnswer {
+        val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         val builder = CenterMailListGlobalAnswer.newBuilder()
         for (doc in state.globalMailId2DocMap.values.sortedByDescending { it._id }) {
@@ -214,7 +224,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailDeleteGlobalAsk,
     ): CenterMailDeleteGlobalAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val removed = state.globalMailId2DocMap.remove(ask.globalMailId)
         val deletedCount = Db.dbGlobalMail.deleteMany(Filters.eq("_id", ask.globalMailId))
         if (removed == null && deletedCount == 0L) {
@@ -233,7 +243,11 @@ object MailManagerActorManager : IService {
     /*
      功能：系统或运维向指定玩家列表定向发送邮件，逐个路由至目标玩家的 MailActor 串行入箱。
      */
-    suspend fun handleSendPlayer(ask: CenterMailSendPlayerAsk): CenterMailSendPlayerAnswer {
+    suspend fun handleSendPlayer(
+        actor: MailManagerActor,
+        ask: CenterMailSendPlayerAsk,
+    ): CenterMailSendPlayerAnswer {
+        ensureLoaded(actor)
         if (ask.targetPlayerIdsCount == 0) {
             return CenterMailSendPlayerAnswer.newBuilder()
                 .setOk(false)
@@ -303,7 +317,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailListAsk,
     ): CenterMailListAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val (matchedTemplates, latestGlobalId) = collectPendingGlobals(
             state = state,
             lastPulledGlobalMailId = ask.lastPulledGlobalMailId,
@@ -327,7 +341,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailSummaryAsk,
     ): CenterMailSummaryAnswer {
-        val state = actor.state
+        val state = ensureLoaded(actor)
         val (matchedTemplates, latestGlobalId) = collectPendingGlobals(
             state = state,
             lastPulledGlobalMailId = ask.lastPulledGlobalMailId,
@@ -387,14 +401,5 @@ object MailManagerActorManager : IService {
             matched.add(tplBuilder.build())
         }
         return matched to latestGlobalId
-    }
-
-    /*
-     功能：确保 MailManagerActor 状态已初始化。
-     */
-    fun ensureState(actor: MailManagerActor, spawning: Boolean) {
-        if (spawning || !actor.hasState()) {
-            actor.state = MailManagerActorState()
-        }
     }
 }

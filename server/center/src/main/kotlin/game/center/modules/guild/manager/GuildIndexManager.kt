@@ -75,13 +75,10 @@ object GuildIndexManager : IService {
     }
 
     /*
-     功能：取得 Actor 的当前状态，首次投递时初始化状态。
+     功能：确保 GuildManagerActor 状态已初始化。
      */
-    private fun getOrCreateState(
-        actor: GuildManagerActor,
-        spawning: Boolean
-    ): GuildManagerActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: GuildManagerActor): GuildManagerActorState {
+        if (!actor.hasState()) {
             actor.state = GuildManagerActorState()
         }
         return actor.state
@@ -93,9 +90,8 @@ object GuildIndexManager : IService {
     fun handleGuildManagerLookupPlayerGuild(
         actor: GuildManagerActor,
         request: GuildPlayerLookupAsk,
-        spawning: Boolean,
     ): GuildPlayerLookupAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val guildId = state.playerId2GuildIdMap[request.playerId] ?: 0L
         val guildName = if (guildId != 0L) {
             state.guildId2GuildBriefIndexMap[guildId]?.name ?: ""
@@ -114,9 +110,8 @@ object GuildIndexManager : IService {
     fun handleGuildManagerRecordApply(
         actor: GuildManagerActor,
         request: GuildRecordApplyAsk,
-        spawning: Boolean,
     ): GuildRecordApplyAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val code = if (request.playerId in state.playerId2GuildIdMap) {
             ErrorCode.GuildAlreadyIn
         } else if (request.guildId !in state.guildId2GuildBriefIndexMap) {
@@ -134,10 +129,8 @@ object GuildIndexManager : IService {
     suspend fun handleGuildManagerCommitJoin(
         actor: GuildManagerActor,
         request: GuildCommitJoinAsk,
-        spawning: Boolean,
     ): GuildCommitJoinAnswer {
-        val state = getOrCreateState(actor, spawning)
-        return handleCommitJoin(state, request.playerId, request.guildId)
+        return handleCommitJoin(ensureState(actor), request.playerId, request.guildId)
     }
 
     /*
@@ -146,10 +139,8 @@ object GuildIndexManager : IService {
     suspend fun handleGuildManagerSyncIndex(
         actor: GuildManagerActor,
         request: GuildManagerSyncAsk,
-        spawning: Boolean,
     ): GuildManagerSyncAnswer {
-        val state = getOrCreateState(actor, spawning)
-        handleSync(state, request)
+        handleSync(ensureState(actor), request)
         return GuildManagerSyncAnswer.newBuilder().setOk(true).build()
     }
 
@@ -278,10 +269,11 @@ object GuildIndexManager : IService {
      功能：根据筛选条件查询同区服公会索引，返回本服隔离后的公会列表。
      */
     suspend fun handleGuildList(
-        state: GuildManagerActorState,
+        actor: GuildManagerActor,
         playerId: Long,
         request: GuildListReq,
     ): GuildListResp {
+        val state = ensureState(actor)
         val keyword = request.keyword.trim().lowercase()
         val myPendingApplyGuildIds = state.playerId2PendingApplyGuildIdSetMap[playerId] ?: emptySet()
         val playerBrief = try {
@@ -321,10 +313,11 @@ object GuildIndexManager : IService {
      功能：校验会名和玩家归属，建立公会并将创建者登记为会长。
      */
     suspend fun handleGuildCreate(
-        state: GuildManagerActorState,
+        actor: GuildManagerActor,
         playerId: Long,
         request: GuildCreateReq,
     ): GuildCreateResp {
+        val state = ensureState(actor)
         if (playerId in state.playerId2GuildIdMap) {
             return GuildCreateResp.newBuilder().setCode(ErrorCode.GuildAlreadyIn).build()
         }

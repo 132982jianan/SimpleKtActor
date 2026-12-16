@@ -1,6 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.chat.actor.ChatActor
 import game.center.modules.chat.ChatService
 import game.center.modules.chat.actor.ChatActorId
 import game.center.modules.chat.actor.ChatActorState
@@ -28,21 +27,13 @@ class ChatActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.ChatActor）读取世界或私聊聊天历史。
-            protoRequestSpawn<CenterChatHistoryAsk, CenterChatHistoryAnswer> { actor, _ ->
-                if (!actor.hasState()) {
-                    actor.state = ChatActorState()
-                }
-                val response = chatService.handleChatHistory(actor.state, playerId, request)
-                CenterChatHistoryAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterChatHistoryAsk, CenterChatHistoryAnswer> { actor ->
+                chatService.handleChatHistory(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.ChatActor）发送世界或私聊聊天消息。
-            protoRequestSpawn<CenterChatSendAsk, CenterChatSendAnswer> { actor, _ ->
-                if (!actor.hasState()) {
-                    actor.state = ChatActorState()
-                }
-                val response = chatService.handleChatSend(actor.state, playerId, request)
-                CenterChatSendAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterChatSendAsk, CenterChatSendAnswer> { actor ->
+                chatService.handleChatSend(actor, this)
             }
         }
     }

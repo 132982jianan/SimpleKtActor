@@ -25,7 +25,7 @@ class SlgBattleActorHandler : IActorHandler {
     override fun registerHandlers() {
         actorManagerService.serve<SlgBattleActorId, SlgBattleActorState> {
             // 功能：（SlgBattleTickManager 定时器 -> SlgBattleActor）执行 500ms 空间步进与 1Hz 战斗结算拍。
-            protoRequestSpawn<SlgBattleTickAsk, ActorAnswer> { actor, _ ->
+            protoRequestSpawn<SlgBattleTickAsk, ActorAnswer> { actor ->
                 slgBattleService.handleBattleTick(actor, this)
                 ActorAnswer.newBuilder().setOk(true).build()
             }

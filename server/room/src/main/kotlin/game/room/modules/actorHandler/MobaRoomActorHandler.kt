@@ -100,7 +100,7 @@ class MobaRoomActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.MobaMatchActor / Center.MobaRoomMgrActor -> Room.MobaRoomActor）创建纯内存英雄峡谷房间并进入盲选阶段。
-            protoRequestSpawn<MobaRoomCreateAsk, MobaRoomCreateAnswer> { actor, _ ->
+            protoRequestSpawn<MobaRoomCreateAsk, MobaRoomCreateAnswer> { actor ->
                 mobaRoomService.handleMobaRoomCreate(actor, this)
             }
 

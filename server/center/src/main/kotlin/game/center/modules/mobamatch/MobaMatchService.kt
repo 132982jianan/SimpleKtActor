@@ -7,11 +7,13 @@ import game.center.modules.mobamatch.actor.MobaMatchActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
+import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterMobaMatchCancelAnswer
 import game.rpc.proto.CenterMobaMatchCancelAsk
 import game.rpc.proto.CenterMobaMatchStartAnswer
 import game.rpc.proto.CenterMobaMatchStartAsk
 import game.rpc.proto.CenterMobaModeStatsAnswer
+import game.rpc.proto.MobaMatchFillCheckAsk
 
 /*
  功能：Center 5v5 英雄峡谷真人公共匹配领域的唯一对外服务入口。
@@ -46,11 +48,8 @@ object MobaMatchService : IService {
     /*
      功能：在 MobaMatchActor 邮箱内查询当前排队人数。
      */
-    fun handleMobaMatchModeStats(
-        actor: MobaMatchActor,
-        spawning: Boolean,
-    ): CenterMobaModeStatsAnswer {
-        return mobaMatchActorManager.handleModeStats(actor, spawning)
+    fun handleMobaMatchModeStats(actor: MobaMatchActor): CenterMobaModeStatsAnswer {
+        return mobaMatchActorManager.handleModeStats(actor)
     }
 
     /*
@@ -59,9 +58,8 @@ object MobaMatchService : IService {
     suspend fun handleMobaMatchStart(
         actor: MobaMatchActor,
         request: CenterMobaMatchStartAsk,
-        spawning: Boolean,
     ): CenterMobaMatchStartAnswer {
-        return mobaMatchActorManager.handleMatchStart(actor, request, spawning)
+        return mobaMatchActorManager.handleMatchStart(actor, request)
     }
 
     /*
@@ -70,9 +68,8 @@ object MobaMatchService : IService {
     fun handleMobaMatchCancel(
         actor: MobaMatchActor,
         request: CenterMobaMatchCancelAsk,
-        spawning: Boolean,
     ): CenterMobaMatchCancelAnswer {
-        return mobaMatchActorManager.handleMatchCancel(actor, request, spawning)
+        return mobaMatchActorManager.handleMatchCancel(actor, request)
     }
 
     /*
@@ -80,9 +77,9 @@ object MobaMatchService : IService {
      */
     suspend fun handleMobaMatchFillCheck(
         actor: MobaMatchActor,
-        checkSeq: Long,
-        spawning: Boolean,
-    ) {
-        mobaMatchActorManager.handleFillCheckTimeout(actor, checkSeq, spawning)
+        ask: MobaMatchFillCheckAsk,
+    ): ActorAnswer {
+        mobaMatchActorManager.handleFillCheckTimeout(actor, ask.checkSeq)
+        return ActorAnswer.newBuilder().setOk(true).build()
     }
 }

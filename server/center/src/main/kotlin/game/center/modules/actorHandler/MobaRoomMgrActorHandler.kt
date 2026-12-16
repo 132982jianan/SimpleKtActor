@@ -1,8 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.mobamatch.actor.MobaMatchActor
-import game.center.modules.mobaroommgr.actor.MobaRoomMgrActor
-import game.common.actor.Actor
 import game.center.modules.mobaroommgr.MobaRoomRouteService
 import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorId
 import game.center.modules.mobaroommgr.actor.MobaRoomMgrActorState
@@ -52,70 +49,70 @@ class MobaRoomMgrActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor 转发）开启快速人机 1v9 秒建房。
-            protoRequestSpawn<CenterMobaStartBotAsk, CenterMobaStartBotAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleMobaRoomMgrStartBotGame(actor, this, spawning)
+            protoRequestSpawn<CenterMobaStartBotAsk, CenterMobaStartBotAnswer> { actor ->
+                mobaRoomRouteService.handleMobaRoomMgrStartBotGame(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）创建好友约战备战厅。
-            protoRequestSpawn<CenterMobaCustomCreateAsk, CenterMobaCustomCreateAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomCreate(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomCreateAsk, CenterMobaCustomCreateAnswer> { actor ->
+                mobaRoomRouteService.handleCustomCreate(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）邀请指定在线好友加入约战备战厅。
-            protoRequestSpawn<CenterMobaCustomInviteAsk, CenterMobaCustomInviteAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomInvite(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomInviteAsk, CenterMobaCustomInviteAnswer> { actor ->
+                mobaRoomRouteService.handleCustomInvite(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）接受邀请或凭房号加入约战备战厅。
-            protoRequestSpawn<CenterMobaCustomJoinAsk, CenterMobaCustomJoinAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomJoin(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomJoinAsk, CenterMobaCustomJoinAnswer> { actor ->
+                mobaRoomRouteService.handleCustomJoin(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发或下线触发）退出好友约战备战厅。
-            protoRequestSpawn<CenterMobaCustomLeaveAsk, CenterMobaCustomLeaveAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomLeave(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomLeaveAsk, CenterMobaCustomLeaveAnswer> { actor ->
+                mobaRoomRouteService.handleCustomLeave(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）约战备战厅内自由切换蓝红阵营席位。
-            protoRequestSpawn<CenterMobaCustomSwitchSeatAsk, CenterMobaCustomSwitchSeatAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomSwitchSeat(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomSwitchSeatAsk, CenterMobaCustomSwitchSeatAnswer> { actor ->
+                mobaRoomRouteService.handleCustomSwitchSeat(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）房主调整约战房 AI 难度、踢人或移交房主。
-            protoRequestSpawn<CenterMobaCustomSettingAsk, CenterMobaCustomSettingAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomSetting(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomSettingAsk, CenterMobaCustomSettingAnswer> { actor ->
+                mobaRoomRouteService.handleCustomSetting(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）房主启动约战（空位补 AI 并创建 Room）。
-            protoRequestSpawn<CenterMobaCustomStartAsk, CenterMobaCustomStartAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomStart(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomStartAsk, CenterMobaCustomStartAnswer> { actor ->
+                mobaRoomRouteService.handleCustomStart(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）读取好友约战备战厅聊天历史。
-            protoRequestSpawn<CenterMobaCustomChatHistoryAsk, CenterMobaCustomChatHistoryAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomChatHistory(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomChatHistoryAsk, CenterMobaCustomChatHistoryAnswer> { actor ->
+                mobaRoomRouteService.handleCustomChatHistory(actor, this)
             }
 
             //功能：（Game.PlayerActor 转发）发送好友约战备战厅全员聊天。
-            protoRequestSpawn<CenterMobaCustomChatSendAsk, CenterMobaCustomChatSendAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleCustomChatSend(actor, this, spawning)
+            protoRequestSpawn<CenterMobaCustomChatSendAsk, CenterMobaCustomChatSendAnswer> { actor ->
+                mobaRoomRouteService.handleCustomChatSend(actor, this)
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.MobaMatchActor -> Center.MobaRoomMgrActor）登记新建 5v5 匹配对局路由。
-            protoRequestSpawn<MobaRoomMgrRegisterAsk, MobaRoomMgrRegisterAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleMobaRoomMgrRegister(actor, this, spawning)
+            protoRequestSpawn<MobaRoomMgrRegisterAsk, MobaRoomMgrRegisterAnswer> { actor ->
+                mobaRoomRouteService.handleMobaRoomMgrRegister(actor, this)
             }
 
             //功能：（Center 各玩法匹配 Actor / CenterRpcImpl -> Center.MobaRoomMgrActor）查询玩家是否在 MOBA 房间或约战厅中。
-            protoRequestSpawn<MobaRoomMgrQueryPlayerAsk, MobaRoomMgrQueryPlayerAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleMobaRoomMgrQueryPlayer(actor, this, spawning)
+            protoRequestSpawn<MobaRoomMgrQueryPlayerAsk, MobaRoomMgrQueryPlayerAnswer> { actor ->
+                mobaRoomRouteService.handleMobaRoomMgrQueryPlayer(actor, this)
             }
 
             //功能：（Room.MobaRoomActor -> Center.MobaRoomMgrActor）对局结束后注销 MOBA 房间路由。
-            protoRequestSpawn<CenterMobaRoomFinishedAsk, CenterMobaRoomFinishedAnswer> { actor, spawning ->
-                mobaRoomRouteService.handleMobaRoomMgrRoomFinished(actor, this, spawning)
+            protoRequestSpawn<CenterMobaRoomFinishedAsk, CenterMobaRoomFinishedAnswer> { actor ->
+                mobaRoomRouteService.handleMobaRoomMgrRoomFinished(actor, this)
             }
         }
     }

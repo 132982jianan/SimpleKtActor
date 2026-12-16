@@ -48,9 +48,8 @@ object DdzRoomRouteService : IService {
     fun handleDdzRoomRouteRegister(
         actor: DdzRoomMgrActor,
         request: DdzRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): DdzRoomMgrRegisterAnswer {
-        return ddzRoomMgrActorManager.handleDdzRoomRouteRegister(actor, request, spawning)
+        return ddzRoomMgrActorManager.handleDdzRoomRouteRegister(actor, request)
     }
 
     /*
@@ -59,9 +58,8 @@ object DdzRoomRouteService : IService {
     fun handleDdzRoomRouteRemove(
         actor: DdzRoomMgrActor,
         request: CenterDdzRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterDdzRoomFinishedAnswer {
-        return ddzRoomMgrActorManager.handleDdzRoomRouteRemove(actor, request, spawning)
+        return ddzRoomMgrActorManager.handleDdzRoomRouteRemove(actor, request)
     }
 
     /*
@@ -70,8 +68,7 @@ object DdzRoomRouteService : IService {
     fun handleDdzRoomRouteQueryPlayer(
         actor: DdzRoomMgrActor,
         request: DdzRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): DdzRoomMgrQueryPlayerAnswer {
-        return ddzRoomMgrActorManager.handleDdzRoomRouteQueryPlayer(actor, request, spawning)
+        return ddzRoomMgrActorManager.handleDdzRoomRouteQueryPlayer(actor, request)
     }
 }

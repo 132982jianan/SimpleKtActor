@@ -42,70 +42,55 @@ class MailActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.MailActor）标记指定个人邮件已读。
-            protoRequestSpawn<CenterMailReadAsk, CenterMailReadAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
-                val response = mailService.handleMailActorRead(actor, request)
-                CenterMailReadAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterMailReadAsk, CenterMailReadAnswer> { actor ->
+                mailService.handleMailActorRead(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.MailActor）切换指定个人邮件锁定/解锁状态。
-            protoRequestSpawn<CenterMailLockAsk, CenterMailLockAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
-                val response = mailService.handleMailActorLock(actor, request)
-                CenterMailLockAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterMailLockAsk, CenterMailLockAnswer> { actor ->
+                mailService.handleMailActorLock(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.MailActor）切换指定个人邮件收藏星标状态。
-            protoRequestSpawn<CenterMailMarkAsk, CenterMailMarkAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
-                val response = mailService.handleMailActorMark(actor, request)
-                CenterMailMarkAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterMailMarkAsk, CenterMailMarkAnswer> { actor ->
+                mailService.handleMailActorMark(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.MailActor）串行校验并标领单封或一键领取全部邮件附件。
-            protoRequestSpawn<CenterMailClaimAsk, CenterMailClaimAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
-                val response = mailService.handleMailActorClaim(actor, request)
-                CenterMailClaimAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterMailClaimAsk, CenterMailClaimAnswer> { actor ->
+                mailService.handleMailActorClaim(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.MailActor）单删或一键删除已读已领未锁定邮件。
-            protoRequestSpawn<CenterMailDeleteAsk, CenterMailDeleteAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
-                val response = mailService.handleMailActorDelete(actor, request)
-                CenterMailDeleteAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterMailDeleteAsk, CenterMailDeleteAnswer> { actor ->
+                mailService.handleMailActorDelete(actor, this)
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.MailManagerActor -> Center.MailActor）合并新增全服邮件模板并返回个人邮件列表。
-            protoRequestSpawn<MailActorListWithGlobalsAsk, CenterMailListAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
+            protoRequestSpawn<MailActorListWithGlobalsAsk, CenterMailListAnswer> { actor ->
                 mailService.handleMailActorListWithGlobals(actor, this)
             }
 
             //功能：（Center.MailManagerActor -> Center.MailActor）合并新增全服邮件模板并返回登录红点摘要。
-            protoRequestSpawn<MailActorSummaryWithGlobalsAsk, CenterMailSummaryAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
+            protoRequestSpawn<MailActorSummaryWithGlobalsAsk, CenterMailSummaryAnswer> { actor ->
                 mailService.handleMailActorSummaryWithGlobals(actor, this)
             }
 
             //功能：（Center.MailManagerActor -> Center.MailActor）投递一封新个人邮件并执行 100 封容量淘汰。
-            protoRequestSpawn<MailActorDeliverAsk, MailActorDeliverAnswer> { actor, spawning ->
-                mailService.ensureMailBoxLoaded(actor, spawning)
+            protoRequestSpawn<MailActorDeliverAsk, MailActorDeliverAnswer> { actor ->
                 mailService.handleMailActorDeliver(actor, this)
             }
 
             //功能：（Center.MailPlayerBoxManager 定时器 -> Center.MailActor）空闲 10 分钟无访问自动关闭卸载释放内存。
             protoRequest<MailActorIdleCheckAsk, ActorAnswer> { actor ->
                 mailService.handleMailActorIdleCheck(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Center.MailManagerActor -> Center.MailActor）收到过期清理广播时同步移除内存中已过期邮件。
             protoRequest<MailActorEvictExpiredAsk, ActorAnswer> { actor ->
-                mailService.handleMailActorEvictExpired(actor, cutoffMillis)
-                ActorAnswer.newBuilder().setOk(true).build()
+                mailService.handleMailActorEvictExpired(actor, this)
             }
         }
     }

@@ -26,11 +26,8 @@ object MjRoomMgrActorManager : IService {
 
     private val logger = KotlinLogging.logger {}
 
-    private fun getOrCreateState(
-        actor: MjRoomMgrActor,
-        spawning: Boolean,
-    ): MjRoomMgrActorState {
-        if (spawning || !actor.hasState()) {
+    private fun ensureState(actor: MjRoomMgrActor): MjRoomMgrActorState {
+        if (!actor.hasState()) {
             actor.state = MjRoomMgrActorState()
         }
         return actor.state
@@ -42,9 +39,8 @@ object MjRoomMgrActorManager : IService {
     fun handleMjRoomRouteRegister(
         actor: MjRoomMgrActor,
         request: MjRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): MjRoomMgrRegisterAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val route = MjRoomRouteInfo(
             roomId = request.roomId,
             roomNodeId = NodeId(request.roomNodeId),
@@ -67,9 +63,8 @@ object MjRoomMgrActorManager : IService {
     fun handleMjRoomRouteRemove(
         actor: MjRoomMgrActor,
         request: CenterMjRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterMjRoomFinishedAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val removedRoute = state.roomId2MjRoomRouteMap.remove(request.roomId)
         val playerIdsToRemove = removedRoute?.playerIds ?: request.playerIdsList
         for (playerId in playerIdsToRemove) {
@@ -87,9 +82,8 @@ object MjRoomMgrActorManager : IService {
     fun handleMjRoomRouteQueryPlayer(
         actor: MjRoomMgrActor,
         request: MjRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): MjRoomMgrQueryPlayerAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val roomId = state.playerId2MjRoomIdMap[request.playerId]
         val route = if (roomId != null) {
             state.roomId2MjRoomRouteMap[roomId]

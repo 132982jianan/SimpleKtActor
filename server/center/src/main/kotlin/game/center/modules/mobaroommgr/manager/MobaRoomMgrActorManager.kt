@@ -63,11 +63,8 @@ object MobaRoomMgrActorManager : IService {
     private val fishRoomRouteService: FishRoomRouteService
         get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
 
-    fun getOrCreateState(
-        actor: MobaRoomMgrActor,
-        spawning: Boolean,
-    ): MobaRoomMgrActorState {
-        if (spawning || !actor.hasState()) {
+    fun ensureState(actor: MobaRoomMgrActor): MobaRoomMgrActorState {
+        if (!actor.hasState()) {
             actor.state = MobaRoomMgrActorState()
         }
         return actor.state
@@ -141,9 +138,8 @@ object MobaRoomMgrActorManager : IService {
     fun handleRegisterRoom(
         actor: MobaRoomMgrActor,
         request: MobaRoomMgrRegisterAsk,
-        spawning: Boolean,
     ): MobaRoomMgrRegisterAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         registerActiveRoom(
             state = state,
             roomId = request.roomId,
@@ -182,9 +178,8 @@ object MobaRoomMgrActorManager : IService {
     fun handleQueryPlayerRoom(
         actor: MobaRoomMgrActor,
         request: MobaRoomMgrQueryPlayerAsk,
-        spawning: Boolean,
     ): MobaRoomMgrQueryPlayerAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val activeRoomId = state.playerId2ActiveRoomIdMap[request.playerId]
         if (activeRoomId != null) {
             val routeInfo = state.activeRoomId2RouteMap[activeRoomId]
@@ -216,9 +211,8 @@ object MobaRoomMgrActorManager : IService {
     fun handleRoomFinished(
         actor: MobaRoomMgrActor,
         request: CenterMobaRoomFinishedAsk,
-        spawning: Boolean,
     ): CenterMobaRoomFinishedAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val removedRoute = state.activeRoomId2RouteMap.remove(request.roomId)
         val targetPlayerIds = LinkedHashSet<Long>()
         if (removedRoute != null) {
@@ -239,9 +233,8 @@ object MobaRoomMgrActorManager : IService {
     suspend fun handleStartBotGame(
         actor: MobaRoomMgrActor,
         request: CenterMobaStartBotAsk,
-        spawning: Boolean,
     ): CenterMobaStartBotAnswer {
-        val state = getOrCreateState(actor, spawning)
+        val state = ensureState(actor)
         val playerId = request.brief.playerId
         if (state.playerId2ActiveRoomIdMap.containsKey(playerId) || state.playerId2CustomLobbyIdMap.containsKey(playerId)) {
             return CenterMobaStartBotAnswer.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build()

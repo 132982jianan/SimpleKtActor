@@ -45,11 +45,8 @@ object DdzMatchService : IService {
     /*
      功能：在 DdzMatchActor 邮箱内统计并返回各斗地主场次当前排队人数。
      */
-    fun handleDdzQueueStats(
-        actor: DdzMatchActor,
-        spawning: Boolean,
-    ): CenterDdzQueueStatsAnswer {
-        return ddzMatchActorManager.handleDdzQueueStats(actor, spawning)
+    fun handleDdzQueueStats(actor: DdzMatchActor): CenterDdzQueueStatsAnswer {
+        return ddzMatchActorManager.handleDdzQueueStats(actor)
     }
 
     /*
@@ -58,9 +55,8 @@ object DdzMatchService : IService {
     suspend fun handleDdzMatchJoinQueue(
         actor: DdzMatchActor,
         request: CenterJoinDdzMatchAsk,
-        spawning: Boolean,
     ): CenterJoinDdzMatchAnswer {
-        return ddzMatchActorManager.handleDdzMatchJoinQueue(actor, request, spawning)
+        return ddzMatchActorManager.handleDdzMatchJoinQueue(actor, request)
     }
 
     /*
@@ -69,8 +65,7 @@ object DdzMatchService : IService {
     fun handleDdzMatchCancelQueue(
         actor: DdzMatchActor,
         request: CenterCancelDdzMatchAsk,
-        spawning: Boolean,
     ): CenterCancelDdzMatchAnswer {
-        return ddzMatchActorManager.handleDdzMatchCancelQueue(actor, request, spawning)
+        return ddzMatchActorManager.handleDdzMatchCancelQueue(actor, request)
     }
 }

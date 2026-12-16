@@ -1,6 +1,7 @@
 package game.center.modules.friend.manager
 
 import game.center.modules.friend.actor.FriendManagerActor
+import game.center.modules.friend.actor.FriendManagerActorState
 import game.center.modules.player.CenterPlayerService
 import game.common.actor.Actor
 import game.common.actor.ActorManagerService
@@ -30,10 +31,18 @@ object FriendQueryManager : IService {
     private val friendActorManager: FriendActorManager
         get() = SingletonFactory.getInst(FriendActorManager::class.java)
 
+    private fun ensureState(actor: FriendManagerActor): FriendManagerActorState {
+        if (!actor.hasState()) {
+            actor.state = FriendManagerActorState()
+        }
+        return actor.state
+    }
+
     /*
      功能：按玩家 ID 或昵称搜索玩家并排除自己。
      */
-    suspend fun handleFriendSearch(selfId: Long, request: FriendSearchReq): FriendSearchResp {
+    suspend fun handleFriendSearch(actor: FriendManagerActor, selfId: Long, request: FriendSearchReq): FriendSearchResp {
+        ensureState(actor)
         val keyword = request.keyword.trim()
         if (keyword.isEmpty()) {
             return FriendSearchResp.newBuilder().setCode(ErrorCode.ErrOk).build()
@@ -62,7 +71,8 @@ object FriendQueryManager : IService {
     /*
      功能：根据可推荐玩家和配置数量返回好友候选列表。
      */
-    suspend fun handleFriendRecommend(selfId: Long): FriendRecommendResp {
+    suspend fun handleFriendRecommend(actor: FriendManagerActor, selfId: Long): FriendRecommendResp {
+        ensureState(actor)
         val relationSnapshot = friendActorManager.callFriendActorRelationSnapshot(selfId)
         val excludeIds = hashSetOf(selfId)
         excludeIds.addAll(relationSnapshot.friendIdsList)

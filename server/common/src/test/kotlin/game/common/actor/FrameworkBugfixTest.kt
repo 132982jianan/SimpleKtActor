@@ -176,6 +176,30 @@ class FrameworkBugfixTest {
     }
 
     @Test
+    fun `single-arg protoRequestSpawn spawns once and handles subsequent requests`() = runBlocking {
+        val manager = ActorManagerService()
+        val initCount = AtomicInteger(0)
+
+        manager.serve<TestActorId, TestActorState> {
+            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor ->
+                if (!actor.hasState()) {
+                    initCount.incrementAndGet()
+                    actor.state = TestActorState(0)
+                }
+                actor.state.value += 1
+                ActorAnswer.newBuilder().setOk(actor.state.value > 0).build()
+            }
+        }
+
+        val actorId = TestActorId(101L)
+        assertTrue(manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(actorId, AuctionInitAsk.getDefaultInstance())!!.ok)
+        assertTrue(manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(actorId, AuctionInitAsk.getDefaultInstance())!!.ok)
+        assertEquals(1, initCount.get())
+
+        manager.onShutdown()
+    }
+
+    @Test
     fun `dispatcher pool sizes match core and allow core thread timeout`() {
         assertEquals(Dispatcher.actorExecutor.corePoolSize, Dispatcher.actorExecutor.maximumPoolSize)
         assertTrue(Dispatcher.actorExecutor.allowsCoreThreadTimeOut())

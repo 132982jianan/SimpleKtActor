@@ -159,10 +159,35 @@ object AuctionActorManager : IService {
     }
 
     /*
+     功能：确保 AuctionActor 状态已初始化并从 MongoDB 恢复在售商品与最近公共成交记录。
+     */
+    private suspend fun ensureLoaded(actor: AuctionActor): AuctionActorState {
+        if (!actor.hasState()) {
+            actor.state = AuctionActorState()
+        }
+        val state = actor.state
+        if (!state.initialized) {
+            val activeItems = Db.dbAuctionItem.findAll()
+            state.itemId2ItemMap.clear()
+            for (item in activeItems) {
+                state.itemId2ItemMap[item._id] = item
+            }
+            val recentRecords = loadRecentRecordsFromDatabase(maxOf(AuctionConfigModule.recordLimit, 100))
+            state.recentRecordList.clear()
+            state.recentRecordList.addAll(recentRecords)
+            state.initialized = true
+            logger.info {
+                "AuctionActor 初始化完成: activeItems=${state.itemId2ItemMap.size}, recentRecords=${state.recentRecordList.size}"
+            }
+        }
+        return state
+    }
+
+    /*
      功能：在 AuctionActor 邮箱内从 MongoDB 恢复全部在售商品与最近公共成交记录。
      */
     suspend fun handleAuctionInit(actor: AuctionActor): ActorAnswer {
-        ensureInitialized(actor)
+        ensureLoaded(actor)
         return ActorAnswer.newBuilder().setOk(true).build()
     }
 
@@ -173,7 +198,7 @@ object AuctionActorManager : IService {
         actor: AuctionActor,
         ask: CenterAuctionListAsk,
     ): CenterAuctionListAnswer {
-        val state = ensureInitialized(actor)
+        val state = ensureLoaded(actor)
         val sortType = ask.request.sortType
         val sortedMarketItems = when (sortType) {
             AuctionSortType.AuctionSortScoreAsc -> state.itemId2ItemMap.values.sortedWith(
@@ -227,7 +252,7 @@ object AuctionActorManager : IService {
         actor: AuctionActor,
         ask: CenterAuctionCreateAsk,
     ): CenterAuctionCreateAnswer {
-        val state = ensureInitialized(actor)
+        val state = ensureLoaded(actor)
         val minScore = AuctionConfigModule.minScore
         val maxScore = AuctionConfigModule.maxScore
         if (ask.score !in minScore..maxScore) {
@@ -265,7 +290,7 @@ object AuctionActorManager : IService {
         actor: AuctionActor,
         ask: CenterAuctionCancelAsk,
     ): CenterAuctionCancelAnswer {
-        val state = ensureInitialized(actor)
+        val state = ensureLoaded(actor)
         val existingItem = state.itemId2ItemMap[ask.itemId]
             ?: return CenterAuctionCancelAnswer.newBuilder().setCode(ErrorCode.AuctionItemNotFound).build()
 
@@ -293,7 +318,7 @@ object AuctionActorManager : IService {
         actor: AuctionActor,
         ask: CenterAuctionBuyAsk,
     ): CenterAuctionBuyAnswer {
-        val state = ensureInitialized(actor)
+        val state = ensureLoaded(actor)
         val targetItem = state.itemId2ItemMap[ask.itemId]
             ?: return CenterAuctionBuyAnswer.newBuilder().setCode(ErrorCode.AuctionItemNotFound).build()
 
@@ -347,7 +372,7 @@ object AuctionActorManager : IService {
         actor: AuctionActor,
         ask: CenterAuctionClaimPendingAsk,
     ): CenterAuctionClaimPendingAnswer {
-        val state = ensureInitialized(actor)
+        val state = ensureLoaded(actor)
         val unsettledFilter = Filters.and(
             Filters.eq("sellerPlayerId", ask.playerId),
             Filters.eq("sellerSettled", false),
@@ -371,8 +396,7 @@ object AuctionActorManager : IService {
         actor: AuctionActor,
         ask: CenterAuctionConfirmPendingAsk,
     ): CenterAuctionConfirmPendingAnswer {
-        val state = ensureInitialized(actor)
-        finishPayoutRecords(state, ask.recordIdsList, ask.settled)
+        finishPayoutRecords(ensureLoaded(actor), ask.recordIdsList, ask.settled)
         return CenterAuctionConfirmPendingAnswer.newBuilder().setOk(true).build()
     }
 
@@ -383,8 +407,7 @@ object AuctionActorManager : IService {
         actor: AuctionActor,
         ask: AuctionFinishPayoutAsk,
     ): ActorAnswer {
-        val state = ensureInitialized(actor)
-        finishPayoutRecords(state, ask.recordIdsList, ask.settled)
+        finishPayoutRecords(ensureLoaded(actor), ask.recordIdsList, ask.settled)
         return ActorAnswer.newBuilder().setOk(true).build()
     }
 
@@ -429,29 +452,6 @@ object AuctionActorManager : IService {
                 postAuctionActorFinishPayout(listOf(soldRecord.recordId), settled = settledOk)
             }
         }
-    }
-
-    private suspend fun ensureInitialized(actor: AuctionActor): AuctionActorState {
-        if (!actor.hasState()) {
-            actor.state = AuctionActorState()
-        }
-        val state = actor.state
-        if (state.initialized) {
-            return state
-        }
-        val activeItems = Db.dbAuctionItem.findAll()
-        state.itemId2ItemMap.clear()
-        for (item in activeItems) {
-            state.itemId2ItemMap[item._id] = item
-        }
-        val recentRecords = loadRecentRecordsFromDatabase(maxOf(AuctionConfigModule.recordLimit, 100))
-        state.recentRecordList.clear()
-        state.recentRecordList.addAll(recentRecords)
-        state.initialized = true
-        logger.info {
-            "AuctionActor 初始化完成: activeItems=${state.itemId2ItemMap.size}, recentRecords=${state.recentRecordList.size}"
-        }
-        return state
     }
 
     private suspend fun loadRecentRecordsFromDatabase(limit: Int): List<DbAuctionRecord> {

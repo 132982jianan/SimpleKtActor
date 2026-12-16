@@ -1,6 +1,5 @@
 package game.center.modules.actorHandler
 
-import game.center.modules.friend.actor.FriendManagerActor
 import game.center.modules.friend.FriendService
 import game.center.modules.friend.actor.FriendManagerActorId
 import game.center.modules.friend.actor.FriendManagerActorState
@@ -28,21 +27,13 @@ class FriendManagerActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Center.FriendManagerActor）获取推荐好友。
-            protoRequestSpawn<CenterFriendRecommendAsk, CenterFriendRecommendAnswer> { actor, _ ->
-                if (!actor.hasState()) {
-                    actor.state = FriendManagerActorState()
-                }
-                val response = friendService.handleFriendRecommend(playerId)
-                CenterFriendRecommendAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterFriendRecommendAsk, CenterFriendRecommendAnswer> { actor ->
+                friendService.handleFriendRecommend(actor, this)
             }
 
             //功能：（Game.PlayerActor -> Center.FriendManagerActor）精准搜索玩家。
-            protoRequestSpawn<CenterFriendSearchAsk, CenterFriendSearchAnswer> { actor, _ ->
-                if (!actor.hasState()) {
-                    actor.state = FriendManagerActorState()
-                }
-                val response = friendService.handleFriendSearch(playerId, request)
-                CenterFriendSearchAnswer.newBuilder().setResponse(response).build()
+            protoRequestSpawn<CenterFriendSearchAsk, CenterFriendSearchAnswer> { actor ->
+                friendService.handleFriendSearch(actor, this)
             }
         }
     }

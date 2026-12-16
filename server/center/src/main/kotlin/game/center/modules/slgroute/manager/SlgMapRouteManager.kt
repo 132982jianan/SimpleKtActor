@@ -33,17 +33,23 @@ object SlgMapRouteManager : IService {
     private val logger = KotlinLogging.logger {}
 
     /*
+     功能：确保 SlgMapRouteActor 状态已初始化。
+     */
+    private fun ensureState(actor: SlgMapRouteActor): SlgMapRouteActorState {
+        if (!actor.hasState()) {
+            actor.state = SlgMapRouteActorState()
+        }
+        return actor.state
+    }
+
+    /*
      功能：处理 SLG 地图节点注册或注销 mapId -> slgNodeId 映射。
      */
     fun handleRegisterMapNode(
         actor: SlgMapRouteActor,
         ask: CenterSlgRegisterMapNodeAsk,
-        spawning: Boolean,
     ): CenterSlgRegisterMapNodeAnswer {
-        if (spawning || !actor.hasState()) {
-            actor.state = SlgMapRouteActorState()
-        }
-        val state = actor.state
+        val state = ensureState(actor)
         if (ask.unregister) {
             if (state.mapId2SlgNodeIdMap[ask.mapId] == ask.slgNodeId) {
                 state.mapId2SlgNodeIdMap.remove(ask.mapId)
@@ -66,12 +72,8 @@ object SlgMapRouteManager : IService {
     fun handleResolveMapNode(
         actor: SlgMapRouteActor,
         ask: CenterSlgResolveMapNodeAsk,
-        spawning: Boolean,
     ): CenterSlgResolveMapNodeAnswer {
-        if (spawning || !actor.hasState()) {
-            actor.state = SlgMapRouteActorState()
-        }
-        val map = actor.state.mapId2SlgNodeIdMap
+        val map = ensureState(actor).mapId2SlgNodeIdMap
         val resolved = if (ask.mapId > 0) map[ask.mapId] ?: 0 else 0
         return CenterSlgResolveMapNodeAnswer.newBuilder()
             .setFound(resolved > 0)
