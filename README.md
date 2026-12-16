@@ -78,7 +78,7 @@
 | 目录 | 定位 | 核心功能与包含内容 |
 | --- | --- | --- |
 | **`client/`** | 游戏客户端 | 基于 **Vue 3 + Vite + TypeScript + Pinia** 构建的「松间游艺大厅」浏览器前端（独立本地运行，不打入 Docker）。包含七大玩法 UI（含 **Three.js 3D 英雄峡谷** / 3D 麻将 / Canvas 2D 60fps 深海捕鱼与**球球大作战**、**2.5D 万国觉醒风 SLG 内城与无闪烁 60fps 自由行军大地图**渲染）、统一**道具背包与邮箱**弹窗、Portal 寻址与 WebSocket + RSA/AES 加密网络层、Pinia 分领域状态管理，以及静态导出的 Protobuf 协议（`src/proto/`）与前端配置表（`src/config/`）。 |
-| **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 **14 容器**集群编排文件 `docker-compose.yml`（含 `slg1~slg4`）、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及一键完成服务端打包、产物同步并拉起全集群的 `run.bat`。 |
+| **`deploy/`** | 容器编排与一键部署 | 基于 **Docker Compose** 与华为云 SWR 公共加速镜像的一键集群部署目录（无需自建业务镜像）。包含 **14 容器**集群编排文件 `docker-compose.yml`（含 `slg1~slg4`）、环境变量模板 `.env.example`、Redis 配置 `etc/redis/redis.conf`、运行期数据挂载目录 `data/`，以及按依赖有序启停集群的 `start.bat` 与 `stop.bat`。 |
 | **`excel/`** | Luban 策划配置表与导出工具 | 游戏数值与系统规则的单一配置源，仓库自包含 **Luban 4.11（.NET 8）** 导出工具（`Tools/Luban/`），无外部路径依赖。`Excels/` 下包含竖表常量表 `GlobalConfig.xlsx` 及斗地主/麻将/捕鱼/MOBA/球球场次、**9 张 SLG 建筑/科技/兵种/统帅/技能/Buff/地貌/KvK 配置表**、统一道具表 `ItemConfig.xlsx`、邮件模板 `MailTemplateConfig.xlsx`、商城、任务、活动、排行榜等 30+ 张业务表；运行 `导出配置.bat` 可一键同步生成服务端与前端的 JSON 数据及强类型代码。 |
 | **`imgs/`** | 项目展示图片资源 | 存放 `README.md` 引用的高清实机展示截图，包含 Docker 服务端集群运行总览（`server.png`）以及客户端七玩法大厅、全玩法核心实战、SLG 2.5D 内城/大地图/战斗/统帅/迁服/KvK、复盘、经济商业化与社交系统全套界面图。 |
 | **`protobuf/`** | 全链路通信协议定义 | 统一管理前后端及微服务内部协议源文件：`client/` 存放客户端 ↔ 服务端 23 个业务 `.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数，七大玩法对应 `gomoku` / `ddz` / `mj` / `fish` / `moba` / `ball` / `slg_city` / `slg_map` / `slg_cross` 及 `mail` / `item`）；`rpc/` 存放服务端跨进程 gRPC 与 Actor 内部通信 11 个 `.proto`（遵循 `Ask / Answer` 命名）。运行 `导出协议.bat` 可静态生成客户端 `game_proto.{js,d.ts}`，服务端由 Gradle 插件自动编译。 |
@@ -100,7 +100,8 @@ SimpleKtActor/
 │       └── config/         # 由 excel/ 导出的前端 Luban 配置表 JSON 与 TypeScript 代码
 ├── deploy/                 # Docker Compose 14 容器集群编排与一键部署
 │   ├── docker-compose.yml  # nacos / mongodb / redis / portal / game1-2 / center / room1-2 / slg1-4 / insight 编排
-│   ├── run.bat             # 一键打包服务端、同步产物与配置并重启全集群
+│   ├── start.bat           # 一键打包服务端、同步产物与配置并按依赖顺序拉起全集群
+│   ├── stop.bat            # 按服务依赖逆序优雅停服（确保 SLG/Game/Center 刷盘完成后再停中间件）
 │   ├── .env.example        # 环境变量与端口偏移模板
 │   ├── etc/redis/          # Redis 配置文件（redis.conf）
 │   └── data/               # 挂载的服务端发行目录（gameserver/）与中间件持久化数据
@@ -176,13 +177,13 @@ SimpleKtActor/
 | **服务注册与发现** | Nacos（Server + `nacos-client` `pure`） | `3.1.0` | 六类节点 `NodeKind + NodeId` 自动注册发现与健康剔除；支持内置 YAML + 环境变量 + Nacos 配置优先覆盖 |
 | **文档数据库** | MongoDB + `mongodb-driver-kotlin-coroutine` + `:bson-kotlinx` | `5.0.14` / `5.5.1` | 账号原子占位、玩家主档存盘、72 小时棋谱归档，以及好友、公会、拍卖行数据持久化 |
 | **内存缓存与榜单** | Redis + Lettuce（协程客户端）+ Commons Pool2 | `7.0.15` / `6.4.0` | 积分榜 / 豆子榜 ZSet 保序排名、在线快照与分布式逻辑时钟偏移持久化；统一由 `RedisKeyEnum` 管理，无 Lua 脚本 |
-| **容器编排与部署** | Docker Compose + 华为云 SWR 公共加速镜像 | Compose v2 | 不自建业务镜像，通过 `deploy/run.bat` 打包并挂载至 `eclipse-temurin:21-jdk-jammy`，一键拉起 14 容器完整微服务集群 |
+| **容器编排与部署** | Docker Compose + 华为云 SWR 公共加速镜像 | Compose v2 | 不自建业务镜像，通过 `deploy/start.bat` / `deploy/stop.bat` 按依赖顺序打包、启停并挂载至 `eclipse-temurin:21-jdk-jammy`，一键管理 14 容器完整微服务集群 |
 
 ---
 
 ## 服务端集群运行效果
 
-一条命令（`.\deploy\run.bat`）即可通过 Docker Compose 在本机拉起 **14 个容器**（`nacos`、`mongodb`、`redis`、`portal`、`game1`、`game2`、`center`、`room1`、`room2`、`slg1`、`slg2`、`slg3`、`slg4`、`insight`），无需自建业务镜像，挂载构建产物即刻启动：
+一条命令（`.\deploy\start.bat`）即可通过 Docker Compose 在本机按依赖顺序拉起 **14 个容器**（`nacos`、`mongodb`、`redis`、`portal`、`game1`、`game2`、`center`、`room1`、`room2`、`slg1`、`slg2`、`slg3`、`slg4`、`insight`），无需自建业务镜像，挂载构建产物即刻启动：
 
 <div align="center">
   <img src="imgs/server.png" alt="Docker Compose 服务端集群运行总览" width="96%" />
@@ -635,7 +636,7 @@ flowchart LR
 
 ```powershell
 if (!(Test-Path .\deploy\.env)) { Copy-Item .\deploy\.env.example .\deploy\.env }
-.\deploy\run.bat
+.\deploy\start.bat
 ```
 
 ### 第二步：验证集群就绪
@@ -681,7 +682,7 @@ npm run dev
 在各前端终端按 `Ctrl + C`，并在仓库根目录执行：
 
 ```powershell
-docker compose -f .\deploy\docker-compose.yml down
+.\deploy\stop.bat
 ```
 
 > **安全提示**：当前默认配置面向本地开发与学习演示（包含无密码调试登录及修改全服时间的运维接口），请勿直接暴露至公网生产环境。
@@ -711,7 +712,7 @@ cd .\server
 | --- | --- |
 | **新增或修改客户端协议** | 编辑 `protobuf/client/*.proto`（遵循 `Req` 奇数、`Resp/Push` 偶数约定），在根目录运行 `.\protobuf\导出协议.bat` 更新 `client/src/proto/`，服务端由 Gradle 自动编译。 |
 | **新增或修改内部 RPC / Actor 协议** | 编辑 `protobuf/rpc/*.proto`（遵循 `Ask / Answer` 命名约定）及对应模块实现，在 `server/` 目录下执行 `.\gradlew.bat test` 完成编译与单测验证。 |
-| **调整游戏数值、商城、任务或活动表** | 编辑 `excel/Excels/*.xlsx`，在根目录运行 `.\excel\导出配置.bat` 同步导出前后端 JSON 与代码；运行中的本地集群可重新执行 `.\deploy\run.bat` 或通过 Insight 一键热重载。 |
+| **调整游戏数值、商城、任务或活动表** | 编辑 `excel/Excels/*.xlsx`，在根目录运行 `.\excel\导出配置.bat` 同步导出前后端 JSON 与代码；运行中的本地集群可重新执行 `.\deploy\start.bat` 或通过 Insight 一键热重载。 |
 | **修改游戏或运维前端页面** | 在 `client/` 或 `server/insight_web/` 下执行 `npm run build` 完成 TypeScript 类型检查与构建验证。 |
 
 完整架构设计、领域分层约束（`XxxService` / `XxxManager` / `XxxActorHandler`）、Actor 通信范式、协议命名规范与编码细则请查阅 **[AGENTS.md](AGENTS.md)**。

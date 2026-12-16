@@ -24,7 +24,7 @@
 | 策划配置表 | `excel/` 移植 Luban 4.11.0（`.NET 8`），支持竖表全局常量表 `GlobalConfig.xlsx`（`##column#var`），通过 `excel/导出配置.bat` 导出 JSON 与前后端代码 |
 | 服务发现与配置 | Nacos 3.1.0 做进程级节点注册发现（`NodeKind + NodeId`）；基础 YAML 随包内置 + 环境变量覆盖（Nacos 配置优先、本地兜底） |
 | 数据库与缓存 | MongoDB `5.0.14-focal`（SLM 风格集合封装 `DbCollection`）+ Redis `7.0.15-alpine`（Lettuce 协程，用于积分榜/豆子榜 ZSet、在线快照、分布式时间偏移持久化；固定键名统一由 `RedisKeyEnum` 集中管理，不使用 Lua 脚本） |
-| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像（对齐 WBS，不拉取内网 36/210 镜像源），通过 `deploy/run.bat` 打包挂载至 `eclipse-temurin:21-jdk-jammy` 容器一键运行 |
+| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像（对齐 WBS，不拉取内网 36/210 镜像源），通过 `deploy/start.bat` / `deploy/stop.bat` 按依赖顺序打包、启停并挂载至 `eclipse-temurin:21-jdk-jammy` 容器一键运行 |
 
 ---
 
@@ -86,7 +86,8 @@ SimpleKtActor/
     ├── .env & .env.example
     ├── etc/redis/redis.conf
     ├── data/gameserver/
-    └── run.bat
+    ├── start.bat
+    └── stop.bat
 ```
 
 ---
@@ -273,7 +274,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 5. **领域分层与 `SingletonFactory` 依赖注入**：参考 OC 风格，所有 `XxxService` 与 `XxxManager` 实现 `IService` 并交由 `SingletonFactory` + `ServiceLifecycle` 统一扫描与装配；跨领域调用必须经目标领域的唯一 `XxxService`，同领域 `XxxManager` 直接协作且不得回调本领域 `XxxService`。
 6. **控制语句格式**：严禁单行控制语句，`if`/`else`/`for`/`while`/`when` 分支体必须使用完整大括号与换行。
 7. **协程与 I/O 规范**：gRPC、MongoDB、Redis 全程使用原生协程挂起链路，严禁在 Actor 或 gRPC Handler 中调用 `runBlocking`、`Future.get()` 等阻塞操作（仅进程入口与停机钩子允许 `runBlocking`）。
-8. **脚本零绝对路径（硬性需求）**：`protobuf/导出协议.bat`、`excel/导出配置.bat`、`deploy/run.bat` 等全部脚本严禁硬编码任何本机绝对路径，所有路径必须基于 `%~dp0` 相对解析，项目需自带运行所需工具依赖以支持任意开发机独立运行。
+8. **脚本零绝对路径（硬性需求）**：`protobuf/导出协议.bat`、`excel/导出配置.bat`、`deploy/start.bat`、`deploy/stop.bat` 等全部脚本严禁硬编码任何本机绝对路径，所有路径必须基于 `%~dp0` 相对解析，项目需自带运行所需工具依赖以支持任意开发机独立运行。
 9. **Kotlin 声明**：使用默认可见性和继承规则即可满足需求时，省略 internal、open 等修饰符。保留用于封装或继承的必要声明。
 10. **命名见名知意（硬性需求）**：
     - **成员变量与局部变量**：名称必须清晰表达类型或业务语义，避免脱离上下文就无法分辨含义的泛化短名或缩写。例如 `redisClient: RedisClient`、`statefulRedisConnection: StatefulRedisConnection`、`redisCoroutinesCommands: RedisCoroutinesCommands`、`mongoClient: MongoClient`、`mongoDatabase: MongoDatabase`、`existingPlayerBrief: PlayerBrief`，避免使用 `client`、`connection`、`commands`、`existing`、`updated`、`cached`、`loaded`、`res`、`req`、`p`、`pid`、`kv` 等模糊命名。
