@@ -6,7 +6,6 @@ import game.center.modules.guild.actor.GuildActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterGuildApplyAnswer
 import game.rpc.proto.CenterGuildApplyAsk
 import game.rpc.proto.CenterGuildChatHistoryAnswer
@@ -37,6 +36,7 @@ import game.rpc.proto.CenterSlgGuildTechDonateAnswer
 import game.rpc.proto.CenterSlgGuildTechDonateAsk
 import game.rpc.proto.GuildClearApplyAnswer
 import game.rpc.proto.GuildClearApplyAsk
+import game.rpc.proto.GuildInitAnswer
 import game.rpc.proto.GuildInitAsk
 
 /*
@@ -127,7 +127,7 @@ class GuildActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.GuildManagerActor -> Center.GuildActor）从 MongoDB 读取本公会并创建 Actor 状态；找不到文档时关闭 Actor。
-            protoSpawn<GuildInitAsk, ActorAnswer> { actor ->
+            protoSpawn<GuildInitAsk, GuildInitAnswer> { actor ->
                 guildService.handleGuildInit(actor, this)
             }
 

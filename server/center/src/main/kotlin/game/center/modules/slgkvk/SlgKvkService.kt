@@ -6,13 +6,13 @@ import game.center.modules.slgkvk.manager.SlgKvkSupervisorManager
 import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterSlgKvkAdminAdvanceAnswer
 import game.rpc.proto.CenterSlgKvkAdminAdvanceAsk
 import game.rpc.proto.CenterSlgKvkGetInfoAnswer
 import game.rpc.proto.CenterSlgKvkGetInfoAsk
 import game.rpc.proto.CenterSlgKvkReportScoreAnswer
 import game.rpc.proto.CenterSlgKvkReportScoreAsk
+import game.rpc.proto.SlgKvkSupervisorTickAnswer
 
 /*
  功能：Center 跨服 KvK 赛季编排领域唯一对外入口。
@@ -37,9 +37,9 @@ object SlgKvkService : IService {
     /*
      功能：在 SlgKvkSupervisorActor 邮箱内执行定时推进巡检。
      */
-    suspend fun handleTick(actor: SlgKvkSupervisorActor): ActorAnswer {
+    suspend fun handleTick(actor: SlgKvkSupervisorActor): SlgKvkSupervisorTickAnswer {
         slgKvkSupervisorManager.handleTick(actor)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return SlgKvkSupervisorTickAnswer.newBuilder().setOk(true).build()
     }
 
     /*

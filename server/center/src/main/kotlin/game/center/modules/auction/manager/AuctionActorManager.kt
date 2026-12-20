@@ -23,8 +23,9 @@ import game.proto.AuctionListResp
 import game.proto.AuctionRecord
 import game.proto.AuctionSortType
 import game.proto.ErrorCode
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.AuctionFinishPayoutAnswer
 import game.rpc.proto.AuctionFinishPayoutAsk
+import game.rpc.proto.AuctionInitAnswer
 import game.rpc.proto.AuctionInitAsk
 import game.rpc.proto.CenterAuctionBuyAnswer
 import game.rpc.proto.CenterAuctionBuyAsk
@@ -74,7 +75,7 @@ object AuctionActorManager : IService {
      功能：Center 启动时触发 AuctionActor 从 MongoDB 加载在售商品与最近公共成交记录。
      */
     suspend fun callAuctionActorInitFromDatabase() {
-        actorManagerService.callProto<AuctionActorId, AuctionInitAsk, ActorAnswer>(
+        actorManagerService.callProto<AuctionActorId, AuctionInitAsk, AuctionInitAnswer>(
             AuctionActorId,
             AuctionInitAsk.getDefaultInstance(),
         )
@@ -186,9 +187,9 @@ object AuctionActorManager : IService {
     /*
      功能：在 AuctionActor 邮箱内从 MongoDB 恢复全部在售商品与最近公共成交记录。
      */
-    suspend fun handleAuctionInit(actor: AuctionActor): ActorAnswer {
+    suspend fun handleAuctionInit(actor: AuctionActor): AuctionInitAnswer {
         ensureLoaded(actor)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return AuctionInitAnswer.newBuilder().setOk(true).build()
     }
 
     /*
@@ -406,9 +407,9 @@ object AuctionActorManager : IService {
     suspend fun handleAuctionFinishPayout(
         actor: AuctionActor,
         ask: AuctionFinishPayoutAsk,
-    ): ActorAnswer {
+    ): AuctionFinishPayoutAnswer {
         finishPayoutRecords(ensureLoaded(actor), ask.recordIdsList, ask.settled)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return AuctionFinishPayoutAnswer.newBuilder().setOk(true).build()
     }
 
     private suspend fun finishPayoutRecords(

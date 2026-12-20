@@ -36,7 +36,9 @@ import game.rpc.proto.CenterMailSummaryAsk
 import game.rpc.proto.MailActorDeliverAnswer
 import game.rpc.proto.MailActorDeliverAsk
 import game.rpc.proto.MailActorEvictExpiredAsk
+import game.rpc.proto.MailActorListWithGlobalsAnswer
 import game.rpc.proto.MailActorListWithGlobalsAsk
+import game.rpc.proto.MailActorSummaryWithGlobalsAnswer
 import game.rpc.proto.MailActorSummaryWithGlobalsAsk
 import game.rpc.proto.MailActorSyncGlobalTemplate
 import game.rpc.proto.MailManagerCleanTickAsk
@@ -330,8 +332,14 @@ object MailManagerActorManager : IService {
             .addAllNewGlobalMails(matchedTemplates)
             .setLatestGlobalMailId(latestGlobalId)
             .build()
-        return actorManagerService.callProto(MailActorId(ask.playerId), innerAsk)
-            ?: CenterMailListAnswer.getDefaultInstance()
+        val innerAnswer = actorManagerService.callProto<MailActorId, MailActorListWithGlobalsAsk, MailActorListWithGlobalsAnswer>(
+            MailActorId(ask.playerId),
+            innerAsk,
+        ) ?: return CenterMailListAnswer.getDefaultInstance()
+        return CenterMailListAnswer.newBuilder()
+            .setResponse(innerAnswer.response)
+            .setNewLastPulledGlobalMailId(innerAnswer.newLastPulledGlobalMailId)
+            .build()
     }
 
     /*
@@ -354,8 +362,14 @@ object MailManagerActorManager : IService {
             .addAllNewGlobalMails(matchedTemplates)
             .setLatestGlobalMailId(latestGlobalId)
             .build()
-        return actorManagerService.callProto(MailActorId(ask.playerId), innerAsk)
-            ?: CenterMailSummaryAnswer.getDefaultInstance()
+        val innerAnswer = actorManagerService.callProto<MailActorId, MailActorSummaryWithGlobalsAsk, MailActorSummaryWithGlobalsAnswer>(
+            MailActorId(ask.playerId),
+            innerAsk,
+        ) ?: return CenterMailSummaryAnswer.getDefaultInstance()
+        return CenterMailSummaryAnswer.newBuilder()
+            .setSummary(innerAnswer.summary)
+            .setNewLastPulledGlobalMailId(innerAnswer.newLastPulledGlobalMailId)
+            .build()
     }
 
     /*

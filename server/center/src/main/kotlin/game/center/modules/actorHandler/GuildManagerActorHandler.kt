@@ -6,13 +6,13 @@ import game.center.modules.guild.actor.GuildManagerActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterGuildCreateAnswer
 import game.rpc.proto.CenterGuildCreateAsk
 import game.rpc.proto.CenterGuildListAnswer
 import game.rpc.proto.CenterGuildListAsk
 import game.rpc.proto.GuildCommitJoinAnswer
 import game.rpc.proto.GuildCommitJoinAsk
+import game.rpc.proto.GuildManagerInitAnswer
 import game.rpc.proto.GuildManagerInitAsk
 import game.rpc.proto.GuildManagerSyncAnswer
 import game.rpc.proto.GuildManagerSyncAsk
@@ -49,7 +49,7 @@ class GuildManagerActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.CenterStart.start -> Center.GuildManagerActor）读取数据库重建公会索引，并拉起已有公会的 Actor。
-            protoRequestSpawn<GuildManagerInitAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<GuildManagerInitAsk, GuildManagerInitAnswer> { actor ->
                 guildService.handleGuildManagerInitIndex(actor)
             }
 

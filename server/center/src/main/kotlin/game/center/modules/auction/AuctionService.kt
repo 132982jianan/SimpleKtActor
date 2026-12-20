@@ -7,8 +7,9 @@ import game.center.modules.auction.actor.AuctionActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.AuctionFinishPayoutAnswer
 import game.rpc.proto.AuctionFinishPayoutAsk
+import game.rpc.proto.AuctionInitAnswer
 import game.rpc.proto.CenterAuctionBuyAnswer
 import game.rpc.proto.CenterAuctionBuyAsk
 import game.rpc.proto.CenterAuctionCancelAnswer
@@ -81,7 +82,7 @@ object AuctionService : IService {
     /*
      功能：在 AuctionActor 邮箱内加载 MongoDB 拍卖行状态。
      */
-    suspend fun handleAuctionInit(actor: AuctionActor): ActorAnswer {
+    suspend fun handleAuctionInit(actor: AuctionActor): AuctionInitAnswer {
         return auctionActorManager.handleAuctionInit(actor)
     }
 
@@ -151,7 +152,7 @@ object AuctionService : IService {
     suspend fun handleAuctionFinishPayout(
         actor: AuctionActor,
         request: AuctionFinishPayoutAsk,
-    ): ActorAnswer {
+    ): AuctionFinishPayoutAnswer {
         return auctionActorManager.handleAuctionFinishPayout(actor, request)
     }
 }

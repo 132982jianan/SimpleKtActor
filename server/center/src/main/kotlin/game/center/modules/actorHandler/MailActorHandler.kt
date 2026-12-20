@@ -6,24 +6,25 @@ import game.center.modules.mail.actor.MailActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterMailClaimAnswer
 import game.rpc.proto.CenterMailClaimAsk
 import game.rpc.proto.CenterMailDeleteAnswer
 import game.rpc.proto.CenterMailDeleteAsk
-import game.rpc.proto.CenterMailListAnswer
 import game.rpc.proto.CenterMailLockAnswer
 import game.rpc.proto.CenterMailLockAsk
 import game.rpc.proto.CenterMailMarkAnswer
 import game.rpc.proto.CenterMailMarkAsk
 import game.rpc.proto.CenterMailReadAnswer
 import game.rpc.proto.CenterMailReadAsk
-import game.rpc.proto.CenterMailSummaryAnswer
 import game.rpc.proto.MailActorDeliverAnswer
 import game.rpc.proto.MailActorDeliverAsk
+import game.rpc.proto.MailActorEvictExpiredAnswer
 import game.rpc.proto.MailActorEvictExpiredAsk
+import game.rpc.proto.MailActorIdleCheckAnswer
 import game.rpc.proto.MailActorIdleCheckAsk
+import game.rpc.proto.MailActorListWithGlobalsAnswer
 import game.rpc.proto.MailActorListWithGlobalsAsk
+import game.rpc.proto.MailActorSummaryWithGlobalsAnswer
 import game.rpc.proto.MailActorSummaryWithGlobalsAsk
 
 /*
@@ -69,12 +70,12 @@ class MailActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.MailManagerActor -> Center.MailActor）合并新增全服邮件模板并返回个人邮件列表。
-            protoRequestSpawn<MailActorListWithGlobalsAsk, CenterMailListAnswer> { actor ->
+            protoRequestSpawn<MailActorListWithGlobalsAsk, MailActorListWithGlobalsAnswer> { actor ->
                 mailService.handleMailActorListWithGlobals(actor, this)
             }
 
             //功能：（Center.MailManagerActor -> Center.MailActor）合并新增全服邮件模板并返回登录红点摘要。
-            protoRequestSpawn<MailActorSummaryWithGlobalsAsk, CenterMailSummaryAnswer> { actor ->
+            protoRequestSpawn<MailActorSummaryWithGlobalsAsk, MailActorSummaryWithGlobalsAnswer> { actor ->
                 mailService.handleMailActorSummaryWithGlobals(actor, this)
             }
 
@@ -84,12 +85,12 @@ class MailActorHandler : IActorHandler {
             }
 
             //功能：（Center.MailPlayerBoxManager 定时器 -> Center.MailActor）空闲 10 分钟无访问自动关闭卸载释放内存。
-            protoRequest<MailActorIdleCheckAsk, ActorAnswer> { actor ->
+            protoRequest<MailActorIdleCheckAsk, MailActorIdleCheckAnswer> { actor ->
                 mailService.handleMailActorIdleCheck(actor, this)
             }
 
             //功能：（Center.MailManagerActor -> Center.MailActor）收到过期清理广播时同步移除内存中已过期邮件。
-            protoRequest<MailActorEvictExpiredAsk, ActorAnswer> { actor ->
+            protoRequest<MailActorEvictExpiredAsk, MailActorEvictExpiredAnswer> { actor ->
                 mailService.handleMailActorEvictExpired(actor, this)
             }
         }

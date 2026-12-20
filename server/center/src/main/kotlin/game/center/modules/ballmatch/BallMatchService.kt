@@ -6,7 +6,7 @@ import game.center.modules.ballmatch.manager.BallMatchActorManager
 import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.BallMatchCountdownAnswer
 import game.rpc.proto.BallMatchCountdownAsk
 import game.rpc.proto.CenterBallMatchCancelAnswer
 import game.rpc.proto.CenterBallMatchCancelAsk
@@ -73,8 +73,8 @@ object BallMatchService : IService {
     /*
      功能：在 BallMatchActor 邮箱内处理开房短倒计时触发事件。
      */
-    suspend fun handleBallMatchCountdown(actor: BallMatchActor, ask: BallMatchCountdownAsk): ActorAnswer {
+    suspend fun handleBallMatchCountdown(actor: BallMatchActor, ask: BallMatchCountdownAsk): BallMatchCountdownAnswer {
         manager.handleCountdownFire(actor, ask)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return BallMatchCountdownAnswer.newBuilder().setOk(true).build()
     }
 }

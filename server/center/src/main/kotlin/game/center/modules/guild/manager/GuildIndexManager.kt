@@ -23,9 +23,9 @@ import game.proto.GuildCreateResp
 import game.proto.GuildListReq
 import game.proto.GuildListResp
 import game.proto.GuildRole
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GuildCommitJoinAnswer
 import game.rpc.proto.GuildCommitJoinAsk
+import game.rpc.proto.GuildManagerInitAnswer
 import game.rpc.proto.GuildManagerInitAsk
 import game.rpc.proto.GuildManagerSyncAnswer
 import game.rpc.proto.GuildManagerSyncAsk
@@ -67,11 +67,11 @@ object GuildIndexManager : IService {
      */
     suspend fun handleGuildManagerInitIndex(
         actor: GuildManagerActor,
-    ): ActorAnswer {
+    ): GuildManagerInitAnswer {
         val state = GuildManagerActorState()
         actor.state = state
         loadAllFromDb(state)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return GuildManagerInitAnswer.newBuilder().setOk(true).build()
     }
 
     /*
@@ -148,7 +148,7 @@ object GuildIndexManager : IService {
      功能：通过 Protobuf 触发从 MongoDB 重建全局公会索引并拉起已有 GuildActor。
      */
     suspend fun callGuildManagerActorInitFromDatabase() {
-        actorManagerService.callProto<GuildManagerActorId, GuildManagerInitAsk, ActorAnswer>(
+        actorManagerService.callProto<GuildManagerActorId, GuildManagerInitAsk, GuildManagerInitAnswer>(
             GuildManagerActorId,
             GuildManagerInitAsk.getDefaultInstance(),
         )

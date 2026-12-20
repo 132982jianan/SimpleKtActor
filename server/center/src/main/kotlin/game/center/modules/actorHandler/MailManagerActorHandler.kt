@@ -6,7 +6,6 @@ import game.center.modules.mail.actor.MailManagerActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterMailCleanExpiredAnswer
 import game.rpc.proto.CenterMailCleanExpiredAsk
 import game.rpc.proto.CenterMailDeleteGlobalAnswer
@@ -21,7 +20,9 @@ import game.rpc.proto.CenterMailSendPlayerAnswer
 import game.rpc.proto.CenterMailSendPlayerAsk
 import game.rpc.proto.CenterMailSummaryAnswer
 import game.rpc.proto.CenterMailSummaryAsk
+import game.rpc.proto.MailManagerCleanTickAnswer
 import game.rpc.proto.MailManagerCleanTickAsk
+import game.rpc.proto.MailManagerInitAnswer
 import game.rpc.proto.MailManagerInitAsk
 
 /*
@@ -52,12 +53,12 @@ class MailManagerActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（CenterStart.start -> Center.MailManagerActor）启动时从 MongoDB 加载活跃全服邮件模板并启动定期清理。
-            protoRequestSpawn<MailManagerInitAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<MailManagerInitAsk, MailManagerInitAnswer> { actor ->
                 mailService.handleMailManagerInit(actor)
             }
 
             //功能：（Center.MailManagerActorManager 定时器 -> Center.MailManagerActor）每小时定期清理已过期的个人与全服邮件。
-            protoRequest<MailManagerCleanTickAsk, ActorAnswer> { actor ->
+            protoRequest<MailManagerCleanTickAsk, MailManagerCleanTickAnswer> { actor ->
                 mailService.handleMailManagerCleanTick(actor)
             }
 

@@ -3,11 +3,13 @@ package game.slg.modules.actorHandler
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.SlgJoinRallyAnswer
 import game.rpc.proto.SlgJoinRallyAsk
+import game.rpc.proto.SlgRallyCancelAnswer
 import game.rpc.proto.SlgRallyCancelAsk
+import game.rpc.proto.SlgRallyMemberArrivedAnswer
 import game.rpc.proto.SlgRallyMemberArrivedAsk
+import game.rpc.proto.SlgRallyTickAnswer
 import game.rpc.proto.SlgRallyTickAsk
 import game.slg.modules.rally.SlgRallyService
 import game.slg.modules.rally.actor.SlgRallyActorId
@@ -31,21 +33,21 @@ class SlgRallyActorHandler : IActorHandler {
             }
 
             // 功能：（SlgRegionActor -> SlgRallyActor）成员汇合部队抵达队长主城。
-            protoRequest<SlgRallyMemberArrivedAsk, ActorAnswer> { actor ->
+            protoRequest<SlgRallyMemberArrivedAsk, SlgRallyMemberArrivedAnswer> { actor ->
                 slgRallyService.handleMemberArrived(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgRallyMemberArrivedAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgRallyManager 定时器 -> SlgRallyActor）集结倒计时到点发车或初始 Spawn。
-            protoRequestSpawn<SlgRallyTickAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<SlgRallyTickAsk, SlgRallyTickAnswer> { actor ->
                 slgRallyService.handleLaunchTick(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgRallyTickAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgStart.stop / 队长取消 -> SlgRallyActor）解散集结。
-            protoRequest<SlgRallyCancelAsk, ActorAnswer> { actor ->
+            protoRequest<SlgRallyCancelAsk, SlgRallyCancelAnswer> { actor ->
                 slgRallyService.handleCancel(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgRallyCancelAnswer.newBuilder().setOk(true).build()
             }
         }
     }

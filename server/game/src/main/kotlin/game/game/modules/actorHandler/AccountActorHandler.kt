@@ -11,8 +11,8 @@ import game.game.modules.account.actor.AccountActorId
 import game.game.modules.account.actor.AccountActorState
 import game.rpc.proto.AccountCommitMigrateAnswer
 import game.rpc.proto.AccountCommitMigrateAsk
+import game.rpc.proto.AccountHeartbeatAnswer
 import game.rpc.proto.AccountHeartbeatAsk
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAccountLoginAnswer
 import game.rpc.proto.GameAccountLoginAsk
 import game.rpc.proto.GameAccountLogoutAnswer
@@ -51,9 +51,9 @@ class AccountActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Game.SessionActor -> Game.AccountActor）核对会话 ID 后将心跳转发至在线 PlayerActor。
-            protoRequest<AccountHeartbeatAsk, ActorAnswer> { actor ->
+            protoRequest<AccountHeartbeatAsk, AccountHeartbeatAnswer> { actor ->
                 accountService.handleAccountHeartbeat(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                AccountHeartbeatAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.SessionActor -> Game.AccountActor）核对本地会话 ID，释放对应账号占位并通知玩家下线。

@@ -8,7 +8,6 @@ import game.common.service.SingletonFactory
 import game.room.modules.ddz.DdzRoomService
 import game.room.modules.ddz.actor.DdzRoomActorId
 import game.room.modules.ddz.actor.DdzRoomActorState
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.DdzRoomBidAnswer
 import game.rpc.proto.DdzRoomBidAsk
 import game.rpc.proto.DdzRoomChatHistoryAnswer
@@ -25,9 +24,11 @@ import game.rpc.proto.DdzRoomPlayerOfflineAnswer
 import game.rpc.proto.DdzRoomPlayerOfflineAsk
 import game.rpc.proto.DdzRoomPlayerReconnectAnswer
 import game.rpc.proto.DdzRoomPlayerReconnectAsk
+import game.rpc.proto.DdzRoomShutdownAnswer
 import game.rpc.proto.DdzRoomShutdownAsk
 import game.rpc.proto.DdzRoomTrusteeAnswer
 import game.rpc.proto.DdzRoomTrusteeAsk
+import game.rpc.proto.DdzRoomTurnTimeoutAnswer
 import game.rpc.proto.DdzRoomTurnTimeoutAsk
 
 /*
@@ -99,15 +100,15 @@ class DdzRoomActorHandler : IActorHandler {
             }
 
             //功能：（Room.DdzRoomTimerManager -> Room.DdzRoomActor）处理轮次倒计时超时或托管自动代打。
-            protoRequest<DdzRoomTurnTimeoutAsk, ActorAnswer> { actor ->
+            protoRequest<DdzRoomTurnTimeoutAsk, DdzRoomTurnTimeoutAnswer> { actor ->
                 ddzRoomService.handleDdzRoomTurnTimeout(actor, turnSeq)
-                ActorAnswer.newBuilder().setOk(true).build()
+                DdzRoomTurnTimeoutAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Room.RoomStart.stop -> Room.DdzRoomActor）取消倒计时并关闭本斗地主房间 Actor。
-            protoRequest<DdzRoomShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<DdzRoomShutdownAsk, DdzRoomShutdownAnswer> { actor ->
                 ddzRoomService.handleDdzRoomShutdown(actor)
-                ActorAnswer.newBuilder().setOk(true).build()
+                DdzRoomShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
     }

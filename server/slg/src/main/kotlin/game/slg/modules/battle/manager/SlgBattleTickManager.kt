@@ -497,7 +497,7 @@ class SlgBattleTickManager : IService {
         val battleIds = activeBattleId2MapIdMap.keys.toList()
         for (battleId in battleIds) {
             runCatching {
-                actorManagerService.callProto<SlgBattleActorId, SlgBattleShutdownAsk, game.rpc.proto.ActorAnswer>(
+                actorManagerService.callProto<SlgBattleActorId, SlgBattleShutdownAsk, game.rpc.proto.SlgBattleShutdownAnswer>(
                     SlgBattleActorId(battleId),
                     SlgBattleShutdownAsk.newBuilder().setReason(reason).build(),
                 )
@@ -678,7 +678,7 @@ class SlgBattleTickManager : IService {
         val regionActorId = SlgRegionActorId(state.mapId, state.regionX, state.regionY)
         if (finished) {
             runCatching {
-                actorManagerService.callProto<SlgRegionActorId, SlgRegionBattleUpdateAsk, game.rpc.proto.ActorAnswer>(
+                actorManagerService.callProto<SlgRegionActorId, SlgRegionBattleUpdateAsk, game.rpc.proto.SlgRegionBattleUpdateAnswer>(
                     regionActorId,
                     ask,
                 )

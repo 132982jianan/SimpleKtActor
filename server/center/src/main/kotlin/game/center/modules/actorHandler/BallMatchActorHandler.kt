@@ -6,7 +6,7 @@ import game.center.modules.ballmatch.actor.BallMatchActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.BallMatchCountdownAnswer
 import game.rpc.proto.BallMatchCountdownAsk
 import game.rpc.proto.CenterBallMatchCancelAnswer
 import game.rpc.proto.CenterBallMatchCancelAsk
@@ -48,7 +48,7 @@ class BallMatchActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.BallMatchActorManager 倒计时调度 -> Center.BallMatchActor）最短等待倒计时到点补 AI 开房。
-            protoRequest<BallMatchCountdownAsk, ActorAnswer> { actor ->
+            protoRequest<BallMatchCountdownAsk, BallMatchCountdownAnswer> { actor ->
                 ballMatchService.handleBallMatchCountdown(actor, this)
             }
         }

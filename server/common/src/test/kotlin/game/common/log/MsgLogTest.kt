@@ -20,7 +20,7 @@ import game.proto.GomokuMoveReq
 import game.proto.GomokuMoveResp
 import game.proto.LoginType
 import game.proto.MsgId
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.AuctionInitAnswer
 import game.rpc.proto.AuctionInitAsk
 import game.rpc.proto.DaemonReloadConfigAnswer
 import game.rpc.proto.DaemonReloadConfigAsk
@@ -166,11 +166,11 @@ class MsgLogTest {
 
         val actorManagerService = ActorManagerService()
         actorManagerService.serve<MockAuctionActorId, MockAuctionState> {
-            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor, spawning ->
+            protoRequestSpawn<AuctionInitAsk, AuctionInitAnswer> { actor, spawning ->
                 if (spawning) {
                     actor.state = MockAuctionState()
                 }
-                ActorAnswer.newBuilder().setOk(true).build()
+                AuctionInitAnswer.newBuilder().setOk(true).build()
             }
         }
 
@@ -180,7 +180,7 @@ class MsgLogTest {
                 if (failNext) {
                     throw Status.INTERNAL.withDescription("boom").asRuntimeException()
                 }
-                actorManagerService.callProto<MockAuctionActorId, AuctionInitAsk, ActorAnswer>(
+                actorManagerService.callProto<MockAuctionActorId, AuctionInitAsk, AuctionInitAnswer>(
                     MockAuctionActorId,
                     AuctionInitAsk.getDefaultInstance(),
                 )
@@ -214,7 +214,7 @@ class MsgLogTest {
         try {
             // 1. 节点内启动流程：center1.CenterStart.start -> center1.AuctionActor
             withContext(CallOriginContext(CallOrigin.formatComponent("CenterStart.start"))) {
-                val initAnswer = actorManagerService.callProto<MockAuctionActorId, AuctionInitAsk, ActorAnswer>(
+                val initAnswer = actorManagerService.callProto<MockAuctionActorId, AuctionInitAsk, AuctionInitAnswer>(
                     MockAuctionActorId,
                     AuctionInitAsk.getDefaultInstance(),
                 )
@@ -225,7 +225,7 @@ class MsgLogTest {
                 it.startsWith("[ACTOR-RECV][center1.CenterStart.start -> center1.AuctionActor] AuctionInitAsk ")
             })
             assertTrue(capturedActorMessages.any {
-                it.startsWith("[ACTOR-SEND][center1.AuctionActor -> center1.CenterStart.start] ActorAnswer cost=")
+                it.startsWith("[ACTOR-SEND][center1.AuctionActor -> center1.CenterStart.start] AuctionInitAnswer cost=")
             })
 
             // 2. 跨节点 RPC + Actor 串联：game1.PlayerActor(10001) -> center1.DaemonRpcService/ReloadConfig -> center1.AuctionActor
@@ -247,7 +247,7 @@ class MsgLogTest {
                 it.startsWith("[ACTOR-RECV][game1.PlayerActor(10001) -> center1.AuctionActor] AuctionInitAsk ")
             })
             assertTrue(capturedActorMessages.any {
-                it.startsWith("[ACTOR-SEND][center1.AuctionActor -> game1.PlayerActor(10001)] ActorAnswer cost=")
+                it.startsWith("[ACTOR-SEND][center1.AuctionActor -> game1.PlayerActor(10001)] AuctionInitAnswer cost=")
             })
             assertTrue(capturedRpcMessages.any {
                 it.startsWith("[RPC-SEND][center1.DaemonRpcService/ReloadConfig -> game1.PlayerActor(10001)] DaemonReloadConfigAnswer cost=") &&

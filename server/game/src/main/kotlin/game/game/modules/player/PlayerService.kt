@@ -25,7 +25,6 @@ import game.game.modules.player.manager.PlayerSyncManager
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.model.Player
 import game.proto.MsgId
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
 import game.rpc.proto.GameBallMatchSuccessAnswer
@@ -77,7 +76,9 @@ import game.rpc.proto.GameSlgKvkForceReturnAsk
 import game.rpc.proto.GameSlgTroopReturnAnswer
 import game.rpc.proto.GameSlgTroopReturnAsk
 import game.rpc.proto.PlayerClientMsgAsk
+import game.rpc.proto.PlayerLoginAnswer
 import game.rpc.proto.PlayerLoginAsk
+import game.rpc.proto.PlayerLogoutAnswer
 import game.rpc.proto.PlayerLogoutAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 
@@ -133,14 +134,14 @@ object PlayerService : IService {
     /*
      功能：受理玩家上线登录请求。
      */
-    suspend fun callPlayerActorLogin(playerId: Long, request: PlayerLoginAsk): ActorAnswer {
+    suspend fun callPlayerActorLogin(playerId: Long, request: PlayerLoginAsk): PlayerLoginAnswer {
         return playerActorManager.callPlayerActorLogin(playerId, request)
     }
 
     /*
      功能：受理玩家登出下线请求。
      */
-    suspend fun callPlayerActorLogout(playerId: Long, request: PlayerLogoutAsk): ActorAnswer {
+    suspend fun callPlayerActorLogout(playerId: Long, request: PlayerLogoutAsk): PlayerLogoutAnswer {
         return playerActorManager.callPlayerActorLogout(playerId, request)
     }
 

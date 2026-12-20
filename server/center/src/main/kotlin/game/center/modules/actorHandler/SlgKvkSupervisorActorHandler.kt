@@ -6,13 +6,13 @@ import game.center.modules.slgkvk.actor.SlgKvkSupervisorActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterSlgKvkAdminAdvanceAnswer
 import game.rpc.proto.CenterSlgKvkAdminAdvanceAsk
 import game.rpc.proto.CenterSlgKvkGetInfoAnswer
 import game.rpc.proto.CenterSlgKvkGetInfoAsk
 import game.rpc.proto.CenterSlgKvkReportScoreAnswer
 import game.rpc.proto.CenterSlgKvkReportScoreAsk
+import game.rpc.proto.SlgKvkSupervisorTickAnswer
 import game.rpc.proto.SlgKvkSupervisorTickAsk
 
 /*
@@ -46,7 +46,7 @@ class SlgKvkSupervisorActorHandler : IActorHandler {
             }
 
             //功能：（Center.SlgKvkSupervisorManager -> Center.SlgKvkSupervisorActor）按分布式时钟周期巡检并自动推进 KvK 阶段。
-            protoRequest<SlgKvkSupervisorTickAsk, ActorAnswer> { actor ->
+            protoRequest<SlgKvkSupervisorTickAsk, SlgKvkSupervisorTickAnswer> { actor ->
                 slgKvkService.handleTick(actor)
             }
         }

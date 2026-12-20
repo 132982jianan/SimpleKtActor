@@ -6,7 +6,6 @@ import game.common.db.DbSlgTroop
 import game.common.modules.slg.config.SlgConfigModule
 import game.common.service.IService
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.SlgBuildGuildFlagAnswer
 import game.rpc.proto.SlgBuildGuildFlagAsk
 import game.rpc.proto.SlgCreateMarchAnswer
@@ -21,6 +20,7 @@ import game.rpc.proto.SlgRecallMarchAsk
 import game.rpc.proto.SlgRedirectMarchAnswer
 import game.rpc.proto.SlgRedirectMarchAsk
 import game.rpc.proto.SlgRegionBattleUpdateAsk
+import game.rpc.proto.SlgRegionShutdownAnswer
 import game.rpc.proto.SlgRegionShutdownAsk
 import game.rpc.proto.SlgRegionTickAsk
 import game.rpc.proto.SlgRelocateCityAnswer
@@ -120,7 +120,7 @@ class SlgRegionService : IService {
         for (ry in 0 until grid) {
             for (rx in 0 until grid) {
                 runCatching {
-                    actorManagerService.callProto<SlgRegionActorId, SlgRegionShutdownAsk, ActorAnswer>(
+                    actorManagerService.callProto<SlgRegionActorId, SlgRegionShutdownAsk, SlgRegionShutdownAnswer>(
                         SlgRegionActorId(mapId, rx, ry),
                         ask,
                     )

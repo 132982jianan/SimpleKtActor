@@ -3,9 +3,11 @@ package game.common.actor
 import game.common.coroutine.Dispatcher
 import game.common.netty.CryptServerCodec
 import game.common.time.GameClock
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.AuctionInitAnswer
 import game.rpc.proto.AuctionInitAsk
+import game.rpc.proto.SessionConnectedAnswer
 import game.rpc.proto.SessionConnectedAsk
+import game.rpc.proto.SessionShutdownAnswer
 import game.rpc.proto.SessionShutdownAsk
 import io.netty.buffer.Unpooled
 import io.netty.channel.ChannelHandlerContext
@@ -38,22 +40,22 @@ class FrameworkBugfixTest {
         val manager = ActorManagerService()
         val attempt = AtomicInteger(0)
         manager.serve<TestActorId, TestActorState> {
-            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor, _ ->
+            protoRequestSpawn<AuctionInitAsk, AuctionInitAnswer> { actor, _ ->
                 val count = attempt.incrementAndGet()
                 if (count == 1) {
                     throw IllegalStateException("模拟首次初始化失败")
                 }
                 actor.state = TestActorState(count)
-                ActorAnswer.newBuilder().setOk(true).build()
+                AuctionInitAnswer.newBuilder().setOk(true).build()
             }
         }
 
         val actorId = TestActorId(1L)
         assertFailsWith<IllegalStateException> {
-            manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(actorId, AuctionInitAsk.getDefaultInstance())
+            manager.callProto<TestActorId, AuctionInitAsk, AuctionInitAnswer>(actorId, AuctionInitAsk.getDefaultInstance())
         }
 
-        val retryAnswer = manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(
+        val retryAnswer = manager.callProto<TestActorId, AuctionInitAsk, AuctionInitAnswer>(
             actorId,
             AuctionInitAsk.getDefaultInstance(),
         )
@@ -73,7 +75,7 @@ class FrameworkBugfixTest {
         val spawnCount = AtomicInteger(0)
 
         manager.serve<TestActorId, TestActorState> {
-            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor, spawning ->
+            protoRequestSpawn<AuctionInitAsk, AuctionInitAnswer> { actor, spawning ->
                 if (spawning) {
                     val seq = spawnCount.incrementAndGet()
                     actor.state = TestActorState(seq)
@@ -85,16 +87,16 @@ class FrameworkBugfixTest {
                         }
                     }
                 }
-                ActorAnswer.newBuilder().setOk(true).build()
+                AuctionInitAnswer.newBuilder().setOk(true).build()
             }
-            protoRequest<SessionShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<SessionShutdownAsk, SessionShutdownAnswer> { actor ->
                 actor.close()
-                ActorAnswer.newBuilder().setOk(true).build()
+                SessionShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
 
         val actorId = TestActorId(2L)
-        val first = manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(
+        val first = manager.callProto<TestActorId, AuctionInitAsk, AuctionInitAnswer>(
             actorId,
             AuctionInitAsk.getDefaultInstance(),
         )
@@ -107,7 +109,7 @@ class FrameworkBugfixTest {
 
         // 在关闭窗口期并发发起新的 requestSpawn
         val respawnDeferred = async {
-            manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(
+            manager.callProto<TestActorId, AuctionInitAsk, AuctionInitAnswer>(
                 actorId,
                 AuctionInitAsk.getDefaultInstance(),
             )
@@ -131,7 +133,7 @@ class FrameworkBugfixTest {
         val manager = ActorManagerService()
         val hookExecuted = CompletableDeferred<Boolean>()
         manager.serve<TestActorId, TestActorState> {
-            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor, spawning ->
+            protoRequestSpawn<AuctionInitAsk, AuctionInitAnswer> { actor, spawning ->
                 if (spawning) {
                     actor.state = TestActorState(1)
                     actor.onClose {
@@ -139,13 +141,13 @@ class FrameworkBugfixTest {
                         hookExecuted.complete(true)
                     }
                 }
-                ActorAnswer.newBuilder().setOk(true).build()
+                AuctionInitAnswer.newBuilder().setOk(true).build()
             }
         }
 
         val actorId = TestActorId(3L)
         assertNotNull(
-            manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(actorId, AuctionInitAsk.getDefaultInstance()),
+            manager.callProto<TestActorId, AuctionInitAsk, AuctionInitAnswer>(actorId, AuctionInitAsk.getDefaultInstance()),
         )
         manager.onShutdown()
         assertTrue(withTimeout(3_000L) { hookExecuted.await() })
@@ -156,21 +158,26 @@ class FrameworkBugfixTest {
         val manager = ActorManagerService()
         assertFailsWith<IllegalArgumentException> {
             manager.serve<TestActorId, TestActorState> {
-                protoRequest<SessionShutdownAsk, ActorAnswer> { ActorAnswer.getDefaultInstance() }
-                protoRequest<SessionShutdownAsk, ActorAnswer> { ActorAnswer.getDefaultInstance() }
+                protoRequest<SessionShutdownAsk, SessionShutdownAnswer> { SessionShutdownAnswer.getDefaultInstance() }
+                protoRequest<SessionShutdownAsk, SessionShutdownAnswer> { SessionShutdownAnswer.getDefaultInstance() }
+            }
+        }
+        assertFailsWith<IllegalArgumentException> {
+            manager.serve<TestActorId, TestActorState> {
+                protoRequest<SessionShutdownAsk, AuctionInitAnswer> { AuctionInitAnswer.getDefaultInstance() }
             }
         }
         assertFailsWith<IllegalArgumentException> {
             manager.serve<TestActorId, TestActorState>(capacity = 16, onBufferOverflow = BufferOverflow.SUSPEND) {
-                protoSpawn<SessionConnectedAsk, ActorAnswer> { ActorAnswer.getDefaultInstance() }
+                protoSpawn<SessionConnectedAsk, SessionConnectedAnswer> { SessionConnectedAnswer.getDefaultInstance() }
             }
         }
         manager.serve<TestActorId, TestActorState> {
-            protoSpawn<SessionConnectedAsk, ActorAnswer> { ActorAnswer.getDefaultInstance() }
+            protoSpawn<SessionConnectedAsk, SessionConnectedAnswer> { SessionConnectedAnswer.getDefaultInstance() }
         }
         assertFailsWith<IllegalArgumentException> {
             manager.serve<TestActorId, TestActorState> {
-                protoSpawn<SessionConnectedAsk, ActorAnswer> { ActorAnswer.getDefaultInstance() }
+                protoSpawn<SessionConnectedAsk, SessionConnectedAnswer> { SessionConnectedAnswer.getDefaultInstance() }
             }
         }
     }
@@ -181,19 +188,19 @@ class FrameworkBugfixTest {
         val initCount = AtomicInteger(0)
 
         manager.serve<TestActorId, TestActorState> {
-            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<AuctionInitAsk, AuctionInitAnswer> { actor ->
                 if (!actor.hasState()) {
                     initCount.incrementAndGet()
                     actor.state = TestActorState(0)
                 }
                 actor.state.value += 1
-                ActorAnswer.newBuilder().setOk(actor.state.value > 0).build()
+                AuctionInitAnswer.newBuilder().setOk(actor.state.value > 0).build()
             }
         }
 
         val actorId = TestActorId(101L)
-        assertTrue(manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(actorId, AuctionInitAsk.getDefaultInstance())!!.ok)
-        assertTrue(manager.callProto<TestActorId, AuctionInitAsk, ActorAnswer>(actorId, AuctionInitAsk.getDefaultInstance())!!.ok)
+        assertTrue(manager.callProto<TestActorId, AuctionInitAsk, AuctionInitAnswer>(actorId, AuctionInitAsk.getDefaultInstance())!!.ok)
+        assertTrue(manager.callProto<TestActorId, AuctionInitAsk, AuctionInitAnswer>(actorId, AuctionInitAsk.getDefaultInstance())!!.ok)
         assertEquals(1, initCount.get())
 
         manager.onShutdown()

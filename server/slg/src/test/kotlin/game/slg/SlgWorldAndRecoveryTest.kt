@@ -19,15 +19,18 @@ import game.proto.SlgMapObjType
 import game.proto.SlgMarchCreateReq
 import game.proto.SlgMarchType
 import game.proto.SlgTroopState
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.SlgCheckPlayerBusyAsk
 import game.rpc.proto.SlgCreateMarchAsk
 import game.rpc.proto.SlgGetObjDetailAsk
+import game.rpc.proto.SlgRegionTickAnswer
 import game.rpc.proto.SlgRegionTickAsk
 import game.rpc.proto.SlgSearchMapObjAsk
 import game.rpc.proto.SlgSyncCityStateAsk
+import game.rpc.proto.SlgWorldCoordInitAnswer
 import game.rpc.proto.SlgWorldCoordInitAsk
+import game.rpc.proto.SlgWorldTroopIndexSyncAnswer
 import game.rpc.proto.SlgWorldTroopIndexSyncAsk
+import game.rpc.proto.SlgWorldWatcherSyncAnswer
 import game.rpc.proto.SlgWorldWatcherSyncAsk
 import game.slg.modules.actorHandler.SlgRegionActorHandler
 import game.slg.modules.actorHandler.SlgWorldCoordActorHandler
@@ -310,7 +313,7 @@ class SlgWorldAndRecoveryTest {
 
         val mapId = 99
         val coordId = SlgWorldCoordActorId(mapId)
-        val initAns = actorManager.callProto<SlgWorldCoordActorId, SlgWorldCoordInitAsk, ActorAnswer>(
+        val initAns = actorManager.callProto<SlgWorldCoordActorId, SlgWorldCoordInitAsk, SlgWorldCoordInitAnswer>(
             coordId,
             SlgWorldCoordInitAsk.newBuilder().setMapId(mapId).build(),
         )
@@ -320,7 +323,7 @@ class SlgWorldAndRecoveryTest {
         // 并发写入 50 支部队索引并更新分块，验证单写者 Actor 串行仲裁后不可变只读投影数量精确一致
         val addJobs = (1L..50L).map { tid ->
             async {
-                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, ActorAnswer>(
+                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, SlgWorldTroopIndexSyncAnswer>(
                     coordId,
                     SlgWorldTroopIndexSyncAsk.newBuilder()
                         .setMapId(mapId)
@@ -343,7 +346,7 @@ class SlgWorldAndRecoveryTest {
         // 并发移除其中 30 支部队，再验证剩余精确为 20，最后全清后归零
         val removeFirst30 = (1L..30L).map { tid ->
             async {
-                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, ActorAnswer>(
+                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, SlgWorldTroopIndexSyncAnswer>(
                     coordId,
                     SlgWorldTroopIndexSyncAsk.newBuilder()
                         .setMapId(mapId)
@@ -364,7 +367,7 @@ class SlgWorldAndRecoveryTest {
 
         val removeRest = (31L..50L).map { tid ->
             async {
-                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, ActorAnswer>(
+                actorManager.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, SlgWorldTroopIndexSyncAnswer>(
                     coordId,
                     SlgWorldTroopIndexSyncAsk.newBuilder()
                         .setMapId(mapId)
@@ -384,11 +387,11 @@ class SlgWorldAndRecoveryTest {
         )
 
         // 校验观察者增删也经单写者串行更新
-        actorManager.callProto<SlgWorldCoordActorId, SlgWorldWatcherSyncAsk, ActorAnswer>(
+        actorManager.callProto<SlgWorldCoordActorId, SlgWorldWatcherSyncAsk, SlgWorldWatcherSyncAnswer>(
             coordId,
             SlgWorldWatcherSyncAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).setRemove(false).build(),
         )
-        actorManager.callProto<SlgWorldCoordActorId, SlgWorldWatcherSyncAsk, ActorAnswer>(
+        actorManager.callProto<SlgWorldCoordActorId, SlgWorldWatcherSyncAsk, SlgWorldWatcherSyncAnswer>(
             coordId,
             SlgWorldWatcherSyncAsk.newBuilder().setMapId(mapId).setPlayerId(7001L).setRemove(true).build(),
         )
@@ -692,11 +695,11 @@ class SlgWorldAndRecoveryTest {
         pendingMap[SlgRegionActorId(mapId, 0, 0)] = state00
         pendingMap[SlgRegionActorId(mapId, 1, 0)] = state10
 
-        actorManager.callProto<SlgRegionActorId, SlgRegionTickAsk, ActorAnswer>(
+        actorManager.callProto<SlgRegionActorId, SlgRegionTickAsk, SlgRegionTickAnswer>(
             SlgRegionActorId(mapId, 0, 0),
             SlgRegionTickAsk.newBuilder().setMapId(mapId).setRegionX(0).setRegionY(0).setTickSeq(0L).build(),
         )
-        actorManager.callProto<SlgRegionActorId, SlgRegionTickAsk, ActorAnswer>(
+        actorManager.callProto<SlgRegionActorId, SlgRegionTickAsk, SlgRegionTickAnswer>(
             SlgRegionActorId(mapId, 1, 0),
             SlgRegionTickAsk.newBuilder().setMapId(mapId).setRegionX(1).setRegionY(0).setTickSeq(0L).build(),
         )

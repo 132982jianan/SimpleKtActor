@@ -8,7 +8,6 @@ import game.common.service.SingletonFactory
 import game.room.modules.mj.MjRoomService
 import game.room.modules.mj.actor.MjRoomActorId
 import game.room.modules.mj.actor.MjRoomActorState
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.MjRoomChatHistoryAnswer
 import game.rpc.proto.MjRoomChatHistoryAsk
 import game.rpc.proto.MjRoomChatSendAnswer
@@ -31,9 +30,11 @@ import game.rpc.proto.MjRoomPlayerOfflineAnswer
 import game.rpc.proto.MjRoomPlayerOfflineAsk
 import game.rpc.proto.MjRoomPlayerReconnectAnswer
 import game.rpc.proto.MjRoomPlayerReconnectAsk
+import game.rpc.proto.MjRoomShutdownAnswer
 import game.rpc.proto.MjRoomShutdownAsk
 import game.rpc.proto.MjRoomTrusteeAnswer
 import game.rpc.proto.MjRoomTrusteeAsk
+import game.rpc.proto.MjRoomTurnTimeoutAnswer
 import game.rpc.proto.MjRoomTurnTimeoutAsk
 
 /*
@@ -123,15 +124,15 @@ class MjRoomActorHandler : IActorHandler {
             }
 
             //功能：（Room.MjRoomTimerManager -> Room.MjRoomActor）处理出牌或响应窗口倒计时超时与托管自动代打。
-            protoRequest<MjRoomTurnTimeoutAsk, ActorAnswer> { actor ->
+            protoRequest<MjRoomTurnTimeoutAsk, MjRoomTurnTimeoutAnswer> { actor ->
                 mjRoomService.handleMjRoomTurnTimeout(actor, turnSeq)
-                ActorAnswer.newBuilder().setOk(true).build()
+                MjRoomTurnTimeoutAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Room.RoomStart.stop -> Room.MjRoomActor）取消倒计时并关闭本麻将房间 Actor。
-            protoRequest<MjRoomShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<MjRoomShutdownAsk, MjRoomShutdownAnswer> { actor ->
                 mjRoomService.handleMjRoomShutdown(actor)
-                ActorAnswer.newBuilder().setOk(true).build()
+                MjRoomShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
     }

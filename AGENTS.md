@@ -139,9 +139,9 @@ SimpleKtActor/
 | Game 向客户端返回对应请求的结果 | `Resp` | `GuildListResp` |
 | 服务端向客户端推送通知 | `Push` | `GuildUpdatePush` |
 | 服务端内部向其他节点或 Actor 发起调用、投递通知 | `Ask` | `CenterGuildListAsk`、`PlayerSaveProfileAsk` |
-| 内部 gRPC 或 Actor 返回处理结果 | `Answer` | `CenterGuildListAnswer`、`ActorAnswer` |
+| 内部 gRPC 或 Actor 返回处理结果 | `Answer` | `CenterGuildListAnswer`、`SessionPushAnswer` |
 
-内部 gRPC 方法的入参与返回值、Actor 邮箱注册的消息与回包都必须遵守 `Ask / Answer` 约定。单向投递同样使用 `Ask`，仅需确认的 Actor 操作可以共用 `ActorAnswer`。内部协议不分配客户端 `MsgId`。内部调用需要携带已有客户端消息时，可在 `Ask` 中携带具体的 `Req`，在 `Answer` 中携带具体的 `Resp`，由 Game 取出后发给客户端。棋子、玩家摘要等仅作为字段使用的数据结构保留业务名称。
+内部 gRPC 方法的入参与返回值、Actor 邮箱注册的消息与回包都必须严格遵守 `XxxAsk / XxxAnswer` 一一对应约定，严禁多个 `Ask` 共用通用 `ActorAnswer`。单向投递同样使用 `XxxAsk` 并配对 `XxxAnswer`。内部协议不分配客户端 `MsgId`。内部调用需要携带已有客户端消息时，可在 `Ask` 中携带具体的 `Req`，在 `Answer` 中携带具体的 `Resp`，由 Game 取出后发给客户端。棋子、玩家摘要等仅作为字段使用的数据结构保留业务名称。
 
 1. `protobuf/client/msgId.proto` **仅定义 `enum MsgId`**，且每个请求/响应采用两个独立协议号：
    - **`Req` 为奇数**（如 `MsgHeartBeatReq = 101`）

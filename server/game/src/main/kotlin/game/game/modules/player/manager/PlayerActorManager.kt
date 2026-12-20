@@ -27,7 +27,6 @@ import game.proto.ErrorCode
 import game.proto.GameType
 import game.proto.PlayerLoginFinishPush
 import game.proto.PlayerLoginResp
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.BallRoomDisconnectAsk
 import game.rpc.proto.BallRoomReconnectAsk
 import game.rpc.proto.CenterPlayerOfflineAsk
@@ -93,7 +92,9 @@ import game.rpc.proto.MobaRoomPlayerOfflineAsk
 import game.rpc.proto.MobaRoomPlayerReconnectAsk
 import game.rpc.proto.PlayerClientMsgAsk
 import game.rpc.proto.PlayerHeartbeatAsk
+import game.rpc.proto.PlayerLoginAnswer
 import game.rpc.proto.PlayerLoginAsk
+import game.rpc.proto.PlayerLogoutAnswer
 import game.rpc.proto.PlayerLogoutAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 
@@ -134,17 +135,17 @@ object PlayerActorManager : IService {
     /*
      功能：使用 Protobuf 触发玩家登录上线。
      */
-    suspend fun callPlayerActorLogin(playerId: Long, request: PlayerLoginAsk): ActorAnswer {
+    suspend fun callPlayerActorLogin(playerId: Long, request: PlayerLoginAsk): PlayerLoginAnswer {
         return actorManagerService.callProto(PlayerActorId(playerId), request)
-            ?: ActorAnswer.newBuilder().setOk(false).build()
+            ?: PlayerLoginAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：使用 Protobuf 触发玩家登出下线。
      */
-    suspend fun callPlayerActorLogout(playerId: Long, request: PlayerLogoutAsk): ActorAnswer {
+    suspend fun callPlayerActorLogout(playerId: Long, request: PlayerLogoutAsk): PlayerLogoutAnswer {
         return actorManagerService.callProto(PlayerActorId(playerId), request)
-            ?: ActorAnswer.newBuilder().setOk(false).build()
+            ?: PlayerLogoutAnswer.newBuilder().setOk(false).build()
     }
 
     /*

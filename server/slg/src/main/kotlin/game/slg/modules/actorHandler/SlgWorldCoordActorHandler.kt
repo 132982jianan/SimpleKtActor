@@ -3,7 +3,6 @@ package game.slg.modules.actorHandler
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.SlgAdminMapControlAnswer
 import game.rpc.proto.SlgAdminMapControlAsk
 import game.rpc.proto.SlgBuildGuildFlagAnswer
@@ -18,10 +17,15 @@ import game.rpc.proto.SlgSyncCityStateAnswer
 import game.rpc.proto.SlgSyncCityStateAsk
 import game.rpc.proto.SlgToggleCrossShadowAnswer
 import game.rpc.proto.SlgToggleCrossShadowAsk
+import game.rpc.proto.SlgWorldCoordInitAnswer
 import game.rpc.proto.SlgWorldCoordInitAsk
+import game.rpc.proto.SlgWorldObjIndexSyncAnswer
 import game.rpc.proto.SlgWorldObjIndexSyncAsk
+import game.rpc.proto.SlgWorldShutdownAnswer
 import game.rpc.proto.SlgWorldShutdownAsk
+import game.rpc.proto.SlgWorldTroopIndexSyncAnswer
 import game.rpc.proto.SlgWorldTroopIndexSyncAsk
+import game.rpc.proto.SlgWorldWatcherSyncAnswer
 import game.rpc.proto.SlgWorldWatcherSyncAsk
 import game.slg.modules.world.SlgWorldService
 import game.slg.modules.world.actor.SlgWorldCoordActorId
@@ -40,15 +44,15 @@ class SlgWorldCoordActorHandler : IActorHandler {
     override fun registerHandlers() {
         actorManagerService.serve<SlgWorldCoordActorId, SlgWorldCoordActorState> {
             // 功能：（SlgWorldCoordManager.initWorld -> SlgWorldCoordActor）启动装配权威状态并发布只读投影。
-            protoRequestSpawn<SlgWorldCoordInitAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<SlgWorldCoordInitAsk, SlgWorldCoordInitAnswer> { actor ->
                 slgWorldService.handleWorldCoordInit(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgWorldCoordInitAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgWorldCoordManager.shutdownWorld -> SlgWorldCoordActor）停服前串行关闭写入口。
-            protoRequest<SlgWorldShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<SlgWorldShutdownAsk, SlgWorldShutdownAnswer> { actor ->
                 slgWorldService.handleWorldCoordShutdown(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgWorldShutdownAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgMapRpcImpl -> SlgWorldCoordActor）串行幂等创建或恢复玩家主城。
@@ -87,21 +91,21 @@ class SlgWorldCoordActorHandler : IActorHandler {
             }
 
             // 功能：（SlgRegionActor / createMarch -> SlgWorldCoordActor）串行更新或注销部队路由索引。
-            protoRequest<SlgWorldTroopIndexSyncAsk, ActorAnswer> { actor ->
+            protoRequest<SlgWorldTroopIndexSyncAsk, SlgWorldTroopIndexSyncAnswer> { actor ->
                 slgWorldService.handleTroopIndexSync(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgWorldTroopIndexSyncAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（getObjDetail 兜底发现 -> SlgWorldCoordActor）串行补录或移除静态实体分块路由索引。
-            protoRequest<SlgWorldObjIndexSyncAsk, ActorAnswer> { actor ->
+            protoRequest<SlgWorldObjIndexSyncAsk, SlgWorldObjIndexSyncAnswer> { actor ->
                 slgWorldService.handleObjIndexSync(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgWorldObjIndexSyncAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（视口订阅/退订 -> SlgWorldCoordActor）串行维护在线观察者集合。
-            protoRequest<SlgWorldWatcherSyncAsk, ActorAnswer> { actor ->
+            protoRequest<SlgWorldWatcherSyncAsk, SlgWorldWatcherSyncAnswer> { actor ->
                 slgWorldService.handleWatcherSync(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgWorldWatcherSyncAnswer.newBuilder().setOk(true).build()
             }
         }
     }

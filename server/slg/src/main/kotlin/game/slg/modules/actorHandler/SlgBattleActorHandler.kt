@@ -3,10 +3,13 @@ package game.slg.modules.actorHandler
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.SlgBattleCommandAnswer
 import game.rpc.proto.SlgBattleCommandAsk
+import game.rpc.proto.SlgBattleJoinAnswer
 import game.rpc.proto.SlgBattleJoinAsk
+import game.rpc.proto.SlgBattleShutdownAnswer
 import game.rpc.proto.SlgBattleShutdownAsk
+import game.rpc.proto.SlgBattleTickAnswer
 import game.rpc.proto.SlgBattleTickAsk
 import game.slg.modules.battle.SlgBattleService
 import game.slg.modules.battle.actor.SlgBattleActorId
@@ -25,27 +28,27 @@ class SlgBattleActorHandler : IActorHandler {
     override fun registerHandlers() {
         actorManagerService.serve<SlgBattleActorId, SlgBattleActorState> {
             // 功能：（SlgBattleTickManager 定时器 -> SlgBattleActor）执行 500ms 空间步进与 1Hz 战斗结算拍。
-            protoRequestSpawn<SlgBattleTickAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<SlgBattleTickAsk, SlgBattleTickAnswer> { actor ->
                 slgBattleService.handleBattleTick(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgBattleTickAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgRegionActor -> SlgBattleActor）新部队中途动态加入进行中的战斗。
-            protoRequest<SlgBattleJoinAsk, ActorAnswer> { actor ->
+            protoRequest<SlgBattleJoinAsk, SlgBattleJoinAnswer> { actor ->
                 slgBattleService.handleBattleJoin(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgBattleJoinAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgRegionActor -> SlgBattleActor）战中实时操控指令（切目标/拉扯走位/脱战撤军）。
-            protoRequest<SlgBattleCommandAsk, ActorAnswer> { actor ->
+            protoRequest<SlgBattleCommandAsk, SlgBattleCommandAnswer> { actor ->
                 slgBattleService.handleBattleCommand(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgBattleCommandAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgStart.stop -> SlgBattleActor）停服时安全休战并回写残兵。
-            protoRequest<SlgBattleShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<SlgBattleShutdownAsk, SlgBattleShutdownAnswer> { actor ->
                 slgBattleService.handleBattleShutdown(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgBattleShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
     }

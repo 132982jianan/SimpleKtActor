@@ -46,7 +46,6 @@ import game.proto.GuildUpdatePush
 import game.proto.GuildUpdateSettingReq
 import game.proto.GuildUpdateSettingResp
 import game.proto.SlgGuildHelpItem
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterSlgGuildHelpOpAnswer
 import game.rpc.proto.CenterSlgGuildHelpOpAsk
 import game.rpc.proto.CenterSlgGuildTechDonateAnswer
@@ -56,6 +55,7 @@ import game.rpc.proto.GuildClearApplyAnswer
 import game.rpc.proto.GuildClearApplyAsk
 import game.rpc.proto.GuildCommitJoinAnswer
 import game.rpc.proto.GuildCommitJoinAsk
+import game.rpc.proto.GuildInitAnswer
 import game.rpc.proto.GuildInitAsk
 import game.rpc.proto.GuildManagerSyncAsk
 import game.rpc.proto.GuildRecordApplyAnswer
@@ -90,14 +90,14 @@ object GuildActorManager : IService {
     suspend fun handleGuildInit(
         actor: GuildActor,
         request: GuildInitAsk,
-    ): ActorAnswer {
+    ): GuildInitAnswer {
         val loadedDbGuild = Db.dbGuild.findOne(request.guildId)
         return if (loadedDbGuild == null) {
             actor.close()
-            ActorAnswer.newBuilder().setOk(false).build()
+            GuildInitAnswer.newBuilder().setOk(false).build()
         } else {
             actor.state = GuildActorState(dbGuild = loadedDbGuild)
-            ActorAnswer.newBuilder().setOk(true).build()
+            GuildInitAnswer.newBuilder().setOk(true).build()
         }
     }
 

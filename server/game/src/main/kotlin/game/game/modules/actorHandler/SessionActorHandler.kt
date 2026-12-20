@@ -11,15 +11,19 @@ import game.game.modules.session.SessionService
 import game.game.modules.session.actor.SessionActorId
 import game.game.modules.session.actor.SessionActorState
 import game.proto.LogoutReason
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.SessionClientMsgAnswer
 import game.rpc.proto.SessionClientMsgAsk
+import game.rpc.proto.SessionConnectedAnswer
 import game.rpc.proto.SessionConnectedAsk
+import game.rpc.proto.SessionDisconnectedAnswer
 import game.rpc.proto.SessionDisconnectedAsk
 import game.rpc.proto.SessionKickAnswer
 import game.rpc.proto.SessionKickAsk
 import game.rpc.proto.SessionPushAnswer
 import game.rpc.proto.SessionPushAsk
+import game.rpc.proto.SessionShutdownAnswer
 import game.rpc.proto.SessionShutdownAsk
+import game.rpc.proto.SessionSyncGameTimeAnswer
 import game.rpc.proto.SessionSyncGameTimeAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 
@@ -40,23 +44,23 @@ class SessionActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（WebSocket 上行）按消息号分流：心跳在 Game 应答，账号登录在 Game 校验，其余已登录消息投递本机 AccountActor。
-            protoRequest<SessionClientMsgAsk, ActorAnswer> { actor ->
+            protoRequest<SessionClientMsgAsk, SessionClientMsgAnswer> { actor ->
                 sessionService.dispatchSessionRequest(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SessionClientMsgAnswer.newBuilder().setOk(true).build()
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Game.GameClientHandler.channelActive -> Game.SessionActor）启动已绑定 Netty 连接的本地会话 Actor，并记录上线。
-            protoSpawn<SessionConnectedAsk, ActorAnswer> { actor ->
+            protoSpawn<SessionConnectedAsk, SessionConnectedAnswer> { actor ->
                 logger.debug { "SessionActor 上线: ${actor.actorId}" }
-                ActorAnswer.newBuilder().setOk(true).build()
+                SessionConnectedAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.DaemonRpcImpl.updateGameTime -> Game.SessionActor）在本会话邮箱内读取当前逻辑时间并推送客户端。
-            protoRequest<SessionSyncGameTimeAsk, ActorAnswer> { actor ->
+            protoRequest<SessionSyncGameTimeAsk, SessionSyncGameTimeAnswer> { actor ->
                 sessionService.pushGameTime(actor.state)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SessionSyncGameTimeAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.AccountActor 或 Game.PlayerActor -> Game.SessionActor）将指定消息号和消息体写到仍在线的客户端连接。
@@ -72,15 +76,15 @@ class SessionActorHandler : IActorHandler {
             }
 
             //功能：（Game.GameClientHandler.channelInactive -> Game.SessionActor）结束本地会话；普通断连时通知本机 AccountActor 释放账号。
-            protoRequest<SessionDisconnectedAsk, ActorAnswer> { actor ->
+            protoRequest<SessionDisconnectedAsk, SessionDisconnectedAnswer> { actor ->
                 sessionService.closeDisconnectedSession(actor)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SessionDisconnectedAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.GameStart.stop -> Game.SessionActor）向客户端推送停服原因，关闭连接并结束会话 Actor。
-            protoRequest<SessionShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<SessionShutdownAsk, SessionShutdownAnswer> { actor ->
                 sessionService.kickConnectedClient(actor, LogoutReason.LogoutServerShutdown, reason.ifBlank { "服务器正在关闭维护" })
-                ActorAnswer.newBuilder().setOk(true).build()
+                SessionShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
     }

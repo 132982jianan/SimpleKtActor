@@ -19,7 +19,6 @@ import game.proto.MailMarkReq
 import game.proto.MailMarkResp
 import game.proto.MailReadReq
 import game.proto.MailReadResp
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterMailClaimAnswer
 import game.rpc.proto.CenterMailClaimAsk
 import game.rpc.proto.CenterMailCleanExpiredAnswer
@@ -46,10 +45,16 @@ import game.rpc.proto.CenterMailSummaryAnswer
 import game.rpc.proto.CenterMailSummaryAsk
 import game.rpc.proto.MailActorDeliverAnswer
 import game.rpc.proto.MailActorDeliverAsk
+import game.rpc.proto.MailActorEvictExpiredAnswer
 import game.rpc.proto.MailActorEvictExpiredAsk
+import game.rpc.proto.MailActorIdleCheckAnswer
 import game.rpc.proto.MailActorIdleCheckAsk
+import game.rpc.proto.MailActorListWithGlobalsAnswer
 import game.rpc.proto.MailActorListWithGlobalsAsk
+import game.rpc.proto.MailActorSummaryWithGlobalsAnswer
 import game.rpc.proto.MailActorSummaryWithGlobalsAsk
+import game.rpc.proto.MailManagerCleanTickAnswer
+import game.rpc.proto.MailManagerInitAnswer
 import game.rpc.proto.MailManagerInitAsk
 
 /*
@@ -69,7 +74,7 @@ object MailService : IService {
      功能：Center 启动时触发 MailManagerActor 从 MongoDB 加载活跃全服邮件模板并启动过期清理调度。
      */
     suspend fun callMailManagerActorInitFromDatabase() {
-        actorManagerService.callProto<MailManagerActorId, MailManagerInitAsk, ActorAnswer>(
+        actorManagerService.callProto<MailManagerActorId, MailManagerInitAsk, MailManagerInitAnswer>(
             MailManagerActorId,
             MailManagerInitAsk.getDefaultInstance(),
         )
@@ -176,17 +181,17 @@ object MailService : IService {
     /*
      功能：在 MailManagerActor 邮箱内执行启动数据库加载与定时清理调度。
      */
-    suspend fun handleMailManagerInit(actor: MailManagerActor): ActorAnswer {
+    suspend fun handleMailManagerInit(actor: MailManagerActor): MailManagerInitAnswer {
         mailManagerActorManager.handleInitFromDatabase(actor)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return MailManagerInitAnswer.newBuilder().setOk(true).build()
     }
 
     /*
      功能：在 MailManagerActor 邮箱内响应每小时定时清理触发。
      */
-    suspend fun handleMailManagerCleanTick(actor: MailManagerActor): ActorAnswer {
+    suspend fun handleMailManagerCleanTick(actor: MailManagerActor): MailManagerCleanTickAnswer {
         mailManagerActorManager.handleCleanExpired(actor, CenterMailCleanExpiredAsk.getDefaultInstance())
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return MailManagerCleanTickAnswer.newBuilder().setOk(true).build()
     }
 
     /*
@@ -261,17 +266,17 @@ object MailService : IService {
     /*
      功能：在 MailActor 邮箱内处理空闲超时卸载检查。
      */
-    fun handleMailActorIdleCheck(actor: MailActor, ask: MailActorIdleCheckAsk): ActorAnswer {
+    fun handleMailActorIdleCheck(actor: MailActor, ask: MailActorIdleCheckAsk): MailActorIdleCheckAnswer {
         mailPlayerBoxManager.handleIdleCheck(actor, ask)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return MailActorIdleCheckAnswer.newBuilder().setOk(true).build()
     }
 
     /*
      功能：在 MailActor 邮箱内剔除已过期邮件。
      */
-    fun handleMailActorEvictExpired(actor: MailActor, ask: MailActorEvictExpiredAsk): ActorAnswer {
+    fun handleMailActorEvictExpired(actor: MailActor, ask: MailActorEvictExpiredAsk): MailActorEvictExpiredAnswer {
         mailPlayerBoxManager.handleEvictExpired(actor, ask.cutoffMillis)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return MailActorEvictExpiredAnswer.newBuilder().setOk(true).build()
     }
 
     /*
@@ -287,7 +292,7 @@ object MailService : IService {
     suspend fun handleMailActorListWithGlobals(
         actor: MailActor,
         ask: MailActorListWithGlobalsAsk,
-    ): CenterMailListAnswer {
+    ): MailActorListWithGlobalsAnswer {
         return mailPlayerBoxManager.handleListWithGlobals(actor, ask)
     }
 
@@ -297,7 +302,7 @@ object MailService : IService {
     suspend fun handleMailActorSummaryWithGlobals(
         actor: MailActor,
         ask: MailActorSummaryWithGlobalsAsk,
-    ): CenterMailSummaryAnswer {
+    ): MailActorSummaryWithGlobalsAnswer {
         return mailPlayerBoxManager.handleSummaryWithGlobals(actor, ask)
     }
 

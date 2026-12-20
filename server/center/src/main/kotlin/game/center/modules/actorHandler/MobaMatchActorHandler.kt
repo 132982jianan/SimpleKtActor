@@ -6,13 +6,13 @@ import game.center.modules.mobamatch.actor.MobaMatchActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterMobaMatchCancelAnswer
 import game.rpc.proto.CenterMobaMatchCancelAsk
 import game.rpc.proto.CenterMobaMatchStartAnswer
 import game.rpc.proto.CenterMobaMatchStartAsk
 import game.rpc.proto.CenterMobaModeStatsAnswer
 import game.rpc.proto.CenterMobaModeStatsAsk
+import game.rpc.proto.MobaMatchFillCheckAnswer
 import game.rpc.proto.MobaMatchFillCheckAsk
 
 /*
@@ -48,7 +48,7 @@ class MobaMatchActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.MobaMatchActorManager -> Center.MobaMatchActor）检测配置化超时补 AI 开关触发。
-            protoRequestSpawn<MobaMatchFillCheckAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<MobaMatchFillCheckAsk, MobaMatchFillCheckAnswer> { actor ->
                 mobaMatchService.handleMobaMatchFillCheck(actor, this)
             }
         }

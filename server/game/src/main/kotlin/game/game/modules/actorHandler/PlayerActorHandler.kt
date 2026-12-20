@@ -18,7 +18,6 @@ import game.game.modules.slg.SlgService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.actor.PlayerActorId
 import game.game.modules.player.actor.PlayerActorState
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
 import game.rpc.proto.GameBallMatchSuccessAnswer
@@ -65,11 +64,17 @@ import game.rpc.proto.GameSlgKvkForceReturnAnswer
 import game.rpc.proto.GameSlgKvkForceReturnAsk
 import game.rpc.proto.GameSlgTroopReturnAnswer
 import game.rpc.proto.GameSlgTroopReturnAsk
+import game.rpc.proto.PlayerCheckDayAnswer
 import game.rpc.proto.PlayerCheckDayAsk
+import game.rpc.proto.PlayerClientMsgAnswer
 import game.rpc.proto.PlayerClientMsgAsk
+import game.rpc.proto.PlayerHeartbeatAnswer
 import game.rpc.proto.PlayerHeartbeatAsk
+import game.rpc.proto.PlayerLoginAnswer
 import game.rpc.proto.PlayerLoginAsk
+import game.rpc.proto.PlayerLogoutAnswer
 import game.rpc.proto.PlayerLogoutAsk
+import game.rpc.proto.PlayerSaveProfileAnswer
 import game.rpc.proto.PlayerSaveProfileAsk
 
 /*
@@ -115,45 +120,45 @@ class PlayerActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（账号 Actor 转发角色登录）加载或创建玩家档案，绑定会话并检查是否需要恢复未结束对局。
-            protoRequestSpawn<PlayerLoginAsk, ActorAnswer> { actor, spawning ->
+            protoRequestSpawn<PlayerLoginAsk, PlayerLoginAnswer> { actor, spawning ->
                 playerService.handlePlayerLogin(actor, this, spawning)
-                ActorAnswer.newBuilder().setOk(true).build()
+                PlayerLoginAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（账号 Actor 转发）按消息号处理领豆、匹配、排行等请求，或转交相应的房间及社交服务。
-            protoRequest<PlayerClientMsgAsk, ActorAnswer> { actor ->
+            protoRequest<PlayerClientMsgAsk, PlayerClientMsgAnswer> { actor ->
                 playerService.dispatchPlayerRequest(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                PlayerClientMsgAnswer.newBuilder().setOk(true).build()
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Game.PlayerDailyResetManager -> Game.PlayerActor）检查自然零点或 GM 调时后的玩家业务日。
-            protoRequest<PlayerCheckDayAsk, ActorAnswer> { actor ->
+            protoRequest<PlayerCheckDayAsk, PlayerCheckDayAnswer> { actor ->
                 if (actor.hasState()) {
                     playerService.checkPlayerDay(actor.state.player)
                 }
-                ActorAnswer.newBuilder().setOk(true).build()
+                PlayerCheckDayAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.AccountActor -> Game.PlayerActor）转发客户端心跳，在玩家邮箱内驱动分钟级心跳检测。
-            protoRequest<PlayerHeartbeatAsk, ActorAnswer> { actor ->
+            protoRequest<PlayerHeartbeatAsk, PlayerHeartbeatAnswer> { actor ->
                 if (actor.hasState()) {
                     playerService.handlePlayerHeartbeat(actor.state.player)
                 }
-                ActorAnswer.newBuilder().setOk(true).build()
+                PlayerHeartbeatAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.PlayerSaveManager -> Game.PlayerActor）在玩家邮箱内保存自上次成功存盘以来的档案变更。
-            protoRequest<PlayerSaveProfileAsk, ActorAnswer> { actor ->
+            protoRequest<PlayerSaveProfileAsk, PlayerSaveProfileAnswer> { actor ->
                 playerService.saveChangedProfile(actor.state.player)
-                ActorAnswer.newBuilder().setOk(true).build()
+                PlayerSaveProfileAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.AccountActor -> Game.PlayerActor）同步玩家离线状态，通知相关节点并结束 PlayerActor。
-            protoRequest<PlayerLogoutAsk, ActorAnswer> { actor ->
+            protoRequest<PlayerLogoutAsk, PlayerLogoutAnswer> { actor ->
                 playerService.saveAndLogoutPlayer(actor)
-                ActorAnswer.newBuilder().setOk(true).build()
+                PlayerLogoutAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Center.ChatActor、Center.FriendActor、Center.GuildActor 或 Room 各玩法 Actor -> Game.PlayerActor）通过玩家绑定的本地会话向客户端转发指定消息。

@@ -24,9 +24,11 @@ import game.proto.SlgMapObjType
 import game.proto.SlgStrategicNode
 import game.proto.SlgViewportSnapshotPush
 import game.proto.SlgWonderInfoResp
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterMailSendPlayerAsk
 import game.rpc.proto.GameSlgCityPlunderedAsk
+import game.rpc.proto.SlgWorldCoordInitAnswer
+import game.rpc.proto.SlgWorldShutdownAnswer
+import game.rpc.proto.SlgWorldTroopIndexSyncAnswer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -327,7 +329,7 @@ class SlgWorldCoordManager : IService {
 
         // 先在 SlgWorldCoordActor 邮箱内落定单写权威状态并发布全量只读投影
         mapId2PendingInitStateMap[mapId] = initialState
-        actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldCoordInitAsk, ActorAnswer>(
+        actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldCoordInitAsk, SlgWorldCoordInitAnswer>(
             SlgWorldCoordActorId(mapId),
             SlgWorldCoordInitAsk.newBuilder().setMapId(mapId).build(),
         )
@@ -358,7 +360,7 @@ class SlgWorldCoordManager : IService {
         if (!shuttingDown.compareAndSet(false, true)) {
             return
         }
-        actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldShutdownAsk, ActorAnswer>(
+        actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldShutdownAsk, SlgWorldShutdownAnswer>(
             SlgWorldCoordActorId(activeMapId),
             SlgWorldShutdownAsk.newBuilder().setMapId(activeMapId).setReason(reason).build(),
         )
@@ -1132,7 +1134,7 @@ class SlgWorldCoordManager : IService {
             ask,
         ) ?: return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (answer.code == ErrorCode.ErrOk && answer.hasTroop() && answer.troop.troopId > 0L) {
-            actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, ActorAnswer>(
+            actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, SlgWorldTroopIndexSyncAnswer>(
                 SlgWorldCoordActorId(ask.mapId),
                 SlgWorldTroopIndexSyncAsk.newBuilder()
                     .setMapId(ask.mapId)

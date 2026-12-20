@@ -8,7 +8,6 @@ import game.common.service.SingletonFactory
 import game.room.modules.gomoku.GomokuRoomService
 import game.room.modules.gomoku.actor.GomokuRoomActorId
 import game.room.modules.gomoku.actor.GomokuRoomActorState
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.GomokuRoomChatHistoryAnswer
 import game.rpc.proto.GomokuRoomChatHistoryAsk
 import game.rpc.proto.GomokuRoomChatSendAnswer
@@ -27,6 +26,7 @@ import game.rpc.proto.GomokuRoomPlayerReconnectAnswer
 import game.rpc.proto.GomokuRoomPlayerReconnectAsk
 import game.rpc.proto.GomokuRoomResignAnswer
 import game.rpc.proto.GomokuRoomResignAsk
+import game.rpc.proto.GomokuRoomShutdownAnswer
 import game.rpc.proto.GomokuRoomShutdownAsk
 
 /*
@@ -98,9 +98,9 @@ class GomokuRoomActorHandler : IActorHandler {
             }
 
             //功能：（Room.RoomStart.stop -> Room.GomokuRoomActor）关闭本五子棋房间 Actor，结束其邮箱处理。
-            protoRequest<GomokuRoomShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<GomokuRoomShutdownAsk, GomokuRoomShutdownAnswer> { actor ->
                 gomokuRoomService.handleGomokuRoomShutdown(actor)
-                ActorAnswer.newBuilder().setOk(true).build()
+                GomokuRoomShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
     }

@@ -403,7 +403,7 @@ class SlgRallyManager : IService {
         val ids = rallyId2GuildIdMap.keys.toList()
         for (rallyId in ids) {
             runCatching {
-                actorManagerService.callProto<SlgRallyActorId, SlgRallyCancelAsk, game.rpc.proto.ActorAnswer>(
+                actorManagerService.callProto<SlgRallyActorId, SlgRallyCancelAsk, game.rpc.proto.SlgRallyCancelAnswer>(
                     SlgRallyActorId(rallyId),
                     SlgRallyCancelAsk.newBuilder().setRallyId(rallyId).setReason(reason).build(),
                 )

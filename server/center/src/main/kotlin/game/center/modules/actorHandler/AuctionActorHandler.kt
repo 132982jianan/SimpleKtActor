@@ -6,8 +6,9 @@ import game.center.modules.auction.actor.AuctionActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.AuctionFinishPayoutAnswer
 import game.rpc.proto.AuctionFinishPayoutAsk
+import game.rpc.proto.AuctionInitAnswer
 import game.rpc.proto.AuctionInitAsk
 import game.rpc.proto.CenterAuctionBuyAnswer
 import game.rpc.proto.CenterAuctionBuyAsk
@@ -60,7 +61,7 @@ class AuctionActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.CenterStart.start -> Center.AuctionActor）启动时从 MongoDB 加载在售商品与最近公共成交记录。
-            protoRequestSpawn<AuctionInitAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<AuctionInitAsk, AuctionInitAnswer> { actor ->
                 auctionService.handleAuctionInit(actor)
             }
 
@@ -75,7 +76,7 @@ class AuctionActorHandler : IActorHandler {
             }
 
             //功能：（Center.AuctionActorManager -> Center.AuctionActor）回写在线卖家收益派发结果并释放结算占用。
-            protoRequestSpawn<AuctionFinishPayoutAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<AuctionFinishPayoutAsk, AuctionFinishPayoutAnswer> { actor ->
                 auctionService.handleAuctionFinishPayout(actor, this)
             }
         }

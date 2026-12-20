@@ -38,7 +38,9 @@ import game.rpc.proto.CenterMailSummaryAnswer
 import game.rpc.proto.MailActorDeliverAnswer
 import game.rpc.proto.MailActorDeliverAsk
 import game.rpc.proto.MailActorIdleCheckAsk
+import game.rpc.proto.MailActorListWithGlobalsAnswer
 import game.rpc.proto.MailActorListWithGlobalsAsk
+import game.rpc.proto.MailActorSummaryWithGlobalsAnswer
 import game.rpc.proto.MailActorSummaryWithGlobalsAsk
 import game.rpc.proto.MailActorSyncGlobalTemplate
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -199,7 +201,7 @@ object MailPlayerBoxManager : IService {
     suspend fun handleListWithGlobals(
         actor: MailActor,
         ask: MailActorListWithGlobalsAsk,
-    ): CenterMailListAnswer {
+    ): MailActorListWithGlobalsAnswer {
         val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
@@ -218,7 +220,7 @@ object MailPlayerBoxManager : IService {
             respBuilder.addMails(mailProtoManager.toMailInfo(doc))
         }
         val newCursor = maxOf(ask.lastPulledGlobalMailId, ask.latestGlobalMailId)
-        return CenterMailListAnswer.newBuilder()
+        return MailActorListWithGlobalsAnswer.newBuilder()
             .setResponse(respBuilder.build())
             .setNewLastPulledGlobalMailId(newCursor)
             .build()
@@ -230,7 +232,7 @@ object MailPlayerBoxManager : IService {
     suspend fun handleSummaryWithGlobals(
         actor: MailActor,
         ask: MailActorSummaryWithGlobalsAsk,
-    ): CenterMailSummaryAnswer {
+    ): MailActorSummaryWithGlobalsAnswer {
         val state = ensureLoaded(actor)
         val nowMillis = GameClock.nowMillis()
         purgeExpiredInMemory(state, nowMillis)
@@ -238,7 +240,7 @@ object MailPlayerBoxManager : IService {
 
         val summary = mailProtoManager.toMailSummaryPush(state.mailId2DocMap.values)
         val newCursor = maxOf(ask.lastPulledGlobalMailId, ask.latestGlobalMailId)
-        return CenterMailSummaryAnswer.newBuilder()
+        return MailActorSummaryWithGlobalsAnswer.newBuilder()
             .setSummary(summary)
             .setNewLastPulledGlobalMailId(newCursor)
             .build()

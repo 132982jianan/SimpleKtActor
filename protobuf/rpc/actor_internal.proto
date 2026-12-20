@@ -10,35 +10,43 @@ import "msgId.proto";
 import "login.proto";
 import "mail.proto";
 
-// ==================== 通用内部应答 ====================
-
-// Actor 内部通用确认回执
-message ActorAnswer {
-  bool ok = 1; // 是否处理成功
-}
-
 // ==================== SessionActor 内部协议 ====================
 
 // Netty 握手完成，连接对象随本地 Actor 初始状态绑定。
 message SessionConnectedAsk {}
+message SessionConnectedAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 客户端业务消息投递至 SessionActor
 message SessionClientMsgAsk {
   proto.MsgId msgId = 1; // 客户端消息 ID
   bytes body = 2;        // 客户端消息体二进制数据
 }
+message SessionClientMsgAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 本节点应用了 GM 调时，通知会话读取最新逻辑时间并推送。
 message SessionSyncGameTimeAsk {}
+message SessionSyncGameTimeAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // WebSocket 连接断开通知 SessionActor
 message SessionDisconnectedAsk {
   string reason = 1; // 断开原因说明
 }
+message SessionDisconnectedAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Game 节点停服时广播关闭全部 SessionActor
 message SessionShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message SessionShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 message SessionPushAsk {
@@ -66,14 +74,23 @@ message SessionKickAnswer {
 
 // 逻辑日期变化，唤醒在线玩家在自己的邮箱内检查业务日。
 message PlayerCheckDayAsk {}
+message PlayerCheckDayAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SessionActor 收到已登录连接的心跳后通知 AccountActor 转发至在线 PlayerActor。
 message AccountHeartbeatAsk {
   int64 sessionId = 1; // 来源 SessionActor 会话 ID
 }
+message AccountHeartbeatAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // AccountActor 将客户端心跳转发至 PlayerActor，驱动分钟级心跳检测。
 message PlayerHeartbeatAsk {}
+message PlayerHeartbeatAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // AccountActor 触发 PlayerActor 登录与上线初始化
 message PlayerLoginAsk {
@@ -82,11 +99,17 @@ message PlayerLoginAsk {
   int64 sessionId = 4;  // 来源 SessionActor 会话 ID
   int32 sectorId = 5;   // 选择的区服编号
 }
+message PlayerLoginAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // AccountActor 通知 PlayerActor 登出下线
 message PlayerLogoutAsk {
   int64 sessionId = 1;           // 关联 SessionActor 会话 ID
   proto.LogoutReason reason = 2; // 登出原因枚举
+}
+message PlayerLogoutAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // AccountActor 将客户端上行业务消息转发至 PlayerActor
@@ -95,12 +118,18 @@ message PlayerClientMsgAsk {
   proto.MsgId msgId = 2; // 客户端消息 ID
   bytes body = 3;        // 客户端消息体二进制数据
 }
+message PlayerClientMsgAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // ==================== 经典五子棋内部协议 ====================
 
 // Room 节点停服时广播关闭全部 GomokuRoomActor
 message GomokuRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message GomokuRoomShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // 登记新建五子棋对局房间路由索引
@@ -149,10 +178,16 @@ message FriendRelationSnapshotAnswer {
 // Center 启动时初始化 GuildManagerActor 内存索引
 message GuildManagerInitAsk {
 }
+message GuildManagerInitAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 启动或创建时初始化单个 GuildActor
 message GuildInitAsk {
   int64 guildId = 1; // 公会唯一 ID
+}
+message GuildInitAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // 查询玩家所属公会归属
@@ -239,16 +274,25 @@ message GuildBriefIndex {
 
 // Game 定时任务通知 PlayerActor 检查是否需要保存档案，不创建离线 Actor。
 message PlayerSaveProfileAsk {}
+message PlayerSaveProfileAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // ==================== AuctionActor 内部协议 ====================
 
 // Center 启动时从 MongoDB 加载在售商品与最近成交记录初始化 AuctionActor。
 message AuctionInitAsk {}
+message AuctionInitAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Center 异步派发卖家在线收益后回写成交记录的结算状态。
 message AuctionFinishPayoutAsk {
   repeated int64 recordIds = 1; // 本次处理的成交记录 ID 列表
   bool settled = 2;             // true 标为已结算并落库，false 仅解除结算占用待登录补偿
+}
+message AuctionFinishPayoutAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== 欢乐斗地主内部协议 ====================
@@ -280,10 +324,16 @@ message DdzRoomTurnTimeoutAsk {
   int64 roomId = 1;  // 斗地主房间 ID
   int32 turnSeq = 2; // 本次行动对应的单调递增轮次序号
 }
+message DdzRoomTurnTimeoutAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Room 节点停服时广播关闭全部 DdzRoomActor
 message DdzRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message DdzRoomShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== 经典大众麻将内部协议 ====================
@@ -315,10 +365,16 @@ message MjRoomTurnTimeoutAsk {
   int64 roomId = 1;  // 麻将房间 ID
   int32 turnSeq = 2; // 本次行动或响应窗口对应的单调递增序号
 }
+message MjRoomTurnTimeoutAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Room 节点停服时广播关闭全部 MjRoomActor
 message MjRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message MjRoomShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== 多人在线捕鱼内部协议 ====================
@@ -339,10 +395,16 @@ message FishSceneTickAsk {
   int64 roomId = 1;  // 捕鱼房间 ID
   int64 tickSeq = 2; // 单调递增节拍序号（防过期消息与房间销毁后残留）
 }
+message FishSceneTickAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Room 节点停服时广播关闭全部 FishSceneActor 并安全结清在座托管子弹与收益
 message FishSceneShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message FishSceneShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== 5v5 英雄峡谷内部协议 ====================
@@ -373,11 +435,17 @@ message MobaRoomMgrQueryPlayerAnswer {
 message MobaMatchFillCheckAsk {
   int64 checkSeq = 1; // 单调递增检测序号（防止过期触发）
 }
+message MobaMatchFillCheckAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 英雄峡谷盲选阶段或加载阶段超时调度通知
 message MobaPhaseTimeoutAsk {
   int64 roomId = 1;   // MOBA 房间 ID
   int32 phaseSeq = 2; // 阶段单调序号（防止过期触发）
+}
+message MobaPhaseTimeoutAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // 英雄峡谷 20Hz 防积压逻辑帧节拍调度通知
@@ -385,15 +453,24 @@ message MobaLockstepTickAsk {
   int64 roomId = 1;  // MOBA 房间 ID
   int64 tickSeq = 2; // 单调递增节拍序号
 }
+message MobaLockstepTickAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 英雄峡谷多端终局投票汇总窗口超时触发通知
 message MobaResultWindowTimeoutAsk {
   int64 roomId = 1; // MOBA 房间 ID
 }
+message MobaResultWindowTimeoutAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Room 节点停服时广播关闭全部 MobaRoomActor
 message MobaRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message MobaRoomShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== 球球大作战内部协议 ====================
@@ -432,16 +509,25 @@ message BallMatchCountdownAsk {
   int32 tierId = 1;   // 触发的场次 ID
   int64 checkSeq = 2; // 单调递增检测序号（防止过期触发）
 }
+message BallMatchCountdownAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 球球房间 20Hz 防积压权威物理节拍调度通知
 message BallRoomTickAsk {
   int64 roomId = 1;  // 球球房间 ID
   int64 tickSeq = 2; // 单调递增节拍序号
 }
+message BallRoomTickAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Room 节点停服时广播关闭全部 BallRoomActor 并退费
 message BallRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message BallRoomShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== 通用邮件系统内部协议 ====================
@@ -449,9 +535,15 @@ message BallRoomShutdownAsk {
 // Center 启动时初始化 MailManagerActor 内存全服邮件模板池与定时清理任务
 message MailManagerInitAsk {
 }
+message MailManagerInitAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // MailManagerActor 定时清理过期邮件触发通知
 message MailManagerCleanTickAsk {
+}
+message MailManagerCleanTickAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // MailManagerActor 向指定玩家的 MailActor 投递一封新个人邮件
@@ -489,6 +581,10 @@ message MailActorListWithGlobalsAsk {
   repeated MailActorSyncGlobalTemplate newGlobalMails = 3; // 待合并的新增全服邮件列表
   int64 latestGlobalMailId = 4;                          // 合并后应更新的新游标
 }
+message MailActorListWithGlobalsAnswer {
+  proto.MailListResp response = 1;     // 合并后返回给玩家的完整邮件列表响应
+  int64 newLastPulledGlobalMailId = 2; // 合并后应更新的新游标
+}
 
 message MailActorSummaryWithGlobalsAsk {
   int64 playerId = 1;                                    // 玩家 ID
@@ -496,15 +592,25 @@ message MailActorSummaryWithGlobalsAsk {
   repeated MailActorSyncGlobalTemplate newGlobalMails = 3; // 待合并的新增全服邮件列表
   int64 latestGlobalMailId = 4;                          // 合并后应更新的新游标
 }
+message MailActorSummaryWithGlobalsAnswer {
+  proto.MailSummaryPush summary = 1;   // 合并后返回给玩家的登录红点摘要
+  int64 newLastPulledGlobalMailId = 2; // 合并后应更新的新游标
+}
 
 // MailActor 空闲超时自动卸载自检通知
 message MailActorIdleCheckAsk {
   int64 lastActiveAtMs = 1; // 调度时的最后活跃时间（用于比对是否仍有新访问）
 }
+message MailActorIdleCheckAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 广播通知活跃 MailActor 按指定时间戳移除内存中的过期邮件
 message MailActorEvictExpiredAsk {
   int64 cutoffMillis = 1; // 过期截止逻辑时间戳（毫秒）
+}
+message MailActorEvictExpiredAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== Account 永久迁服内部协议 ====================
@@ -528,10 +634,16 @@ message SlgRegionTickAsk {
   int32 regionY = 3; // 分块 Y
   int64 tickSeq = 4; // 单调递增节拍序号
 }
+message SlgRegionTickAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG Region 停服全量刷盘并关闭通知
 message SlgRegionShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message SlgRegionShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // SLG Region 之间无锁单向异步部队交接（严禁 Region <-> Region 双向 call）
@@ -541,6 +653,9 @@ message SlgTroopHandoverAsk {
   int32 handoverSeq = 3;   // 单调递增交接序号（幂等防重）
   string troopJson = 4;    // 完整部队状态序列化 JSON
 }
+message SlgTroopHandoverAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG 跨 Region 穿格行军线同步登记/注销（维度二 AOI）
 message SlgLineSegmentSyncAsk {
@@ -549,11 +664,17 @@ message SlgLineSegmentSyncAsk {
   bool remove = 3;          // true=注销 false=登记/更新
   string lineJson = 4;      // 行军线与覆盖桶信息 JSON
 }
+message SlgLineSegmentSyncAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG BattleActor 双频节拍通知（500ms 空间追击 + 1000ms 战斗技能/Buff 结算）
 message SlgBattleTickAsk {
   int64 battleId = 1; // 战斗 ID
   int64 tickSeq = 2;  // 单调节拍序号
+}
+message SlgBattleTickAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // SLG 新部队中途动态加入进行中的战斗（多队围殴/增援）
@@ -561,6 +682,9 @@ message SlgBattleJoinAsk {
   int64 battleId = 1;    // 战斗 ID
   int32 side = 2;        // 阵营（1攻方 2守方）
   string unitJson = 3;   // 参战单位完整快照 JSON
+}
+message SlgBattleJoinAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // SLG 战中动态操控指令（切换集火目标、走位拉扯或主动撤离脱战）
@@ -572,10 +696,16 @@ message SlgBattleCommandAsk {
   int32 moveX100 = 5;      // 拉扯目标 X (x100)
   int32 moveY100 = 6;      // 拉扯目标 Y (x100)
 }
+message SlgBattleCommandAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG 停服时通知活跃 BattleActor 优雅中止并保存残兵回写 Region
 message SlgBattleShutdownAsk {
   string reason = 1; // 停服原因
+}
+message SlgBattleShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // SLG BattleActor 推送 1Hz 战斗帧或结算结果回 SlgRegionActor
@@ -588,30 +718,50 @@ message SlgRegionBattleUpdateAsk {
   bytes frameBytes = 6;  // SlgBattleFramePush 序列化字节（用于 Region AOI 广播）
   string settleJson = 7; // 战毕结算摘要 JSON（各参战单位存活兵力、胜负与目标归属变化）
 }
+message SlgRegionBattleUpdateAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG RallyActor 集结倒计时发车与汇合/取消通知
 message SlgRallyTickAsk {
   int64 rallyId = 1; // 集结 ID
 }
+message SlgRallyTickAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
 message SlgRallyMemberArrivedAsk {
   int64 rallyId = 1;   // 集结 ID
   int64 playerId = 2;  // 到达成员 ID
   int64 troopId = 3;   // 成员汇合部队 ID
   string memberJson = 4; // 成员部队快照 JSON
 }
+message SlgRallyMemberArrivedAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
 message SlgRallyCancelAsk {
   int64 rallyId = 1; // 集结 ID
   string reason = 2; // 取消原因
+}
+message SlgRallyCancelAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // Center SlgKvkSupervisorActor 赛程定时检测节拍
 message SlgKvkSupervisorTickAsk {
   int64 tickSeq = 1; // 节拍序号
 }
+message SlgKvkSupervisorTickAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG SlgWorldCoordActor 初始化启动通知（单写仲裁器装配）
 message SlgWorldCoordInitAsk {
   int32 mapId = 1; // 地图 ID
+}
+message SlgWorldCoordInitAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // SLG SlgRegionActor -> SlgWorldCoordActor 单向异步部队路由索引同步（严禁反向同步 call）
@@ -623,6 +773,9 @@ message SlgWorldTroopIndexSyncAsk {
   int32 regionY = 5;       // 所在分块 Y
   bool remove = 6;         // true=部队归城注销 false=新出征或跨区交接更新
 }
+message SlgWorldTroopIndexSyncAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG 静态实体路由索引单向异步同步（供动态野怪/资源点兜底查得后补录索引）
 message SlgWorldObjIndexSyncAsk {
@@ -632,6 +785,9 @@ message SlgWorldObjIndexSyncAsk {
   int32 regionY = 4; // 所在分块 Y
   bool remove = 5;   // true=移除索引 false=登记/更新索引
 }
+message SlgWorldObjIndexSyncAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG 大地图在线观察者集合异步同步
 message SlgWorldWatcherSyncAsk {
@@ -639,10 +795,16 @@ message SlgWorldWatcherSyncAsk {
   int64 playerId = 2; // 玩家 ID
   bool remove = 3;    // true=退订 false=订阅
 }
+message SlgWorldWatcherSyncAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SLG SlgWorldCoordActor 停服标记通知（先关闭新写入口再优雅刷盘）
 message SlgWorldShutdownAsk {
   int32 mapId = 1;   // 地图 ID
   string reason = 2; // 停服原因
+}
+message SlgWorldShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 

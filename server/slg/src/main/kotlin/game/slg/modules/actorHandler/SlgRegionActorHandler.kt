@@ -3,7 +3,6 @@ package game.slg.modules.actorHandler
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.SlgBuildGuildFlagAnswer
 import game.rpc.proto.SlgBuildGuildFlagAsk
 import game.rpc.proto.SlgCreateMarchAnswer
@@ -12,13 +11,17 @@ import game.rpc.proto.SlgCreateScoutAnswer
 import game.rpc.proto.SlgCreateScoutAsk
 import game.rpc.proto.SlgGetObjDetailAnswer
 import game.rpc.proto.SlgGetObjDetailAsk
+import game.rpc.proto.SlgLineSegmentSyncAnswer
 import game.rpc.proto.SlgLineSegmentSyncAsk
 import game.rpc.proto.SlgRecallMarchAnswer
 import game.rpc.proto.SlgRecallMarchAsk
 import game.rpc.proto.SlgRedirectMarchAnswer
 import game.rpc.proto.SlgRedirectMarchAsk
+import game.rpc.proto.SlgRegionBattleUpdateAnswer
 import game.rpc.proto.SlgRegionBattleUpdateAsk
+import game.rpc.proto.SlgRegionShutdownAnswer
 import game.rpc.proto.SlgRegionShutdownAsk
+import game.rpc.proto.SlgRegionTickAnswer
 import game.rpc.proto.SlgRegionTickAsk
 import game.rpc.proto.SlgRelocateCityAnswer
 import game.rpc.proto.SlgRelocateCityAsk
@@ -36,6 +39,7 @@ import game.rpc.proto.SlgSyncCityStateAnswer
 import game.rpc.proto.SlgSyncCityStateAsk
 import game.rpc.proto.SlgToggleCrossShadowAnswer
 import game.rpc.proto.SlgToggleCrossShadowAsk
+import game.rpc.proto.SlgTroopHandoverAnswer
 import game.rpc.proto.SlgTroopHandoverAsk
 import game.rpc.proto.SlgUnsubscribeViewportAnswer
 import game.rpc.proto.SlgUnsubscribeViewportAsk
@@ -56,33 +60,33 @@ class SlgRegionActorHandler : IActorHandler {
     override fun registerHandlers() {
         actorManagerService.serve<SlgRegionActorId, SlgRegionActorState> {
             // 功能：（SlgRegionManager 定时器 -> SlgRegionActor）2Hz 行军、采集、刷怪与 30s 脏盘节拍。
-            protoRequestSpawn<SlgRegionTickAsk, ActorAnswer> { actor ->
+            protoRequestSpawn<SlgRegionTickAsk, SlgRegionTickAnswer> { actor ->
                 slgRegionService.handleRegionTick(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgRegionTickAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgStart.stop -> SlgRegionActor）停服停止节拍并全量刷盘。
-            protoRequest<SlgRegionShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<SlgRegionShutdownAsk, SlgRegionShutdownAnswer> { actor ->
                 slgRegionService.handleRegionShutdown(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgRegionShutdownAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（相邻 SlgRegionActor -> SlgRegionActor）无锁单向跨区部队交接。
-            protoRequest<SlgTroopHandoverAsk, ActorAnswer> { actor ->
+            protoRequest<SlgTroopHandoverAsk, SlgTroopHandoverAnswer> { actor ->
                 slgRegionService.handleTroopHandover(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgTroopHandoverAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgRegionActor -> SlgRegionActor）穿格行军线同步（维度二 AOI）。
-            protoRequest<SlgLineSegmentSyncAsk, ActorAnswer> { actor ->
+            protoRequest<SlgLineSegmentSyncAsk, SlgLineSegmentSyncAnswer> { actor ->
                 slgRegionService.handleLineSegmentSync(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgLineSegmentSyncAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgBattleActor -> SlgRegionActor）接收 1Hz 战斗帧广播与战毕结算回写。
-            protoRequest<SlgRegionBattleUpdateAsk, ActorAnswer> { actor ->
+            protoRequest<SlgRegionBattleUpdateAsk, SlgRegionBattleUpdateAnswer> { actor ->
                 slgRegionService.handleBattleUpdate(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                SlgRegionBattleUpdateAnswer.newBuilder().setOk(true).build()
             }
 
             // 功能：（SlgWorldCoord -> SlgRegionActor）视口订阅。

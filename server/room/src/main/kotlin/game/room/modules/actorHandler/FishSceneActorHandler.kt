@@ -8,7 +8,6 @@ import game.common.service.SingletonFactory
 import game.room.modules.fish.FishSceneService
 import game.room.modules.fish.actor.FishSceneActorId
 import game.room.modules.fish.actor.FishSceneActorState
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.FishRoomAddSeatBulletsAnswer
 import game.rpc.proto.FishRoomAddSeatBulletsAsk
 import game.rpc.proto.FishRoomChatHistoryAnswer
@@ -33,7 +32,9 @@ import game.rpc.proto.FishRoomStandUpAnswer
 import game.rpc.proto.FishRoomStandUpAsk
 import game.rpc.proto.FishRoomSwitchCannonAnswer
 import game.rpc.proto.FishRoomSwitchCannonAsk
+import game.rpc.proto.FishSceneShutdownAnswer
 import game.rpc.proto.FishSceneShutdownAsk
+import game.rpc.proto.FishSceneTickAnswer
 import game.rpc.proto.FishSceneTickAsk
 
 /*
@@ -118,15 +119,15 @@ class FishSceneActorHandler : IActorHandler {
             }
 
             //功能：（Room.FishSceneTickManager -> Room.FishSceneActor）驱动 20Hz 双时钟推进、刷鱼/鱼潮、碰撞与超时回收。
-            protoRequest<FishSceneTickAsk, ActorAnswer> { actor ->
+            protoRequest<FishSceneTickAsk, FishSceneTickAnswer> { actor ->
                 fishSceneService.handleFishSceneTick(actor, tickSeq)
-                ActorAnswer.newBuilder().setOk(true).build()
+                FishSceneTickAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Room.RoomStart.stop -> Room.FishSceneActor）优雅停服全量结清在座托管子弹与收益并销毁 Actor。
-            protoRequest<FishSceneShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<FishSceneShutdownAsk, FishSceneShutdownAnswer> { actor ->
                 fishSceneService.handleFishSceneShutdown(actor)
-                ActorAnswer.newBuilder().setOk(true).build()
+                FishSceneShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
     }

@@ -6,7 +6,6 @@ import game.common.service.SingletonFactory
 import game.room.modules.ball.BallRoomService
 import game.room.modules.ball.actor.BallRoomActorId
 import game.room.modules.ball.actor.BallRoomActorState
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.BallRoomChatHistoryAnswer
 import game.rpc.proto.BallRoomChatHistoryAsk
 import game.rpc.proto.BallRoomChatSendAnswer
@@ -23,9 +22,11 @@ import game.rpc.proto.BallRoomMoveDirAnswer
 import game.rpc.proto.BallRoomMoveDirAsk
 import game.rpc.proto.BallRoomReconnectAnswer
 import game.rpc.proto.BallRoomReconnectAsk
+import game.rpc.proto.BallRoomShutdownAnswer
 import game.rpc.proto.BallRoomShutdownAsk
 import game.rpc.proto.BallRoomSplitAnswer
 import game.rpc.proto.BallRoomSplitAsk
+import game.rpc.proto.BallRoomTickAnswer
 import game.rpc.proto.BallRoomTickAsk
 
 /*
@@ -81,9 +82,9 @@ class BallRoomActorHandler : IActorHandler {
             }
 
             //功能：（Room.BallRoomLifecycleManager 定时器 -> Room.BallRoomActor）执行 20Hz 物理、AI、碰撞与 10Hz AOI 同步拍。
-            protoRequest<BallRoomTickAsk, ActorAnswer> { actor ->
+            protoRequest<BallRoomTickAsk, BallRoomTickAnswer> { actor ->
                 ballRoomService.handleBallRoomTick(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                BallRoomTickAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.PlayerActor -> Room.BallRoomActor）玩家断线重连恢复控制权并下发全量 AOI 快照。
@@ -97,9 +98,9 @@ class BallRoomActorHandler : IActorHandler {
             }
 
             //功能：（RoomStart.stop -> Room.BallRoomActor）节点停服时安全销毁房间并对未完赛赏金场全额退费。
-            protoRequest<BallRoomShutdownAsk, ActorAnswer> { actor ->
+            protoRequest<BallRoomShutdownAsk, BallRoomShutdownAnswer> { actor ->
                 ballRoomService.handleBallRoomShutdown(actor, this)
-                ActorAnswer.newBuilder().setOk(true).build()
+                BallRoomShutdownAnswer.newBuilder().setOk(true).build()
             }
         }
     }

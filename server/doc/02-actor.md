@@ -56,7 +56,7 @@
 
 `ActorRegistryBuilder.registerProto` 在注册时会强制校验：
 1. 入站消息 `Ask` 必须位于 `game.rpc.proto` 包下且类名以 **`Ask`** 结尾；
-2. 回包消息 `Answer` 必须位于 `game.rpc.proto` 包下且类名以 **`Answer`** 结尾（无业务返回值时共用 `game.rpc.proto.ActorAnswer`）。
+2. 回包消息 `Answer` 必须位于 `game.rpc.proto` 包下且类名以 **`Answer`** 结尾，且必须与入站 `XxxAsk` 严格一一对应（例如 `DemoInitAsk` 必须配对 `DemoInitAnswer`，禁止多个 `Ask` 共用通用 `ActorAnswer`）。
 
 不满足条件会在启动期直接抛出 `IllegalArgumentException`。
 
@@ -120,7 +120,7 @@ import game.center.modules.demo.model.DemoActorState
 import game.common.actor.ActorManagerService
 import game.common.service.IActorHandler
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.DemoInitAnswer
 import game.rpc.proto.DemoInitAsk
 import game.rpc.proto.DemoJoinAnswer
 import game.rpc.proto.DemoJoinAsk
@@ -149,13 +149,13 @@ class DemoActorHandler : IActorHandler {
             /*******************非玩家请求*******************/
 
             //功能：（Center.DemoService -> Center.DemoActor）初始化并拉起 DemoActor。
-            protoSpawn<DemoInitAsk, ActorAnswer> { actor ->
+            protoSpawn<DemoInitAsk, DemoInitAnswer> { actor ->
                 actor.state = DemoActorState(roomId = roomId)
                 // 可选：注册销毁前清理钩子（如取消定时器）
                 actor.onClose {
                     demoService.onDemoActorClosed(actor.actorId.roomId)
                 }
-                ActorAnswer.newBuilder().setOk(true).build()
+                DemoInitAnswer.newBuilder().setOk(true).build()
             }
         }
     }
@@ -171,7 +171,7 @@ import game.center.modules.demo.model.DemoActorId
 import game.common.actor.ActorManagerService
 import game.common.service.IService
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.DemoInitAnswer
 import game.rpc.proto.DemoInitAsk
 import game.rpc.proto.DemoJoinAnswer
 import game.rpc.proto.DemoJoinAsk

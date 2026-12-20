@@ -7,12 +7,12 @@ import game.center.modules.mobamatch.actor.MobaMatchActorState
 import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
-import game.rpc.proto.ActorAnswer
 import game.rpc.proto.CenterMobaMatchCancelAnswer
 import game.rpc.proto.CenterMobaMatchCancelAsk
 import game.rpc.proto.CenterMobaMatchStartAnswer
 import game.rpc.proto.CenterMobaMatchStartAsk
 import game.rpc.proto.CenterMobaModeStatsAnswer
+import game.rpc.proto.MobaMatchFillCheckAnswer
 import game.rpc.proto.MobaMatchFillCheckAsk
 
 /*
@@ -78,8 +78,8 @@ object MobaMatchService : IService {
     suspend fun handleMobaMatchFillCheck(
         actor: MobaMatchActor,
         ask: MobaMatchFillCheckAsk,
-    ): ActorAnswer {
+    ): MobaMatchFillCheckAnswer {
         mobaMatchActorManager.handleFillCheckTimeout(actor, ask.checkSeq)
-        return ActorAnswer.newBuilder().setOk(true).build()
+        return MobaMatchFillCheckAnswer.newBuilder().setOk(true).build()
     }
 }

@@ -37,7 +37,8 @@ import game.proto.GuildUpdateNoticeReq
 import game.proto.GuildUpdateNoticeResp
 import game.proto.GuildUpdateSettingReq
 import game.proto.GuildUpdateSettingResp
-import game.rpc.proto.ActorAnswer
+import game.rpc.proto.GuildInitAnswer
+import game.rpc.proto.GuildManagerInitAnswer
 import game.rpc.proto.CenterGuildApplyAnswer
 import game.rpc.proto.CenterGuildApplyAsk
 import game.rpc.proto.CenterGuildChatHistoryAnswer
@@ -269,7 +270,7 @@ object GuildService : IService {
     suspend fun handleGuildInit(
         actor: GuildActor,
         request: GuildInitAsk,
-    ): ActorAnswer {
+    ): GuildInitAnswer {
         return guildActorManager.handleGuildInit(actor, request)
     }
 
@@ -288,7 +289,7 @@ object GuildService : IService {
      */
     suspend fun handleGuildManagerInitIndex(
         actor: GuildManagerActor,
-    ): ActorAnswer {
+    ): GuildManagerInitAnswer {
         return guildIndexManager.handleGuildManagerInitIndex(actor)
     }
 
