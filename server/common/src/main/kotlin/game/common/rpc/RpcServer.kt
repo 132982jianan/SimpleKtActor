@@ -41,16 +41,16 @@ class RpcServer(
 
     init {
         val serverBuilder = ServerBuilder.forPort(port)
-            .executor(Dispatcher.actorExecutor)
+            .executor(Dispatcher.grpcExecutor)
             .maxInboundMessageSize(maxInboundMessageSize)
             .intercept(object : CoroutineContextServerInterceptor() {
                 override fun coroutineContext(call: ServerCall<*, *>, headers: Metadata): CoroutineContext {
                     val sourceOrigin = headers.get(RpcLogHeaders.SOURCE_ORIGIN_KEY)?.takeIf { it.isNotBlank() }
                     val servicePrefix = RpcLogHeaders.extractServicePrefix(call.methodDescriptor.fullMethodName)
                     if (sourceOrigin != null) {
-                        return Dispatcher.Actor + CallOriginContext(sourceOrigin, servicePrefix)
+                        return Dispatcher.Grpc + CallOriginContext(sourceOrigin, servicePrefix)
                     }
-                    return Dispatcher.Actor
+                    return Dispatcher.Grpc
                 }
             })
             .intercept(object : ServerInterceptor {

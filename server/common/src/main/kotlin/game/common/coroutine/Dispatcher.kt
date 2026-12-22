@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /*
- 功能：全局协程调度器，承载所有 Actor 串行协程与后台定时调度任务。
+ 功能：全局协程调度器，将 gRPC 通信、Actor 业务与后台定时任务拆分为独立线程池，避免业务阻塞导致 gRPC 超时。
  */
 object Dispatcher {
     // 物理 CPU 核数
@@ -18,8 +18,21 @@ object Dispatcher {
 
     // [BUGFIX] 修复原 ThreadPoolExecutor 配合无界 LinkedBlockingQueue 时 maximumPoolSize 与 keepAliveTime 永不生效的 Bug：
     // 将 corePoolSize 与 maximumPoolSize 对齐为期望上限，并开启 allowCoreThreadTimeOut(true) 使空闲线程可按 60s 回收。
+    private val grpcPoolSize: Int = (cpuCore * 2).coerceAtLeast(16)
     private val actorPoolSize: Int = (cpuCore * 2).coerceAtLeast(20)
     private val schedulerPoolSize: Int = 4
+
+    // gRPC 服务端与跨节点异步 RPC 投递专用线程池（与业务 Actor 线程池物理隔离，防止业务卡顿导致 gRPC 超时）
+    val grpcExecutor: ThreadPoolExecutor = ThreadPoolExecutor(
+        grpcPoolSize,
+        grpcPoolSize,
+        60L,
+        TimeUnit.SECONDS,
+        LinkedBlockingQueue(),
+        namedThreadFactory("grpc-worker"),
+    ).apply {
+        allowCoreThreadTimeOut(true)
+    }
 
     // Actor 业务线程池
     val actorExecutor: ThreadPoolExecutor = ThreadPoolExecutor(
@@ -45,6 +58,9 @@ object Dispatcher {
         allowCoreThreadTimeOut(true)
     }
 
+    // gRPC 专用协程调度器
+    val Grpc: ExecutorCoroutineDispatcher = grpcExecutor.asCoroutineDispatcher()
+
     // Actor 协程调度器
     val Actor: ExecutorCoroutineDispatcher = actorExecutor.asCoroutineDispatcher()
 
@@ -64,6 +80,7 @@ object Dispatcher {
      功能：关闭全局协程调度器线程池。
      */
     fun shutdown() {
+        grpcExecutor.shutdown()
         actorExecutor.shutdown()
         schedulerExecutor.shutdown()
     }

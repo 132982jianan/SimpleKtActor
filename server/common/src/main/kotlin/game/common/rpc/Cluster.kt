@@ -56,7 +56,8 @@ object Cluster {
         }
     }
 
-    private val postScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatcher.Actor)
+    // 使用独立 gRPC 调度器驱动异步出站通道，避免业务 Actor 线程池拥堵导致跨节点 RPC 投递卡顿
+    private val postScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatcher.Grpc)
     private val postLanes: Array<PostLane> by lazy {
         Array(POST_LANE_COUNT) { PostLane(postScope) }
     }
