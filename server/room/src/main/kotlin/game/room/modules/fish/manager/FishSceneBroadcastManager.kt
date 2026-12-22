@@ -31,6 +31,7 @@ object FishSceneBroadcastManager : IService {
      功能：向捕鱼房间内所有在线玩家（在座在线玩家 + 全部观战玩家）按 Game 节点聚合广播下行消息。
      */
     fun broadcastToRoom(state: FishSceneActorState, message: Message) {
+        // 1. 按所属 Game 节点收集全部在线在座玩家与观战玩家 ID
         val gameNodeId2PlayerIdListMap = LinkedHashMap<NodeId, MutableList<Long>>()
         for (seatState in state.seatIndex2SeatStateArray) {
             if (seatState != null && seatState.online) {
@@ -48,6 +49,7 @@ object FishSceneBroadcastManager : IService {
             return
         }
 
+        // 2. 序列化消息一次并按节点批量发往各 Game 进程
         val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
         val body = message.toByteString()
         for ((gameNodeId, playerIdList) in gameNodeId2PlayerIdListMap) {
@@ -95,6 +97,7 @@ object FishSceneBroadcastManager : IService {
      功能：校验房内成员身份与内容长度，将房间聊天消息缓存并广播全房（在座 + 观战）。
      */
     fun handleChatSend(state: FishSceneActorState, playerId: Long, request: ChatSendReq): ChatSendResp {
+        // 1. 校验发言玩家是否在座或观战以及聊天文本非空与长度限制
         val seatState = state.findSeatByPlayerId(playerId)
         val spectatorState = state.playerId2SpectatorMap[playerId]
         val senderBrief = seatState?.brief ?: spectatorState?.brief
@@ -111,6 +114,7 @@ object FishSceneBroadcastManager : IService {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 
+        // 2. 构建聊天消息并写入房间近期聊天定长队列
         val chatMessage = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
@@ -127,6 +131,7 @@ object FishSceneBroadcastManager : IService {
             state.recentChatList.removeFirst()
         }
 
+        // 3. 广播至全房在座与观战玩家并返回成功
         broadcastToRoom(
             state,
             ChatMessagePush.newBuilder()

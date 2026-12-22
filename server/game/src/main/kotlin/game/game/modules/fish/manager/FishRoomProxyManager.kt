@@ -59,9 +59,11 @@ object FishRoomProxyManager : IService {
      功能：查询已启用捕鱼场次列表与各场次当前活跃房间数/人数概览。
      */
     suspend fun handleFishTierList(player: Player) {
+        // 1. 向 Center 查询各捕鱼场次的活跃房间数与在玩人数统计
         val statsAnswer = Cluster.callCenter { stub ->
             stub.fishTierStats(CenterFishTierStatsAsk.getDefaultInstance())
         }
+        // 2. 组装场次概览与当前子弹/豆子余额并下发客户端
         val tiers = fishProtoManager.buildTierList(
             tierId2RoomCountMap = statsAnswer?.tierId2RoomCountMapMap ?: emptyMap(),
             tierId2PlayerCountMap = statsAnswer?.tierId2PlayerCountMapMap ?: emptyMap(),
@@ -81,6 +83,7 @@ object FishRoomProxyManager : IService {
      功能：查询指定捕鱼场次的活跃房间列表（房号、座位数 x/4、观战数 y/10）。
      */
     suspend fun handleFishRoomList(player: Player, request: FishRoomListReq) {
+        // 1. 校验请求的捕鱼场次是否有效且已启用
         val tierConfig = FishConfigModule.getEnabledTier(request.tierId)
         if (tierConfig == null) {
             playerService.postToClient(
@@ -92,6 +95,7 @@ object FishRoomProxyManager : IService {
             )
             return
         }
+        // 2. 向 Center 查询该场次活跃房间列表并回发客户端
         val listAnswer = Cluster.callCenter { stub ->
             stub.fishRoomList(
                 CenterFishRoomListAsk.newBuilder()
@@ -118,6 +122,7 @@ object FishRoomProxyManager : IService {
      功能：校验跨玩法互斥后请求 Center 快速分房或进入指定房间，并调用 Room 观战入房接收全量快照。
      */
     suspend fun handleFishJoinRoom(player: Player, request: FishJoinRoomReq) {
+        // 1. 校验跨玩法互斥（不可处于匹配队列或其他玩法房间中）
         if (player.isInAnyMatchQueue) {
             playerService.postToClient(
                 player,
@@ -137,6 +142,7 @@ object FishRoomProxyManager : IService {
             }
         }
 
+        // 2. 请求 Center 分配或定位目标捕鱼房间与所在 Room 节点
         val enterAnswer = Cluster.callCenter { stub ->
             stub.enterFishRoom(
                 CenterEnterFishRoomAsk.newBuilder()
@@ -156,6 +162,7 @@ object FishRoomProxyManager : IService {
             return
         }
 
+        // 3. 调用目标 Room 执行观战入房，失败时异步通知 Center 撤销预登记路由
         val targetRoomId = enterAnswer.roomId
         val targetRoomNodeId = NodeId(enterAnswer.roomNodeId)
         val joinAnswer = Cluster.callFishScene(targetRoomNodeId) { stub ->
@@ -188,6 +195,7 @@ object FishRoomProxyManager : IService {
             return
         }
 
+        // 4. 绑定本地捕鱼房间状态为观战态并向客户端返回入房响应
         player.roomId = targetRoomId
         player.roomNodeId = targetRoomNodeId
         player.activeGameType = GameType.GameFishing
@@ -208,6 +216,7 @@ object FishRoomProxyManager : IService {
      功能：处理玩家入座或换座；首次从观战入座时原子托管主档全部子弹至房间，若抢座失败则全额回滚零丢失。
      */
     suspend fun handleFishSitDown(player: Player, request: FishSitDownReq) {
+        // 1. 校验玩家当前处于捕鱼房间中
         val activeRoomId = player.roomId
         val activeRoomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
@@ -218,6 +227,7 @@ object FishRoomProxyManager : IService {
             return
         }
 
+        // 2. 首次从观战入座时先在本地串行划转主档子弹进入托管态，再向 Room 申请入座或换座
         val isNewSitDown = player.fishSeat < 0
         val bringInBullets = if (isNewSitDown) {
             player.dbPlayer.fishBullets.coerceAtLeast(0L)
@@ -242,6 +252,7 @@ object FishRoomProxyManager : IService {
             )
         }
 
+        // 3. 入座失败时全额回滚托管子弹，成功则更新座位与托管余额并立即存盘同步
         val resp = sitAnswer?.response
         val sitSucceeded = sitAnswer != null &&
             resp != null &&
@@ -269,6 +280,7 @@ object FishRoomProxyManager : IService {
      功能：处理在座玩家主动离座转为观战，回收剩余托管子弹与未入账收益并下发本场战报。
      */
     suspend fun handleFishStandUp(player: Player) {
+        // 1. 校验玩家当前处于捕鱼房间且已入座
         val activeRoomId = player.roomId
         val activeRoomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
@@ -294,6 +306,7 @@ object FishRoomProxyManager : IService {
             return
         }
 
+        // 2. 向 Room 申请离座并取回待结清子弹与捕鱼收益
         val standUpAnswer = Cluster.callFishScene(activeRoomNodeId) { stub ->
             stub.standUp(
                 FishRoomStandUpAsk.newBuilder()
@@ -314,6 +327,7 @@ object FishRoomProxyManager : IService {
             return
         }
 
+        // 3. 切回观战态、执行离座收益与余弹结算并下发离座响应
         player.fishSeat = -1
         player.fishEscrowBullets = 0L
         fishSettleManager.applySeatLeaveSettlement(
@@ -343,6 +357,7 @@ object FishRoomProxyManager : IService {
      功能：处理玩家主动退出捕鱼房间（若在座则同步结清托管子弹与收益，并解除跨玩法互斥）。
      */
     suspend fun handleFishLeaveRoom(player: Player) {
+        // 1. 若玩家已不在捕鱼房间则直接幂等返回当前余额
         val activeRoomId = player.roomId
         val activeRoomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
@@ -357,6 +372,7 @@ object FishRoomProxyManager : IService {
             return
         }
 
+        // 2. 通知 Room 退出捕鱼房间并清理本地房间及座位绑定状态
         val leaveAnswer = Cluster.callFishScene(activeRoomNodeId) { stub ->
             stub.leaveFishRoom(
                 FishRoomLeaveAsk.newBuilder()
@@ -372,6 +388,7 @@ object FishRoomProxyManager : IService {
         player.fishSeat = -1
         player.fishEscrowBullets = 0L
 
+        // 3. 若退房前在座则结清余弹与收益，否则兜底通知 Center 移除路由并下发退房响应
         if (leaveAnswer != null && leaveAnswer.wasSeated) {
             fishSettleManager.applySeatLeaveSettlement(
                 player = player,
@@ -411,6 +428,7 @@ object FishRoomProxyManager : IService {
      功能：转发切换炮台倍率请求至对应 Room 的 FishSceneActor。
      */
     suspend fun handleFishSwitchCannon(player: Player, request: FishSwitchCannonReq) {
+        // 1. 校验玩家当前处于捕鱼房间中
         val activeRoomId = player.roomId
         val activeRoomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
@@ -420,6 +438,7 @@ object FishRoomProxyManager : IService {
             )
             return
         }
+        // 2. 转发切换炮台倍率请求至 Room 并回传响应
         val answer = Cluster.callFishScene(activeRoomNodeId) { stub ->
             stub.switchCannon(
                 FishRoomSwitchCannonAsk.newBuilder()
@@ -438,6 +457,7 @@ object FishRoomProxyManager : IService {
      功能：转发开炮请求至对应 Room 的 FishSceneActor 并刷新本地托管子弹镜像数。
      */
     suspend fun handleFishFire(player: Player, request: FishFireReq) {
+        // 1. 校验玩家当前处于捕鱼房间中
         val activeRoomId = player.roomId
         val activeRoomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
@@ -447,6 +467,7 @@ object FishRoomProxyManager : IService {
             )
             return
         }
+        // 2. 转发开炮请求至 Room，成功时刷新本地托管子弹镜像数并下发响应
         val answer = Cluster.callFishScene(activeRoomNodeId) { stub ->
             stub.fire(
                 FishRoomFireAsk.newBuilder()
@@ -468,6 +489,7 @@ object FishRoomProxyManager : IService {
      功能：转发读取捕鱼房间聊天历史请求至 Room。
      */
     suspend fun handleFishRoomChatHistory(player: Player) {
+        // 1. 校验玩家当前处于捕鱼房间中
         val activeRoomId = player.roomId
         val activeRoomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
@@ -480,6 +502,7 @@ object FishRoomProxyManager : IService {
             )
             return
         }
+        // 2. 向对应 Room 拉取捕鱼房间聊天历史并返回客户端
         val answer = Cluster.callFishScene(activeRoomNodeId) { stub ->
             stub.fishRoomChatHistory(
                 FishRoomChatHistoryAsk.newBuilder()
@@ -499,6 +522,7 @@ object FishRoomProxyManager : IService {
      功能：转发发送捕鱼房间聊天消息请求至 Room。
      */
     suspend fun handleFishRoomChatSend(player: Player, request: ChatSendReq) {
+        // 1. 校验玩家当前处于捕鱼房间中
         val activeRoomId = player.roomId
         val activeRoomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
@@ -508,6 +532,7 @@ object FishRoomProxyManager : IService {
             )
             return
         }
+        // 2. 转发聊天消息至对应 Room 并回传发送结果
         val answer = Cluster.callFishScene(activeRoomNodeId) { stub ->
             stub.fishRoomChatSend(
                 FishRoomChatSendAsk.newBuilder()

@@ -208,6 +208,7 @@ object MobaRoomActorManager : IService {
         actor: MobaRoomActor,
         request: MobaRoomCreateAsk,
     ): MobaRoomCreateAnswer {
+        // 1. 校验席位总数恰好为 10 并按座位号排序构建席位状态列表
         if (request.seatsCount != 10) {
             return MobaRoomCreateAnswer.newBuilder()
                 .setOk(false)
@@ -230,6 +231,7 @@ object MobaRoomActorManager : IService {
             }
             .toMutableList()
 
+        // 2. 生成确定性局内随机种子、绑定房间状态并启动 25 秒盲选阶段
         val matchSeed = Random.nextInt(1, Int.MAX_VALUE)
         val state = MobaRoomActorState(
             roomId = request.roomId,
@@ -364,12 +366,14 @@ object MobaRoomActorManager : IService {
         actor: MobaRoomActor,
         request: MobaRoomPlayerReconnectAsk,
     ): MobaRoomPlayerReconnectAnswer {
+        // 1. 委托重连管理器更新节点路由并补发对应阶段快照
         val ok = mobaReconnectManager.handlePlayerReconnect(
             actor.state,
             request.playerId,
             NodeId(request.newGameNodeId),
             request.latestBrief,
         )
+        // 2. 封装重连结果错误码返回
         return MobaRoomPlayerReconnectAnswer.newBuilder()
             .setOk(ok)
             .setCode(if (ok) ErrorCode.ErrOk else ErrorCode.MobaRoomNotFound)

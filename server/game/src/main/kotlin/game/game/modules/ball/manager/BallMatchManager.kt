@@ -46,6 +46,7 @@ object BallMatchManager : IService {
      功能：查询已开放的球球场次列表、实时排队/在玩人数、今日免费领奖次数与质量加成券持有状态。
      */
     suspend fun handleTierList(player: Player) {
+        // 1. 查询 Center 各球球场次实时排队/在玩人数，并计算玩家今日免费领奖已用次数
         val stats = Cluster.callCenter { stub ->
             stub.ballTierStats(CenterBallTierStatsAsk.getDefaultInstance())
         }
@@ -55,6 +56,7 @@ object BallMatchManager : IService {
         } else {
             0
         }
+        // 2. 组装个人领奖额度、质量加成状态及各开放场次配置与实时人数
         val builder = BallTierListResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setFreeRewardUsedToday(usedToday)
@@ -83,6 +85,7 @@ object BallMatchManager : IService {
                     .build(),
             )
         }
+        // 3. 下发球球场次列表响应给客户端
         playerService.postToClient(player, builder.build())
     }
 
@@ -90,6 +93,7 @@ object BallMatchManager : IService {
      功能：串行校验六玩法互斥、余额与质量加成券，无锁预扣门票豆与加成后向 Center 发起球球匹配，失败自动原地全额回滚。
      */
     suspend fun handleMatchStart(player: Player, request: BallMatchStartReq) {
+        // 1. 校验场次配置、玩法互斥锁及最低入场豆子门槛
         val tierConfig = BallConfigModule.getEnabledTier(request.tierId)
         if (tierConfig == null) {
             playerService.postToClient(player, BallMatchStartResp.newBuilder().setCode(ErrorCode.BallTierNotFound).build())
@@ -108,6 +112,7 @@ object BallMatchManager : IService {
             return
         }
 
+        // 2. 预扣开局质量加成券与门票豆，并登记本地球球匹配态
         // 处理开局质量加成：若已提前在背包激活则自动带入；若未激活但勾选了 useBoostVoucher 且背包有券，则现场消耗 1 张券
         var boostMass = player.dbPlayer.pendingBallBoostMass
         var consumedFromBag = false
@@ -128,6 +133,7 @@ object BallMatchManager : IService {
         player.matchingGameType = GameType.GameBall
         player.matchingTierId = tierConfig.tierId
 
+        // 3. 请求 Center 加入球球匹配队列，失败时全额回滚门票豆与质量加成
         val answer = Cluster.callCenter { stub ->
             stub.ballMatchStart(
                 CenterBallMatchStartAsk.newBuilder()
@@ -157,6 +163,7 @@ object BallMatchManager : IService {
             return
         }
 
+        // 4. 入队成功后同步资产、排行榜并返回匹配响应
         if (entryBeans > 0L || boostMass > 0) {
             playerService.postPlayerInfoSync(player)
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
@@ -171,10 +178,12 @@ object BallMatchManager : IService {
      功能：向 Center 申请取消球球匹配，仅在 Center 确认移出队列后全额退回门票豆与开局质量加成。
      */
     suspend fun handleMatchCancel(player: Player) {
+        // 1. 校验玩家当前处于球球匹配队列中
         if (player.matchingGameType != GameType.GameBall) {
             playerService.postToClient(player, BallMatchCancelResp.newBuilder().setCode(ErrorCode.MatchNotInQueue).build())
             return
         }
+        // 2. 请求 Center 执行退队操作
         val answer = Cluster.callCenter { stub ->
             stub.ballMatchCancel(
                 CenterBallMatchCancelAsk.newBuilder()
@@ -186,6 +195,7 @@ object BallMatchManager : IService {
             playerService.postToClient(player, BallMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
+        // 3. 确认移出队列后清理本地匹配态、退回门票豆与加成并下发响应
         if (answer.removed) {
             player.matchingGameType = GameType.GameUnknown
             player.matchingTierId = 0
@@ -221,6 +231,7 @@ object BallMatchManager : IService {
      功能：在 PlayerActor 邮箱内受理 Center 球球匹配成功通知，绑定房间与 Room 节点并推送 BallMatchSuccessPush。
      */
     fun applyMatchAssignment(actor: PlayerActor, ask: GameBallMatchSuccessAsk) {
+        // 1. 校验玩家 Actor 在线态，清理匹配态并绑定球球房间及目标 Room 节点
         if (!actor.hasState()) {
             return
         }
@@ -231,6 +242,7 @@ object BallMatchManager : IService {
         player.roomId = ask.roomId
         player.roomNodeId = NodeId(ask.roomNodeId)
 
+        // 2. 向客户端推送球球匹配成功通知
         playerService.postToClient(
             player,
             BallMatchSuccessPush.newBuilder()

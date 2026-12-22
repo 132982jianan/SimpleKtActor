@@ -51,6 +51,7 @@ object MobaSettleManager : IService {
         actor: PlayerActor,
         req: GameMobaSettleAsk,
     ): GameMobaSettleAnswer {
+        // 1. 校验 Actor 状态并解除当前 MOBA 房间与排队绑定
         if (!actor.hasState()) {
             return GameMobaSettleAnswer.newBuilder().setOk(false).build()
         }
@@ -65,9 +66,11 @@ object MobaSettleManager : IService {
             state.matchingTierId = 0
         }
 
+        // 2. 按模式经济规则计算新档案并写回内存状态
         val (settledPlayer, beansDelta, scoreDelta) = computeSettledProfile(state.dbPlayer, req)
         state.dbPlayer = settledPlayer
 
+        // 3. 满足防刷条件且非退费中止时，派发对局结算与击杀推塔任务事件
         val nowMillis = GameClock.nowMillis()
         val eligible = isTaskEligible(req)
         if (eligible && !req.refundEntryFee) {
@@ -94,6 +97,7 @@ object MobaSettleManager : IService {
             }
         }
 
+        // 4. 刷新排行榜、Center 玩家摘要及客户端资产，并返回实结算回包
         val latestPlayer = state.dbPlayer
         if (beansDelta != 0L || scoreDelta != 0) {
             rankService.syncPlayerRank(latestPlayer)
@@ -114,11 +118,13 @@ object MobaSettleManager : IService {
      功能：离线玩家英雄峡谷终局结算兜底落库，保持与在线完全一致的经济、战绩、双榜与任务逻辑。
      */
     suspend fun applyOfflineMobaSettlement(req: GameMobaSettleAsk): GameMobaSettleAnswer {
+        // 1. 加载离线玩家主档
         val storedPlayer = Db.dbPlayer.findOne(req.playerId)
         if (storedPlayer == null) {
             logger.warn { "离线英雄峡谷结算找不到玩家文档: playerId=${req.playerId}" }
             return GameMobaSettleAnswer.newBuilder().setOk(false).build()
         }
+        // 2. 计算结算结果并按资格叠加离线任务进度后落库
         val (baseSettled, beansDelta, scoreDelta) = computeSettledProfile(storedPlayer, req)
         val settledPlayer = if (isTaskEligible(req) && !req.refundEntryFee) {
             taskService.recordOfflineMobaSettlement(baseSettled, req)
@@ -126,6 +132,7 @@ object MobaSettleManager : IService {
             baseSettled
         }
         Db.dbPlayer.replace(settledPlayer)
+        // 3. 按需刷新双榜并同步 Center 离线摘要，返回结算结果
         if (beansDelta != 0L || scoreDelta != 0) {
             rankService.syncPlayerRank(settledPlayer)
         }
@@ -152,7 +159,7 @@ object MobaSettleManager : IService {
         playerBefore: DbPlayer,
         req: GameMobaSettleAsk,
     ): Triple<DbPlayer, Long, Int> {
-        // 停服异常中止退还 5v5 真人匹配预扣入场豆
+        // 1. 停服异常中止时直接全额退还 5v5 真人匹配预扣入场豆
         if (req.refundEntryFee) {
             val pvpCfg = MobaConfigModule.getModeConfig(MobaConfigModule.MODE_PVP_MATCH)
             val refundBeans = pvpCfg?.entryFeeBeans?.coerceAtLeast(0L) ?: 50L
@@ -160,6 +167,7 @@ object MobaSettleManager : IService {
             return Triple(refundedPlayer, refundBeans, 0)
         }
 
+        // 2. 按人机/约战/5v5 真人三种模式分别计算欢乐豆与积分变动
         val todayKey = GameClock.currentDayKey()
         val oldStats = playerBefore.mobaStats
         var beansDelta = 0L
@@ -202,6 +210,7 @@ object MobaSettleManager : IService {
             }
         }
 
+        // 3. 汇总新资产、积分与英雄峡谷累计战绩，构造更新后的档案
         val newBeans = (playerBefore.beans + beansDelta).coerceAtLeast(0L)
         val newScore = (playerBefore.score + scoreDelta).coerceAtLeast(0)
         val updatedStats = updateStats(oldStats, req, newLastBotRewardDay, newBotRewardCountToday)
@@ -231,6 +240,7 @@ object MobaSettleManager : IService {
         lastBotRewardDay: String,
         botRewardCountToday: Int,
     ): MobaPlayerStats {
+        // 1. 按模式累加胜负场次、KDA、MVP、推塔数与人机领奖日计数
         return oldStats.copy(
             pvpWins = if (req.modeType == MobaModeType.MobaModePvpMatch && req.won) oldStats.pvpWins + 1 else oldStats.pvpWins,
             pvpLosses = if (req.modeType == MobaModeType.MobaModePvpMatch && !req.won) oldStats.pvpLosses + 1 else oldStats.pvpLosses,

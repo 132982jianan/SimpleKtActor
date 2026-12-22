@@ -35,6 +35,7 @@ object MjReplayManager : IService {
      功能：查询玩家最近 72 逻辑小时内的麻将牌局摘要列表并推送给客户端。
      */
     suspend fun handleMjReplayList(player: Player) {
+        // 1. 查询玩家有效期内麻将回放并转换为摘要列表响应
         val response = try {
             val replays = mjReplayArchiveService.listForPlayer(player.playerId)
             val builder = MjReplayListResp.newBuilder().setCode(ErrorCode.ErrOk)
@@ -48,6 +49,7 @@ object MjReplayManager : IService {
             logger.error(failure) { "查询麻将历史回放列表失败: playerId=${player.playerId}" }
             MjReplayListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
+        // 2. 推送回放摘要列表给客户端
         playerService.postToClient(player, response)
     }
 
@@ -55,6 +57,7 @@ object MjReplayManager : IService {
      功能：按回放 ID 校验玩家参与身份与 72 小时有效期，组装 4 家明牌完整回放并推送给客户端。
      */
     suspend fun handleMjReplayPlay(player: Player, request: MjReplayPlayReq) {
+        // 1. 按回放 ID 校验玩家权限及有效期并构建单局回放响应
         val replayId = request.replayId
         val response = try {
             val replay = mjReplayArchiveService.findForPlayer(player.playerId, replayId)
@@ -75,10 +78,12 @@ object MjReplayManager : IService {
                 .setReplayId(replayId)
                 .build()
         }
+        // 2. 推送单局回放数据给客户端
         playerService.postToClient(player, response)
     }
 
     private fun toSummaryProto(replay: DbMjReplay): MjReplaySummary {
+        // 1. 计算终局与过期时间戳并填充牌局基础摘要字段
         val endedAtMillis = replay.endedAt.toEpochMilliseconds()
         val expiresAtMillis = endedAtMillis + MjReplayArchiveService.retention.inWholeMilliseconds
         val builder = MjReplaySummary.newBuilder()
@@ -91,6 +96,7 @@ object MjReplayManager : IService {
             .setDealerSeat(replay.dealerSeat)
             .setEndType(MjEndType.forNumber(replay.endType) ?: MjEndType.MjEndUnknown)
             .setMaxMultiplier(replay.maxMultiplier)
+        // 2. 遍历四家座位结算记录并追加到摘要协议
         for (seat in replay.players) {
             builder.addSeats(
                 MjReplaySeat.newBuilder()
@@ -110,11 +116,13 @@ object MjReplayManager : IService {
     }
 
     private fun toPlayResponseProto(replay: DbMjReplay): MjReplayPlayResp {
+        // 1. 组装回放响应头、摘要及初始牌墙余量
         val builder = MjReplayPlayResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setReplayId(replay._id)
             .setSummary(toSummaryProto(replay))
             .setInitialWallCount(replay.initialWallCount)
+        // 2. 填充四家开局明牌手牌
         for (hand in replay.initialHands) {
             builder.addInitialHands(
                 MjReplayInitialHand.newBuilder()
@@ -123,6 +131,7 @@ object MjReplayManager : IService {
                     .build(),
             )
         }
+        // 3. 顺序填充整局摸打吃碰杠胡动作序列
         for (action in replay.actions) {
             builder.addActions(
                 MjReplayAction.newBuilder()

@@ -15,6 +15,9 @@ import game.proto.ErrorCode
 import game.proto.ShopBuyReq
 import game.game.modules.shop.manager.ShopProtoManager
 
+/*
+ 功能：商城领域入口服务，处理玩家货架同步、商品列表查询及购买发奖与资产同步。
+ */
 object ShopService : IService {
     private val shopProtoManager: ShopProtoManager
         get() = SingletonFactory.getInst(ShopProtoManager::class.java)
@@ -41,6 +44,9 @@ object ShopService : IService {
         playerService.postToClient(syncEvent.player, shopShelfPush)
     }
 
+    /*
+     功能：构建当前营业日的商城货架列表并返回给玩家。
+     */
     fun handleShopList(player: Player) {
         val playerShopShelf = shopProtoManager.toPlayerShopShelf(
             player.dbPlayer, GameClock.today().toString(), ShopConfigModule.shopId2ShopConfigMap.values,
@@ -49,11 +55,16 @@ object ShopService : IService {
         playerService.postToClient(player, shopListResponse)
     }
 
+    /*
+     功能：处理玩家商城购买请求，发放对应奖励物品并同步资产、货架与排行榜。
+     */
     suspend fun handleShopBuy(player: Player, shopBuyRequest: ShopBuyReq) {
+        // 1. 采样当前营业日与商品配置并执行限购校验与欢乐豆发放
         val businessDay = GameClock.today().toString()
         val shopId2ShopConfigMap = ShopConfigModule.shopId2ShopConfigMap
         val beansBeforePurchase = player.dbPlayer.beans
         val purchaseCode = shopManager.handleShopBuy(player, shopBuyRequest, businessDay, shopId2ShopConfigMap)
+        // 2. 若购买成功且商品附带道具奖励，则发放对应物品至背包
         val shopConfig = shopId2ShopConfigMap[shopBuyRequest.shopId]
         var addedItemId = 0
         var addedItemCount = 0L
@@ -62,6 +73,7 @@ object ShopService : IService {
             addedItemId = shopConfig.rewardItemId
             addedItemCount = shopConfig.rewardItemCount
         }
+        // 3. 组装最新货架与购买结果响应，并同步玩家资产、Center 摘要及排行榜
         val playerShopShelf = shopProtoManager.toPlayerShopShelf(player.dbPlayer, businessDay, shopId2ShopConfigMap.values)
         val shopBuyResponse = shopProtoManager.toShopBuyResponse(
             purchaseCode,

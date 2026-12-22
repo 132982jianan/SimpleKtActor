@@ -132,6 +132,7 @@ object MobaMatchActorManager : IService {
         actor: MobaMatchActor,
         request: CenterMobaMatchStartAsk,
     ): CenterMobaMatchStartAnswer {
+        // 1. 校验 5v5 模式开关、重复排队以及跨玩法单向房间互斥
         val state = ensureState(actor)
         val playerId = request.brief.playerId
         val modeConfig = MobaConfigModule.getModeConfig(MobaConfigModule.MODE_PVP_MATCH)
@@ -153,6 +154,7 @@ object MobaMatchActorManager : IService {
                 .build()
         }
 
+        // 2. 将玩家加入 5v5 公共匹配 FIFO 队列
         val entry = MobaMatchEntry(
             playerId = playerId,
             gameNodeId = NodeId(request.gameNodeId),
@@ -163,6 +165,7 @@ object MobaMatchActorManager : IService {
         state.queueList.addLast(entry)
         state.playerId2QueueEntryMap[playerId] = entry
 
+        // 3. 凑满最小真人规模时出队建房（失败回滚队首），否则按配置启动超时补 AI 检查
         val minHumans = modeConfig.pvpMinHumans.coerceIn(1, 10)
         if (state.queueList.size >= minHumans) {
             val matchedList = ArrayList<MobaMatchEntry>(minHumans)
@@ -200,6 +203,7 @@ object MobaMatchActorManager : IService {
         actor: MobaMatchActor,
         request: CenterMobaMatchCancelAsk,
     ): CenterMobaMatchCancelAnswer {
+        // 1. 从匹配索引与队列中移除该玩家
         val state = ensureState(actor)
         val removedEntry = state.playerId2QueueEntryMap.remove(request.playerId)
             ?: return CenterMobaMatchCancelAnswer.newBuilder()
@@ -208,6 +212,7 @@ object MobaMatchActorManager : IService {
                 .setRefundBeans(0L)
                 .build()
         state.queueList.removeIf { it.playerId == request.playerId }
+        // 2. 队列为空时取消补 AI 定时器，并返回应退还的入场豆
         if (state.queueList.isEmpty()) {
             state.fillCheckJob?.cancel()
             state.fillCheckJob = null
@@ -226,6 +231,7 @@ object MobaMatchActorManager : IService {
         actor: MobaMatchActor,
         checkSeq: Long,
     ) {
+        // 1. 校验定时序号有效性、队列非空与超时补 AI 配置开关
         val state = ensureState(actor)
         if (checkSeq != state.fillCheckSeq || state.queueList.isEmpty()) {
             return
@@ -234,6 +240,7 @@ object MobaMatchActorManager : IService {
         if (modeConfig.pvpBotFillTimeoutSec <= 0) {
             return
         }
+        // 2. 取出最多 10 名队内真人尝试补 AI 建房，失败则按原序放回队首
         val takeCount = minOf(state.queueList.size, 10)
         val matchedList = ArrayList<MobaMatchEntry>(takeCount)
         repeat(takeCount) {
@@ -251,6 +258,7 @@ object MobaMatchActorManager : IService {
     }
 
     private suspend fun isPlayerInAnyRoom(playerId: Long): Boolean {
+        // 1. 依次单向查询五子棋、斗地主、麻将与捕鱼房间占用状态
         if (gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
                 GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
             ).inRoom
@@ -275,6 +283,7 @@ object MobaMatchActorManager : IService {
         ) {
             return true
         }
+        // 2. 查询 MOBA 房间/约战厅与球球房间占用状态
         val mobaQuery = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
             MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
@@ -287,10 +296,12 @@ object MobaMatchActorManager : IService {
     }
 
     private suspend fun tryCreatePvpRoom(matchedHumans: List<MobaMatchEntry>): Boolean {
+        // 1. 轮询选取可用 Room 节点并生成房间与战报回放 ID
         val roomNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.room) ?: return false
         val roomId = idService.newMobaRoomId()
         val replayId = idService.newMobaReplayId()
 
+        // 2. 蓝红阵营交错分配真人席位，并为剩余空位自动补齐 AI 席位初始化配置
         // 按蓝红交错分配真人，空位自动补 AI（10 真人时零 AI）
         val seatIndex2HumanMap = LinkedHashMap<Int, MobaMatchEntry>()
         val blueOrder = listOf(0, 1, 2, 3, 4)
@@ -349,6 +360,7 @@ object MobaMatchActorManager : IService {
             }
         }
 
+        // 3. 调用目标 Room 节点创建 MOBA 房间
         val createResp = Cluster.callMobaRoom(roomNode.nodeId) { stub ->
             stub.createMobaRoom(
                 MobaRoomCreateAsk.newBuilder()
@@ -365,6 +377,7 @@ object MobaMatchActorManager : IService {
             return false
         }
 
+        // 4. 登记活跃房间路由并逐个通知真人玩家所在 Game 切入对局
         mobaRoomRouteService.callMobaRoomMgrActorRegisterRoom(
             MobaRoomMgrRegisterAsk.newBuilder()
                 .setRoomId(roomId)

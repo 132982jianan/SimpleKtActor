@@ -66,6 +66,7 @@ object MobaConsensusManager : IService {
         playerId: Long,
         request: MobaStateHashReq,
     ): MobaStateHashResp {
+        // 1. 校验玩家归属与对局阶段，登记本帧客户端上报的逻辑状态哈希并维护定长窗口
         val seatState = state.findSeatByPlayerId(playerId)
             ?: return MobaStateHashResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
         if (state.phase != MobaRoomPhase.RUNNING && state.phase != MobaRoomPhase.SETTLING) {
@@ -83,6 +84,7 @@ object MobaConsensusManager : IService {
             state.warnedDesyncFrameSet.remove(oldestKey)
         }
 
+        // 2. 若同一帧出现不同哈希值，以多数派哈希为准记录分歧日志并向偏离端发送 Desync 告警
         val distinctHashes = player2HashMap.values.distinct()
         if (distinctHashes.size >= 2 && state.warnedDesyncFrameSet.add(frameIndex)) {
             val hash2CountMap = player2HashMap.values.groupingBy { it }.eachCount()
@@ -120,6 +122,7 @@ object MobaConsensusManager : IService {
         playerId: Long,
         request: MobaSurrenderReq,
     ): MobaSurrenderResp {
+        // 1. 校验对局运行中状态与玩家归属；快速人机模式支持随时认输并直接安排终局结算
         if (state.phase != MobaRoomPhase.RUNNING) {
             return MobaSurrenderResp.newBuilder().setCode(ErrorCode.MobaInvalidPhase).build()
         }
@@ -149,6 +152,7 @@ object MobaConsensusManager : IService {
             return MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
 
+        // 2. 多人模式校验最早投降时长与发起冷却，记录发起或表决票数
         // 好友约战与 5v5 真人匹配：需满 surrenderMinSec（默认 5 分钟）
         val elapsedSec = state.currentFrame.coerceAtLeast(0) / 20
         if (elapsedSec < MobaConfigModule.surrenderMinSec) {
@@ -181,6 +185,7 @@ object MobaConsensusManager : IService {
             voteState.playerId2AgreeMap[playerId] = request.agree
         }
 
+        // 3. 统计赞成/反对票数并向本队广播进度，达标则注入投降指令并结算，否决则进入冷却
         val agreeCount = voteState.playerId2AgreeMap.values.count { it }
         val rejectCount = voteState.playerId2AgreeMap.values.count { !it }
         val passed = agreeCount >= requiredAgree
@@ -240,6 +245,7 @@ object MobaConsensusManager : IService {
         playerId: Long,
         request: MobaReportResultReq,
     ): MobaReportResultResp {
+        // 1. 校验对局阶段、玩家归属、胜方参数与防秒报最低帧数阈值
         if (state.phase != MobaRoomPhase.RUNNING && state.phase != MobaRoomPhase.SETTLING) {
             return MobaReportResultResp.newBuilder().setCode(ErrorCode.MobaInvalidPhase).build()
         }
@@ -255,6 +261,7 @@ object MobaConsensusManager : IService {
             return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
 
+        // 2. 登记该客户端的终局上报记录，单真人或人机局直接安排异步终局结算
         val report = MobaClientResultReport(
             playerId = playerId,
             winnerTeam = request.winnerTeam,
@@ -281,7 +288,7 @@ object MobaConsensusManager : IService {
             return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
 
-        // 多端共识：进入 SETTLING 并开启 3s 结果汇总窗
+        // 3. 多真人模式开启 3s 结果汇总窗口，若达成多数票共识则立即安排结算
         if (state.phase == MobaRoomPhase.RUNNING) {
             state.phase = MobaRoomPhase.SETTLING
             state.resultWindowStartedAtMs = System.currentTimeMillis()
@@ -307,6 +314,7 @@ object MobaConsensusManager : IService {
         actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
+        // 1. 校验房间仍处于 SETTLING 阶段，若已锁定待结算胜方则直接归档结算
         if (state.closed || state.phase != MobaRoomPhase.SETTLING) {
             return
         }
@@ -320,6 +328,7 @@ object MobaConsensusManager : IService {
             )
             return
         }
+        // 2. 否则按窗口内最高票上报结果收口，无任何有效上报时走超时强判兜底
         val bestReport = pickHighestVoteReport(state)
         if (bestReport != null) {
             mobaReplayArchiveManager.finalizeAndArchive(
@@ -341,12 +350,14 @@ object MobaConsensusManager : IService {
         actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
+        // 1. 若房间已关闭则直接返回，否则优先采用最高票上报数据（无则默认蓝方胜）
         if (state.closed) {
             return
         }
         val bestReport = pickHighestVoteReport(state)
         val winnerTeam = bestReport?.winnerTeam ?: 1
         val statsList = bestReport?.statsList ?: emptyList()
+        // 2. 以超时强判原因执行终局结算与回放归档
         mobaReplayArchiveManager.finalizeAndArchive(
             actor = actor,
             state = state,
@@ -385,6 +396,7 @@ object MobaConsensusManager : IService {
         finished: Boolean,
         passed: Boolean,
     ) {
+        // 1. 构建投降投票当前进度推送消息
         val push = MobaSurrenderPush.newBuilder()
             .setRoomId(state.roomId)
             .setTeam(voteState.team)
@@ -397,6 +409,7 @@ object MobaConsensusManager : IService {
             .setFinished(finished)
             .setPassed(passed)
             .build()
+        // 2. 仅向本阵营在线真人广播投降投票状态
         mobaRoomBroadcastManager.broadcastToTeam(state, voteState.team, push)
     }
 
@@ -406,11 +419,13 @@ object MobaConsensusManager : IService {
         endReason: MobaEndReason,
         statsList: List<game.proto.MobaPlayerBattleStats>,
     ) {
+        // 1. 切换至 SETTLING 并缓存待结算胜方、原因与战绩列表，取消旧汇总定时任务
         state.phase = MobaRoomPhase.SETTLING
         state.pendingFinalizeWinnerTeam = winnerTeam
         state.pendingFinalizeEndReason = endReason
         state.pendingFinalizeStatsList = statsList
         state.resultWindowJob?.cancel()
+        // 2. 异步投递独立邮箱消息触发终局归档，规避与 PlayerActor 的同步调用环路
         val roomId = state.roomId
         state.resultWindowJob = consensusScope.launch {
             actorManagerService.postProto(

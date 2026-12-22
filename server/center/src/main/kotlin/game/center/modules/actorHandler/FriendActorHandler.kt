@@ -69,22 +69,22 @@ class FriendActorHandler : IActorHandler {
                 friendService.handleFriendList(actor)
             }
 
-            //功能：（经 Game 转发）向指定好友送豆，校验当日送礼额度及是否已向对方送过。
+            //功能：（Game.PlayerActor -> Center.FriendActor）向指定好友送豆，校验当日送礼额度及是否已向对方送过。
             protoRequestSpawn<CenterFriendSendGiftAsk, CenterFriendSendGiftAnswer> { actor ->
                 friendService.handleSendGift(actor, this)
             }
 
-            //功能：（经 Game 转发）领取指定好友的待领礼物，返回领取份数，供 Game 计算并发放豆子。
+            //功能：（Game.PlayerActor -> Center.FriendActor）领取指定好友的待领礼物，返回领取份数，供 Game 计算并发放豆子。
             protoRequestSpawn<CenterFriendClaimGiftAsk, CenterFriendClaimGiftAnswer> { actor ->
                 friendService.handleClaimGift(actor, this)
             }
 
-            //功能：（经 Game 转发）在当日领取额度内批量收礼，返回本次领取份数和当日累计次数。
+            //功能：（Game.PlayerActor -> Center.FriendActor）在当日领取额度内批量收礼，返回本次领取份数和当日累计次数。
             protoRequestSpawn<CenterFriendOneKeyClaimAsk, CenterFriendOneKeyClaimAnswer> { actor ->
                 friendService.handleOneKeyClaim(actor)
             }
 
-            //功能：（经 Game 转发）按本次可送数量和当日限额，向尚未送过礼的好友批量送豆。
+            //功能：（Game.PlayerActor -> Center.FriendActor）按本次可送数量和当日限额，向尚未送过礼的好友批量送豆。
             protoRequestSpawn<CenterFriendOneKeySendAsk, CenterFriendOneKeySendAnswer> { actor ->
                 friendService.handleOneKeySend(actor, this)
             }

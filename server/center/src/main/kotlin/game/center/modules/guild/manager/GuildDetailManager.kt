@@ -31,11 +31,13 @@ object GuildDetailManager : IService {
      功能：将持久化公会文档组装为客户端展示所需的 GuildDetail Protobuf。
      */
     suspend fun buildDetail(dbGuild: DbGuild): GuildDetail {
+        // 1. 批量拉取所有成员与申请人的最新资料简介
         val relatedPlayerIds = linkedSetOf<Long>()
         relatedPlayerIds.addAll(dbGuild.members.keys)
         relatedPlayerIds.addAll(dbGuild.applies.keys)
         val playerId2PlayerBriefMap = centerPlayerService.getOrLoadBriefs(relatedPlayerIds)
 
+        // 2. 填充公会基础信息并按职级降序、入会时间升序组装成员列表
         val guildDetailBuilder = GuildDetail.newBuilder()
             .setGuildId(dbGuild._id)
             .setName(dbGuild.name)
@@ -61,6 +63,7 @@ object GuildDetailManager : IService {
             )
         }
 
+        // 3. 按申请时间倒序组装待审批列表并返回完整详情
         val sortedApplies = dbGuild.applies.values.sortedByDescending { it.applyAt }
         for (apply in sortedApplies) {
             val applicantBrief = playerId2PlayerBriefMap[apply.playerId] ?: continue
@@ -78,6 +81,7 @@ object GuildDetailManager : IService {
      功能：构建供 GuildManagerActor 内存缓存的 GuildBriefIndex Protobuf 索引。
      */
     suspend fun buildBriefIndex(dbGuild: DbGuild): GuildBriefIndex {
+        // 1. 定位公会会长并查询其最新昵称
         val leader = dbGuild.members.values.firstOrNull { it.role == GuildRole.GuildRoleLeader.number }
         val leaderId = leader?.playerId ?: 0L
         val leaderName = if (leaderId != 0L) {
@@ -85,6 +89,7 @@ object GuildDetailManager : IService {
         } else {
             ""
         }
+        // 2. 构建供 GuildManagerActor 缓存使用的简要索引对象
         return GuildBriefIndex.newBuilder()
             .setGuildId(dbGuild._id)
             .setName(dbGuild.name)

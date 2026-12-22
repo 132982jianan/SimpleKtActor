@@ -76,6 +76,7 @@ object SlgAttrTableManager : IService {
      功能：计算玩家 SLG 综合战力（建筑 + 科技 + 英雄 + 空闲与在外部队近似战力）。
      */
     fun calculateTotalPower(dbPlayer: DbPlayer): Long {
+        // 1. 累加全部内城建筑等级提供的战力
         val slg = dbPlayer.slgData
         var power = 0L
 
@@ -86,6 +87,7 @@ object SlgAttrTableManager : IService {
             }
         }
 
+        // 2. 累加已研究学院科技战力
         for ((techId, level) in slg.techLevels) {
             val cfg = SlgTechConfigModule.getConfig(techId)
             if (cfg != null && level > 0) {
@@ -93,6 +95,7 @@ object SlgAttrTableManager : IService {
             }
         }
 
+        // 3. 累加已拥有英雄的星级、等级与技能战力
         for ((heroId, heroData) in slg.heroes) {
             val cfg = SlgHeroConfigModule.getConfig(heroId)
             if (cfg != null) {
@@ -100,6 +103,7 @@ object SlgAttrTableManager : IService {
             }
         }
 
+        // 4. 累加城内待命兵力对应的军团战力
         for ((unitId, count) in slg.idleTroops) {
             val cfg = SlgUnitConfigModule.getConfig(unitId)
             if (cfg != null && count > 0) {
@@ -117,6 +121,7 @@ object SlgAttrTableManager : IService {
         dbPlayer: DbPlayer,
         guildTechLevels: Map<Int, Int> = emptyMap(),
     ): SlgAttrPanel {
+        // 1. 重建分来源属性表并计算总战力、队列上限、医院与仓库保护容量
         val table = rebuildAttrTable(dbPlayer, guildTechLevels)
         val totalPower = calculateTotalPower(dbPlayer)
         val marchQueueLimit = table.getTotal(ESlgAttrType.march_queue_limit).toInt().coerceIn(2, 5)
@@ -130,6 +135,7 @@ object SlgAttrTableManager : IService {
             .setHospitalCap(hospitalCap)
             .setWarehouseProtectCap(warehouseProtectCap)
 
+        // 2. 按属性类型排序并拆解各来源明细填入面板响应
         for (attrType in table.allAttrTypes().sorted()) {
             builder.addEntries(
                 SlgAttrSourceEntry.newBuilder()
@@ -158,6 +164,7 @@ object SlgAttrTableManager : IService {
         unitId2CountMap: Map<Int, Int>,
         guildTechLevels: Map<Int, Int> = emptyMap(),
     ): SlgBattleAttrSnapshot {
+        // 1. 重建玩家全局属性表并按出征兵力加权计算兵种基础三维
         val table = rebuildAttrTable(dbPlayer, guildTechLevels)
 
         // 按出征兵力加权计算兵种基础三维
@@ -179,6 +186,7 @@ object SlgAttrTableManager : IService {
         val baseUnitDef = if (totalTroops > 0) weightedDef / totalTroops else 20L
         val baseUnitHp = if (totalTroops > 0) weightedHp / totalTroops else 120L
 
+        // 2. 叠加出征主副将专属三维及与主导兵种匹配的专精增伤
         // 叠加本队出征主副将专属属性与兵种专精加成
         var squadHeroAtk = 0L
         var squadHeroDef = 0L
@@ -196,6 +204,7 @@ object SlgAttrTableManager : IService {
             }
         }
 
+        // 3. 合并最终三维与各项百分比加成并冻结为不可变战斗快照
         val finalAtk = (baseUnitAtk * 4L + table.getTotal(ESlgAttrType.atk) + squadHeroAtk).coerceAtLeast(50L)
         val finalDef = (baseUnitDef * 4L + table.getTotal(ESlgAttrType.def) + squadHeroDef).coerceAtLeast(50L)
         val finalHp = (baseUnitHp * 4L + table.getTotal(ESlgAttrType.hp) + squadHeroHp).coerceAtLeast(200L)
@@ -219,6 +228,7 @@ object SlgAttrTableManager : IService {
      功能：将不可变属性快照转换为跨进程 gRPC Protobuf。
      */
     fun toProto(snapshot: SlgBattleAttrSnapshot): SlgBattleAttrProto {
+        // 1. 将冻结战斗属性快照逐字段拷贝到 gRPC Protobuf 结构
         return SlgBattleAttrProto.newBuilder()
             .setAtk(snapshot.atk)
             .setDef(snapshot.def)

@@ -40,6 +40,7 @@ object DdzRoomMgrActorManager : IService {
         actor: DdzRoomMgrActor,
         request: DdzRoomMgrRegisterAsk,
     ): DdzRoomMgrRegisterAnswer {
+        // 1. 构造房间路由对象并写入房间索引表
         val state = ensureState(actor)
         val route = DdzRoomRouteInfo(
             roomId = request.roomId,
@@ -48,6 +49,7 @@ object DdzRoomMgrActorManager : IService {
             playerIds = request.playerIdsList,
         )
         state.roomId2DdzRoomRouteMap[request.roomId] = route
+        // 2. 为全部参战玩家登记反向路由索引并记录日志
         for (playerId in request.playerIdsList) {
             state.playerId2DdzRoomIdMap[playerId] = request.roomId
         }
@@ -64,9 +66,11 @@ object DdzRoomMgrActorManager : IService {
         actor: DdzRoomMgrActor,
         request: CenterDdzRoomFinishedAsk,
     ): CenterDdzRoomFinishedAnswer {
+        // 1. 从房间路由表移除终局房间并确定待清理玩家集合
         val state = ensureState(actor)
         val removedRoute = state.roomId2DdzRoomRouteMap.remove(request.roomId)
         val playerIdsToRemove = removedRoute?.playerIds ?: request.playerIdsList
+        // 2. 按房间号匹配清理玩家反向映射，避免误删已进入新房间的路由
         for (playerId in playerIdsToRemove) {
             if (state.playerId2DdzRoomIdMap[playerId] == request.roomId) {
                 state.playerId2DdzRoomIdMap.remove(playerId)
@@ -83,6 +87,7 @@ object DdzRoomMgrActorManager : IService {
         actor: DdzRoomMgrActor,
         request: DdzRoomMgrQueryPlayerAsk,
     ): DdzRoomMgrQueryPlayerAnswer {
+        // 1. 通过玩家反向索引定位房间 ID 并查取对应房间路由
         val state = ensureState(actor)
         val roomId = state.playerId2DdzRoomIdMap[request.playerId]
         val route = if (roomId != null) {
@@ -90,6 +95,7 @@ object DdzRoomMgrActorManager : IService {
         } else {
             null
         }
+        // 2. 组装在房状态及节点/场次路由响应
         return if (route == null) {
             DdzRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
         } else {

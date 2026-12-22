@@ -55,6 +55,9 @@ object SessionActorManager : IService {
         actorManagerService.postProto(SessionActorId(request.sessionId), request)
     }
 
+    /*
+     功能：向本节点全部在线 SessionActor 广播同步逻辑时间消息。
+     */
     fun postAllSessionActorSyncGameTime() {
         actorManagerService.broadcastProto(SessionActorId::class, SessionSyncGameTimeAsk.getDefaultInstance())
     }

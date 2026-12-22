@@ -40,6 +40,7 @@ object MjRoomMgrActorManager : IService {
         actor: MjRoomMgrActor,
         request: MjRoomMgrRegisterAsk,
     ): MjRoomMgrRegisterAnswer {
+        // 1. 构建麻将房间路由对象并写入房间索引表
         val state = ensureState(actor)
         val route = MjRoomRouteInfo(
             roomId = request.roomId,
@@ -48,6 +49,7 @@ object MjRoomMgrActorManager : IService {
             playerIds = request.playerIdsList,
         )
         state.roomId2MjRoomRouteMap[request.roomId] = route
+        // 2. 为四位参战玩家登记反向路由映射并记录日志
         for (playerId in request.playerIdsList) {
             state.playerId2MjRoomIdMap[playerId] = request.roomId
         }
@@ -64,9 +66,11 @@ object MjRoomMgrActorManager : IService {
         actor: MjRoomMgrActor,
         request: CenterMjRoomFinishedAsk,
     ): CenterMjRoomFinishedAnswer {
+        // 1. 移除已终局麻将房间路由并提取关联玩家列表
         val state = ensureState(actor)
         val removedRoute = state.roomId2MjRoomRouteMap.remove(request.roomId)
         val playerIdsToRemove = removedRoute?.playerIds ?: request.playerIdsList
+        // 2. 按房间号匹配清理玩家反向映射，避免误删新房路由
         for (playerId in playerIdsToRemove) {
             if (state.playerId2MjRoomIdMap[playerId] == request.roomId) {
                 state.playerId2MjRoomIdMap.remove(playerId)
@@ -83,6 +87,7 @@ object MjRoomMgrActorManager : IService {
         actor: MjRoomMgrActor,
         request: MjRoomMgrQueryPlayerAsk,
     ): MjRoomMgrQueryPlayerAnswer {
+        // 1. 按玩家 ID 查找绑定的活跃房间 ID 及路由信息
         val state = ensureState(actor)
         val roomId = state.playerId2MjRoomIdMap[request.playerId]
         val route = if (roomId != null) {
@@ -90,6 +95,7 @@ object MjRoomMgrActorManager : IService {
         } else {
             null
         }
+        // 2. 组装在房状态及节点/场次路由响应
         return if (route == null) {
             MjRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
         } else {

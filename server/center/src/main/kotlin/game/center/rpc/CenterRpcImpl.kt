@@ -273,6 +273,7 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
      功能：受理玩家上线登记，查询五子棋/斗地主/麻将未结束房间路由与所属公会信息并返回。
      */
     override suspend fun playerOnline(request: CenterPlayerOnlineAsk): CenterPlayerOnlineAnswer {
+        // 1. 登记玩家在线会话并查询其所属公会归属
         val gameNodeId = NodeId(request.gameNodeId)
         centerPlayerService.onOnline(request.brief, gameNodeId)
 
@@ -281,6 +282,7 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
         )
         val guildLookup = guildService.callGuildManagerActorLookupPlayerGuild(request.brief.playerId)
 
+        // 2. 按五子棋/斗地主/麻将/捕鱼/MOBA/球球顺序查找未结束的活跃房间路由用于断线重连
         var inRoom = false
         var roomId = 0L
         var roomNodeId = 0
@@ -343,6 +345,7 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
             }
         }
 
+        // 3. 汇总活跃房间路由与公会信息返回给 Game 节点
         return CenterPlayerOnlineAnswer.newBuilder()
             .setInRoom(inRoom)
             .setRoomId(roomId)
@@ -357,6 +360,7 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
      功能：受理玩家下线登记，同步清理五子棋/斗地主/麻将匹配队列并返回是否需退还五子棋入场豆。
      */
     override suspend fun playerOffline(request: CenterPlayerOfflineAsk): CenterPlayerOfflineAnswer {
+        // 1. 注销玩家在线会话并依次将其从各玩法匹配队列与约战备战厅中移出
         centerPlayerService.onOffline(request.playerId, NodeId(request.gameNodeId))
         val cancelResp = gomokuMatchService.callGomokuMatchActorCancelMatch(
             CenterCancelGomokuMatchAsk.newBuilder().setPlayerId(request.playerId).build(),
@@ -376,6 +380,7 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
         val ballCancelResp = ballMatchService.callBallMatchActorCancelMatch(
             CenterBallMatchCancelAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
+        // 2. 汇总各玩法退队与应退资产信息返回给 Game 节点执行退豆补偿
         return CenterPlayerOfflineAnswer.newBuilder()
             .setOk(true)
             .setRemovedFromGomokuMatch(cancelResp.removed)

@@ -45,10 +45,12 @@ object BallBotAiManager : IService {
         nowMs: Long,
         random: Random = Random.Default,
     ) {
+        // 1. 计算当前帧命中的 AI 分片索引并复用邻居查询集合
         val shard = (state.tickSeq and 3L).toInt()
         val neighborSet = HashSet<Long>(64)
         val mapSizeF = state.mapSize.toFloat()
 
+        // 2. 遍历属于当前分片的存活 AI 与断线托管玩家，感知周边威胁、猎物、绿刺与食物
         for (playerEntity in state.playerId2EntityMap.values) {
             if (!playerEntity.isBot && !playerEntity.aiTakeover) {
                 continue
@@ -141,7 +143,7 @@ object BallBotAiManager : IService {
                 }
             }
 
-            // 决策优先级：1. 逃生  2. 猎杀（非保命托管）  3. 觅食  4. 巡游
+            // 3. 按逃生 > 猎杀（含分裂扑杀） > 觅食 > 巡游的优先级生成目标向量并应用移动方向
             var targetDx: Float
             var targetDy: Float
             if (hasThreat) {

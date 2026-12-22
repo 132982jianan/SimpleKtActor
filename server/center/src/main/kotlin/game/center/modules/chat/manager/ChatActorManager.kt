@@ -52,6 +52,7 @@ object ChatActorManager : IService {
         senderId: Long,
         request: ChatSendReq,
     ): ChatSendResp {
+        // 1. 校验聊天内容非空且不超过配置长度上限
         val state = ensureState(actor)
         val content = request.content.trim()
         if (content.isEmpty()) {
@@ -61,11 +62,13 @@ object ChatActorManager : IService {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 
+        // 2. 获取发送者昵称、所属区服与当前逻辑时间戳
         val senderBrief = centerPlayerService.getOrLoadBrief(senderId)
         val senderName = senderBrief?.nickname ?: senderId.toString()
         val senderSectorId = if (senderBrief != null && senderBrief.sectorId > 0) senderBrief.sectorId else 1
         val now = GameClock.nowMillis()
 
+        // 3. 按频道分别写入对应环形历史缓存并向目标在线范围推送消息
         when (request.channel) {
             ChatChannel.ChatWorld -> {
                 val chatMsg = ChatMessage.newBuilder()
@@ -154,9 +157,11 @@ object ChatActorManager : IService {
         playerId: Long,
         request: ChatHistoryReq,
     ): ChatHistoryResp {
+        // 1. 获取聊天 Actor 状态并按请求频道分流查询历史记录
         val state = ensureState(actor)
         return when (request.channel) {
             ChatChannel.ChatWorld -> {
+                // 2. 世界频道：定位玩家所在区服并返回该服历史队列
                 val brief = try {
                     centerPlayerService.getOrLoadBrief(playerId)
                 } catch (_: Exception) {
@@ -172,6 +177,7 @@ object ChatActorManager : IService {
             }
 
             ChatChannel.ChatCrossBlock -> {
+                // 2. 跨服战区频道：直接返回全服跨战区历史队列
                 ChatHistoryResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
                     .setChannel(ChatChannel.ChatCrossBlock)
@@ -180,6 +186,7 @@ object ChatActorManager : IService {
             }
 
             ChatChannel.ChatPrivate -> {
+                // 2. 私聊频道：targetId 为 0 时返回各会话最新一条，否则返回指定双方完整历史
                 val targetId = request.targetId
                 if (targetId == 0L) {
                     val latestPrivateMessages = state.playerId2PrivatePeerIdSetMap[playerId].orEmpty().mapNotNull { peerId ->

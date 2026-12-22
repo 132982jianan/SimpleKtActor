@@ -44,6 +44,7 @@ object GomokuSettleManager : IService {
         actor: PlayerActor,
         req: GameGomokuSettleAsk,
     ): GameGomokuSettleAnswer {
+        // 1. 校验玩家 Actor 在线态，清理五子棋房间绑定与匹配队列标记
         if (!actor.hasState()) {
             return GameGomokuSettleAnswer.newBuilder().setOk(false).build()
         }
@@ -58,6 +59,7 @@ object GomokuSettleManager : IService {
             state.matchingTierId = 0
         }
 
+        // 2. 更新豆子余额、积分与五子棋胜负平战绩，并派发对局结算任务事件
         val playerBeforeSettlement = state.dbPlayer
         val newBeans = (playerBeforeSettlement.beans + req.beansDelta).coerceAtLeast(0L)
         val newScore = (playerBeforeSettlement.score + req.scoreDelta).coerceAtLeast(0)
@@ -79,6 +81,7 @@ object GomokuSettleManager : IService {
             ),
         )
 
+        // 3. 同步排行榜、Center 玩家摘要及客户端资料并返回最新余额与积分
         val latestPlayer = state.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
@@ -95,12 +98,14 @@ object GomokuSettleManager : IService {
      功能：当五子棋对局结束时玩家已离线，直接落库更新豆子、积分、五子棋战绩并推进离线任务与排行榜。
      */
     suspend fun applyOfflineGomokuSettlement(request: GameGomokuSettleAsk): GameGomokuSettleAnswer {
+        // 1. 从 MongoDB 加载离线玩家档案
         val storedPlayer = Db.dbPlayer.findOne(request.playerId)
         if (storedPlayer == null) {
             logger.warn { "离线五子棋对局结算找不到玩家文档: playerId=${request.playerId}" }
             return GameGomokuSettleAnswer.newBuilder().setOk(false).build()
         }
 
+        // 2. 更新豆子、积分、五子棋战绩与离线任务进度并持久化至数据库
         val newBeans = (storedPlayer.beans + request.beansDelta).coerceAtLeast(0L)
         val newScore = (storedPlayer.score + request.scoreDelta).coerceAtLeast(0)
         val oldStats = storedPlayer.gomokuStats
@@ -114,6 +119,7 @@ object GomokuSettleManager : IService {
         )
         val settledPlayer = taskService.recordOfflineGomokuSettlement(settledBasePlayer, request)
         Db.dbPlayer.replace(settledPlayer)
+        // 3. 刷新排行榜与 Center 离线玩家摘要后返回结算结果
         rankService.syncPlayerRank(settledPlayer)
 
         Cluster.postCenter { stub ->

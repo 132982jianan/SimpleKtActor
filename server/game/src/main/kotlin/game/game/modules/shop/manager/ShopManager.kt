@@ -8,9 +8,13 @@ import game.proto.ShopBuyReq
 
 /** 调用方持有玩家邮箱；日期和配置在一次请求中各采样一次。 */
 object ShopManager : IService {
+    /*
+     功能：校验商城商品信息、每日限购与豆子溢出边界，并扣减额度发放豆子。
+     */
     fun handleShopBuy(
         player: Player, shopBuyRequest: ShopBuyReq, businessDay: String, shopId2ShopConfigMap: Map<Int, ShopConfig>,
     ): ErrorCode {
+        // 1. 校验商品配置、客户端货架快照一致性与当日限购次数
         val shopConfig = shopId2ShopConfigMap[shopBuyRequest.shopId]
         val dbPlayer = player.dbPlayer
         val shopId2PurchasedCountMap = dbPlayer.shopPurchases[businessDay].orEmpty()
@@ -22,9 +26,11 @@ object ShopManager : IService {
         } else if (shopBuyRequest.purchased != purchasedTodayCount) {
             return ErrorCode.ShopOfferChanged
         }
+        // 2. 校验欢乐豆数值上界防止溢出
         if (dbPlayer.beans > Long.MAX_VALUE - shopConfig.beans) {
             return ErrorCode.ErrInvalidParam
         }
+        // 3. 累加当日购买计数并将所购欢乐豆入账至玩家主档
         val updatedShopId2PurchasedCountMap = shopId2PurchasedCountMap + (shopConfig.shopId to purchasedTodayCount + 1)
         player.dbPlayer = dbPlayer.withBeans(dbPlayer.beans + shopConfig.beans).copy(
             shopPurchases = dbPlayer.shopPurchases + (businessDay to updatedShopId2PurchasedCountMap),

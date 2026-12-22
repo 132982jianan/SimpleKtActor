@@ -50,6 +50,7 @@ class SlgBattleService : IService {
         centerY: Int,
         initialUnits: List<SlgBattleUnit>,
     ) {
+        // 1. 透传战场上下文与初始参战单位，委托战斗节拍管理器启动战斗 Actor
         battleTickManager.startBattle(
             battleId = battleId,
             mapId = mapId,
@@ -88,6 +89,7 @@ class SlgBattleService : IService {
         moveX100: Int = 0,
         moveY100: Int = 0,
     ) {
+        // 1. 组装战中操控指令并异步投递至目标战斗 Actor 邮箱
         actorManagerService.postProto(
             SlgBattleActorId(battleId),
             SlgBattleCommandAsk.newBuilder()

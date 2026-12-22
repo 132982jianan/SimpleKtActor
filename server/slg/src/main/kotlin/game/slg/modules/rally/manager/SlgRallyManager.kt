@@ -70,9 +70,11 @@ class SlgRallyManager : IService {
      功能：查询指定联盟当前全部活跃集结列表。
      */
     fun listRalliesByGuild(guildId: Long): List<SlgRallyInfo> {
+        // 1. 校验联盟 ID 合法性
         if (guildId <= 0L) {
             return emptyList()
         }
+        // 2. 遍历联盟集结索引收集归属该联盟的全部活跃集结快照
         val result = ArrayList<SlgRallyInfo>()
         for ((rallyId, gId) in rallyId2GuildIdMap) {
             if (gId == guildId) {
@@ -102,6 +104,7 @@ class SlgRallyManager : IService {
      功能：发起一场新的联盟集结并调度倒计时发车任务。
      */
     suspend fun createRally(ask: SlgCreateRallyAsk): SlgCreateRallyAnswer {
+        // 1. 校验联盟归属、生成集结 ID 并计算发车倒计时时间点
         if (ask.guildId <= 0L) {
             return SlgCreateRallyAnswer.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
@@ -110,6 +113,7 @@ class SlgRallyManager : IService {
         val now = GameClock.nowMillis()
         val launchTimeMs = now + waitSec * 1000L
 
+        // 2. 组装队长成员快照与集结 Actor 初始状态
         val leaderEntry = SlgRallyMemberEntry(
             playerId = ask.playerId,
             nickname = ask.nickname,
@@ -160,6 +164,7 @@ class SlgRallyManager : IService {
             state = 1,
             playerId2MemberMap = linkedMapOf(ask.playerId to leaderEntry),
         )
+        // 3. 预注册 Actor 状态、写入联盟索引缓存并调度到点发车定时任务
         val actorId = SlgRallyActorId(rallyId)
         pendingRallyId2StateMap[actorId] = state
         actorManagerService.postProto(
@@ -202,6 +207,7 @@ class SlgRallyManager : IService {
      功能：在 SlgRallyActor 邮箱内串行处理成员加入集结请求。
      */
     suspend fun handleJoinRallyInActor(actor: SlgRallyActor, ask: SlgJoinRallyAsk): SlgJoinRallyAnswer {
+        // 1. 校验集结准备状态、同联盟归属与兵力容量上限
         val state = actor.state
         if (state.state != 1) {
             return SlgJoinRallyAnswer.newBuilder().setCode(ErrorCode.SlgRallyNotFound).build()
@@ -214,6 +220,7 @@ class SlgRallyManager : IService {
         if (curTotal + addTotal > state.maxTroops) {
             return SlgJoinRallyAnswer.newBuilder().setCode(ErrorCode.SlgRallyFull).build()
         }
+        // 2. 登记成员参战快照数据（初始未抵达状态）
         val entry = SlgRallyMemberEntry(
             playerId = ask.playerId,
             nickname = ask.nickname,
@@ -247,6 +254,7 @@ class SlgRallyManager : IService {
         )
         state.playerId2MemberMap[ask.playerId] = entry
 
+        // 3. 派发成员主城到队长主城的集结汇合行军并刷新集结快照缓存
         // 派出一条汇合行军线从成员主城开赴队长主城
         val marchReq = SlgMarchCreateReq.newBuilder()
             .setMarchType(SlgMarchType.SlgMarchRallyJoin)
@@ -303,6 +311,7 @@ class SlgRallyManager : IService {
      功能：集结倒计时到点，合军编成一支高容联合集结大军向目标发车。
      */
     suspend fun handleLaunchTick(actor: SlgRallyActor, ask: SlgRallyTickAsk) {
+        // 1. 首次收到消息时挂载初始状态，并忽略预热空消息或非准备态集结
         if (!actor.hasState()) {
             val initState = pendingRallyId2StateMap.remove(actor.actorId) ?: return
             actor.state = initState
@@ -317,6 +326,7 @@ class SlgRallyManager : IService {
         state.state = 2
         state.launchJob = null
 
+        // 2. 汇总所有已抵达成员的兵种数量并结合队长属性编成联合集结大军
         val mergedUnits = LinkedHashMap<Int, Int>()
         val leader = state.playerId2MemberMap[state.leaderPlayerId]
         for (member in state.playerId2MemberMap.values) {
@@ -327,6 +337,7 @@ class SlgRallyManager : IService {
                 mergedUnits[uid] = (mergedUnits[uid] ?: 0) + cnt
             }
         }
+        // 3. 向出发分块派发集结主大军行军，随后清理索引并关闭集结 Actor
         if (leader != null && mergedUnits.isNotEmpty()) {
             val marchReq = SlgMarchCreateReq.newBuilder()
                 .setMarchType(SlgMarchType.SlgMarchRallyStart)
@@ -412,6 +423,7 @@ class SlgRallyManager : IService {
     }
 
     private fun buildRallyInfo(state: SlgRallyActorState): SlgRallyInfo {
+        // 1. 填充集结目标、总兵力、容量与发车倒计时基础字段
         val builder = SlgRallyInfo.newBuilder()
             .setRallyId(state.rallyId)
             .setGuildId(state.guildId)
@@ -425,6 +437,7 @@ class SlgRallyManager : IService {
             .setMaxTroops(state.maxTroops)
             .setLaunchTimeMs(state.launchTimeMs)
             .setState(state.state)
+        // 2. 逐一追加各参战成员的主将、兵力与抵达状态列表
         for (member in state.playerId2MemberMap.values) {
             builder.addMembers(
                 SlgRallyMemberInfo.newBuilder()

@@ -28,8 +28,11 @@ object GomokuReplayArchiveService : IService {
      */
     suspend fun listForPlayer(playerId: Long): List<DbGomokuReplay> =
         Db.dbGomokuReplay.findSorted(
+            // 1. 过滤本人参与且未超过保留期的对局记录
             Filters.and(participantFilter(playerId), unexpiredFilter()),
+            // 2. 按结束时间与主键降序排列
             Sorts.descending(DbGomokuReplay::endedAt.name, "_id"),
+            // 3. 排除动作明细序列，仅返回列表摘要字段
             Projections.exclude(DbGomokuReplay::actions.name),
         )
 

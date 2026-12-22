@@ -49,6 +49,7 @@ object SlgMapRouteManager : IService {
         actor: SlgMapRouteActor,
         ask: CenterSlgRegisterMapNodeAsk,
     ): CenterSlgRegisterMapNodeAnswer {
+        // 1. 按注销或注册标志更新 mapId 到 slgNodeId 的内存路由映射
         val state = ensureState(actor)
         if (ask.unregister) {
             if (state.mapId2SlgNodeIdMap[ask.mapId] == ask.slgNodeId) {
@@ -63,6 +64,7 @@ object SlgMapRouteManager : IService {
                 logger.debug { "幂等刷新 SLG 地图路由: mapId=${ask.mapId} -> slgNodeId=${ask.slgNodeId}" }
             }
         }
+        // 2. 返回路由变更成功确认
         return CenterSlgRegisterMapNodeAnswer.newBuilder().setOk(true).build()
     }
 
@@ -102,6 +104,7 @@ object SlgMapRouteManager : IService {
      功能：永久迁服后摘除旧服战力/击杀榜、写入新服榜并切换玩家在 Center 缓存的区服上下文。
      */
     suspend fun handleMigrateSyncRankAndChat(ask: CenterSlgMigrateSyncAsk): CenterSlgMigrateSyncAnswer {
+        // 1. 构造旧服与新服的战力榜和击杀榜 Redis 键，并完成榜单迁移
         val fromPowerKey = RedisKeyEnum.SLG_POWER_RANK.buildKey(ask.fromSector.toString())
         val toPowerKey = RedisKeyEnum.SLG_POWER_RANK.buildKey(ask.toSector.toString())
         val fromKillKey = RedisKeyEnum.SLG_KILL_RANK.buildKey(ask.fromSector.toString())
@@ -113,6 +116,7 @@ object SlgMapRouteManager : IService {
         rankRedisService.updateRankScore(toPowerKey, ask.playerId, ask.slgPower, nowMs)
         rankRedisService.updateRankScore(toKillKey, ask.playerId, ask.slgKills, nowMs)
 
+        // 2. 更新 Center 玩家缓存中的区服 ID 以切换本服聊天上下文
         centerPlayerService.updatePlayerSector(ask.playerId, ask.toSector)
         logger.info {
             "永久迁服榜单与聊天上下文切换完成: playerId=${ask.playerId}, ${ask.fromSector} -> ${ask.toSector}"

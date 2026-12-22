@@ -77,6 +77,7 @@ object MjRoomLifecycleManager : IService {
         actor: MjRoomActor,
         request: MjRoomCreateAsk,
     ): MjRoomCreateAnswer {
+        // 1. 校验参战人数恰好为 4 人且场次配置有效，异常时直接关闭 Actor
         if (request.playersList.size != 4) {
             actor.close()
             return MjRoomCreateAnswer.newBuilder().setOk(false).setMessage("麻将房间必须恰好包含 4 名玩家").build()
@@ -87,6 +88,7 @@ object MjRoomLifecycleManager : IService {
             return MjRoomCreateAnswer.newBuilder().setOk(false).setMessage("未知麻将场次: ${request.tierId}").build()
         }
 
+        // 2. 初始化房间状态与四家座位/玩家映射
         val state = MjRoomActorState(
             roomId = actor.actorId.roomId,
             replayId = idService.newMjReplayId(),
@@ -110,6 +112,7 @@ object MjRoomLifecycleManager : IService {
         }
         actor.state = state
 
+        // 3. 随机定庄并执行初始洗牌发牌与防透视快照广播
         val dealerSeat = Random.nextInt(4)
         dealInitialHands(state, dealerSeat = dealerSeat)
         logger.info {
@@ -127,6 +130,7 @@ object MjRoomLifecycleManager : IService {
         deckOverride: List<Int>? = null,
         pushSnapshots: Boolean = true,
     ) {
+        // 1. 生成 136 张牌墙（支持测试覆盖牌堆）并重置牌局全局运行状态
         val deck = if (deckOverride != null && deckOverride.size == MjRuleManager.TOTAL_TILES) {
             deckOverride
         } else {
@@ -149,6 +153,7 @@ object MjRoomLifecycleManager : IService {
         state.claimWindow = null
         state.replayActions.clear()
 
+        // 2. 按庄家 14 张、三闲家各 13 张依次从牌头抓牌并重置各家副露与牌河状态
         for (offset in 0..3) {
             val seat = (dealerSeat + offset) % 4
             val player = state.getPlayerBySeat(seat) ?: continue
@@ -177,6 +182,7 @@ object MjRoomLifecycleManager : IService {
             player.discardCount = 0
         }
 
+        // 3. 记录初始剩余牌墙张数、开启庄家出牌倒计时并按视角私发初始快照
         state.initialWallCount = state.wallRemainCount
         mjRoomTimerManager.scheduleDiscardTurn(state)
 
@@ -196,6 +202,7 @@ object MjRoomLifecycleManager : IService {
         actor: MjRoomActor,
         request: MjRoomPlayerReconnectAsk,
     ): MjRoomPlayerReconnectAnswer {
+        // 1. 校验房间状态并定位重连玩家，刷新其 Game 节点与在线状态
         if (!actor.hasState() || actor.state.finished) {
             return MjRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
         }
@@ -207,6 +214,7 @@ object MjRoomLifecycleManager : IService {
         player.brief = request.latestBrief
         player.online = true
 
+        // 2. 自动解除托管并在轮到本人出牌时重排人工出牌倒计时
         if (player.trustee) {
             mjRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
             if (state.phase == MjPhase.MjPhaseWaitDiscard && state.currentTurnSeat == player.seat) {
@@ -214,6 +222,7 @@ object MjRoomLifecycleManager : IService {
             }
         }
 
+        // 3. 广播在线恢复状态给其余玩家，并向本人私发防透视全量快照
         val statusPush = MjPlayerStatusPush.newBuilder()
             .setRoomId(state.roomId)
             .setSeat(player.seat)
@@ -238,6 +247,7 @@ object MjRoomLifecycleManager : IService {
         actor: MjRoomActor,
         request: MjRoomPlayerOfflineAsk,
     ): MjRoomPlayerOfflineAnswer {
+        // 1. 校验房间未结束并定位离线玩家，标记其离线状态
         if (!actor.hasState() || actor.state.finished) {
             return MjRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
         }
@@ -246,6 +256,7 @@ object MjRoomLifecycleManager : IService {
             ?: return MjRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
 
         player.online = false
+        // 2. 向同桌其他在线玩家广播离线状态并立即切入托管代打
         val statusPush = MjPlayerStatusPush.newBuilder()
             .setRoomId(state.roomId)
             .setSeat(player.seat)
@@ -271,6 +282,7 @@ object MjRoomLifecycleManager : IService {
         playerId: Long,
         request: ChatSendReq,
     ): ChatSendResp {
+        // 1. 校验发言玩家是否在房内以及聊天内容非空与长度限制
         val player = state.getPlayerById(playerId)
             ?: return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
 
@@ -282,6 +294,7 @@ object MjRoomLifecycleManager : IService {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 
+        // 2. 构建聊天消息并写入定长近期聊天记录队列
         val chatMsg = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
@@ -297,6 +310,7 @@ object MjRoomLifecycleManager : IService {
             state.recentChats.removeFirst()
         }
 
+        // 3. 向全桌在线玩家广播消息并返回成功
         val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
         broadcastToOnlinePlayers(state, push)
         return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
@@ -318,6 +332,7 @@ object MjRoomLifecycleManager : IService {
      功能：为指定接收玩家构建防透视全量房间快照（仅下发本人暗手牌与待决响应提示，他家暗杠隐藏牌面）。
      */
     fun buildSnapshotForPlayer(state: MjRoomActorState, targetPlayer: MjRoomPlayerState): MjRoomSnapshotPush {
+        // 1. 填充房间基础配置、牌墙余张、本人私密手牌及按视角脱敏的四家座位信息
         val builder = MjRoomSnapshotPush.newBuilder()
             .setRoomId(state.roomId)
             .setTierId(state.tierId)
@@ -339,6 +354,7 @@ object MjRoomLifecycleManager : IService {
             .setTurnRemainMs(state.remainingTurnMillis())
             .addAllRecentChats(state.recentChats)
 
+        // 2. 若当前轮到本人出牌，补充暗杠/补杠与自摸胡可执行提示
         if (state.phase == MjPhase.MjPhaseWaitDiscard && state.currentTurnSeat == targetPlayer.seat) {
             builder.addAllSelfAnGangTiles(
                 mjRuleManager.findSelfAnGangTiles(targetPlayer.handCards, state.wallRemainCount),
@@ -349,6 +365,7 @@ object MjRoomLifecycleManager : IService {
             builder.setCanSelfHu(mjRoomPlayManager.canPlayerSelfHuNow(state, targetPlayer))
         }
 
+        // 3. 若处于吃碰杠胡响应窗口且本人有未表态选项，附加专属响应提示
         val activeWindow = state.claimWindow
         if (activeWindow != null &&
             (state.phase == MjPhase.MjPhaseClaimWindow || state.phase == MjPhase.MjPhaseQiangGangWindow)
@@ -382,6 +399,7 @@ object MjRoomLifecycleManager : IService {
         winningTile: Int,
         winnerSeat2EvalMap: Map<Int, MjHuEvalResult>,
     ) {
+        // 1. 幂等标记对局结束、清理响应窗口与回合计时器并记录终局时间
         val state = actor.state
         if (state.finished) {
             return
@@ -393,6 +411,7 @@ object MjRoomLifecycleManager : IService {
         state.cancelTurnTimer()
         val endedAt = GameClock.now()
 
+        // 2. 注册 onClose 结算归档钩子并触发关闭麻将房间 Actor
         actor.onClose {
             settleAndArchiveFinishedRoom(
                 state = state,
@@ -440,6 +459,7 @@ object MjRoomLifecycleManager : IService {
         winnerSeat2PlannedMap: Map<Int, Long>,
         totalActualDeducted: Long,
     ): Map<Int, Long> {
+        // 1. 处理空赢家、零实扣与单人胡牌直得的边界场景
         val seat2RewardMap = LinkedHashMap<Int, Long>(winnerSeat2PlannedMap.size)
         if (winnerSeat2PlannedMap.isEmpty()) {
             return seat2RewardMap
@@ -458,6 +478,7 @@ object MjRoomLifecycleManager : IService {
             return seat2RewardMap
         }
 
+        // 2. 多人同胡按离放炮者逆时针序排列，使用大整数按理论占比向下取整分摊
         val orderedWinners = winnerSeat2PlannedMap.keys.sortedBy { seat ->
             (seat - loserSeat + 4) % 4
         }
@@ -473,6 +494,7 @@ object MjRoomLifecycleManager : IService {
             seat2RewardMap[winnerSeat] = share
             distributedSum += share
         }
+        // 3. 将整除余数补给顺位最靠前的胡牌者，保证总豆子守恒
         val remainder = totalActualDeducted - distributedSum
         if (remainder > 0L) {
             val priorityWinnerSeat = orderedWinners.first()
@@ -705,6 +727,7 @@ object MjRoomLifecycleManager : IService {
         scoreDelta: Int,
         evalResult: MjHuEvalResult?,
     ): MjSettleDetail {
+        // 1. 远程调用玩家所在 Game 节点执行实扣/加豆与战绩结算
         val totalFan = evalResult?.totalFan ?: 0
         val finalMultiplier = evalResult?.finalMultiplier ?: 0
         val settleResp = Cluster.callGame(player.gameNodeId) { stub ->
@@ -726,6 +749,7 @@ object MjRoomLifecycleManager : IService {
                     .build(),
             )
         }
+        // 2. 提取权威结算结果，若远端调用失败则按本地快照做防负豆兜底推算
         val actualDelta: Long
         val newBeans: Long
         val newScore: Int
@@ -749,6 +773,7 @@ object MjRoomLifecycleManager : IService {
             bankrupt = false
         }
 
+        // 3. 拼装包含摊牌手牌、全明副露与番型列表的个人结算明细
         val builder = MjSettleDetail.newBuilder()
             .setSeat(player.seat)
             .setPlayerId(player.playerId)
@@ -772,6 +797,7 @@ object MjRoomLifecycleManager : IService {
     }
 
     private suspend fun archiveWithRetry(finishedReplay: DbMjReplay) {
+        // 1. 最多尝试 3 次写入麻将终局回放记录
         for (attempt in 1..3) {
             try {
                 mjReplayArchiveService.archiveFinishedGame(finishedReplay)
@@ -779,6 +805,7 @@ object MjRoomLifecycleManager : IService {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                // 2. 记录失败日志并在未达上限时按线性退避延迟重试
                 logger.error(failure) { "麻将回放归档失败: replayId=${finishedReplay._id}, attempt=$attempt" }
                 if (attempt < 3) {
                     delay(250L * attempt)

@@ -45,12 +45,14 @@ class DaemonRpcImpl : DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineImplBase()
      功能：受理 Insight 广播的分布式逻辑时间偏移同步或重置请求，更新本节点逻辑时钟。
      */
     override suspend fun updateGameTime(request: DaemonUpdateGameTimeAsk): DaemonUpdateGameTimeAnswer {
+        // 1. 获取当前节点信息并向本机时钟应用目标时间偏移
         val node = currentNodeInfo()
         val applied = gameTimeService.applyNodeOffset(request.offsetMillis, request.forceReset)
         logger.info {
             "收到分布式时间同步: node=${node?.processName}, targetOffset=${request.offsetMillis}, " +
                 "forceReset=${request.forceReset}, applied=$applied, dayKey=${GameClock.currentDayKey()}"
         }
+        // 2. 组装当前节点生效状态与最新逻辑时间返回
         return DaemonUpdateGameTimeAnswer.newBuilder()
             .setNodeKind(node?.kind?.name ?: "unknown")
             .setNodeId(node?.nodeId?.id ?: 0)
@@ -65,10 +67,12 @@ class DaemonRpcImpl : DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineImplBase()
      功能：采集并返回本节点的运行进程名、逻辑时间偏移与 JVM 内存巡检状态。
      */
     override suspend fun nodeStatus(request: DaemonNodeStatusAsk): DaemonNodeStatusAnswer {
+        // 1. 采集当前节点身份与 JVM 堆内存使用指标
         val node = currentNodeInfo()
         val runtime = Runtime.getRuntime()
         val usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L)
         val maxMb = runtime.maxMemory() / (1024L * 1024L)
+        // 2. 组装节点进程信息、逻辑时钟与硬件资源指标返回
         return DaemonNodeStatusAnswer.newBuilder()
             .setNodeKind(node?.kind?.name ?: "unknown")
             .setNodeId(node?.nodeId?.id ?: 0)
@@ -87,6 +91,7 @@ class DaemonRpcImpl : DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineImplBase()
      功能：受理 Insight 广播的 Luban 全局策划配置热重载请求并返回执行结果。
      */
     override suspend fun reloadConfig(request: DaemonReloadConfigAsk): DaemonReloadConfigAnswer {
+        // 1. 获取当前节点信息并触发本节点 Luban 配置热重载
         val node = currentNodeInfo()
         return try {
             configService.reload()
@@ -99,6 +104,7 @@ class DaemonRpcImpl : DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineImplBase()
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
+            // 2. 捕获业务异常并返回失败原因（保留协程取消传播）
             logger.error(ex) { "热重载 Luban 全局配置失败" }
             DaemonReloadConfigAnswer.newBuilder()
                 .setNodeKind(node?.kind?.name ?: "unknown")

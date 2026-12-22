@@ -23,6 +23,9 @@ object UpdateGameTimeController : IResourceHandler<UpdateGameTimeController.Path
     @Resource("/api/game-time/update")
     class Path
 
+    /*
+     功能：处理调整集群逻辑时间的 HTTP 请求并返回全服同步结果。
+     */
     override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: UpdateGameTimeRequest): UpdateGameTimeResponse {
         return insightTimeService.updateGameTime(req)
     }

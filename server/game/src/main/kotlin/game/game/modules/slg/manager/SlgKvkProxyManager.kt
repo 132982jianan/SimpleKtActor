@@ -45,6 +45,7 @@ object SlgKvkProxyManager : IService {
      功能：查询当前跨服 KvK 赛程阶段与三域阵营积分。
      */
     suspend fun handleKvkInfo(player: Player): SlgKvkInfoResp {
+        // 1. 初始化内城状态并向 Center 查询当前 KvK 赛季阶段与积分
         slgCityManager.ensureInitialized(player)
         val db = player.dbPlayer
         val centerAns = Cluster.callCenter { stub ->
@@ -55,6 +56,7 @@ object SlgKvkProxyManager : IService {
                     .build(),
             )
         }
+        // 2. 结合默认配置与背包传送令数量组装 KvK 赛程响应
         val kvkMapId = centerAns?.kvkMapId?.takeIf { it > 0 } ?: SlgKvkConfigModule.defaultSeasonConfig.kvkMapId
         val builder = SlgKvkInfoResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -192,6 +194,7 @@ object SlgKvkProxyManager : IService {
      功能：主动离开跨服 KvK 战场返回本服（销毁跨服临时城，解除本服主城保护虚影）。
      */
     suspend fun handleKvkExit(player: Player): SlgKvkExitResp {
+        // 1. 校验玩家当前位于跨服地图并解析跨服与本服 SLG 节点
         val db = player.dbPlayer
         if (db.effectiveMapId == db.sectorId) {
             return SlgKvkExitResp.newBuilder().setCode(ErrorCode.SlgKvkNotIn).build()
@@ -200,6 +203,7 @@ object SlgKvkProxyManager : IService {
         val kvkSlgNode = slgMapProxyManager.resolveSlgNodeId(kvkMapId)
         val homeSlgNode = slgMapProxyManager.resolveSlgNodeId(db.sectorId)
 
+        // 2. 销毁跨服地图临时主城并取消跨服视口订阅
         if (kvkSlgNode != null) {
             Cluster.callSlgMap(kvkSlgNode) { stub ->
                 stub.removeCityForMigrate(
@@ -213,6 +217,7 @@ object SlgKvkProxyManager : IService {
             slgMapProxyManager.unsubscribeViewport(player, kvkMapId)
         }
 
+        // 3. 解除原服主城的跨服保护虚影并取回本服坐标
         var homeX = db.slgData.cityX
         var homeY = db.slgData.cityY
         if (homeSlgNode != null) {
@@ -231,6 +236,7 @@ object SlgKvkProxyManager : IService {
             }
         }
 
+        // 4. 切回本服地图状态、立即落库并推送主城快照给客户端
         player.dbPlayer = player.dbPlayer.copy(
             currentMapId = db.sectorId,
             crossCityObjId = 0L,

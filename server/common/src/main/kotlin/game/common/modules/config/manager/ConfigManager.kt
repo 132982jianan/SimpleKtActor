@@ -14,6 +14,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 
+/*
+ 功能：管理 Luban 配置表的首次加载、热重载与失败回滚。
+ */
 class ConfigManager(private val jsonLoader: Tables.IJsonLoader = Tables.IJsonLoader(::readTable)) : IService {
     private val logger = KotlinLogging.logger {}
     private val reloadMutex = Mutex()
@@ -41,9 +44,10 @@ class ConfigManager(private val jsonLoader: Tables.IJsonLoader = Tables.IJsonLoa
      */
     suspend fun reload() {
         reloadMutex.withLock {
-            // 先解析整套表。缺表或 JSON 损坏时尚未调用任何模块。
+            // 1. 先解析整套新表；缺表或 JSON 损坏时尚未改动任何模块状态
             val tablesTmp = readTables()
             val updatedModules = mutableListOf<IConfigModule>()
+            // 2. 依次刷新各领域配置模块，若中途失败则用旧表回滚已更新模块
             try {
                 for (module in configModules) {
                     module.loadConfig(tablesTmp)
@@ -56,6 +60,7 @@ class ConfigManager(private val jsonLoader: Tables.IJsonLoader = Tables.IJsonLoa
                 }
                 throw failure
             }
+            // 3. 全部模块刷新成功后切换生效表引用并记录日志
             lubanTables = tablesTmp
             logger.info { "Luban 配置重载完成，配置模块数=${configModules.size}" }
         }

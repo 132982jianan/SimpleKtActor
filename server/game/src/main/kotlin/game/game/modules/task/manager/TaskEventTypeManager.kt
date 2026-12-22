@@ -54,6 +54,9 @@ object TaskEventTypeManager : IService {
         eventClass2TimesCenterListMap = event2TimesMapTmp.mapValues { (_, list) -> list.toList() }
     }
 
+    /*
+     功能：返回所有已注册任务规则关心的玩家事件类集合。
+     */
     fun getAllEventClassSet(): Set<Class<out IPlayerEventData>> {
         val allEventClasses = LinkedHashSet<Class<out IPlayerEventData>>()
         allEventClasses.addAll(eventClass2StateCenterListMap.keys)
@@ -61,22 +64,37 @@ object TaskEventTypeManager : IService {
         return allEventClasses
     }
 
+    /*
+     功能：按事件类型查询需要重新计算进度的状态型任务规则列表。
+     */
     fun getTaskStateCenterListByEventClass(eventClass: Class<out IPlayerEventData>): List<EnumTaskStateCenter> {
         return eventClass2StateCenterListMap[eventClass] ?: emptyList()
     }
 
+    /*
+     功能：按事件类型查询需要累加进度的计数型任务规则列表。
+     */
     fun getTaskTimesCenterListByEventClass(eventClass: Class<out IPlayerEventData>): List<EnumTaskTimesCenter> {
         return eventClass2TimesCenterListMap[eventClass] ?: emptyList()
     }
 
+    /*
+     功能：按任务类型编号查询对应的状态型任务规则枚举。
+     */
     fun getTaskStateCenterByTaskType(taskType: Int): EnumTaskStateCenter? {
         return taskType2StateCenterMap[taskType]
     }
 
+    /*
+     功能：判断指定任务类型编号是否已在规则表中注册。
+     */
     fun isRegisteredTaskType(taskType: Int): Boolean {
         return taskType2StateCenterMap.containsKey(taskType) || taskType2TimesCenterMap.containsKey(taskType)
     }
 
+    /*
+     功能：获取指定任务类型对应的进度更新规则。
+     */
     fun getUpdateRule(taskType: Int): EnumTaskProgressUpdate {
         val stateCenter = taskType2StateCenterMap[taskType]
         if (stateCenter != null) {
@@ -88,6 +106,9 @@ object TaskEventTypeManager : IService {
         return timesCenter.updateRule
     }
 
+    /*
+     功能：获取指定任务类型对应的完成比较运算符。
+     */
     fun getOperator(taskType: Int): EnumOperator {
         val stateCenter = taskType2StateCenterMap[taskType]
         if (stateCenter != null) {
@@ -99,6 +120,9 @@ object TaskEventTypeManager : IService {
         return timesCenter.enumOperator
     }
 
+    /*
+     功能：校验非负约束并按任务类型的更新规则计算新进度值。
+     */
     fun updateProgress(taskType: Int, oldProgress: Long, value: Long): Long {
         if (oldProgress < 0L || value < 0L) {
             throw IllegalArgumentException("任务进度不能为负：oldProgress=$oldProgress, value=$value")
@@ -106,6 +130,9 @@ object TaskEventTypeManager : IService {
         return getUpdateRule(taskType).apply(oldProgress, value)
     }
 
+    /*
+     功能：按任务类型的比较运算符判定当前进度是否达成目标值。
+     */
     fun isComplete(taskType: Int, progress: Long, targetNum: Long): Boolean {
         return getOperator(taskType).isFinish(progress, targetNum)
     }

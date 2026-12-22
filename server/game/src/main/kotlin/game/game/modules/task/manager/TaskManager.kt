@@ -45,6 +45,7 @@ object TaskManager : IService {
      * 刷新玩家所有归属的任务状态：依据刷新类型重置过期周期、补建配置新增任务，并重算所有状态型任务。
      */
     fun refreshPlayerAllTask(profile: DbPlayer, nowMillis: Long): DbPlayer {
+        // 1. 遍历全部任务归属，按刷新周期重置过期数据或补建热更新新增的配置任务
         val owner2ProgressMap = LinkedHashMap<Int, TaskProgress>(profile.tasks)
         var changedFlag = false
 
@@ -90,6 +91,7 @@ object TaskManager : IService {
             profile
         }
 
+        // 2. 重算所有进行中的状态型任务进度并检查是否达标转为可领取
         var recalculatedFlag = false
         for (taskOwnerEnum in EnumTaskOwner.entries) {
             val taskOwner = taskOwnerEnum.owner
@@ -129,6 +131,7 @@ object TaskManager : IService {
             }
         }
 
+        // 3. 仅在存在重置、新增或重算变化时生成并返回新的玩家主档副本
         if (!changedFlag && !recalculatedFlag) {
             return profile
         }
@@ -143,6 +146,7 @@ object TaskManager : IService {
         profile: DbPlayer,
         eventData: PlayerGameSettledEventData,
     ): Pair<DbPlayer, Set<Int>> {
+        // 1. 校验对局资格、刷新全任务周期并计算终局所属星期位掩码
         if (!eventData.isEligible()) {
             return profile to emptySet()
         }
@@ -155,6 +159,7 @@ object TaskManager : IService {
         val owner2ProgressMap = LinkedHashMap<Int, TaskProgress>(refreshedProfile.tasks)
         val eligibleOwnerSet = LinkedHashSet<Int>()
 
+        // 2. 遍历各任务归属，校验事件处于当前周期且未重复计入，写入去重键与日期位图
         for (taskOwnerEnum in EnumTaskOwner.entries) {
             val taskOwner = taskOwnerEnum.owner
             if (!isEventInCurrentCycle(taskOwner, eventData.endedAtMillis, eventData.nowMillis)) {
@@ -179,6 +184,7 @@ object TaskManager : IService {
             eligibleOwnerSet.add(taskOwner)
         }
 
+        // 3. 返回更新后的主档及本次允许推进的任务归属集合
         if (eligibleOwnerSet.isEmpty()) {
             return refreshedProfile to emptySet()
         }
@@ -193,6 +199,7 @@ object TaskManager : IService {
         eventData: TaskTypeCountEventData,
         nowMillis: Long,
     ): DbPlayer {
+        // 1. 校验事件参数合法性并先执行全任务周期刷新
         if (eventData.count < 0L || !taskEventTypeManager.isRegisteredTaskType(eventData.taskType)) {
             throw IllegalArgumentException("任务变化事件无效：taskType=${eventData.taskType}, count=${eventData.count}")
         }
@@ -200,6 +207,7 @@ object TaskManager : IService {
         val stateCenter = taskEventTypeManager.getTaskStateCenterByTaskType(eventData.taskType)
         val owner2ProgressMap = LinkedHashMap<Int, TaskProgress>(refreshedProfile.tasks)
 
+        // 2. 预计算全部匹配候选任务的新进度，避免部分写入后再发生异常
         // 先完成全部候选任务的新进度计算，避免部分更新后再因溢出中断。
         val owner2CandidateProgressMap = LinkedHashMap<Int, MutableMap<Int, Long>>()
         for (taskOwnerEnum in EnumTaskOwner.entries) {
@@ -246,6 +254,7 @@ object TaskManager : IService {
             }
         }
 
+        // 3. 批量应用新进度与达标状态，并按是否变更决定返回新主档
         var changedFlag = false
         for ((taskOwner, taskId2NextProgressMap) in owner2CandidateProgressMap) {
             val ownerProgress = owner2ProgressMap.getValue(taskOwner)
@@ -278,6 +287,7 @@ object TaskManager : IService {
      * 领取单条任务、单个活跃度档位或当前页全部可领取奖励。
      */
     fun claim(profile: DbPlayer, request: TaskClaimReq, nowMillis: Long): Pair<ErrorCode, DbPlayer> {
+        // 1. 刷新周期并校验请求的周期归属、周期起点与领取类型合法性
         val taskOwnerEnum = EnumTaskOwner.fromPeriod(request.period)
             ?: return ErrorCode.ErrInvalidParam to profile
         val taskOwner = taskOwnerEnum.owner
@@ -296,6 +306,7 @@ object TaskManager : IService {
             return ErrorCode.ErrInvalidParam to refreshedProfile
         }
 
+        // 2. 筛选本次可领取的任务项与活跃度档位，并校验活跃度及欢乐豆不溢出
         val ownerProgress = refreshedProfile.tasks[taskOwner]
             ?: return ErrorCode.TaskRewardUnavailable to refreshedProfile
         val enabledTasks = TaskConfigModule.getEnabledTasksByOwner(taskOwner)
@@ -331,6 +342,7 @@ object TaskManager : IService {
             return ErrorCode.ErrInvalidParam to refreshedProfile
         }
 
+        // 3. 标记任务完成、记录已领档位与新活跃度，并发放欢乐豆奖励返回新主档
         val updatedTaskMap = LinkedHashMap<Int, TaskInfo>(ownerProgress.tasks)
         for (taskConfig in claimableTasks) {
             val taskInfo = updatedTaskMap.getValue(taskConfig.taskId)

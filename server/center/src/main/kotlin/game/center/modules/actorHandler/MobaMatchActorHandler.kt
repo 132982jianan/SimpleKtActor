@@ -30,17 +30,17 @@ class MobaMatchActorHandler : IActorHandler {
 
             /*******************玩家请求*******************/
 
-            //功能：（Game.PlayerActor 转发）查询 5v5 真人公共匹配队列当前排队人数。
+            //功能：（Game.PlayerActor -> Center.MobaMatchActor）查询 5v5 真人公共匹配队列当前排队人数。
             protoRequestSpawn<CenterMobaModeStatsAsk, CenterMobaModeStatsAnswer> { actor ->
                 mobaMatchService.handleMobaMatchModeStats(actor)
             }
 
-            //功能：（Game.PlayerActor 转发）校验五玩法互斥后加入 5v5 真人公共匹配队列，满员自动建房。
+            //功能：（Game.PlayerActor -> Center.MobaMatchActor）校验五玩法互斥后加入 5v5 真人公共匹配队列，满员自动建房。
             protoRequestSpawn<CenterMobaMatchStartAsk, CenterMobaMatchStartAnswer> { actor ->
                 mobaMatchService.handleMobaMatchStart(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）取消 5v5 真人公共匹配并确认是否退还入场豆。
+            //功能：（主动取消由 Game.PlayerActor -> Center.MobaMatchActor；离线由 Game.PlayerActor -> Center.CenterRpcImpl.playerOffline -> Center.MobaMatchActor）取消 5v5 真人公共匹配并确认是否退还入场豆。
             protoRequestSpawn<CenterMobaMatchCancelAsk, CenterMobaMatchCancelAnswer> { actor ->
                 mobaMatchService.handleMobaMatchCancel(actor, this)
             }

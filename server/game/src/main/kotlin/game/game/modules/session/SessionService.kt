@@ -116,10 +116,16 @@ object SessionService : IGameTimeListener {
         sessionRouteManager.handleKick(actor, reason, message)
     }
 
+    /*
+     功能：响应逻辑时间变更通知，向本节点全部在线会话广播同步最新逻辑时间。
+     */
     override fun onGameTimeApplied() {
         sessionActorManager.postAllSessionActorSyncGameTime()
     }
 
+    /*
+     功能：向指定客户端会话推送当前服务端逻辑时间。
+     */
     fun pushGameTime(state: SessionActorState) {
         val push = GameTimeSyncPush.newBuilder().setServerTime(GameClock.nowMillis()).build()
         sessionRouteManager.writeClientMessage(state, push)

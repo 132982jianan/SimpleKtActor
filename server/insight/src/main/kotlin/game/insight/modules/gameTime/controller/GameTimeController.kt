@@ -22,6 +22,9 @@ object GameTimeController : IResourceHandler<GameTimeController.Path, Unit, Game
     @Resource("/api/game-time")
     class Path
 
+    /*
+     功能：处理查询当前逻辑时间的 HTTP 请求并返回时间与偏移信息。
+     */
     override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): GameTimeResponse {
         return insightTimeService.getGameTime()
     }

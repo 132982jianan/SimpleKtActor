@@ -17,12 +17,14 @@ object GameTimeBroadcastManager : IService {
         offsetMillis: Long,
         forceReset: Boolean,
     ): List<NodeTimeSyncResult> {
+        // 1. 构造时间同步 RPC 请求与结果汇总列表
         val updateTimeRequest = DaemonUpdateGameTimeAsk.newBuilder()
             .setOffsetMillis(offsetMillis)
             .setForceReset(forceReset)
             .build()
 
         val syncResults = mutableListOf<NodeTimeSyncResult>()
+        // 2. 优先同步 Center 再广播其余节点，逐节点记录成功状态或不可达原因
         // Game 的玩家跨天事件会向 Center 读取当日好友额度，先将时间送达 Center。
         for (kind in listOf(NodeKind.center) + (NodeKind.entries - NodeKind.center)) {
             val nodeId2SyncResultMap = Cluster.callAllDaemon(kind) { stub ->
@@ -57,6 +59,7 @@ object GameTimeBroadcastManager : IService {
                 }
             }
         }
+        // 3. 按节点类型与节点编号排序后返回
         return syncResults.sortedWith(compareBy({ it.nodeKind }, { it.nodeId }))
     }
 }

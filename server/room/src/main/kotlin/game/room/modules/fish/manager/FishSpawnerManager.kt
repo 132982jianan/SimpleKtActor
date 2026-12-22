@@ -33,11 +33,13 @@ object FishSpawnerManager : IService {
      功能：房间创建时初始化初始海底鱼群与首次鱼潮倒计时。
      */
     fun initInitialFishes(state: FishSceneActorState, tierConfig: FishTierConfig) {
+        // 1. 初始化常规鱼潮状态、首次鱼潮倒计时与下次常规刷鱼时间
         state.tidePhase = FishSceneActorState.TIDE_PHASE_NORMAL
         state.tideStyle = 1
         state.nextTideTransitionSceneTimeMs = state.sceneTimeMs + FishConfigModule.tideIntervalSec * 1000L
         state.nextNormalSpawnSceneTimeMs = state.sceneTimeMs + 800L
 
+        // 2. 预生成 16 条已进入画布的常规鱼并额外补充 1 条标志性石甲龟鱼
         val initialBatch = mutableListOf<FishEntityState>()
         repeat(16) {
             val species = pickWeightedSpecies(state.tierId, allowBoss = false) ?: return@repeat
@@ -128,6 +130,7 @@ object FishSpawnerManager : IService {
      功能：清场后进入鱼潮阵型巡游期，按当前 tideStyle（1~3）批量生成编队鱼群并推送。
      */
     fun enterTideActive(state: FishSceneActorState, tierConfig: FishTierConfig): List<FishEntityState> {
+        // 1. 清空场上旧鱼群并切换到鱼潮巡游期，按当前风格生成对应阵型编队
         state.fishId2FishEntityMap.clear()
         state.tidePhase = FishSceneActorState.TIDE_PHASE_ACTIVE
         state.nextTideTransitionSceneTimeMs = state.sceneTimeMs + TIDE_ACTIVE_DURATION_MS
@@ -141,6 +144,7 @@ object FishSpawnerManager : IService {
             state.fishId2FishEntityMap[fish.fishId] = fish
         }
 
+        // 2. 广播鱼潮阶段切换与整批阵型鱼群出场消息
         fishSceneBroadcastManager.broadcastToRoom(
             state,
             FishTidePush.newBuilder()
@@ -158,10 +162,12 @@ object FishSpawnerManager : IService {
      功能：结束鱼潮并轮换下一次阵型风格，切回常规刷鱼期。
      */
     private fun exitTideToNormal(state: FishSceneActorState) {
+        // 1. 恢复常规刷鱼阶段、轮换下一套鱼潮阵型并重置倒计时
         state.tidePhase = FishSceneActorState.TIDE_PHASE_NORMAL
         state.tideStyle = (state.tideStyle % 3) + 1
         state.nextTideTransitionSceneTimeMs = state.sceneTimeMs + FishConfigModule.tideIntervalSec * 1000L
         state.nextNormalSpawnSceneTimeMs = state.sceneTimeMs + 500L
+        // 2. 向全房广播鱼潮结束通知
         fishSceneBroadcastManager.broadcastToRoom(
             state,
             FishTidePush.newBuilder()
@@ -174,6 +180,7 @@ object FishSpawnerManager : IService {
     }
 
     private fun stepNormalSpawn(state: FishSceneActorState, tierConfig: FishTierConfig) {
+        // 1. 校验场上鱼数上限与刷鱼冷却，确定本轮补充条数
         val currentCount = state.fishId2FishEntityMap.size
         if (currentCount >= MAX_NORMAL_FISH_COUNT) {
             return
@@ -182,6 +189,7 @@ object FishSpawnerManager : IService {
             return
         }
 
+        // 2. 按权重抽选鱼种并生成单鱼或小鱼编队（同屏限制仅存 1 条 Boss）
         val spawnedBatch = mutableListOf<FishEntityState>()
         val hasAliveBoss = state.fishId2FishEntityMap.values.any { it.isBoss }
         val needCount = if (currentCount < MIN_NORMAL_FISH_COUNT) {
@@ -205,6 +213,7 @@ object FishSpawnerManager : IService {
             }
         }
 
+        // 3. 将新生成鱼群写入场景并批量广播，同时刷新下次常规刷鱼时间
         if (spawnedBatch.isNotEmpty()) {
             for (fish in spawnedBatch) {
                 state.fishId2FishEntityMap[fish.fishId] = fish
@@ -215,6 +224,7 @@ object FishSpawnerManager : IService {
     }
 
     private fun pickWeightedSpecies(tierId: Int, allowBoss: Boolean): FishSpeciesConfig? {
+        // 1. 过滤当前场次权重 > 0 且满足 Boss 开关约束的候选鱼种并汇总总权重
         val candidates = FishConfigModule.allSpeciesList.filter { species ->
             val weight = FishConfigModule.getSpawnWeight(species, tierId)
             weight > 0 && (allowBoss || !species.isBoss)
@@ -229,6 +239,7 @@ object FishSpawnerManager : IService {
         if (totalWeight <= 0) {
             return candidates.first()
         }
+        // 2. 按总权重执行轮盘赌随机抽选并返回命中鱼种
         var roll = Random.nextInt(totalWeight)
         for (species in candidates) {
             roll -= FishConfigModule.getSpawnWeight(species, tierId)
@@ -245,12 +256,14 @@ object FishSpawnerManager : IService {
         tierConfig: FishTierConfig,
         spawnMotionOffsetMs: Long,
     ): FishEntityState {
+        // 1. 在鱼种配置区间内随机游动时长并生成随机游动轨迹
         val durationMs = if (species.maxDurationMs > species.minDurationMs) {
             Random.nextInt(species.minDurationMs, species.maxDurationMs + 1)
         } else {
             species.minDurationMs
         }
         val (pathType, points, params) = generateRandomPath(species)
+        // 2. 组装并返回带缩放血量与奖励的鱼实体对象
         return buildFishEntity(
             state = state,
             species = species,
@@ -269,6 +282,7 @@ object FishSpawnerManager : IService {
         tierConfig: FishTierConfig,
         count: Int,
     ): List<FishEntityState> {
+        // 1. 随机确定编队进出方向、共享基准高度与正弦波参数
         val fromLeft = Random.nextBoolean()
         val startX = if (fromLeft) -70.0 else FishPathMathManager.CANVAS_WIDTH + 70.0
         val endX = if (fromLeft) FishPathMathManager.CANVAS_WIDTH + 70.0 else -70.0
@@ -279,6 +293,7 @@ object FishSpawnerManager : IService {
         val frequency = Random.nextDouble(1.4, 2.4)
         val phase = Random.nextDouble(0.0, 2.0 * PI)
 
+        // 2. 按三行错落与等间距延迟依次生成同轨游动的小鱼编队
         val result = mutableListOf<FishEntityState>()
         for (index in 0 until count) {
             val rowOffsetY = ((index % 3) - 1) * 32.0
@@ -304,6 +319,7 @@ object FishSpawnerManager : IService {
     private fun generateRandomPath(
         species: FishSpeciesConfig,
     ): Triple<FishPathType, List<FishPoint2D>, List<Double>> {
+        // 1. 随机确定入场方向及画布外侧起止点坐标
         val fromLeft = Random.nextBoolean()
         val margin = species.radius + 56.0
         val startX = if (fromLeft) -margin else FishPathMathManager.CANVAS_WIDTH + margin
@@ -311,6 +327,7 @@ object FishSpawnerManager : IService {
         val startY = Random.nextDouble(115.0, 605.0)
         val endY = Random.nextDouble(115.0, 605.0)
 
+        // 2. 按鱼种特性与概率分别生成直线、正弦波或三次贝塞尔曲线轨迹
         // Boss 与剑鱼偏向干净大气的曲线或直线冲刺
         if (species.speciesId == 109) {
             return Triple(
@@ -353,6 +370,7 @@ object FishSpawnerManager : IService {
         state: FishSceneActorState,
         tierConfig: FishTierConfig,
     ): List<FishEntityState> {
+        // 1. 解析阵型所需鱼种配置并生成上下两列反相正弦护航小鱼
         val result = mutableListOf<FishEntityState>()
         val smallA = FishConfigModule.getSpeciesById(101) ?: FishConfigModule.allSpeciesList.first()
         val smallB = FishConfigModule.getSpeciesById(103) ?: smallA
@@ -386,6 +404,7 @@ object FishSpawnerManager : IService {
                 ),
             )
         }
+        // 2. 在中轴线穿插生成石甲龟鱼与黄金巨鲨核心目标
         for (index in 0 until 3) {
             val species = if (index == 1) shark else armor
             result.add(
@@ -411,6 +430,7 @@ object FishSpawnerManager : IService {
         state: FishSceneActorState,
         tierConfig: FishTierConfig,
     ): List<FishEntityState> {
+        // 1. 解析鱼种并围绕画布中心生成内外双圈反向圆弧环绕鱼阵
         val result = mutableListOf<FishEntityState>()
         val center = FishPoint2D(640.0, 360.0)
         val clown = FishConfigModule.getSpeciesById(102) ?: FishConfigModule.allSpeciesList.first()
@@ -449,6 +469,7 @@ object FishSpawnerManager : IService {
                 ),
             )
         }
+        // 2. 生成沿中轴线缓慢横穿的深海蓝鲸 Boss
         result.add(
             buildFishEntity(
                 state = state,
@@ -471,6 +492,7 @@ object FishSpawnerManager : IService {
         state: FishSceneActorState,
         tierConfig: FishTierConfig,
     ): List<FishEntityState> {
+        // 1. 解析鱼种并从左右两侧交替生成 V 字形对冲编队
         val result = mutableListOf<FishEntityState>()
         val blueFish = FishConfigModule.getSpeciesById(103) ?: FishConfigModule.allSpeciesList.first()
         val manta = FishConfigModule.getSpeciesById(108) ?: blueFish
@@ -507,6 +529,7 @@ object FishSpawnerManager : IService {
                 ),
             )
         }
+        // 2. 追加曲线横穿的巨型章鱼王与外围护航小鱼
         result.add(
             buildFishEntity(
                 state = state,
@@ -556,9 +579,11 @@ object FishSpawnerManager : IService {
         points: List<FishPoint2D>,
         params: List<Double>,
     ): FishEntityState {
+        // 1. 分配唯一鱼 ID 并按场次倍率计算缩放血量与击杀奖励
         val fishId = state.nextFishId++
         val scaledHp = FishConfigModule.computeScaledHp(species, tierConfig)
         val scaledReward = FishConfigModule.computeScaledReward(species, tierConfig)
+        // 2. 组装完整鱼实体运行时状态并返回
         return FishEntityState(
             fishId = fishId,
             speciesId = species.speciesId,
@@ -583,6 +608,7 @@ object FishSpawnerManager : IService {
         fishes: List<FishEntityState>,
         isTide: Boolean,
     ) {
+        // 1. 忽略空批次并构建批量刷鱼 Protobuf 推送包
         if (fishes.isEmpty()) {
             return
         }
@@ -592,6 +618,7 @@ object FishSpawnerManager : IService {
         for (fish in fishes) {
             builder.addFishes(fish.toProto())
         }
+        // 2. 向全房在座与观战玩家广播鱼群出场
         fishSceneBroadcastManager.broadcastToRoom(state, builder.build())
     }
 }

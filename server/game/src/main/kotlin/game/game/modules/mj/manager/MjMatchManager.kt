@@ -34,11 +34,13 @@ object MjMatchManager : IService {
      功能：拉取 Luban 麻将场次配置并聚合 Center 当前排队人数，返回给客户端。
      */
     suspend fun handleMjTierList(player: Player) {
+        // 1. 向 Center 拉取各麻将场次当前排队人数
         val queueStatsAnswer = Cluster.callCenter { stub ->
             stub.mjQueueStats(CenterMjQueueStatsAsk.getDefaultInstance())
         }
         val tierId2QueueSizeMap = queueStatsAnswer?.tierId2QueueSizeMapMap ?: emptyMap()
 
+        // 2. 遍历启用的场次配置并组装场次列表响应
         val respBuilder = MjTierListResp.newBuilder().setCode(ErrorCode.ErrOk)
         for (tierConfig in MjConfigModule.enabledTierList) {
             respBuilder.addTiers(
@@ -55,6 +57,7 @@ object MjMatchManager : IService {
                     .build(),
             )
         }
+        // 3. 推送场次列表给客户端
         playerService.postToClient(player, respBuilder.build())
     }
 
@@ -62,6 +65,7 @@ object MjMatchManager : IService {
      功能：在 PlayerActor 邮箱内校验跨玩法互斥与场次豆子门槛（不预扣豆），并请求 Center 加入 4 人队列。
      */
     suspend fun handleMjMatchStart(player: Player, request: MjMatchStartReq) {
+        // 1. 校验玩家当前未处于房间内或跨玩法匹配队列中
         val tierId = request.tierId
         if (player.roomId != null) {
             playerService.postToClient(
@@ -86,6 +90,7 @@ object MjMatchManager : IService {
             return
         }
 
+        // 2. 校验麻将场次配置及玩家欢乐豆上下限门槛
         val tierConfig = MjConfigModule.getEnabledTier(tierId)
         if (tierConfig == null) {
             playerService.postToClient(
@@ -122,6 +127,7 @@ object MjMatchManager : IService {
             return
         }
 
+        // 3. 请求 Center 加入对应场次的 4 人匹配队列
         val joinAnswer = Cluster.callCenter { stub ->
             stub.joinMjMatch(
                 CenterJoinMjMatchAsk.newBuilder()
@@ -143,6 +149,7 @@ object MjMatchManager : IService {
             return
         }
 
+        // 4. 更新本地排队状态并回发匹配入队成功响应
         if (player.roomId == null) {
             player.matchingGameType = GameType.GameMahjong
             player.matchingTierId = tierId
@@ -162,6 +169,7 @@ object MjMatchManager : IService {
      功能：请求 Center 移出麻将匹配队列并清理本地排队态。
      */
     suspend fun handleMjMatchCancel(player: Player) {
+        // 1. 请求 Center 将玩家移出麻将匹配队列
         val cancelAnswer = Cluster.callCenter { stub ->
             stub.cancelMjMatch(
                 CenterCancelMjMatchAsk.newBuilder()
@@ -176,10 +184,12 @@ object MjMatchManager : IService {
             )
             return
         }
+        // 2. 若移出成功则清理本地麻将排队状态
         if (cancelAnswer.removed && player.matchingGameType == GameType.GameMahjong) {
             player.matchingGameType = GameType.GameUnknown
             player.matchingTierId = 0
         }
+        // 3. 回发取消匹配结果给客户端
         playerService.postToClient(
             player,
             MjMatchCancelResp.newBuilder().setCode(cancelAnswer.code).build(),
@@ -193,6 +203,7 @@ object MjMatchManager : IService {
         actor: PlayerActor,
         req: GameMjMatchSuccessAsk,
     ) {
+        // 1. 校验 Actor 状态有效并重置排队态、绑定麻将房间信息
         if (!actor.hasState()) {
             return
         }
@@ -203,6 +214,7 @@ object MjMatchManager : IService {
         state.roomId = req.roomId
         state.roomNodeId = NodeId(req.roomNodeId)
 
+        // 2. 下发匹配成功推送通知客户端进入牌局
         playerService.postToClient(
             state,
             MjMatchSuccessPush.newBuilder()

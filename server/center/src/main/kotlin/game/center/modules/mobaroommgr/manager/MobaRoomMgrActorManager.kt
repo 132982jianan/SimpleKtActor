@@ -63,6 +63,9 @@ object MobaRoomMgrActorManager : IService {
     private val fishRoomRouteService: FishRoomRouteService
         get() = SingletonFactory.getInst(FishRoomRouteService::class.java)
 
+    /*
+     功能：确保 MobaRoomMgrActor 已初始化状态并返回其状态对象。
+     */
     fun ensureState(actor: MobaRoomMgrActor): MobaRoomMgrActorState {
         if (!actor.hasState()) {
             actor.state = MobaRoomMgrActorState()
@@ -74,6 +77,7 @@ object MobaRoomMgrActorManager : IService {
      功能：单向只读校验指定玩家是否正处于其他 4 款玩法的对局房间中。
      */
     suspend fun isPlayerBusyInOtherGames(playerId: Long): Boolean {
+        // 1. 依次检查五子棋与斗地主房间占用状态
         val gomokuRoom = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
             GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
@@ -86,6 +90,7 @@ object MobaRoomMgrActorManager : IService {
         if (ddzRoom.inRoom) {
             return true
         }
+        // 2. 依次检查麻将与捕鱼房间占用状态
         val mjRoom = mjRoomRouteService.callMjRoomMgrActorQueryPlayerRoom(
             MjRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )
@@ -139,6 +144,7 @@ object MobaRoomMgrActorManager : IService {
         actor: MobaRoomMgrActor,
         request: MobaRoomMgrRegisterAsk,
     ): MobaRoomMgrRegisterAnswer {
+        // 1. 确保状态就绪并将新建对局写入活跃房间路由索引
         val state = ensureState(actor)
         registerActiveRoom(
             state = state,
@@ -160,6 +166,7 @@ object MobaRoomMgrActorManager : IService {
         modeType: Int,
         humanPlayerIds: Set<Long>,
     ) {
+        // 1. 构建并写入 MOBA 活跃房间路由记录
         val routeInfo = MobaRoomRouteInfo(
             roomId = roomId,
             roomNodeId = roomNodeId,
@@ -167,6 +174,7 @@ object MobaRoomMgrActorManager : IService {
             humanPlayerIds = humanPlayerIds,
         )
         state.activeRoomId2RouteMap[roomId] = routeInfo
+        // 2. 为所有参战真人建立玩家到房间的反向索引
         for (playerId in humanPlayerIds) {
             state.playerId2ActiveRoomIdMap[playerId] = roomId
         }
@@ -179,6 +187,7 @@ object MobaRoomMgrActorManager : IService {
         actor: MobaRoomMgrActor,
         request: MobaRoomMgrQueryPlayerAsk,
     ): MobaRoomMgrQueryPlayerAnswer {
+        // 1. 优先查询玩家是否处于进行中的 MOBA 活跃对局，若映射失效则顺手清理
         val state = ensureState(actor)
         val activeRoomId = state.playerId2ActiveRoomIdMap[request.playerId]
         if (activeRoomId != null) {
@@ -193,6 +202,7 @@ object MobaRoomMgrActorManager : IService {
             }
             state.playerId2ActiveRoomIdMap.remove(request.playerId)
         }
+        // 2. 次级查询玩家是否处于好友约战备战厅，否则返回空闲状态
         val lobbyId = state.playerId2CustomLobbyIdMap[request.playerId]
         if (lobbyId != null && state.customLobbyId2StateMap.containsKey(lobbyId)) {
             return MobaRoomMgrQueryPlayerAnswer.newBuilder()
@@ -212,6 +222,7 @@ object MobaRoomMgrActorManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaRoomFinishedAsk,
     ): CenterMobaRoomFinishedAnswer {
+        // 1. 移除活跃房间路由并汇总需要解绑的所有参战玩家 ID
         val state = ensureState(actor)
         val removedRoute = state.activeRoomId2RouteMap.remove(request.roomId)
         val targetPlayerIds = LinkedHashSet<Long>()
@@ -219,6 +230,7 @@ object MobaRoomMgrActorManager : IService {
             targetPlayerIds.addAll(removedRoute.humanPlayerIds)
         }
         targetPlayerIds.addAll(request.playerIdsList)
+        // 2. 按房间号匹配清理玩家反向路由映射
         for (playerId in targetPlayerIds) {
             if (state.playerId2ActiveRoomIdMap[playerId] == request.roomId) {
                 state.playerId2ActiveRoomIdMap.remove(playerId)
@@ -234,6 +246,7 @@ object MobaRoomMgrActorManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaStartBotAsk,
     ): CenterMobaStartBotAnswer {
+        // 1. 校验玩家全玩法空闲状态并轮询选定可用 Room 节点
         val state = ensureState(actor)
         val playerId = request.brief.playerId
         if (state.playerId2ActiveRoomIdMap.containsKey(playerId) || state.playerId2CustomLobbyIdMap.containsKey(playerId)) {
@@ -246,6 +259,7 @@ object MobaRoomMgrActorManager : IService {
         val roomNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.room)
             ?: return CenterMobaStartBotAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
 
+        // 2. 分配房间与回放 ID，构造 1v9 人机席位并调用 Room 节点建房
         val roomId = idService.newMobaRoomId()
         val replayId = idService.newMobaReplayId()
         val difficulty = if (request.aiDifficulty == MobaAiDifficulty.MobaAiUnknown) {
@@ -271,6 +285,7 @@ object MobaRoomMgrActorManager : IService {
             return CenterMobaStartBotAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
 
+        // 3. 登记活跃房间路由并通知玩家所在 Game 节点切入对局
         registerActiveRoom(
             state = state,
             roomId = roomId,
@@ -303,6 +318,7 @@ object MobaRoomMgrActorManager : IService {
      功能：构造一个 AI 机器人的默认席位初始化信息。
      */
     fun buildBotSeatInit(seat: Int, team: Int, roleSlot: Int): MobaRoomSeatInitAsk {
+        // 1. 按分路与阵营生成 AI 机器人昵称与默认头像资料
         val roleTitle = when (roleSlot) {
             1 -> "上单"
             2 -> "打野"
@@ -316,6 +332,7 @@ object MobaRoomMgrActorManager : IService {
             .setNickname("$teamPrefix·$roleTitle")
             .setHead(HeadProfile.newBuilder().setAvatarId((seat % 6) + 1).setFrameId(1).build())
             .build()
+        // 2. 组装 AI 席位初始化请求对象
         return MobaRoomSeatInitAsk.newBuilder()
             .setSeat(seat)
             .setTeam(team)
@@ -327,6 +344,7 @@ object MobaRoomMgrActorManager : IService {
     }
 
     private fun build1v9BotSeats(humanBrief: PlayerBrief, gameNodeId: Int): List<MobaRoomSeatInitAsk> {
+        // 1. 固定安排真人在 0 号蓝方上单席位
         val seatList = ArrayList<MobaRoomSeatInitAsk>(10)
         seatList.add(
             MobaRoomSeatInitAsk.newBuilder()
@@ -338,6 +356,7 @@ object MobaRoomMgrActorManager : IService {
                 .setBrief(humanBrief)
                 .build(),
         )
+        // 2. 依次补齐其余 9 个友方与敌方 AI 席位
         for (seatIndex in 1..9) {
             val team = if (seatIndex < 5) 1 else 2
             val roleSlot = (seatIndex % 5) + 1

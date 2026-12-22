@@ -50,6 +50,7 @@ object FishPathMathManager : IService {
      功能：将客户端请求的射击角度规范化并钳制在对应座位的合法海域射角范围内。
      */
     fun clampSeatAngle(seat: Int, rawAngle: Double): Double {
+        // 1. 过滤非有限非法角度并将弧度规范化到 [-PI, PI] 区间
         if (!rawAngle.isFinite()) {
             return getDefaultSeatAngle(seat).toDouble()
         }
@@ -60,6 +61,7 @@ object FishPathMathManager : IService {
         while (normalized < -PI) {
             normalized += 2.0 * PI
         }
+        // 2. 按底部/顶部座位分别钳制到合法朝海射角范围
         return if (seat == 0 || seat == 1) {
             normalized.coerceIn(MIN_BOTTOM_ANGLE, MAX_BOTTOM_ANGLE)
         } else {
@@ -105,7 +107,9 @@ object FishPathMathManager : IService {
         params: List<Double>,
         progress: Double,
     ): FishPoint2D {
+        // 1. 将路径进度参数钳制到 [0, 1] 区间
         val u = progress.coerceIn(0.0, 1.0)
+        // 2. 按路径类型（直线/三次贝塞尔/正弦波/圆弧）代入参数方程求值
         return when (pathType) {
             FishPathType.FishPathLinear -> {
                 if (points.size < 2) {
@@ -191,6 +195,7 @@ object FishPathMathManager : IService {
         cx: Double,
         cy: Double,
     ): Double {
+        // 1. 计算线段向量及长度平方，退化为单点时直接返回点到点距离平方
         val abx = bx - ax
         val aby = by - ay
         val abLenSq = abx * abx + aby * aby
@@ -199,6 +204,7 @@ object FishPathMathManager : IService {
             val dy = cy - ay
             return dx * dx + dy * dy
         }
+        // 2. 将点 C 投影到线段 AB 上并钳制参数 t ∈ [0, 1]，求到最近点的距离平方
         val t = (((cx - ax) * abx + (cy - ay) * aby) / abLenSq).coerceIn(0.0, 1.0)
         val closestX = ax + t * abx
         val closestY = ay + t * aby

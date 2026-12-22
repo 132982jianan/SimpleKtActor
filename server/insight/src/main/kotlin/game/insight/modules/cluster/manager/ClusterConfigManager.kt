@@ -23,8 +23,10 @@ object ClusterConfigManager : IService {
      功能：向全集群节点广播配置热重载指令并汇总结果。
      */
     suspend fun callAllDaemonReloadConfig(): List<NodeConfigReloadResponse> {
+        // 1. 构造空重载请求并初始化结果集合
         val reloadRequest = DaemonReloadConfigAsk.getDefaultInstance()
         val reloadResults = mutableListOf<NodeConfigReloadResponse>()
+        // 2. 遍历所有节点类型，广播配置热重载 RPC 并记录每个节点的成功或异常结果
         for (kind in NodeKind.entries) {
             val nodeId2ReloadResultMap = Cluster.callAllDaemon(kind) { stub ->
                 stub.reloadConfig(reloadRequest)
@@ -52,6 +54,7 @@ object ClusterConfigManager : IService {
                 }
             }
         }
+        // 3. 按节点类型与节点编号稳定排序后返回汇总结果
         return reloadResults.sortedWith(compareBy({ it.nodeKind }, { it.nodeId }))
     }
 }

@@ -23,6 +23,7 @@ object TaskCountManager : IService {
         eventData: IPlayerEventData,
         targetOwnerSet: Set<Int>? = null,
     ): List<TaskTypeCountEventData> {
+        // 1. 解析当前业务事件归属的玩法目标标识（taskTarget）
         val taskEventList = ArrayList<TaskTypeCountEventData>()
         val eventClass = eventData.javaClass
         val resolvedTaskTarget = when (eventData) {
@@ -33,6 +34,7 @@ object TaskCountManager : IService {
             else -> 0
         }
 
+        // 2. 遍历匹配的计数型任务处理器，提取非负增量并生成计数变化事件
         for (timesCenter in taskEventTypeManager.getTaskTimesCenterListByEventClass(eventClass)) {
             val eventCount = timesCenter.processor(eventData)
             if (eventCount < 0L) {
@@ -54,6 +56,7 @@ object TaskCountManager : IService {
             )
         }
 
+        // 3. 遍历匹配的状态型任务处理器，生成触发状态重算的任务变化事件
         for (stateCenter in taskEventTypeManager.getTaskStateCenterListByEventClass(eventClass)) {
             taskEventList.add(
                 TaskTypeCountEventData(

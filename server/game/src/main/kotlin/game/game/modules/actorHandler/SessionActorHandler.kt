@@ -43,7 +43,7 @@ class SessionActorHandler : IActorHandler {
 
             /*******************玩家请求*******************/
 
-            //功能：（WebSocket 上行）按消息号分流：心跳在 Game 应答，账号登录在 Game 校验，其余已登录消息投递本机 AccountActor。
+            //功能：（Game.GameClientHandler -> Game.SessionActor）按消息号分流：心跳在 Game 应答，账号登录在 Game 校验，其余已登录消息投递本机 AccountActor。
             protoRequest<SessionClientMsgAsk, SessionClientMsgAnswer> { actor ->
                 sessionService.dispatchSessionRequest(actor, this)
                 SessionClientMsgAnswer.newBuilder().setOk(true).build()

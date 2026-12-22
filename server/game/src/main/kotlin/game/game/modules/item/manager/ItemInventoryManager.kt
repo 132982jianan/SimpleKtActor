@@ -49,9 +49,11 @@ object ItemInventoryManager : IService {
         itemId2CountMap: Map<Int, Long>,
         pushClient: Boolean = true,
     ): List<ItemEntry> {
+        // 1. 空入参直接短路返回
         if (itemId2CountMap.isEmpty()) {
             return emptyList()
         }
+        // 2. 按道具配置堆叠上限逐项累加库存并记录变更条目
         val mutableItems = player.dbPlayer.items.toMutableMap()
         val changedEntryList = ArrayList<ItemEntry>(itemId2CountMap.size)
         for ((itemId, addCount) in itemId2CountMap) {
@@ -78,6 +80,7 @@ object ItemInventoryManager : IService {
                     .build(),
             )
         }
+        // 3. 有实际库存变动时写回玩家主档并按需推送增量更新
         if (changedEntryList.isEmpty()) {
             return emptyList()
         }
@@ -96,9 +99,11 @@ object ItemInventoryManager : IService {
         itemId2CountMap: Map<Int, Long>,
         pushClient: Boolean = true,
     ): Boolean {
+        // 1. 前置校验全部待扣道具库存是否充足
         if (!checkItems(player, itemId2CountMap)) {
             return false
         }
+        // 2. 逐项扣减库存（数量归零自动移除键）并收集变更条目
         val mutableItems = player.dbPlayer.items.toMutableMap()
         val changedEntryList = ArrayList<ItemEntry>(itemId2CountMap.size)
         for ((itemId, costCount) in itemId2CountMap) {
@@ -119,6 +124,7 @@ object ItemInventoryManager : IService {
                     .build(),
             )
         }
+        // 3. 写回玩家主档并按需推送背包增量更新
         if (changedEntryList.isNotEmpty()) {
             player.dbPlayer = player.dbPlayer.copy(items = mutableItems)
             if (pushClient) {
@@ -132,8 +138,10 @@ object ItemInventoryManager : IService {
      功能：构建并返回玩家背包全量 ItemListResp。
      */
     fun buildItemListResp(player: Player): ItemListResp {
+        // 1. 初始化全量背包响应并写入当前待生效的球球质量加成
         val builder = ItemListResp.newBuilder()
             .setPendingBallBoostMass(player.dbPlayer.pendingBallBoostMass)
+        // 2. 按道具 ID 升序过滤并填充全部正库存道具条目
         for ((itemId, count) in player.dbPlayer.items.entries.sortedBy { it.key }) {
             if (count > 0L) {
                 builder.addItems(
@@ -151,6 +159,7 @@ object ItemInventoryManager : IService {
      功能：登录时向客户端推送全量背包数据 ItemListPush。
      */
     fun pushFullItemList(player: Player) {
+        // 1. 按道具 ID 升序构建全量背包推送消息
         val builder = ItemListPush.newBuilder()
             .setPendingBallBoostMass(player.dbPlayer.pendingBallBoostMass)
         for ((itemId, count) in player.dbPlayer.items.entries.sortedBy { it.key }) {
@@ -163,6 +172,7 @@ object ItemInventoryManager : IService {
                 )
             }
         }
+        // 2. 向客户端推送全量背包数据
         playerService.postToClient(player, builder.build())
     }
 

@@ -15,14 +15,17 @@ object ClusterMonitorManager : IService {
      功能：采集 Nacos 全部注册节点的实时运行指标。
      */
     suspend fun callAllDaemonNodeStatus(): List<ClusterNodeStatusResponse> {
+        // 1. 构造状态巡检请求并准备汇总列表
         val nodeStatusRequest = DaemonNodeStatusAsk.getDefaultInstance()
         val nodeStatuses = mutableListOf<ClusterNodeStatusResponse>()
 
+        // 2. 遍历所有节点类型，从 Nacos 拉取注册实例并并发采集 Daemon 状态指标
         for (kind in NodeKind.entries) {
             val nodeId2DiscoveredNodeInfoMap = NacosServiceDiscovery.getNodes(kind)
             val nodeId2StatusResultMap = Cluster.callAllDaemon(kind) { stub ->
                 stub.nodeStatus(nodeStatusRequest)
             }
+            // 3. 逐节点组装在线运行指标或不可达兜底状态
             for ((nodeId, nodeInfo) in nodeId2DiscoveredNodeInfoMap) {
                 val statusResponse = nodeId2StatusResultMap[nodeId]?.getOrNull()
                 val rpcErrorMessage = nodeId2StatusResultMap[nodeId]?.exceptionOrNull()?.message ?: ""
@@ -75,6 +78,7 @@ object ClusterMonitorManager : IService {
                 }
             }
         }
+        // 4. 按节点类型与节点编号排序返回
         return nodeStatuses.sortedWith(compareBy({ it.nodeKind }, { it.nodeId }))
     }
 }

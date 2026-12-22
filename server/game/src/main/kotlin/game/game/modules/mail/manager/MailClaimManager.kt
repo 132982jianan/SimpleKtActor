@@ -35,6 +35,7 @@ object MailClaimManager : IService {
      功能：执行两阶段无锁领奖：阶段一 Center 串行标领并返回合并附件 -> 阶段二 PlayerActor 按 mailId 幂等入账。
      */
     suspend fun handleMailClaim(player: Player, request: MailClaimReq) {
+        // 1. 阶段一：请求 Center 串行标记邮件已领取并返回合并附件列表
         val centerAnswer = Cluster.callCenter { stub ->
             stub.mailClaim(
                 CenterMailClaimAsk.newBuilder()
@@ -53,6 +54,7 @@ object MailClaimManager : IService {
             return
         }
 
+        // 2. 阶段二：在 PlayerActor 内按 mailId 幂等入账道具并立即存盘同步资产与排行榜
         val credited = applyClaimedRewardsIdempotently(player, response)
         if (credited) {
             playerService.saveChangedProfile(player)
@@ -60,6 +62,7 @@ object MailClaimManager : IService {
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
             rankService.syncPlayerRank(player.dbPlayer)
         }
+        // 3. 向客户端返回邮件领奖响应
         playerService.postToClient(player, response)
     }
 
@@ -71,6 +74,7 @@ object MailClaimManager : IService {
         response: MailClaimResp,
         pushClient: Boolean = true,
     ): Boolean {
+        // 1. 过滤已入账的 mailId，全部重复时幂等拦截直接返回
         if (response.claimedMailIdsCount == 0) {
             return false
         }
@@ -83,9 +87,11 @@ object MailClaimManager : IService {
             return false
         }
 
+        // 2. 将新领 mailId 写入滑动去重窗口
         val nextWindow = (player.dbPlayer.claimedMailIds + freshMailIds).takeLast(CLAIMED_ID_WINDOW_SIZE)
         player.dbPlayer = player.dbPlayer.copy(claimedMailIds = nextWindow)
 
+        // 3. 合并校验有效配置道具并通过统一道具系统入账背包
         val itemId2CountMap = LinkedHashMap<Int, Long>()
         for (rewardItem in response.rewardsList) {
             if (rewardItem.itemId <= 0 || rewardItem.count <= 0L) {

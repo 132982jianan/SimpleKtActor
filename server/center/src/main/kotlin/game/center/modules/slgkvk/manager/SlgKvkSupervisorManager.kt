@@ -80,6 +80,7 @@ object SlgKvkSupervisorManager : IService {
      功能：确保 SlgKvkSupervisorActor 状态已初始化，首次访问时从 MongoDB 加载或初始化 KvK 赛季状态并启动周期巡检。
      */
     private suspend fun ensureLoaded(actor: SlgKvkSupervisorActor): SlgKvkSupervisorActorState {
+        // 1. 懒初始化 Actor 状态对象，已加载则直接返回
         if (!actor.hasState()) {
             actor.state = SlgKvkSupervisorActorState()
         }
@@ -87,6 +88,7 @@ object SlgKvkSupervisorManager : IService {
         if (state.initialized) {
             return state
         }
+        // 2. 从 MongoDB 加载赛季文档，首次启动时按默认配置初始化激战期文档并落库
         val cfg = SlgKvkConfigModule.defaultSeasonConfig
         val stored = Db.dbSlgKvkState.findOne(1)
         val nowMs = GameClock.nowMillis()
@@ -108,6 +110,7 @@ object SlgKvkSupervisorManager : IService {
         state.dbState = initDoc
         state.initialized = true
 
+        // 3. 启动每 15 秒周期巡检逻辑时钟任务并注册关闭取消钩子
         state.tickJob?.cancel()
         state.tickJob = CoroutineScope(Dispatcher.Scheduler).launch(
             CallOriginContext(CallOrigin.formatComponent("SlgKvkSupervisor.tick")),
@@ -151,6 +154,7 @@ object SlgKvkSupervisorManager : IService {
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkGetInfoAsk,
     ): CenterSlgKvkGetInfoAnswer {
+        // 1. 加载当前赛季状态、赛季配置与全量区服字典并填充基础字段
         val db = ensureLoaded(actor).dbState
         val cfg = SlgKvkConfigModule.getSeason(db.seasonId) ?: SlgKvkConfigModule.defaultSeasonConfig
         val sectors = sectorService.listAllSectors().associateBy { it._id }
@@ -162,6 +166,7 @@ object SlgKvkSupervisorManager : IService {
             .setKvkMapId(cfg.kvkMapId)
             .setMyKvkScore(db.playerScores[ask.playerId] ?: 0L)
 
+        // 2. 按区服 ID 升序汇总各阵营总积分与总击杀数返回
         val sectorIds = (sectors.keys + db.sectorScores.keys).sorted()
         for (sid in sectorIds) {
             val rec = db.sectorScores[sid] ?: SlgKvkSectorRecord(sid)
@@ -184,6 +189,7 @@ object SlgKvkSupervisorManager : IService {
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkReportScoreAsk,
     ): CenterSlgKvkReportScoreAnswer {
+        // 1. 累加所属区服阵营积分与总击杀数
         val state = ensureLoaded(actor)
         val db = state.dbState
         val nextSectorMap = db.sectorScores.toMutableMap()
@@ -192,6 +198,7 @@ object SlgKvkSupervisorManager : IService {
             score = prevSector.score + ask.scoreDelta.coerceAtLeast(0L),
             totalKills = prevSector.totalKills + ask.killDelta.coerceAtLeast(0L),
         )
+        // 2. 更新玩家个人跨服积分与 Redis 跨服个人榜，并持久化赛季状态
         val nextPlayerMap = db.playerScores.toMutableMap()
         val newPlayerScore = (nextPlayerMap[ask.playerId] ?: 0L) + ask.scoreDelta.coerceAtLeast(0L)
         if (ask.playerId > 0L) {
@@ -211,6 +218,7 @@ object SlgKvkSupervisorManager : IService {
         actor: SlgKvkSupervisorActor,
         ask: CenterSlgKvkAdminAdvanceAsk,
     ): CenterSlgKvkAdminAdvanceAnswer {
+        // 1. 解析目标切换阶段（未指定合法阶段时自动顺延至下一阶段）
         val state = ensureLoaded(actor)
         val currentPhase = state.dbState.phase
         val targetPhase = if (ask.targetPhase in 0..4) {
@@ -218,6 +226,7 @@ object SlgKvkSupervisorManager : IService {
         } else {
             (currentPhase + 1) % 5
         }
+        // 2. 执行阶段流转并返回最新阶段与播报文案
         val notice = transitionPhase(actor.state, targetPhase, operator = ask.operator.ifBlank { "gm" })
         return CenterSlgKvkAdminAdvanceAnswer.newBuilder()
             .setOk(true)
@@ -231,6 +240,7 @@ object SlgKvkSupervisorManager : IService {
         newPhase: Int,
         operator: String,
     ): String {
+        // 1. 计算新阶段持续时长、赛季号递增与是否重置积分，并持久化最新赛季状态
         val prev = state.dbState
         val cfg = SlgKvkConfigModule.getSeason(prev.seasonId) ?: SlgKvkConfigModule.defaultSeasonConfig
         val nowMs = GameClock.nowMillis()
@@ -266,10 +276,12 @@ object SlgKvkSupervisorManager : IService {
         state.dbState = nextDoc
         Db.dbSlgKvkState.replace(nextDoc)
 
+        // 2. 进入结算期时触发跨服地图分批清场返乡与赛季奖励邮件发放
         if (newPhase == PHASE_SETTLING) {
             executeSettlingEvacuationAndRewards(cfg.kvkMapId, prev)
         }
 
+        // 3. 构造阶段变更播报与最新三域积分快照，全服广播给所有在线玩家
         val phaseName = when (newPhase) {
             PHASE_IDLE -> "休战期"
             PHASE_PREVIEW -> "预告期"
@@ -304,6 +316,7 @@ object SlgKvkSupervisorManager : IService {
      功能：结算期按每批 50 人 / 100ms 节流清场跨服地图并通知返乡，同时通过邮件派发个人与冠军区服奖励。
      */
     private suspend fun executeSettlingEvacuationAndRewards(kvkMapId: Int, seasonDoc: DbSlgKvkState) {
+        // 1. 解析跨服地图承载节点，按 50 人/批与 100ms 间隔节流清场并通知在线或离线玩家返乡
         val cfg = SlgKvkConfigModule.getSeason(seasonDoc.seasonId) ?: SlgKvkConfigModule.defaultSeasonConfig
         val route = slgMapRouteService.callResolveMapNode(
             CenterSlgResolveMapNodeAsk.newBuilder().setMapId(kvkMapId).build(),
@@ -349,6 +362,7 @@ object SlgKvkSupervisorManager : IService {
             }
         }
 
+        // 2. 按个人积分降序排序并通过邮件逐一派发冠军与参与奖励
         // 发放个人积分榜奖励邮件
         val rankedPlayers = seasonDoc.playerScores.entries.sortedByDescending { it.value }
         for ((index, entry) in rankedPlayers.withIndex()) {

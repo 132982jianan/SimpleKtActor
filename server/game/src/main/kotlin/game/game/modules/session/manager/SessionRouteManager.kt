@@ -49,6 +49,7 @@ object SessionRouteManager : IService {
         actor: SessionActor,
         req: SessionClientMsgAsk,
     ) {
+        // 1. 优先查找会话级直连处理器（如心跳、账号登录）并直接执行
         val state = actor.state
         val msgId = req.msgId
 
@@ -60,6 +61,7 @@ object SessionRouteManager : IService {
             return
         }
 
+        // 2. 校验当前会话已完成账号登录，未登录则记录告警并拒绝
         val accountId = state.accountId
         if (accountId == null) {
             MsgLog.logClientRecvBytes(null, null, msgId, req.body)
@@ -68,6 +70,7 @@ object SessionRouteManager : IService {
             return
         }
 
+        // 3. 将业务消息投递至本机对应的 AccountActor 邮箱处理
         accountService.postAccountActorClientMsg(
             GameClientMsgAsk.newBuilder()
                 .setAccountId(accountId)
@@ -85,12 +88,14 @@ object SessionRouteManager : IService {
         state: SessionActorState,
         request: SessionPushAsk,
     ) {
+        // 1. 同步更新会话绑定的账号与角色标识
         if (request.accountId.isNotBlank()) {
             state.accountId = request.accountId
         }
         if (request.playerId > 0L) {
             state.playerId = request.playerId
         }
+        // 2. 确定日志归属标识并将下行协议字节写入 WebSocket 通道
         val effectiveAccountId = request.accountId.ifBlank { state.accountId }
         val effectivePlayerId = if (request.playerId > 0L) {
             request.playerId
@@ -108,11 +113,13 @@ object SessionRouteManager : IService {
         message: Message,
         closeAfterWrite: Boolean = false,
     ) {
+        // 1. 校验底层连接存活并解析出站协议号打印日志
         if (!state.channel.isActive) {
             return
         }
         val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
         MsgLog.logClientSend(state.accountId, state.playerId, msgId, message)
+        // 2. 写出并刷新消息，必要时在发送完成后关闭连接
         val writeFuture = state.channel.writeAndFlush(ProtoHelper.wrap(message))
         if (closeAfterWrite) {
             writeFuture.addListener(ChannelFutureListener.CLOSE)
@@ -144,6 +151,7 @@ object SessionRouteManager : IService {
         reason: LogoutReason,
         message: String,
     ) {
+        // 1. 标记会话已被踢出并下发登出原因推送（写完即断连）
         val state = actor.state
         state.kicked = true
         val push = AccountLogoutPush.newBuilder()
@@ -151,6 +159,7 @@ object SessionRouteManager : IService {
             .setMessage(message)
             .build()
         writeClientMessage(state, push, closeAfterWrite = true)
+        // 2. 关闭当前 SessionActor
         actor.close()
     }
 
@@ -158,6 +167,7 @@ object SessionRouteManager : IService {
      功能：处理客户端连接断开事件，通知本机 AccountActor 执行账号下线并销毁 SessionActor。
      */
     suspend fun handleDisconnected(actor: SessionActor) {
+        // 1. 若属于正常断线且已绑定账号，通知本机 AccountActor 执行下线清理
         val state = actor.state
         val accountId = state.accountId
         if (!state.kicked && accountId != null) {
@@ -169,6 +179,7 @@ object SessionRouteManager : IService {
                     .build(),
             )
         }
+        // 2. 销毁当前 SessionActor 并记录下线日志
         actor.close()
         logger.debug { "SessionActor 下线: ${actor.actorId}, accountId=$accountId" }
     }
@@ -180,6 +191,7 @@ object SessionRouteManager : IService {
         actor: SessionActor,
         request: AccountLoginReq,
     ) {
+        // 1. 校验账号名合法性、拼装全局 accountId 并防重复登录
         val state = actor.state
 
         val trimmedName = request.loginName.trim()
@@ -199,6 +211,7 @@ object SessionRouteManager : IService {
             sendAccountFail(actor, ErrorCode.LoginAlreadyLogin, "当前连接已登录")
             return
         }
+        // 2. 调用本机 AccountActor 执行账号占位、互踢与登录校验
         val loginResp = accountService.callAccountActorLogin(
             GameAccountLoginAsk.newBuilder()
                 .setAccountId(accountId)
@@ -217,6 +230,7 @@ object SessionRouteManager : IService {
             return
         }
 
+        // 3. 登录成功后将账号绑定到当前会话状态
         state.accountId = accountId
         logger.info { "Game 账号登录成功: ${actor.actorId}, accountId=$accountId" }
     }

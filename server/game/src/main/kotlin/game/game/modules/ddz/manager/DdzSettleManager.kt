@@ -47,6 +47,7 @@ object DdzSettleManager : IService {
         actor: PlayerActor,
         req: GameDdzSettleAsk,
     ): GameDdzSettleAnswer {
+        // 1. 校验玩家 Actor 在线态，清理斗地主房间绑定与排队标记
         if (!actor.hasState()) {
             return GameDdzSettleAnswer.newBuilder().setOk(false).build()
         }
@@ -61,6 +62,7 @@ object DdzSettleManager : IService {
             state.matchingTierId = 0
         }
 
+        // 2. 计算防负豆结算后的档案并派发对局结算任务事件
         val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(state.dbPlayer, req)
         state.dbPlayer = settledPlayer
 
@@ -76,6 +78,7 @@ object DdzSettleManager : IService {
             ),
         )
 
+        // 3. 同步排行榜、Center 玩家摘要及客户端资产，返回实际结算结果
         val latestPlayer = state.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
@@ -94,15 +97,18 @@ object DdzSettleManager : IService {
      功能：离线玩家斗地主结算兜底落库，保持与在线完全一致的防负豆、战绩、榜单与任务逻辑。
      */
     suspend fun applyOfflineDdzSettlement(req: GameDdzSettleAsk): GameDdzSettleAnswer {
+        // 1. 从 MongoDB 加载离线玩家档案
         val storedPlayer = Db.dbPlayer.findOne(req.playerId)
         if (storedPlayer == null) {
             logger.warn { "离线斗地主结算找不到玩家文档: playerId=${req.playerId}" }
             return GameDdzSettleAnswer.newBuilder().setOk(false).build()
         }
 
+        // 2. 计算结算档案、补记离线任务进度并持久化至数据库
         val (baseSettledPlayer, actualDelta, bankrupt) = computeSettledProfile(storedPlayer, req)
         val settledPlayer = taskService.recordOfflineDdzSettlement(baseSettledPlayer, req)
         Db.dbPlayer.replace(settledPlayer)
+        // 3. 刷新排行榜与 Center 离线玩家摘要后返回实际结算结果
         rankService.syncPlayerRank(settledPlayer)
 
         Cluster.postCenter { stub ->
@@ -125,6 +131,7 @@ object DdzSettleManager : IService {
         playerBefore: DbPlayer,
         req: GameDdzSettleAsk,
     ): Triple<DbPlayer, Long, Boolean> {
+        // 1. 按当前余额执行防负豆保护，计算实际豆子变动量与破产标记
         val currentBeans = playerBefore.beans
         val plannedDelta = req.plannedBeansDelta
         val actualDelta: Long
@@ -139,6 +146,7 @@ object DdzSettleManager : IService {
             bankrupt = false
         }
 
+        // 2. 更新结算后的豆子余额、积分与斗地主战绩统计
         val newBeans = (currentBeans + actualDelta).coerceAtLeast(0L)
         val newScore = (playerBefore.score + req.scoreDelta).coerceAtLeast(0)
         val updatedStats = updateDdzStats(playerBefore.ddzStats, req)

@@ -58,9 +58,11 @@ object GomokuRoomMgrActorManager : IService {
         actor: GomokuRoomMgrActor,
         request: CenterGomokuRoomFinishedAsk,
     ): CenterGomokuRoomFinishedAnswer {
+        // 1. 移除终局五子棋房间路由并获取关联玩家列表
         val state = ensureState(actor)
         val removedRoomRoute = state.roomId2RoomRouteInfoMap.remove(request.roomId)
         val playerIdsToRemove = removedRoomRoute?.playerIds ?: request.playerIdsList
+        // 2. 清理仍指向该房间的玩家反向路由映射
         for (playerId in playerIdsToRemove) {
             if (state.playerId2RoomIdMap[playerId] == request.roomId) {
                 state.playerId2RoomIdMap.remove(playerId)
@@ -77,6 +79,7 @@ object GomokuRoomMgrActorManager : IService {
         actor: GomokuRoomMgrActor,
         request: GomokuRoomMgrQueryPlayerAsk,
     ): GomokuRoomMgrQueryPlayerAnswer {
+        // 1. 通过玩家反向索引查找活跃房间 ID 及路由信息
         val state = ensureState(actor)
         val roomId = state.playerId2RoomIdMap[request.playerId]
         val roomRoute = if (roomId != null) {
@@ -84,6 +87,7 @@ object GomokuRoomMgrActorManager : IService {
         } else {
             null
         }
+        // 2. 返回玩家是否在房以及对应房间与 Room 节点路由
         return if (roomRoute == null) {
             GomokuRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
         } else {

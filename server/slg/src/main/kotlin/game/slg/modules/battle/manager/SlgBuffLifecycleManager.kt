@@ -27,10 +27,12 @@ class SlgBuffLifecycleManager : IService {
         buffCfg: SlgBuffConfig,
         events: MutableList<SlgBattleEventFrame>,
     ) {
+        // 1. 校验目标存活状态并计算施法者即时攻击快照
         if (!target.isAlive) {
             return
         }
         val casterEff = computeEffectiveAttr(caster)
+        // 2. 按叠层规则查找目标身上已存在的同源或同 ID Buff
         val existing = when (buffCfg.stackRule) {
             ESlgBuffStackRule.coexist -> {
                 target.activeBuffs.firstOrNull {
@@ -41,6 +43,7 @@ class SlgBuffLifecycleManager : IService {
                 target.activeBuffs.firstOrNull { it.buffId == buffCfg.buffId }
             }
         }
+        // 3. 依据 Refresh/Stack/ReplaceHigher/Coexist 规则合并或新增 Buff 实例
         if (existing != null) {
             when (buffCfg.stackRule) {
                 ESlgBuffStackRule.refresh, ESlgBuffStackRule.coexist -> {
@@ -69,6 +72,7 @@ class SlgBuffLifecycleManager : IService {
         } else {
             target.activeBuffs.add(buildActiveBuff(caster, casterEff.atk, buffCfg))
         }
+        // 4. 追加 Buff 挂载战斗事件帧
         events.add(
             SlgBattleEventFrame.newBuilder()
                 .setEventType(if (buffCfg.buffType == ESlgBuffType.dot) 7 else 4)
@@ -84,9 +88,11 @@ class SlgBuffLifecycleManager : IService {
      功能：按目标类型驱散敌方增益或净化己方减益，返回实际移除的 Buff 条数。
      */
     fun dispelBuffs(target: SlgBattleUnit, removeDebuff: Boolean, maxCount: Int): Int {
+        // 1. 校验可驱散数量上限与当前 Buff 列表是否为空
         if (maxCount <= 0 || target.activeBuffs.isEmpty()) {
             return 0
         }
+        // 2. 遍历移除匹配增益/减益类型且允许驱散的 Buff 并累计移除数
         var removed = 0
         val iterator = target.activeBuffs.iterator()
         while (iterator.hasNext() && removed < maxCount) {
@@ -128,6 +134,7 @@ class SlgBuffLifecycleManager : IService {
      功能：聚合单位基础属性快照与全部 ExtraAttr Buff，返回本拍即时有效属性。
      */
     fun computeEffectiveAttr(unit: SlgBattleUnit): SlgBattleAttrSnapshot {
+        // 1. 从单位基础属性快照拷贝各维度初始值
         var atk = unit.baseAttr.atk
         var def = unit.baseAttr.def
         var hp = unit.baseAttr.hp
@@ -138,6 +145,7 @@ class SlgBuffLifecycleManager : IService {
         var critDmg = unit.baseAttr.critDmgPct
         var marchSpeed = unit.baseAttr.marchSpeedPct
 
+        // 2. 叠加全部活跃 ExtraAttr Buff 的层数加成
         for (buff in unit.activeBuffs) {
             if (buff.buffType != ESlgBuffType.extra_attr) {
                 continue
@@ -155,6 +163,7 @@ class SlgBuffLifecycleManager : IService {
                 ESlgAttrType.crit_dmg -> critDmg += totalVal.toInt()
             }
         }
+        // 3. 对各项属性做安全区间钳制并返回即时有效属性快照
         return unit.baseAttr.copy(
             atk = atk.coerceAtLeast(10L),
             def = def.coerceAtLeast(10L),
@@ -178,6 +187,7 @@ class SlgBuffLifecycleManager : IService {
         heavyPct: Int,
         events: MutableList<SlgBattleEventFrame>,
     ) {
+        // 1. 校验单位存活并获取当前有效防御属性
         if (!unit.isAlive) {
             return
         }
@@ -185,6 +195,7 @@ class SlgBuffLifecycleManager : IService {
         val iterator = unit.activeBuffs.iterator()
         while (iterator.hasNext()) {
             val buff = iterator.next()
+            // 2. 结算 DOT 持续伤害（优先抵扣护盾，再按战损配比扣兵并计入施法者统计）
             if (buff.buffType == ESlgBuffType.dot && unit.isAlive) {
                 val baseDot = sqrt(buff.casterTroopsSnapshot.coerceAtLeast(1).toDouble()) *
                     (buff.casterAtkSnapshot.toDouble() * (buff.tickFactorX100 * buff.stacks) / 100.0) /
@@ -212,6 +223,7 @@ class SlgBuffLifecycleManager : IService {
                         .setLabel(buffName)
                         .build(),
                 )
+            // 3. 结算 HOT 持续治疗，按轻伤池恢复兵力并记录治疗事件帧
             } else if (buff.buffType == ESlgBuffType.hot && unit.isAlive) {
                 val healRaw = (sqrt(unit.currentTroops.coerceAtLeast(1).toDouble()) *
                     (buff.tickFactorX100 * buff.stacks) / 100.0).toInt().coerceAtLeast(1)
@@ -228,6 +240,7 @@ class SlgBuffLifecycleManager : IService {
                     )
                 }
             }
+            // 4. 递减剩余持续拍数并清理已过期 Buff
             buff.remainRounds -= 1
             if (buff.remainRounds <= 0) {
                 iterator.remove()
@@ -236,6 +249,7 @@ class SlgBuffLifecycleManager : IService {
     }
 
     private fun buildActiveBuff(caster: SlgBattleUnit, casterAtk: Long, cfg: SlgBuffConfig): SlgActiveBuff {
+        // 1. 固化施法者攻击与兵力快照，构建新的活跃 Buff 实例
         return SlgActiveBuff(
             buffId = cfg.buffId,
             sourceEntityId = caster.entityId,

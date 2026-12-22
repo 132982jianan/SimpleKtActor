@@ -68,6 +68,7 @@ object FishRoomMgrActorManager : IService {
      功能：统计各捕鱼场次当前活跃房间数与在座/观战总人数。
      */
     fun handleFishRoomTierStats(actor: FishRoomMgrActor): CenterFishTierStatsAnswer {
+        // 1. 遍历各捕鱼场次房间集合，累加活跃房间数与在座/观战总人数
         val state = ensureState(actor)
         val builder = CenterFishTierStatsAnswer.newBuilder()
         for ((tierId, roomIds) in state.tierId2RoomIdSetMap) {
@@ -78,6 +79,7 @@ object FishRoomMgrActorManager : IService {
                 activeRooms++
                 totalPlayers += summary.totalPlayers()
             }
+            // 2. 将非空场次的统计结果写入协议响应
             if (activeRooms > 0) {
                 builder.putTierId2RoomCountMap(tierId, activeRooms)
                 builder.putTierId2PlayerCountMap(tierId, totalPlayers)
@@ -93,17 +95,20 @@ object FishRoomMgrActorManager : IService {
         actor: FishRoomMgrActor,
         request: CenterFishRoomListAsk,
     ): CenterFishRoomListAnswer {
+        // 1. 校验目标捕鱼场次配置有效性
         val state = ensureState(actor)
         val tierConfig = FishConfigModule.getEnabledTier(request.tierId)
             ?: return CenterFishRoomListAnswer.newBuilder()
                 .setCode(ErrorCode.FishTierNotFound)
                 .build()
 
+        // 2. 收集该场次活跃房间摘要并按在座人数降序、房号升序排列
         val roomIds = state.tierId2RoomIdSetMap[tierConfig.tierId].orEmpty()
         val summaries = roomIds
             .mapNotNull { state.roomId2FishRoomSummaryMap[it] }
             .sortedWith(compareByDescending<FishRoomSummary> { it.seatedCount }.thenBy { it.roomId })
 
+        // 3. 组装捕鱼房间列表响应
         val builder = CenterFishRoomListAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
         for (summary in summaries) {
@@ -253,12 +258,14 @@ object FishRoomMgrActorManager : IService {
         actor: FishRoomMgrActor,
         request: CenterSyncFishRoomStatsAsk,
     ): CenterSyncFishRoomStatsAnswer {
+        // 1. 更新房间内存摘要中的在座人数与观战人数
         val state = ensureState(actor)
         val summary = state.roomId2FishRoomSummaryMap[request.roomId]
         if (summary != null) {
             summary.seatedCount = request.seatedCount.coerceAtLeast(0)
             summary.spectatorCount = request.spectatorCount.coerceAtLeast(0)
         }
+        // 2. 清理已离房玩家的房间路由映射
         for (removedPlayerId in request.removedPlayerIdsList) {
             if (state.playerId2FishRoomIdMap[removedPlayerId] == request.roomId) {
                 state.playerId2FishRoomIdMap.remove(removedPlayerId)
@@ -274,11 +281,13 @@ object FishRoomMgrActorManager : IService {
         actor: FishRoomMgrActor,
         request: CenterFishRoomClosedAsk,
     ): CenterFishRoomClosedAnswer {
+        // 1. 从房间摘要池与场次房间集合中移除目标房间
         val state = ensureState(actor)
         val removed = state.roomId2FishRoomSummaryMap.remove(request.roomId)
         if (removed != null) {
             state.tierId2RoomIdSetMap[removed.tierId]?.remove(request.roomId)
         }
+        // 2. 清理请求列表中玩家以及兜底扫描残留的玩家路由映射
         for (playerId in request.playerIdsList) {
             if (state.playerId2FishRoomIdMap[playerId] == request.roomId) {
                 state.playerId2FishRoomIdMap.remove(playerId)
@@ -301,6 +310,7 @@ object FishRoomMgrActorManager : IService {
         actor: FishRoomMgrActor,
         request: FishRoomMgrQueryPlayerAsk,
     ): FishRoomMgrQueryPlayerAnswer {
+        // 1. 按玩家 ID 查找绑定的捕鱼房间 ID 及其摘要信息
         val state = ensureState(actor)
         val roomId = state.playerId2FishRoomIdMap[request.playerId]
         val summary = if (roomId != null) {
@@ -308,6 +318,7 @@ object FishRoomMgrActorManager : IService {
         } else {
             null
         }
+        // 2. 返回玩家在房状态与对应 Room 节点及场次路由
         return if (summary == null) {
             FishRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
         } else {

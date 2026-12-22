@@ -62,6 +62,7 @@ object FishSceneLifecycleManager : IService {
         actor: FishSceneActor,
         request: FishRoomCreateAsk,
     ): FishRoomCreateAnswer {
+        // 1. 校验目标捕鱼场次是否已启用并构建场景状态
         val tierConfig = FishConfigModule.getEnabledTier(request.tierId)
             ?: return FishRoomCreateAnswer.newBuilder()
                 .setOk(false)
@@ -77,6 +78,7 @@ object FishSceneLifecycleManager : IService {
             maxSeats = tierConfig.maxSeats,
             maxSpectators = tierConfig.maxSpectators,
         )
+        // 2. 绑定 Actor 状态、生成初始鱼群并启动 20Hz 场景 Tick 调度
         actor.state = state
         fishSpawnerManager.initInitialFishes(state, tierConfig)
         fishSceneTickManager.scheduleNextTick(actor, 50L)
@@ -92,6 +94,7 @@ object FishSceneLifecycleManager : IService {
         state: FishSceneActorState,
         request: FishRoomJoinAsk,
     ): FishRoomJoinAnswer {
+        // 1. 校验房间未关闭，若玩家已在座或已在观战表则直接刷新路由并下发快照
         if (state.closed) {
             return FishRoomJoinAnswer.newBuilder().setCode(ErrorCode.FishRoomNotFound).build()
         }
@@ -132,6 +135,7 @@ object FishSceneLifecycleManager : IService {
                 .build()
         }
 
+        // 2. 校验观战席容量上限并登记新观战玩家
         if (state.spectatorCount() >= state.maxSpectators) {
             return FishRoomJoinAnswer.newBuilder()
                 .setCode(ErrorCode.FishRoomFull)
@@ -149,6 +153,7 @@ object FishSceneLifecycleManager : IService {
         )
         state.emptySinceSceneTimeMs = -1L
 
+        // 3. 推送全量场景快照、广播最新观战人数并同步 Center 房间统计
         fishSceneBroadcastManager.pushToPlayer(gameNodeId, playerId, buildSnapshotForPlayer(state, playerId))
         broadcastSpectatorCount(state)
         syncCenterRoomStats(state, emptyList())
@@ -168,6 +173,7 @@ object FishSceneLifecycleManager : IService {
         state: FishSceneActorState,
         request: FishRoomSitDownAsk,
     ): FishRoomSitDownAnswer {
+        // 1. 校验房间状态并解析目标座位号（-1 自动查找首个空座）
         if (state.closed) {
             return FishRoomSitDownAnswer.newBuilder()
                 .setResponse(FishSitDownResp.newBuilder().setCode(ErrorCode.FishRoomNotFound).build())
@@ -196,6 +202,7 @@ object FishSceneLifecycleManager : IService {
                 .build()
         }
 
+        // 2. 若已在座则走换座分支：直接迁移座位状态与弹夹，不重复消耗带入子弹
         if (existingSeat != null) {
             if (existingSeat.seat == resolvedSeat) {
                 return FishRoomSitDownAnswer.newBuilder()
@@ -259,7 +266,7 @@ object FishSceneLifecycleManager : IService {
                 .build()
         }
 
-        // 从观战席入座
+        // 3. 从观战席正式入座：校验观战身份与目标空位，转移至座位表并接收托管带入子弹
         if (!state.playerId2SpectatorMap.containsKey(playerId)) {
             return FishRoomSitDownAnswer.newBuilder()
                 .setResponse(FishSitDownResp.newBuilder().setCode(ErrorCode.FishRoomNotFound).build())
@@ -289,6 +296,7 @@ object FishSceneLifecycleManager : IService {
         state.seatIndex2SeatStateArray[resolvedSeat] = newSeat
         state.emptySinceSceneTimeMs = -1L
 
+        // 4. 全房广播入座变更、更新观战人数并同步 Center 房间统计
         fishSceneBroadcastManager.broadcastToRoom(
             state,
             FishSeatUpdatePush.newBuilder()
@@ -323,6 +331,7 @@ object FishSceneLifecycleManager : IService {
         state: FishSceneActorState,
         request: FishRoomStandUpAsk,
     ): FishRoomStandUpAnswer {
+        // 1. 校验玩家当前在座且观战席未满
         val seatState = state.findSeatByPlayerId(request.playerId)
             ?: return FishRoomStandUpAnswer.newBuilder()
                 .setCode(ErrorCode.FishNotSeated)
@@ -334,6 +343,7 @@ object FishSceneLifecycleManager : IService {
                 .build()
         }
 
+        // 2. 释放座位并转入观战席，广播空座与观战人数并同步 Center 统计
         state.seatIndex2SeatStateArray[seatState.seat] = null
         state.playerId2SpectatorMap[seatState.playerId] = FishSpectatorState(
             playerId = seatState.playerId,
@@ -346,6 +356,7 @@ object FishSceneLifecycleManager : IService {
         broadcastSpectatorCount(state)
         syncCenterRoomStats(state, emptyList())
 
+        // 3. 返回托管余弹、待入账收益与本场战绩统计供 Game 节点结清
         return FishRoomStandUpAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setReturnedBullets(seatState.escrowedBullets)
@@ -365,6 +376,7 @@ object FishSceneLifecycleManager : IService {
         state: FishSceneActorState,
         request: FishRoomLeaveAsk,
     ): FishRoomLeaveAnswer {
+        // 1. 若玩家在座则释放座位、广播空位、刷新空房计时并同步返回托管余弹与收益
         val playerId = request.playerId
         val seatState = state.findSeatByPlayerId(playerId)
         if (seatState != null) {
@@ -385,6 +397,7 @@ object FishSceneLifecycleManager : IService {
                 .build()
         }
 
+        // 2. 若在观战席则移除观战记录并广播人数变化与同步 Center 路由
         val removedSpectator = state.playerId2SpectatorMap.remove(playerId)
         if (removedSpectator != null) {
             broadcastSpectatorCount(state)
@@ -404,18 +417,21 @@ object FishSceneLifecycleManager : IService {
         state: FishSceneActorState,
         request: FishRoomAddSeatBulletsAsk,
     ): FishRoomAddSeatBulletsAnswer {
+        // 1. 校验房间未关闭且目标玩家在座
         if (state.closed) {
             return FishRoomAddSeatBulletsAnswer.newBuilder().setOk(false).build()
         }
         val seatState = state.findSeatByPlayerId(request.playerId)
             ?: return FishRoomAddSeatBulletsAnswer.newBuilder().setOk(false).build()
 
+        // 2. 直充座位托管子弹并刷新豆子显示与最近活跃时间
         seatState.escrowedBullets += request.addedBullets.coerceAtLeast(0L)
         if (request.latestBeans >= 0L) {
             seatState.brief = seatState.brief.toBuilder().setBeans(request.latestBeans).build()
         }
         seatState.lastActivitySceneTimeMs = state.sceneTimeMs
 
+        // 3. 广播座位充值更新并返回当前总弹数
         fishSceneBroadcastManager.broadcastToRoom(
             state,
             FishSeatUpdatePush.newBuilder()
@@ -439,6 +455,7 @@ object FishSceneLifecycleManager : IService {
         state: FishSceneActorState,
         request: FishRoomPlayerOfflineAsk,
     ): FishRoomPlayerOfflineAnswer {
+        // 1. 若为观战玩家断线则立即移出房间并通知 Center 注销路由
         val playerId = request.playerId
         val spectator = state.playerId2SpectatorMap.remove(playerId)
         if (spectator != null) {
@@ -451,6 +468,7 @@ object FishSceneLifecycleManager : IService {
                 .build()
         }
 
+        // 2. 若为在座玩家断线则标记离线、开启 30 秒宽限保留并全房广播断线状态
         val seatState = state.findSeatByPlayerId(playerId)
         if (seatState != null) {
             val graceMs = FishConfigModule.disconnectGraceSec * 1000L
@@ -486,6 +504,7 @@ object FishSceneLifecycleManager : IService {
         state: FishSceneActorState,
         request: FishRoomPlayerReconnectAsk,
     ): FishRoomPlayerReconnectAnswer {
+        // 1. 校验房间未关闭并准备重连路由信息
         if (state.closed) {
             return FishRoomPlayerReconnectAnswer.newBuilder()
                 .setOk(false)
@@ -495,6 +514,7 @@ object FishSceneLifecycleManager : IService {
         val playerId = request.playerId
         val newGameNodeId = NodeId(request.newGameNodeId)
 
+        // 2. 若在座重连：恢复在线状态、清零断线计时、广播重连并补发全量快照
         val seatState = state.findSeatByPlayerId(playerId)
         if (seatState != null) {
             seatState.gameNodeId = newGameNodeId
@@ -523,6 +543,7 @@ object FishSceneLifecycleManager : IService {
                 .build()
         }
 
+        // 3. 若在观战席重连：刷新路由与快照，否则返回房间不存在
         val spectator = state.playerId2SpectatorMap[playerId]
         if (spectator != null) {
             spectator.gameNodeId = newGameNodeId
@@ -549,6 +570,7 @@ object FishSceneLifecycleManager : IService {
         actor: FishSceneActor,
         state: FishSceneActorState,
     ): Boolean {
+        // 1. 遍历所有在座玩家，分别处理 30 秒断线超时退房与 120 秒挂机起立结算
         val afkTimeoutMs = FishConfigModule.afkStandUpSec * 1000L
         val nowLogicalMs = GameClock.nowMillis()
         val removedPlayerIds = mutableListOf<Long>()
@@ -598,6 +620,7 @@ object FishSceneLifecycleManager : IService {
             }
         }
 
+        // 2. 广播观战人数变更并同步最新人数统计与离房清单至 Center
         if (spectatorChanged) {
             broadcastSpectatorCount(state)
         }
@@ -606,7 +629,7 @@ object FishSceneLifecycleManager : IService {
             syncCenterRoomStats(state, removedPlayerIds)
         }
 
-        // 空房自动回收检查
+        // 3. 检测空房持续时长，达到回收阈值时自动关闭并回收房间
         if (state.totalPlayerCount() == 0) {
             if (state.emptySinceSceneTimeMs < 0L) {
                 state.emptySinceSceneTimeMs = state.sceneTimeMs
@@ -624,6 +647,7 @@ object FishSceneLifecycleManager : IService {
      功能：Room 节点优雅停服时停止 Tick，安全结清全部在座玩家的托管剩余子弹与收益并注销 Center 路由。
      */
     suspend fun handleShutdown(actor: FishSceneActor) {
+        // 1. 幂等标记场景关闭并取消 20Hz Tick 任务
         if (!actor.hasState()) {
             actor.close()
             return
@@ -636,6 +660,7 @@ object FishSceneLifecycleManager : IService {
         state.closed = true
         state.cancelTickJob()
 
+        // 2. 逐位同步结清所有在座玩家的托管子弹与待入账收益，并清空观战席
         val nowLogicalMs = GameClock.nowMillis()
         val allPlayerIds = mutableListOf<Long>()
         for (seatIndex in state.seatIndex2SeatStateArray.indices) {
@@ -658,6 +683,7 @@ object FishSceneLifecycleManager : IService {
         }
         state.playerId2SpectatorMap.clear()
 
+        // 3. 通知 Center 注销捕鱼房间及全员路由并关闭 Actor
         Cluster.callCenter { stub ->
             stub.fishRoomClosed(
                 CenterFishRoomClosedAsk.newBuilder()
@@ -674,6 +700,7 @@ object FishSceneLifecycleManager : IService {
      功能：构建面向指定玩家的全量捕鱼场景对齐快照（含双时钟、冰冻态、4 座位、存活鱼、在飞子弹与近期聊天）。
      */
     fun buildSnapshotForPlayer(state: FishSceneActorState, playerId: Long): FishRoomSnapshotPush {
+        // 1. 填充房间配置、双场景时钟、冰冻/鱼潮状态与本人座位号
         val mySeat = state.findSeatByPlayerId(playerId)?.seat ?: -1
         val builder = FishRoomSnapshotPush.newBuilder()
             .setRoomId(state.roomId)
@@ -690,6 +717,7 @@ object FishSceneLifecycleManager : IService {
             .setSpectatorCount(state.spectatorCount())
             .setMaxSpectators(state.maxSpectators)
 
+        // 2. 按顺序装配全部 4 个座位（含空位默认朝向）、存活鱼、在飞子弹与近期聊天
         for (seatIndex in 0 until state.maxSeats) {
             val seatState = state.seatIndex2SeatStateArray[seatIndex]
             if (seatState != null) {
@@ -720,8 +748,10 @@ object FishSceneLifecycleManager : IService {
         actor: FishSceneActor,
         state: FishSceneActorState,
     ) {
+        // 1. 标记场景关闭并停止 20Hz Tick 任务
         state.closed = true
         state.cancelTickJob()
+        // 2. 通知 Center 移除空房索引并关闭场景 Actor
         Cluster.postCenter { stub ->
             stub.fishRoomClosed(
                 CenterFishRoomClosedAsk.newBuilder()
@@ -745,6 +775,7 @@ object FishSceneLifecycleManager : IService {
         reason: FishSeatChangeReason,
         affectedPlayerId: Long,
     ) {
+        // 1. 组装空位重置后的座位更新消息并向全房广播
         fishSceneBroadcastManager.broadcastToRoom(
             state,
             FishSeatUpdatePush.newBuilder()
@@ -807,6 +838,7 @@ object FishSceneLifecycleManager : IService {
         leftRoom: Boolean,
         nowLogicalMs: Long,
     ): GameFishSeatLeaveSettleAsk {
+        // 1. 封装玩家离座时的托管余弹、待入账收益与本场累计战绩为 RPC 结算请求
         return GameFishSeatLeaveSettleAsk.newBuilder()
             .setPlayerId(seatState.playerId)
             .setRoomId(state.roomId)

@@ -18,6 +18,9 @@ import game.proto.PlayerInfoPush
 import game.rpc.proto.CenterUpdateBriefAsk
 import game.rpc.proto.SessionPushAsk
 
+/*
+ 功能：负责玩家资料推送、客户端消息转发以及向 Center 同步玩家简要信息和跨日通知。
+ */
 object PlayerSyncManager : IService {
     private val sessionService: SessionService
         get() = SingletonFactory.getInst(SessionService::class.java)

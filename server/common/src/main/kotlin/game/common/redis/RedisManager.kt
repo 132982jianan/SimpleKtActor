@@ -30,9 +30,14 @@ class RedisManager : IService {
     lateinit var redisCoroutinesCommands: RedisCoroutinesCommands<String, String>
         private set
 
+    /*
+     功能：校验 Redis 键枚举并初始化 Lettuce 连接与协程命令接口。
+     */
     fun init() {
+        // 1. 校验 Redis 键枚举无冲突并加载配置与环境变量覆盖
         RedisKeyEnum.checkDuplicateKeys()
         val redisConfig = ConfigLoader.load<RedisConfig>("redis").withEnvOverrides()
+        // 2. 构造 Lettuce RedisURI 并建立长连接与协程命令句柄
         val redisUriBuilder = RedisURI.builder()
             .withHost(redisConfig.host)
             .withPort(redisConfig.port)
@@ -70,6 +75,7 @@ class RedisManager : IService {
         lockName: String,
         expireSeconds: Long = RedisKeyEnum.LOCK.expireSeconds,
     ): String? {
+        // 1. 计算有效过期时间、锁键名与随机令牌
         val safeExpireSeconds = if (expireSeconds > 0L) {
             expireSeconds
         } else {
@@ -77,6 +83,7 @@ class RedisManager : IService {
         }
         val lockKey = RedisKeyEnum.LOCK.buildKey(lockName)
         val lockToken = UUID.randomUUID().toString()
+        // 2. 通过 SET NX EX 原子抢占锁，成功时返回令牌
         val setResult = redisCoroutinesCommands.set(
             lockKey,
             lockToken,
@@ -92,8 +99,10 @@ class RedisManager : IService {
      * 释放 Redis 分布式锁（仅当锁令牌匹配时删除，避免误删他人持有的锁）。
      */
     suspend fun unlock(lockName: String, lockToken: String) {
+        // 1. 构造锁键名并检查客户端实例可用性
         val lockKey = RedisKeyEnum.LOCK.buildKey(lockName)
         val client = redisClient ?: return
+        // 2. 在独立同步连接上使用 WATCH + MULTI + DEL + EXEC 校验令牌后原子释放锁
         // [BUGFIX] 修复原先非原子 GET + DEL 在锁过期被他人抢占后误删他人锁的竞态 Bug；
         // 遵循规范不使用 Lua 脚本，改为在独立连接上使用 WATCH + MULTI + DEL + EXEC 实现原子 CAS 释放（不污染共享连接）。
         withContext(Dispatchers.IO) {
@@ -112,6 +121,9 @@ class RedisManager : IService {
         }
     }
 
+    /*
+     功能：关闭当前 Redis 连接并释放 Lettuce 客户端资源。
+     */
     fun shutdown() {
         // 先关闭当前 Redis 连接。
         try {

@@ -22,6 +22,9 @@ object HealthController : IResourceHandler<HealthController.Path, Unit, HealthRe
     @Resource("/health")
     class Path
 
+    /*
+     功能：处理 Portal 健康检查的 HTTP 请求并返回服务状态。
+     */
     override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): HealthResponse {
         return gameRouteService.getHealthStatus()
     }

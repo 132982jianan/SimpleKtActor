@@ -44,6 +44,9 @@ object GomokuRoomProxyManager : IService {
         return Cluster.callGomokuRoom(nodeId) { stub -> stub.call(roomId) }
     }
 
+    /*
+     功能：向当前五子棋房间服拉取房间聊天历史并将结果返回玩家。
+     */
     suspend fun handleGomokuRoomChatHistory(player: Player) {
         val response = callCurrentGomokuRoom(player) { roomId ->
             gomokuRoomChatHistory(
@@ -56,6 +59,9 @@ object GomokuRoomProxyManager : IService {
         playerService.postToClient(player, response)
     }
 
+    /*
+     功能：将玩家的房间聊天消息转发至当前五子棋房间服并回传结果。
+     */
     suspend fun handleGomokuRoomChatSend(player: Player, request: ChatSendReq) {
         val response = callCurrentGomokuRoom(player) { roomId ->
             gomokuRoomChatSend(
@@ -69,6 +75,9 @@ object GomokuRoomProxyManager : IService {
         playerService.postToClient(player, response)
     }
 
+    /*
+     功能：将玩家的求和请求转发至当前五子棋房间服并回传结果。
+     */
     suspend fun handleGomokuDrawOffer(player: Player) {
         val response = callCurrentGomokuRoom(player) { roomId ->
             gomokuDrawOffer(
@@ -81,6 +90,9 @@ object GomokuRoomProxyManager : IService {
         playerService.postToClient(player, response)
     }
 
+    /*
+     功能：将玩家对求和提议的响应转发至当前五子棋房间服并回传结果。
+     */
     suspend fun handleGomokuDrawRespond(player: Player, request: GomokuDrawRespondReq) {
         val response = callCurrentGomokuRoom(player) { roomId ->
             gomokuDrawRespond(
@@ -94,6 +106,9 @@ object GomokuRoomProxyManager : IService {
         playerService.postToClient(player, response)
     }
 
+    /*
+     功能：将玩家的落子请求转发至当前五子棋房间服并回传结果。
+     */
     suspend fun handleGomokuMove(player: Player, request: GomokuMoveReq) {
         val response = callCurrentGomokuRoom(player) { roomId ->
             gomokuMove(
@@ -107,6 +122,9 @@ object GomokuRoomProxyManager : IService {
         playerService.postToClient(player, response)
     }
 
+    /*
+     功能：将玩家的认输请求转发至当前五子棋房间服并回传结果。
+     */
     suspend fun handleGomokuResign(player: Player) {
         val response = callCurrentGomokuRoom(player) { roomId ->
             gomokuResign(

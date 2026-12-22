@@ -16,6 +16,7 @@ object FishProtoManager : IService {
         tierId2RoomCountMap: Map<Int, Int>,
         tierId2PlayerCountMap: Map<Int, Int>,
     ): List<FishTierInfo> {
+        // 1. 遍历启用场次配置并结合 Center 实时房间数与人数构建场次视图列表
         return FishConfigModule.enabledTierList.map { tierConfig ->
             FishTierInfo.newBuilder()
                 .setTierId(tierConfig.tierId)

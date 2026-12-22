@@ -65,6 +65,7 @@ object ServiceLifecycle {
     suspend fun shutdown() {
         withContext(NonCancellable) {
             lifecycleLock.withLock {
+                // 1. 幂等校验并取出已注册组件逆序快照
                 // [BUGFIX] 修复原 shutdown 后仅重置 initialized/started 却永久保留 closed=true、
                 // 导致同 JVM 内无法二次 init（集成测试复用失败）的 Bug；以 !initialized 保证重复关闭仍幂等，完成后恢复 closed=false。
                 if (!initialized || closed) {
@@ -74,7 +75,7 @@ object ServiceLifecycle {
                 val closingServices = managedServices.asReversed()
                 managedServices = emptyList()
 
-                // 逆序执行所有停机钩子，保留各组件的关闭异常。
+                // 2. 逆序执行所有组件停机钩子，汇总保留各组件的关闭异常
                 var failure: Throwable? = null
                 for (service in closingServices) {
                     try {
@@ -89,14 +90,14 @@ object ServiceLifecycle {
                     }
                 }
 
-                // 重置生命周期状态并清空单例工厂。
+                // 3. 重置生命周期标志并清空单例工厂
                 initialized = false
                 started = false
                 closed = false
                 SingletonFactory.clear()
                 logger.info { "单例组件已全部关闭: count=${closingServices.size}" }
 
-                // 所有组件处理完毕后再向调用方报告异常。
+                // 4. 所有组件清理完毕后再统一向上抛出捕获到的异常
                 if (failure != null) {
                     throw failure
                 }

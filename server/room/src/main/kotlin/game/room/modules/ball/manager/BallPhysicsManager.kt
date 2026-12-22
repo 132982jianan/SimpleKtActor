@@ -83,6 +83,7 @@ object BallPhysicsManager : IService {
         nowMs: Long,
         random: Random = Random.Default,
     ): BallCellEntity {
+        // 1. 选取安全出生坐标并创建带保护盾的初始分身球
         val (safeX, safeY) = pickSafeSpawnPoint(state, playerEntity.playerId, random)
         val cell = BallCellEntity(
             entityId = state.allocateEntityId(),
@@ -95,11 +96,15 @@ object BallPhysicsManager : IService {
             massFloat = initialMass,
             shieldUntilMs = nowMs + SPAWN_SHIELD_MS,
         )
+
+        // 2. 插入 AOI 网格并重置玩家存活状态与视野中心
         aoiGridManager.addCell(state, cell)
         playerEntity.isDead = false
         playerEntity.respawnAtMs = 0L
         playerEntity.lastCenterX = safeX
         playerEntity.lastCenterY = safeY
+
+        // 3. 刷新玩家历史最高质量记录
         val totalMass = computePlayerTotalMass(state, playerEntity)
         if (totalMass > playerEntity.maxMass) {
             playerEntity.maxMass = totalMass
@@ -115,6 +120,7 @@ object BallPhysicsManager : IService {
         ownerId: Long,
         random: Random = Random.Default,
     ): Pair<Float, Float> {
+        // 1. 计算远离边界的采样范围并初始化默认中心候选点
         val margin = 180f
         val minCoord = margin
         val maxCoord = (state.mapSize.toFloat() - margin).coerceAtLeast(minCoord + 100f)
@@ -123,6 +129,7 @@ object BallPhysicsManager : IService {
         var bestY = state.mapSize * 0.5f
         var bestClearance = -Float.MAX_VALUE
 
+        // 2. 随机采样 12 个候选点，挑选距最近敌方分身边缘最远的坐标
         for (sample in 0 until 12) {
             val sx = minCoord + random.nextFloat() * (maxCoord - minCoord)
             val sy = minCoord + random.nextFloat() * (maxCoord - minCoord)
@@ -149,6 +156,7 @@ object BallPhysicsManager : IService {
      功能：补充地图食物彩豆至目标数量。
      */
     fun replenishFoods(state: BallRoomActorState, random: Random = Random.Default) {
+        // 1. 统计当前场上食物数量并计算待补充缺口
         var currentFoods = 0
         for (entity in state.entityId2StaticMap.values) {
             if (entity.type == BallEntityType.BallEntityFood) {
@@ -159,6 +167,8 @@ object BallPhysicsManager : IService {
         if (need <= 0) {
             return
         }
+
+        // 2. 按概率生成普通豆与大彩豆并插入空间网格
         val margin = 40f
         val span = (state.mapSize.toFloat() - margin * 2f).coerceAtLeast(100f)
         for (index in 0 until need) {
@@ -182,6 +192,7 @@ object BallPhysicsManager : IService {
      功能：补充地图绿色荆棘刺球至目标数量（远离玩家大球生成）。
      */
     fun replenishViruses(state: BallRoomActorState, nowMs: Long, forceAll: Boolean = false, random: Random = Random.Default) {
+        // 1. 统计当前绿刺数量并校验补充缺口与刷新冷却
         var currentViruses = 0
         for (entity in state.entityId2StaticMap.values) {
             if (entity.type == BallEntityType.BallEntityVirus) {
@@ -195,6 +206,8 @@ object BallPhysicsManager : IService {
         if (!forceAll && nowMs < state.nextVirusRespawnMs) {
             return
         }
+
+        // 2. 在安全内圈随机生成绿刺并更新下次刷新时间
         val spawnCount = if (forceAll) need else 1
         val margin = 240f
         val span = (state.mapSize.toFloat() - margin * 2f).coerceAtLeast(200f)
@@ -223,6 +236,7 @@ object BallPhysicsManager : IService {
         playerEntity: BallPlayerEntity,
         nowMs: Long,
     ): Pair<ErrorCode, Int> {
+        // 1. 校验玩家存活状态、分裂冷却与分身数量上限
         if (playerEntity.isDead || playerEntity.cellIdSet.isEmpty()) {
             return ErrorCode.BallPlayerDead to 0
         }
@@ -234,6 +248,7 @@ object BallPhysicsManager : IService {
             return ErrorCode.BallSplitCellLimit to playerEntity.cellIdSet.size
         }
 
+        // 2. 按质量降序遍历可分裂母球，对半切分质量并生成向前弹射子球
         val currentCells = playerEntity.cellIdSet
             .mapNotNull { state.entityId2CellMap[it] }
             .sortedByDescending { it.massFloat }
@@ -279,6 +294,7 @@ object BallPhysicsManager : IService {
             splitCount++
         }
 
+        // 3. 将新子球注册进 AOI 网格并记录本次分裂时间戳
         if (splitCount == 0) {
             return ErrorCode.BallSplitMassNotEnough to playerEntity.cellIdSet.size
         }
@@ -297,6 +313,7 @@ object BallPhysicsManager : IService {
         playerEntity: BallPlayerEntity,
         nowMs: Long,
     ): Pair<ErrorCode, Int> {
+        // 1. 校验玩家存活状态与吐孢子冷却，并归一化发射方向
         if (playerEntity.isDead || playerEntity.cellIdSet.isEmpty()) {
             return ErrorCode.BallPlayerDead to 0
         }
@@ -307,6 +324,7 @@ object BallPhysicsManager : IService {
         val dx = if (dirLen > 0.001f) playerEntity.dirX / dirLen else 1f
         val dy = if (dirLen > 0.001f) playerEntity.dirY / dirLen else 0f
 
+        // 2. 遍历满足质量条件的分身球，扣除质量并沿方向喷射滑行孢子
         var ejected = 0
         for (cellId in playerEntity.cellIdSet.toList()) {
             val cell = state.entityId2CellMap[cellId] ?: continue
@@ -336,6 +354,7 @@ object BallPhysicsManager : IService {
             ejected++
         }
 
+        // 3. 检查是否成功喷射并更新冷却时间戳
         if (ejected == 0) {
             return ErrorCode.BallEjectMassNotEnough to 0
         }
@@ -457,10 +476,13 @@ object BallPhysicsManager : IService {
         nowMs: Long,
         mapSizeF: Float,
     ) {
+        // 1. 单球无需处理交互，初始化本拍已合体销毁的分身集合
         if (cells.size <= 1) {
             return
         }
         val mergedRemoved = HashSet<Long>()
+
+        // 2. 两两检测同主分身：冷却到期则吸引/融合，冷却中则施加弹性软排斥
         for (i in cells.indices) {
             val a = cells[i]
             if (a.entityId in mergedRemoved) continue
@@ -526,7 +548,7 @@ object BallPhysicsManager : IService {
         val removedStatics = HashSet<Long>()
         val neighborSet = HashSet<Long>(64)
 
-        // A. 孢子喂绿色刺球（吃满 7 颗孢子沿最后 1 颗孢子方向射出新绿刺）
+        // 1. 孢子喂绿色刺球（吃满 7 颗孢子沿最后 1 颗孢子方向射出新绿刺）
         val virusList = state.entityId2StaticMap.values
             .filter { it.type == BallEntityType.BallEntityVirus }
             .toList()
@@ -586,7 +608,7 @@ object BallPhysicsManager : IService {
             }
         }
 
-        // B. 分身球碰撞食物、孢子、绿刺与敌方小球
+        // 2. 按质量降序遍历分身球，检测食物、孢子、绿刺炸裂与敌方小球吞噬判定
         val allCells = state.entityId2CellMap.values.sortedByDescending { it.massFloat }
         for (cell in allCells) {
             if (cell.entityId in removedCells) continue
@@ -703,6 +725,7 @@ object BallPhysicsManager : IService {
         nowMs: Long,
         random: Random,
     ) {
+        // 1. 加上撞刺奖励质量并按可用分身槽位计算炸裂片数与单片质量
         val totalMass = cell.massFloat + VIRUS_BURST_BONUS_MASS
         val maxCells = BallConfigModule.maxCells
         val availableSlots = (maxCells - ownerEntity.cellIdSet.size).coerceAtLeast(0)
@@ -710,10 +733,12 @@ object BallPhysicsManager : IService {
         val pieceMass = (totalMass / pieceCount.toFloat()).coerceAtLeast(16f)
         val mergeAt = nowMs + computeMergeCooldownMs(pieceMass)
 
+        // 2. 更新母球质量、半径与合体冷却时间
         cell.massFloat = pieceMass
         cell.refreshRadius()
         cell.mergeAtMs = mergeAt
 
+        // 3. 沿 360 度均匀角向四周弹射额外碎片分身并加入 AOI 网格
         val extraPieces = pieceCount - 1
         if (extraPieces <= 0) {
             return

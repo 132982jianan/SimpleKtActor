@@ -50,12 +50,14 @@ object RankRedisManager : IService {
         value: Long,
         epochMillis: Long? = null,
     ) {
+        // 1. 读取当前 ZSet 分值，若整数部分未变化则保留原有达成顺序
         val redisCoroutinesCommands = redisManager.redisCoroutinesCommands
         val playerIdText = playerId.toString()
         val currentScore = redisCoroutinesCommands.zscore(rankKey, playerIdText)
         if (currentScore != null && currentScore.toLong() == value) {
             return
         }
+        // 2. 确定达成时间戳并写入编码后的复合排行榜分数
         val actualEpochMillis = epochMillis ?: redisManager.currentRedisTimeMillis()
         redisCoroutinesCommands.zadd(rankKey, encodeRankScore(value, actualEpochMillis), playerIdText)
     }
@@ -105,13 +107,16 @@ object RankRedisManager : IService {
      * 批量读取排行榜玩家展示快照。
      */
     suspend fun getRankMetas(playerIds: List<Long>): Map<Long, RankPlayerMeta> {
+        // 1. 空列表直接返回空映射，避免无意义 Redis 查询
         if (playerIds.isEmpty()) {
             return emptyMap()
         }
+        // 2. 通过 HMGET 批量拉取目标玩家的排行榜元数据 JSON
         val hashKeyValues = redisManager.redisCoroutinesCommands.hmget(
             RedisKeyEnum.RANK_PLAYER_META_HASH.key,
             *playerIds.map { it.toString() }.toTypedArray(),
         ).toList()
+        // 3. 反序列化有效条目并忽略损坏快照，返回玩家元数据映射
         val playerId2RankPlayerMetaMap = linkedMapOf<Long, RankPlayerMeta>()
         for (hashEntry in hashKeyValues) {
             if (hashEntry.hasValue()) {

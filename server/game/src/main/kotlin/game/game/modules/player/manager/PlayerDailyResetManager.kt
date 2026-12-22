@@ -57,6 +57,9 @@ object PlayerDailyResetManager : IGameTimeListener {
         }
     }
 
+    /*
+     功能：响应逻辑时间变更通知，唤醒跨天调度协程重新计算零点等待时间。
+     */
     override fun onGameTimeApplied() {
         clockChangeChannel.trySend(Unit)
     }
@@ -68,6 +71,7 @@ object PlayerDailyResetManager : IGameTimeListener {
 
     /** 在 PlayerActor 内调用。登录总是同步，在线检查仅在业务日期变化时执行。 */
     suspend fun synchronize(player: Player, login: Boolean) {
+        // 1. 计算当前上海业务日并判定是否发生跨日或需要登录同步
         val now = GameClock.nowMillis()
         val day = Instant.ofEpochMilli(now).atZone(GameConstants.GAME_ZONE).toLocalDate().toKotlinLocalDate()
         val previousSyncDay = player.dbPlayer.lastModuleSyncDay
@@ -76,6 +80,7 @@ object PlayerDailyResetManager : IGameTimeListener {
             return
         }
 
+        // 2. 依次派发登录、模块数据同步与同步后收尾事件（在线跨天忽略单监听器异常）
         val onListenerFailure: ((Class<*>, Exception) -> Unit)? = if (login) {
             null
         } else {
@@ -84,6 +89,7 @@ object PlayerDailyResetManager : IGameTimeListener {
         eventService.sendEventData(PlayerLoginEventData(player, newDay, now, day, login), onListenerFailure)
         eventService.sendEventData(PlayerSyncModuleDataEventData(player, login, day), onListenerFailure)
         eventService.sendEventData(PlayerLoginAfterSyncEventData(player, login), onListenerFailure)
+        // 3. 记录本次模块同步完成的业务日期
         player.dbPlayer = player.dbPlayer.copy(lastModuleSyncDay = day)
     }
 }

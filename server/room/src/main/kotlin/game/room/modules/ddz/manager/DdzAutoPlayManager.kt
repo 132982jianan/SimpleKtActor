@@ -22,6 +22,7 @@ object DdzAutoPlayManager : IService {
         currentHighestBid: Int,
         bidTurnsCompleted: Int = 0,
     ): Int {
+        // 1. 统计各点数张数，累加大小王、2、A、炸弹牌力分并扣减过多低单牌惩罚
         val rankCounts = countByRank(handCards)
         var powerScore = 0.0
         val hasSmallJoker = rankCounts.containsKey(DdzCardRuleManager.RANK_SMALL_JOKER)
@@ -54,7 +55,7 @@ object DdzAutoPlayManager : IService {
             powerScore -= (lowSingles - 5) * 0.5
         }
 
-        // 结合拆牌手数修正牌力：牌型整齐、手数少的手牌更适合抢地主
+        // 2. 结合拆牌手数修正牌力：牌型整齐、手数少的手牌更适合抢地主
         val turnCount = decomposeHandToPlays(handCards).size
         if (turnCount <= 5) {
             powerScore += 2.5
@@ -64,7 +65,7 @@ object DdzAutoPlayManager : IService {
             powerScore -= 1.0
         }
 
-        // 按叫分顺位动态调整门槛：前家没人叫时更积极抢 1 分，第 3 位无人叫时强制至少叫 1 分绝不流局
+        // 3. 按叫分顺位与门槛折算期望分值，末位无人叫分时兜底叫 1 分避免流局
         val onePointThreshold = if (bidTurnsCompleted == 1 && currentHighestBid == 0) {
             3.5
         } else {
@@ -381,11 +382,13 @@ object DdzAutoPlayManager : IService {
      功能：评估剩余手牌的胜率估值（越高越好：手数越少、大牌控场越多、弱散牌越少估值越高）。
      */
     fun evaluateRemainingHand(remainingCards: List<Int>): Int {
+        // 1. 剩牌为空直接返回最高胜率估值，否则拆分为自然手数并赋基础手数惩罚分
         if (remainingCards.isEmpty()) {
             return 100_000
         }
         val plays = decomposeHandToPlays(remainingCards)
         var score = -plays.size * 100
+        // 2. 逐手叠加王炸、炸弹、大单、大对的控场加分与小散单扣分
         for (play in plays) {
             when (play.patternType) {
                 DdzPatternType.DdzPatternRocket -> {
@@ -420,10 +423,12 @@ object DdzAutoPlayManager : IService {
     }
 
     private fun findTwoTurnGuaranteedWinLead(handCards: List<Int>): List<Int>? {
+        // 1. 拆分当前手牌，仅当恰好剩余 2 手时继续判定
         val plays = decomposeHandToPlays(handCards)
         if (plays.size != 2) {
             return null
         }
+        // 2. 若其中一手为不可压控场大牌，优先返回该手以锁定两手必胜
         val firstPlay = plays[0]
         val secondPlay = plays[1]
         if (isUnbeatableControl(firstPlay)) {
@@ -447,8 +452,10 @@ object DdzAutoPlayManager : IService {
         avoidSingles: Boolean,
         avoidPairs: Boolean,
     ): List<Int> {
+        // 1. 初始化默认首出候选与最高分基准
         var bestPlay = candidates.first()
         var bestScore = Int.MIN_VALUE
+        // 2. 遍历候选牌型，综合余牌估值、出牌张数、点数及对手防线约束打分择优
         for (play in candidates) {
             val remaining = removeCards(handCards, play.cards)
             var score = evaluateRemainingHand(remaining)
@@ -479,10 +486,12 @@ object DdzAutoPlayManager : IService {
         pattern: DdzPlayPattern,
         enemyInDanger: Boolean,
     ): Int {
+        // 1. 计算打出该候选牌后的剩余手牌基础估值，并倾向优先消耗较小点数
         val remaining = removeCards(handCards, cards)
         var score = evaluateRemainingHand(remaining)
         // 尽量用能压过的最小牌去压，把大牌留到后面
         score -= pattern.mainRank * 6
+        // 2. 若对手余牌告急，额外提高压大牌抢权的权重
         if (enemyInDanger) {
             // 对手快走完时，压大一点拿牌权价值更高
             score += pattern.mainRank * 2 + 40
@@ -497,7 +506,7 @@ object DdzAutoPlayManager : IService {
         enemyMinCards: Int,
         lastPlayerCards: Int,
     ): List<Int>? {
-        // 优先用普通炸弹，最后再用王炸
+        // 1. 将可用炸弹按普通炸弹优先于王炸、点数从小到大排序并预估炸后手数
         val orderedBombs = bombCandidates.sortedWith(
             compareBy<Pair<List<Int>, DdzPlayPattern>> {
                 if (it.second.patternType == DdzPatternType.DdzPatternRocket) 1 else 0
@@ -507,6 +516,7 @@ object DdzAutoPlayManager : IService {
         val remainingAfterBomb = removeCards(handCards, smallestBomb)
         val remainingTurns = decomposeHandToPlays(remainingAfterBomb).size
 
+        // 2. 按必胜收尾、对手告急、压制大组合与多炸抢权四类时机决定是否出炸
         // 条件 1：炸完之后最多 2 手就能走完（极高胜率收尾）
         if (remainingTurns <= 2) {
             return smallestBomb
@@ -527,6 +537,7 @@ object DdzAutoPlayManager : IService {
     }
 
     private fun isStrongControlPattern(pattern: DdzPlayPattern): Boolean {
+        // 1. 炸弹、火箭与成套长组合牌一律视为强控场牌型
         return when (pattern.patternType) {
             DdzPatternType.DdzPatternBomb,
             DdzPatternType.DdzPatternRocket,
@@ -540,6 +551,7 @@ object DdzAutoPlayManager : IService {
             -> {
                 true
             }
+            // 2. 单张、对子与三张按核心点数门槛判断是否属于强控牌
             DdzPatternType.DdzPatternSingle -> {
                 pattern.mainRank >= 11 // A / 2 / 王
             }
@@ -590,6 +602,7 @@ object DdzAutoPlayManager : IService {
         patternType: DdzPatternType,
         out: MutableList<DdzPlayPattern>,
     ) {
+        // 1. 循环扫描剩余手牌，查找满足最小长度的最长连续顺子/连对/飞机区间
         while (true) {
             val rankMap = groupByRank(remaining)
             var bestStart = -1
@@ -622,6 +635,7 @@ object DdzAutoPlayManager : IService {
             if (bestStart == -1) {
                 return
             }
+            // 2. 抽出命中区间的牌组并从剩余牌池移除，写入输出牌型列表
             val picked = mutableListOf<Int>()
             for (rank in bestStart until bestStart + bestLen) {
                 val cards = rankMap.getValue(rank).sortedDescending().take(unitCount)

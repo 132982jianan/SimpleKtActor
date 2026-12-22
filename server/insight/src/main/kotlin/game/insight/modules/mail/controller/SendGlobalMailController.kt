@@ -23,6 +23,9 @@ object SendGlobalMailController : IResourceHandler<SendGlobalMailController.Path
     @Resource("/api/mail/send-global")
     class Path
 
+    /*
+     功能：处理发布全服邮件模板的 HTTP 请求并返回发送结果。
+     */
     override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: SendGlobalMailRequest): SendMailResponse {
         return insightMailService.sendGlobalMail(req)
     }

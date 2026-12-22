@@ -40,6 +40,7 @@ object BallSettleManager : IService {
      功能：在 PlayerActor 邮箱内串行执行球球在线终局结算或异常停服退费，下发 BallGameOverPush。
      */
     suspend fun applyOnlineSettlement(actor: PlayerActor, ask: GameBallSettleAsk): GameBallSettleAnswer {
+        // 1. 校验玩家 Actor 在线态，并清理当前球球房间绑定关系
         if (!actor.hasState()) {
             return GameBallSettleAnswer.newBuilder().setOnline(false).setOk(false).build()
         }
@@ -50,6 +51,7 @@ object BallSettleManager : IService {
             player.roomNodeId = null
         }
 
+        // 2. 若为异常停服退费分支，直接退回门票豆与开局质量加成并同步资产
         // 异常停服退费分支
         if (ask.refundEntryFee) {
             if (ask.refundBeans > 0L) {
@@ -69,6 +71,7 @@ object BallSettleManager : IService {
                 .build()
         }
 
+        // 3. 计算免费场每日领奖上限并核定本局实际可发放的豆子与掉落道具
         val tierConfig = BallConfigModule.getTierById(ask.tierId)
         val today = GameClock.today()
         var actualRewardBeans = ask.rewardBeans.coerceAtLeast(0L)
@@ -90,6 +93,7 @@ object BallSettleManager : IService {
             }
         }
 
+        // 4. 通过统一道具系统发放本局奖励并累计积分与球球战绩统计
         // 通过统一道具系统发放本局全部奖励（欢乐豆 + 掉落宝箱）
         val rewardMap = linkedMapOf<Int, Long>()
         if (actualRewardBeans > 0L) {
@@ -120,6 +124,7 @@ object BallSettleManager : IService {
             ballFreeRewardCount = updatedFreeCount,
         )
 
+        // 5. 派发跨玩法对局与球球专属战绩任务事件，并同步资产、排行榜与终局推送
         // 触发统一跨玩法对局任务与球球专属战绩任务事件
         val nowMillis = GameClock.nowMillis()
         eventService.sendEventData(

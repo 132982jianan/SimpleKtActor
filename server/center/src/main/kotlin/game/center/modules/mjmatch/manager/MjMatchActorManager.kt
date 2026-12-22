@@ -99,6 +99,7 @@ object MjMatchActorManager : IService {
         actor: MjMatchActor,
         request: CenterJoinMjMatchAsk,
     ): CenterJoinMjMatchAnswer {
+        // 1. 校验目标麻将场次配置有效性
         val state = ensureState(actor)
         val playerId = request.brief.playerId
         val tierId = request.tierId
@@ -108,6 +109,7 @@ object MjMatchActorManager : IService {
                 .setTierId(tierId)
                 .build()
 
+        // 2. 执行六玩法单向只读互斥检查，防止跨玩法重复进房
         // 单向只读校验：是否已在五子棋、斗地主或麻将房间
         val gomokuRoom = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
             GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
@@ -164,6 +166,7 @@ object MjMatchActorManager : IService {
                 .build()
         }
 
+        // 3. 校验未重复排队后将玩家写入对应场次队列
         if (state.playerId2TierIdMap.containsKey(playerId)) {
             val currentTierId = state.playerId2TierIdMap.getValue(playerId)
             val currentSize = state.tierId2MatchQueueMap[currentTierId]?.size ?: 0
@@ -184,6 +187,7 @@ object MjMatchActorManager : IService {
         state.playerId2TierIdMap[playerId] = tierId
         logger.info { "玩家进入麻将匹配队列: playerId=$playerId, tierId=$tierId, queueSize=${queue.size}" }
 
+        // 4. 队列满 4 人时立即触发配对建房并返回当前排队规模
         if (queue.size >= 4) {
             tryPairTopFour(state, tierId, tierConfig.name, queue)
         }
@@ -201,6 +205,7 @@ object MjMatchActorManager : IService {
         actor: MjMatchActor,
         request: CenterCancelMjMatchAsk,
     ): CenterCancelMjMatchAnswer {
+        // 1. 移除玩家排队索引并从对应场次队列摘除
         val state = ensureState(actor)
         val tierId = state.playerId2TierIdMap.remove(request.playerId)
         val removed = if (tierId != null) {
@@ -208,6 +213,7 @@ object MjMatchActorManager : IService {
         } else {
             false
         }
+        // 2. 返回取消结果与错误码
         return CenterCancelMjMatchAnswer.newBuilder()
             .setCode(if (removed) ErrorCode.ErrOk else ErrorCode.MatchNotInQueue)
             .setRemoved(removed)
@@ -244,6 +250,7 @@ object MjMatchActorManager : IService {
         tierName: String,
         queue: LinkedHashMap<Long, MjMatchEntry>,
     ) {
+        // 1. 轮询选取可用 Room 节点，并从队头取出 4 名玩家
         val roomNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.room)
         if (roomNode == null) {
             logger.warn { "当前无可用 Room 节点，暂缓麻将配对: tierId=$tierId" }
@@ -259,6 +266,7 @@ object MjMatchActorManager : IService {
             picked.add(entry)
         }
 
+        // 2. 随机分配东南西北座位并调用 Room 创建麻将对局，失败则回滚入队
         val seatedEntries = picked.shuffled(Random)
         val roomId = idService.newMjRoomId()
         val createAskBuilder = MjRoomCreateAsk.newBuilder()
@@ -286,6 +294,7 @@ object MjMatchActorManager : IService {
             return
         }
 
+        // 3. 登记麻将房间路由并通知 4 名玩家所在 Game 节点
         mjRoomRouteService.callMjRoomMgrActorRegisterRoom(
             MjRoomMgrRegisterAsk.newBuilder()
                 .setRoomId(roomId)

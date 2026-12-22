@@ -66,6 +66,7 @@ object AuctionManager : IService {
      功能：校验状态与积分后预扣积分并请求 Center 登记上架，失败时自动回滚积分。
      */
     suspend fun handleAuctionCreate(player: Player, request: AuctionCreateReq) {
+        // 1. 校验玩家当前不处于对局/匹配中，且上架积分在配置范围与持有余额内
         if (isBusyInGame(player)) {
             playerService.postToClient(
                 player,
@@ -100,6 +101,7 @@ object AuctionManager : IService {
             return
         }
 
+        // 2. 在 PlayerActor 内串行预扣积分并请求 Center 登记挂单，失败时原路回滚积分
         // 先在 PlayerActor 串行预扣积分，防止并发重复挂单导致积分超卖。
         player.dbPlayer = player.dbPlayer.copy(score = player.dbPlayer.score - sellScore)
 
@@ -126,6 +128,7 @@ object AuctionManager : IService {
             return
         }
 
+        // 3. 挂单成功后立即存盘、同步资产与排行榜并返回客户端响应
         playerService.saveChangedProfile(player)
         playerService.postPlayerInfoSync(player)
         playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
@@ -144,6 +147,7 @@ object AuctionManager : IService {
      功能：请求 Center 原子下架本人商品，确认移除后将对应积分退回玩家主档并刷新积分榜。
      */
     suspend fun handleAuctionCancel(player: Player, request: AuctionCancelReq) {
+        // 1. 校验玩家空闲状态与商品 ID 合法性
         if (isBusyInGame(player)) {
             playerService.postToClient(
                 player,
@@ -166,6 +170,7 @@ object AuctionManager : IService {
             return
         }
 
+        // 2. 请求 Center 原子下架该笔挂单
         val centerAsk = CenterAuctionCancelAsk.newBuilder()
             .setPlayerId(player.playerId)
             .setItemId(request.itemId)
@@ -186,6 +191,7 @@ object AuctionManager : IService {
             return
         }
 
+        // 3. 确认下架后退回积分、立即存盘并同步资产与积分榜
         player.dbPlayer = player.dbPlayer.copy(score = player.dbPlayer.score + centerAnswer.refundedScore)
         playerService.saveChangedProfile(player)
         playerService.postPlayerInfoSync(player)
@@ -206,6 +212,7 @@ object AuctionManager : IService {
      功能：校验余额后预扣等额豆子并请求 Center 原子成交，失败回滚豆子，成功后增加积分、刷新双榜并推进交易任务。
      */
     suspend fun handleAuctionBuy(player: Player, request: AuctionBuyReq) {
+        // 1. 校验玩家空闲状态、购买参数与豆子余额是否充足
         if (isBusyInGame(player)) {
             playerService.postToClient(
                 player,
@@ -242,6 +249,7 @@ object AuctionManager : IService {
             return
         }
 
+        // 2. 串行预扣豆子并向 Center 发起原子购买，失败时回滚豆子
         // 先在 PlayerActor 串行预扣豆子，避免并发购买超支。
         player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - costBeans)
 
@@ -269,6 +277,7 @@ object AuctionManager : IService {
             return
         }
 
+        // 3. 成交后增加买家积分、派发交易任务事件、立即存盘并同步客户端与双榜
         val soldRecord = centerAnswer.record
         player.dbPlayer = player.dbPlayer.copy(score = player.dbPlayer.score + soldRecord.score)
         eventService.sendEventData(
@@ -300,6 +309,7 @@ object AuctionManager : IService {
         actor: PlayerActor,
         ask: GameAuctionSellerPayoutAsk,
     ): GameAuctionSellerPayoutAnswer {
+        // 1. 校验玩家 Actor 在线状态与成交豆子金额
         if (!actor.hasState()) {
             return GameAuctionSellerPayoutAnswer.newBuilder().setOk(false).build()
         }
@@ -309,6 +319,7 @@ object AuctionManager : IService {
             return GameAuctionSellerPayoutAnswer.newBuilder().setOk(true).build()
         }
 
+        // 2. 为卖家发放豆子收益、触发交易事件并立即落库
         player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + soldRecord.beans)
         eventService.sendEventData(
             PlayerAuctionTradedEventData(
@@ -318,6 +329,7 @@ object AuctionManager : IService {
             ),
         )
         playerService.saveChangedProfile(player)
+        // 3. 同步资产、推送售出通知并刷新排行榜
         playerService.postPlayerInfoSync(player)
         playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
         playerService.postToClient(
@@ -336,6 +348,7 @@ object AuctionManager : IService {
      功能：玩家登录同步完成后自动向 Center 认领离线期间售出的待结豆子收益并入账推送。
      */
     suspend fun handleLoginClaimPendingPayout(player: Player) {
+        // 1. 向 Center 认领该玩家离线期间产生的待结拍卖收益记录
         val claimAnswer = Cluster.callCenter { stub ->
             stub.auctionClaimPendingPayout(
                 CenterAuctionClaimPendingAsk.newBuilder()
@@ -349,6 +362,7 @@ object AuctionManager : IService {
             return
         }
 
+        // 2. 汇总豆子收益入账、补发交易任务事件并存盘，异常时通知 Center 释放结算占用
         val recordIds = pendingRecords.map { it.recordId }
         val totalBeans = pendingRecords.sumOf { it.beans }
         try {
@@ -377,6 +391,7 @@ object AuctionManager : IService {
             throw ex
         }
 
+        // 3. 向 Center 确认收益已结算完成
         val confirmAnswer = Cluster.callCenter { stub ->
             stub.auctionConfirmPendingPayout(
                 CenterAuctionConfirmPendingAsk.newBuilder()
@@ -390,6 +405,7 @@ object AuctionManager : IService {
             logger.warn { "确认离线拍卖收益已结算未收到成功回执: playerId=${player.playerId}, recordIds=$recordIds" }
         }
 
+        // 4. 同步资产与排行榜并向客户端推送离线成交到账通知
         playerService.postPlayerInfoSync(player)
         playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
         playerService.postToClient(

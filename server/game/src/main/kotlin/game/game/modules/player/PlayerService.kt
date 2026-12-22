@@ -369,6 +369,9 @@ object PlayerService : IService {
         playerActorManager.handleLogout(actor)
     }
 
+    /*
+     功能：检查在线玩家业务日期是否跨天并触发跨日模块数据同步。
+     */
     suspend fun checkPlayerDay(player: Player) {
         playerDailyResetManager.synchronize(player, login = false)
     }
@@ -393,6 +396,7 @@ object PlayerService : IService {
      功能：按协议找到 Game 领域 Handler，在当前玩家邮箱内执行。
      */
     suspend fun dispatchPlayerRequest(actor: PlayerActor, req: PlayerClientMsgAsk) {
+        // 1. 校验玩家 Actor 状态有效并按 msgId 查找业务处理器
         if (!actor.hasState()) {
             return
         }
@@ -402,6 +406,7 @@ object PlayerService : IService {
             logger.warn { "未注册的玩家请求：playerId=${player.playerId}, msgId=${req.msgIdValue}" }
             return
         }
+        // 2. 分发执行请求，若反序列化失败则回发非法请求错误响应
         if (!handler.dispatchPlayerRequest(player, req.body, player.dbPlayer.accountId, player.playerId)) {
             val reply = ClientMsgProtocol.buildInvalidRequestReply(req.msgId, remainBeans = player.dbPlayer.beans)
             postBytesToClient(player, reply.msgId, reply.body)

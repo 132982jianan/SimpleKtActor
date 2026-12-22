@@ -40,8 +40,10 @@ object ActivityTimeManager : IService {
         nowInstant: Instant,
         serverFirstOpenAt: Instant? = GlobalDb.firstOpenAt,
     ): Instant? {
+        // 1. 解析当日零点与时间策略类型枚举
         val todayStart = dayStartAt(nowInstant)
         val timeTypeEnum = EnumActivityTimeType.fromTimeType(controlConfig.timeType) ?: return null
+        // 2. 按不同时间策略（创角/定点/开服/常驻/每日时段）推算开启时间
         val openAt = when (timeTypeEnum) {
             EnumActivityTimeType.CREATE_ROLE -> {
                 val createdDayStart = dayStartAt(profile.createdAt)
@@ -79,6 +81,7 @@ object ActivityTimeManager : IService {
                 )
             }
         }
+        // 3. 尚未到达开启时间时返回 null
         if (openAt > nowInstant) {
             return null
         }

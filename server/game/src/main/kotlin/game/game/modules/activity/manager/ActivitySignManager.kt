@@ -26,22 +26,30 @@ object ActivitySignManager : IActivityModule<ActivitySignData> {
     override val genre: EnumActivityGenre = EnumActivityGenre.SIGN
     override val dataClass: KClass<ActivitySignData> = ActivitySignData::class
 
+    /*
+     功能：基于活动基础信息创建初始化的签到活动存档数据。
+     */
     override fun newActivity(basic: ActivityBasic): ActivitySignData {
         return ActivitySignData(basic = basic)
     }
 
+    /*
+     功能：将签到活动的逐日状态与累签宝箱进度填充到活动视图构建器中。
+     */
     override fun fillViewBuilder(
         builder: ActivityView.Builder,
         profile: DbPlayer,
         data: ActivitySignData,
         nowMillis: Long,
     ) {
+        // 1. 读取活动配置与当前已开启天数，加载每日签到和累签宝箱配置
         val activityConfig = ActivityConfigModule.getActivityConfig(data.activityId) ?: return
         val groupId = activityConfig.groupId
         val currentDay = activityTimeManager.getActivityDayIndex(data.basic.openAt, nowMillis)
         val dayConfigList = ActivityConfigModule.getSignDayList(groupId)
         val milestoneConfigList = ActivityConfigModule.getSignMilestoneList(groupId)
 
+        // 2. 组装每日签到条目与累签宝箱进度视图并写入构建器
         val signView = ActivitySignView.newBuilder()
             .setCurrentDay(currentDay)
             .setSignedCount(data.signedDays.size)
@@ -77,10 +85,12 @@ object ActivitySignManager : IActivityModule<ActivitySignData> {
         request: ActivitySignReq,
         nowMillis: Long,
     ): Triple<ErrorCode, ActivitySignData, Long> {
+        // 1. 校验活动配置并提取签到奖励分组 ID
         val activityConfig = ActivityConfigModule.getActivityConfig(data.activityId)
             ?: return Triple(ErrorCode.ActivityNotFound, data, 0L)
         val groupId = activityConfig.groupId
 
+        // 2. 按请求操作类型分发至每日签到或累签宝箱领取
         return when (request.kind) {
             ActivitySignKind.ActivitySignDay -> {
                 claimSignDay(profile, data, groupId, request.targetId, nowMillis)
@@ -101,12 +111,14 @@ object ActivitySignManager : IActivityModule<ActivitySignData> {
         day: Int,
         nowMillis: Long,
     ): Triple<ErrorCode, ActivitySignData, Long> {
+        // 1. 校验目标签到日配置是否存在以及是否已解锁且未重复领取
         val dayConfig = ActivityConfigModule.getSignDayConfig(groupId, day)
             ?: return Triple(ErrorCode.ErrInvalidParam, data, 0L)
         val currentDay = activityTimeManager.getActivityDayIndex(data.basic.openAt, nowMillis)
         if (day > currentDay || day in data.signedDays) {
             return Triple(ErrorCode.ActivityRewardUnavailable, data, 0L)
         }
+        // 2. 校验豆子余额防溢出并返回新增签到日及奖励豆数
         val rewardBeans = dayConfig.rewardBeans.toLong()
         if (profile.beans > Long.MAX_VALUE - rewardBeans) {
             return Triple(ErrorCode.ErrInvalidParam, data, 0L)
@@ -124,11 +136,13 @@ object ActivitySignManager : IActivityModule<ActivitySignData> {
         groupId: Int,
         milestoneId: Int,
     ): Triple<ErrorCode, ActivitySignData, Long> {
+        // 1. 校验累签宝箱配置、是否已领取及累计签到天数是否达标
         val milestoneConfig = ActivityConfigModule.getSignMilestoneConfig(groupId, milestoneId)
             ?: return Triple(ErrorCode.ErrInvalidParam, data, 0L)
         if (milestoneId in data.claimedMilestones || data.signedDays.size < milestoneConfig.needDays) {
             return Triple(ErrorCode.ActivityRewardUnavailable, data, 0L)
         }
+        // 2. 校验豆子余额防溢出并记录已领取宝箱与奖励豆数
         val rewardBeans = milestoneConfig.rewardBeans.toLong()
         if (profile.beans > Long.MAX_VALUE - rewardBeans) {
             return Triple(ErrorCode.ErrInvalidParam, data, 0L)

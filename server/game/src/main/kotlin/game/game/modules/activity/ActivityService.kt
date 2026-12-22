@@ -57,9 +57,11 @@ object ActivityService : IService {
     }
 
     private suspend fun onPlayerMinuteHeartbeat(eventData: PlayerMinuteHeartbeatEventData) {
+        // 1. 按分钟心跳时间重新计算玩家活动开启与结束状态
         val player = eventData.player
         val beforeProfile = player.dbPlayer
         val refreshedProfile = activityManager.refreshPlayerActivities(beforeProfile, eventData.nowMillis)
+        // 2. 活动状态发生变化时更新玩家档案并推送最新活动页签
         if (refreshedProfile !== beforeProfile) {
             player.dbPlayer = refreshedProfile
             playerService.postToClient(
@@ -92,11 +94,13 @@ object ActivityService : IService {
      功能：响应客户端查询当前开放活动列表，先按当前逻辑时间刷新活动窗口再返回视图。
      */
     suspend fun handleActivityList(player: Player) {
+        // 1. 按当前逻辑时间刷新玩家活动窗口并在变化时更新档案
         val nowMillis = GameClock.nowMillis()
         val refreshedProfile = activityManager.refreshPlayerActivities(player.dbPlayer, nowMillis)
         if (refreshedProfile !== player.dbPlayer) {
             player.dbPlayer = refreshedProfile
         }
+        // 2. 组装开放活动页签视图并返回客户端
         playerService.postToClient(
             player,
             ActivityListResp.newBuilder()
@@ -110,12 +114,14 @@ object ActivityService : IService {
      功能：处理签到活动的每日签到或累签宝箱领取，发放豆子并同步余额、排行榜与最新活动数据。
      */
     suspend fun handleActivitySign(player: Player, request: ActivitySignReq) {
+        // 1. 执行签到或累签宝箱领取并回写更新后的玩家档案
         val nowMillis = GameClock.nowMillis()
         val profileBeforeSign = player.dbPlayer
         val (errorCode, profileAfterSign) = activityManager.handleSign(profileBeforeSign, request, nowMillis)
         if (profileAfterSign !== profileBeforeSign) {
             player.dbPlayer = profileAfterSign
         }
+        // 2. 计算本次新增豆数并在成功时向客户端同步基础资产信息
         val addedBeans = if (errorCode == ErrorCode.ErrOk) {
             profileAfterSign.beans - profileBeforeSign.beans
         } else {
@@ -124,6 +130,7 @@ object ActivityService : IService {
         if (errorCode == ErrorCode.ErrOk) {
             playerService.postPlayerInfoSync(player)
         }
+        // 3. 返回签到响应与最新活动页签，并同步排行榜与 Center 玩家摘要
         playerService.postToClient(
             player,
             ActivitySignResp.newBuilder()
@@ -142,12 +149,14 @@ object ActivityService : IService {
      功能：处理定时吉时福利领取，发放豆子并同步余额、排行榜与最新活动列表。
      */
     suspend fun handleActivityTimeGiftClaim(player: Player, request: ActivityTimeGiftClaimReq) {
+        // 1. 执行定时吉时福利领取并回写更新后的玩家档案
         val nowMillis = GameClock.nowMillis()
         val profileBeforeClaim = player.dbPlayer
         val (errorCode, profileAfterClaim) = activityManager.handleTimeGiftClaim(profileBeforeClaim, request, nowMillis)
         if (profileAfterClaim !== profileBeforeClaim) {
             player.dbPlayer = profileAfterClaim
         }
+        // 2. 计算本次新增豆数并在成功时向客户端同步基础资产信息
         val addedBeans = if (errorCode == ErrorCode.ErrOk) {
             profileAfterClaim.beans - profileBeforeClaim.beans
         } else {
@@ -156,6 +165,7 @@ object ActivityService : IService {
         if (errorCode == ErrorCode.ErrOk) {
             playerService.postPlayerInfoSync(player)
         }
+        // 3. 返回领取响应与最新活动页签，并同步排行榜与 Center 玩家摘要
         playerService.postToClient(
             player,
             ActivityTimeGiftClaimResp.newBuilder()

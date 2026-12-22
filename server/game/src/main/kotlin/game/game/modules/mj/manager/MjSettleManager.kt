@@ -47,6 +47,7 @@ object MjSettleManager : IService {
         actor: PlayerActor,
         req: GameMjSettleAsk,
     ): GameMjSettleAnswer {
+        // 1. 校验在线 Actor 状态并清理当前麻将房间与排队绑定
         if (!actor.hasState()) {
             return GameMjSettleAnswer.newBuilder().setOk(false).build()
         }
@@ -61,9 +62,11 @@ object MjSettleManager : IService {
             state.matchingTierId = 0
         }
 
+        // 2. 计算防负豆后的资产/积分/战绩并更新内存档案
         val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(state.dbPlayer, req)
         state.dbPlayer = settledPlayer
 
+        // 3. 派发对局结算事件驱动任务系统计数更新
         eventService.sendEventData(
             PlayerGameSettledEventData(
                 player = state,
@@ -76,6 +79,7 @@ object MjSettleManager : IService {
             ),
         )
 
+        // 4. 同步排行榜、Center 玩家摘要及客户端资产信息，并返回实结算结果
         val latestPlayer = state.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
@@ -94,17 +98,20 @@ object MjSettleManager : IService {
      功能：离线玩家麻将结算兜底落库，保持与在线完全一致的防负豆、战绩、榜单与任务逻辑。
      */
     suspend fun applyOfflineMjSettlement(req: GameMjSettleAsk): GameMjSettleAnswer {
+        // 1. 从数据库加载离线玩家档案
         val storedPlayer = Db.dbPlayer.findOne(req.playerId)
         if (storedPlayer == null) {
             logger.warn { "离线麻将结算找不到玩家文档: playerId=${req.playerId}" }
             return GameMjSettleAnswer.newBuilder().setOk(false).build()
         }
 
+        // 2. 计算结算档案、叠加离线任务进度并持久化落库
         val (baseSettledPlayer, actualDelta, bankrupt) = computeSettledProfile(storedPlayer, req)
         val settledPlayer = taskService.recordOfflineMjSettlement(baseSettledPlayer, req)
         Db.dbPlayer.replace(settledPlayer)
         rankService.syncPlayerRank(settledPlayer)
 
+        // 3. 通知 Center 刷新离线摘要并返回结算回包
         Cluster.postCenter { stub ->
             stub.updatePlayerBrief(
                 CenterUpdateBriefAsk.newBuilder()
@@ -125,6 +132,7 @@ object MjSettleManager : IService {
         playerBefore: DbPlayer,
         req: GameMjSettleAsk,
     ): Triple<DbPlayer, Long, Boolean> {
+        // 1. 按防负豆规则计算实际欢乐豆增减与是否触发破产
         val currentBeans = playerBefore.beans
         val plannedDelta = req.plannedBeansDelta
         val actualDelta: Long
@@ -139,6 +147,7 @@ object MjSettleManager : IService {
             bankrupt = false
         }
 
+        // 2. 计算新欢乐豆、新积分与麻将战绩统计并生成新档案快照
         val newBeans = (currentBeans + actualDelta).coerceAtLeast(0L)
         val newScore = (playerBefore.score + req.scoreDelta).coerceAtLeast(0)
         val updatedStats = updateMjStats(playerBefore.mjStats, req)

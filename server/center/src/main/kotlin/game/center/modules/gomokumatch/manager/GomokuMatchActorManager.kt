@@ -122,6 +122,7 @@ object GomokuMatchActorManager : IService {
      功能：检查是否在任一玩法房间或队列中，再将玩家加入先进先出队列。
      */
     private suspend fun handleJoin(state: GomokuMatchActorState, req: CenterJoinGomokuMatchAsk): CenterJoinGomokuMatchAnswer {
+        // 1. 执行六玩法单向只读互斥检查，防止跨玩法重复进房
         val playerId = req.brief.playerId
 
         val gomokuRoomQuery = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
@@ -178,6 +179,7 @@ object GomokuMatchActorManager : IService {
                 .setQueueSize(state.playerId2MatchEntryMap.size)
                 .build()
         }
+        // 2. 校验未重复排队后将玩家写入全局 FIFO 匹配队列
         if (state.playerId2MatchEntryMap.containsKey(playerId)) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInQueue)
@@ -192,6 +194,7 @@ object GomokuMatchActorManager : IService {
         )
         logger.info { "玩家进入五子棋匹配队列: playerId=$playerId, queueSize=${state.playerId2MatchEntryMap.size}" }
 
+        // 3. 队列满 2 人时立即尝试配对开房并返回当前排队人数
         if (state.playerId2MatchEntryMap.size >= 2) {
             tryPairTopTwo(state)
         }
@@ -205,6 +208,7 @@ object GomokuMatchActorManager : IService {
      功能：取队首两人并分配黑白方，在可用 Room 节点创建五子棋对局。
      */
     private suspend fun tryPairTopTwo(state: GomokuMatchActorState) {
+        // 1. 轮询选取可用 Room 节点，并从队头取出 2 名匹配玩家随机分配黑白方
         val roomNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.room)
         if (roomNode == null) {
             logger.warn { "当前无可用 Room 节点，暂缓五子棋配对" }
@@ -222,6 +226,7 @@ object GomokuMatchActorManager : IService {
         val whiteMatchEntry = if (firstIsBlack) secondMatchEntry else firstMatchEntry
         val roomId = idService.newGomokuRoomId()
 
+        // 2. 调用目标 Room 节点创建五子棋对局，失败则放回队列
         val createResp = Cluster.callGomokuRoom(roomNode.nodeId) { stub ->
             stub.createGomokuRoom(
                 GomokuRoomCreateAsk.newBuilder()
@@ -251,6 +256,7 @@ object GomokuMatchActorManager : IService {
             return
         }
 
+        // 3. 注册五子棋房间路由并通知黑白双方所在 Game 节点
         gomokuRoomRouteService.callGomokuRoomMgrActorRegisterRoom(
             GomokuRoomMgrRegisterAsk.newBuilder()
                 .setRoomId(roomId)
@@ -290,6 +296,7 @@ object GomokuMatchActorManager : IService {
         roomNodeId: Int,
         myColor: Int,
     ) {
+        // 1. 组装匹配成功通知并异步投递给玩家所在的 Game 节点
         Cluster.postGame(self.gameNodeId) { stub ->
             stub.notifyGomokuMatchSuccess(
                 GameGomokuMatchSuccessAsk.newBuilder()

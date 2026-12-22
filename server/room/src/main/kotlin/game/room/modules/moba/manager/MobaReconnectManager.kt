@@ -28,6 +28,7 @@ object MobaReconnectManager : IService {
      功能：标记玩家断线并启动 5s AI 托管倒计时（全员离线时开始 60s 回收计时）。
      */
     fun handlePlayerOffline(state: MobaRoomActorState, playerId: Long): Boolean {
+        // 1. 校验房间状态并标记目标席位离线、记录断线时间戳（若全员离线则开始回收计时）
         if (state.closed) {
             return false
         }
@@ -39,6 +40,7 @@ object MobaReconnectManager : IService {
             state.allHumansOfflineSinceMs = System.currentTimeMillis()
         }
 
+        // 2. 向其余在线真人广播该席位的离线与托管状态
         mobaRoomBroadcastManager.broadcastToAllHumans(
             state,
             MobaPlayerStatusPush.newBuilder()
@@ -61,6 +63,7 @@ object MobaReconnectManager : IService {
         newGameNodeId: NodeId,
         latestBrief: PlayerBrief,
     ): Boolean {
+        // 1. 校验房间未关闭并刷新重连席位的 Game 节点、在线状态与离线计时器
         if (state.closed) {
             return false
         }
@@ -71,6 +74,7 @@ object MobaReconnectManager : IService {
         seatState.disconnectAtMs = 0L
         state.allHumansOfflineSinceMs = 0L
 
+        // 2. 向房内在线真人广播该玩家已恢复在线
         mobaRoomBroadcastManager.broadcastToAllHumans(
             state,
             MobaPlayerStatusPush.newBuilder()
@@ -82,6 +86,7 @@ object MobaReconnectManager : IService {
                 .build(),
         )
 
+        // 3. 按当前对局阶段（盲选/加载/战斗）下发对应快照或高速追帧初始化包
         when (state.phase) {
             MobaRoomPhase.HERO_SELECT -> {
                 mobaRoomPhaseManager.pushHeroSelectSnapshotToPlayer(state, seatState)
@@ -115,6 +120,7 @@ object MobaReconnectManager : IService {
         playerId: Long,
         request: MobaSyncFramesReq,
     ): MobaSyncFramesResp {
+        // 1. 校验玩家归属与对局运行/结算阶段，计算本次分页覆盖帧区间
         val seatState = state.findSeatByPlayerId(playerId)
             ?: return MobaSyncFramesResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
         if (state.phase != MobaRoomPhase.RUNNING && state.phase != MobaRoomPhase.SETTLING) {
@@ -127,6 +133,7 @@ object MobaReconnectManager : IService {
         val coveredToFrame = minOf(serverFrame, fromFrame + batchSpan - 1)
         val hasMore = coveredToFrame < serverFrame
 
+        // 2. 筛选区间内的稀疏非空指令帧；追平至最新帧时标记下一拍解除 AI 托管
         val matchedFrames = state.sparseRecordedFrameList
             .filter { it.frameIndex in fromFrame..coveredToFrame }
             .map { it.toProto() }

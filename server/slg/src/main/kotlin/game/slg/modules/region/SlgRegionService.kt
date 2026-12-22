@@ -115,8 +115,10 @@ class SlgRegionService : IService {
      功能：停服时同步通知本图全部 36 个 RegionActor 停止节拍并执行全量强制刷盘。
      */
     suspend fun callAllRegionsShutdown(mapId: Int, reason: String) {
+        // 1. 获取分块网格维度并构造停服刷盘请求
         val grid = SlgConfigModule.regionGridCount
         val ask = SlgRegionShutdownAsk.newBuilder().setReason(reason).build()
+        // 2. 遍历全部 RegionActor 依次同步调用停服刷盘
         for (ry in 0 until grid) {
             for (rx in 0 until grid) {
                 runCatching {

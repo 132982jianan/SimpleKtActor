@@ -44,6 +44,7 @@ object SlgHeroManager : IService {
      功能：消耗英雄经验书提升英雄等级与统帅带兵上限。
      */
     suspend fun handleHeroUpgrade(player: Player, request: SlgHeroUpgradeReq): SlgHeroUpgradeResp {
+        // 1. 校验英雄存在性、等级上限并扣除消耗的经验书
         slgCityManager.ensureInitialized(player)
         val bookCount = request.bookCount.coerceIn(1, 100)
         val hero = player.dbPlayer.slgData.heroes[request.heroId]
@@ -54,6 +55,7 @@ object SlgHeroManager : IService {
         if (!itemService.costItems(player, mapOf(SlgConfigModule.ITEM_HERO_EXP_BOOK to bookCount.toLong()))) {
             return SlgHeroUpgradeResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
+        // 2. 结算经验升级、回写英雄数据，重算战力与榜单并返回最新面板
         val updatedHero = applyExpGain(hero, bookCount * 500)
         val updatedHeroes = player.dbPlayer.slgData.heroes + (updatedHero.heroId to updatedHero)
         player.dbPlayer = player.dbPlayer.copy(
@@ -72,6 +74,7 @@ object SlgHeroManager : IService {
      功能：使用传说英雄信物招募未拥有英雄或为已有英雄升星突破。
      */
     suspend fun handleHeroStarUp(player: Player, request: SlgHeroStarUpReq): SlgHeroStarUpResp {
+        // 1. 校验英雄配置与星级上限，计算招募或升星所需的信物数量并扣减
         slgCityManager.ensureInitialized(player)
         if (SlgHeroConfigModule.getConfig(request.heroId) == null) {
             return SlgHeroStarUpResp.newBuilder().setCode(ErrorCode.SlgHeroNotFound).build()
@@ -88,6 +91,7 @@ object SlgHeroManager : IService {
         if (!itemService.costItems(player, mapOf(SlgConfigModule.ITEM_HERO_TOKEN to tokenCost))) {
             return SlgHeroStarUpResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
+        // 2. 新建或升星英雄并写入主档，刷新战力榜后返回最新英雄与属性面板
         val nextHero = existing?.copy(star = existing.star + 1)
             ?: SlgHeroData(heroId = request.heroId, level = 1, star = 1)
         val updatedHeroes = player.dbPlayer.slgData.heroes + (nextHero.heroId to nextHero)
@@ -107,6 +111,7 @@ object SlgHeroManager : IService {
      功能：消耗英雄信物提升英雄主动大招或被动技能等级。
      */
     suspend fun handleHeroSkillUp(player: Player, request: SlgHeroSkillUpReq): SlgHeroSkillUpResp {
+        // 1. 校验英雄存在性、技能槽位与等级上限，并扣除对应数量的英雄信物
         slgCityManager.ensureInitialized(player)
         val existing = player.dbPlayer.slgData.heroes[request.heroId]
             ?: return SlgHeroSkillUpResp.newBuilder().setCode(ErrorCode.SlgHeroNotFound).build()
@@ -121,6 +126,7 @@ object SlgHeroManager : IService {
         if (!itemService.costItems(player, mapOf(SlgConfigModule.ITEM_HERO_TOKEN to currentSkillLv.toLong()))) {
             return SlgHeroSkillUpResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
+        // 2. 提升目标技能等级、更新主档并同步战力与榜单后返回响应
         val nextHero = if (request.skillSlot == 1) {
             existing.copy(activeSkillLv = existing.activeSkillLv + 1)
         } else {
@@ -143,6 +149,7 @@ object SlgHeroManager : IService {
      功能：保存玩家的英雄带兵预设编队（支持 1~5 号槽位）。
      */
     fun handleFormationSave(player: Player, request: SlgFormationSaveReq): SlgFormationSaveResp {
+        // 1. 校验槽位范围、出战英雄人数以及所有英雄均已拥有
         slgCityManager.ensureInitialized(player)
         val preset = request.preset
         val slot = preset.slotIndex
@@ -154,6 +161,7 @@ object SlgHeroManager : IService {
         if (distinctHeroes.any { it !in ownedHeroes }) {
             return SlgFormationSaveResp.newBuilder().setCode(ErrorCode.SlgHeroNotFound).build()
         }
+        // 2. 清洗兵力配置并覆盖保存对应槽位的预设编队
         val cleanUnits = preset.unitId2CountMapMap.filterValues { it > 0 }
         val newFormation = SlgFormationData(
             slotIndex = slot,
@@ -165,6 +173,7 @@ object SlgHeroManager : IService {
         player.dbPlayer = player.dbPlayer.copy(
             slgData = player.dbPlayer.slgData.copy(formations = updatedFormations),
         )
+        // 3. 组装按槽位排序的全部预设列表返回给客户端
         val respBuilder = SlgFormationSaveResp.newBuilder().setCode(ErrorCode.ErrOk)
         for (item in updatedFormations.values.sortedBy { it.slotIndex }) {
             respBuilder.addPresets(
@@ -183,6 +192,7 @@ object SlgHeroManager : IService {
      功能：为参战英雄结算实战经验并自动升级。
      */
     fun grantBattleExp(player: Player, heroIds: List<Int>, expGain: Int) {
+        // 1. 遍历参战英雄逐一累加实战经验并触发升级
         if (expGain <= 0 || heroIds.isEmpty()) {
             return
         }
@@ -196,6 +206,7 @@ object SlgHeroManager : IService {
                 changed = true
             }
         }
+        // 2. 若任意英雄经验或等级变化则回写主档并重算战力
         if (changed) {
             player.dbPlayer = player.dbPlayer.copy(
                 slgData = player.dbPlayer.slgData.copy(heroes = heroesTmp),
@@ -219,6 +230,7 @@ object SlgHeroManager : IService {
     }
 
     private fun applyExpGain(hero: SlgHeroData, expGain: Int): SlgHeroData {
+        // 1. 累加经验并循环消耗升级阈值提升英雄等级
         var level = hero.level
         var exp = hero.exp + expGain
         while (level < MAX_HERO_LEVEL) {
@@ -230,6 +242,7 @@ object SlgHeroManager : IService {
                 break
             }
         }
+        // 2. 满级后溢出经验清零并返回更新后的英雄快照
         if (level >= MAX_HERO_LEVEL) {
             exp = 0
         }

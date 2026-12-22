@@ -119,13 +119,13 @@ class PlayerActorHandler : IActorHandler {
 
             /*******************玩家请求*******************/
 
-            //功能：（账号 Actor 转发角色登录）加载或创建玩家档案，绑定会话并检查是否需要恢复未结束对局。
+            //功能：（Game.AccountActor -> Game.PlayerActor）角色登录时加载或创建玩家档案，绑定会话并检查是否需要恢复未结束对局。
             protoRequestSpawn<PlayerLoginAsk, PlayerLoginAnswer> { actor, spawning ->
                 playerService.handlePlayerLogin(actor, this, spawning)
                 PlayerLoginAnswer.newBuilder().setOk(true).build()
             }
 
-            //功能：（账号 Actor 转发）按消息号处理领豆、匹配、排行等请求，或转交相应的房间及社交服务。
+            //功能：（Game.AccountActor -> Game.PlayerActor）按消息号处理领豆、匹配、排行等请求，或转交相应的房间及社交服务。
             protoRequest<PlayerClientMsgAsk, PlayerClientMsgAnswer> { actor ->
                 playerService.dispatchPlayerRequest(actor, this)
                 PlayerClientMsgAnswer.newBuilder().setOk(true).build()

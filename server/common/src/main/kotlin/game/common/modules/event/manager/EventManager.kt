@@ -72,9 +72,11 @@ object EventManager : IService {
         event: IEventData,
         onListenerFailure: ((Class<*>, Exception) -> Unit)? = null
     ) {
+        // 1. 加锁读取当前事件类型对应的不可变监听快照
         val listeners = synchronized(eventClass2ListenerListMap) {
             eventClass2ListenerListMap[event.javaClass].orEmpty()
         }
+        // 2. 按注册顺序在发布者协程内串行执行各监听，检查协程取消状态
         for (listener in listeners) {
             currentCoroutineContext().ensureActive()
             try {
@@ -82,6 +84,7 @@ object EventManager : IService {
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (failure: Exception) {
+                // 3. 记录监听异常，未提供失败回调时向上抛出，否则通知回调并继续后续监听
                 logger.error(failure) {
                     "事件监听失败：事件=${event.javaClass.name}，订阅者=${listener.subscriberClass.name}"
                 }

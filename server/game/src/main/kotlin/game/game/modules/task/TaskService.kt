@@ -83,6 +83,7 @@ object TaskService : IService {
     }
 
     private suspend fun onChangeToTaskTypeCountEvent(eventData: IPlayerEventData) {
+        // 1. 若属于对局结算事件，先按周期与 replayId 去重记录有效对局元数据
         val onlinePlayer = eventData.player ?: return
         var targetOwnerSet: Set<Int>? = null
         if (eventData is PlayerGameSettledEventData) {
@@ -96,10 +97,12 @@ object TaskService : IService {
             }
             targetOwnerSet = eligibleOwnerSet
         }
+        // 2. 将业务事件转换为标准任务计数/状态事件列表
         val taskEventList = taskCountManager.createTaskTypeCountEventDataList(eventData, targetOwnerSet)
         if (taskEventList.isEmpty()) {
             return
         }
+        // 3. 依次派发任务变化事件，若主档任务数据产生变动则推送最新任务列表
         val beforeProfile = onlinePlayer.dbPlayer
         for (taskEvent in taskEventList) {
             eventService.sendEventData(taskEvent)
@@ -184,6 +187,7 @@ object TaskService : IService {
         earnedBeans: Long,
         happenedAtMillis: Long,
     ): DbPlayer {
+        // 1. 校验存在有效捕鱼计数并构造离线捕鱼事件数据
         if (caughtCount <= 0 && bossCaughtCount <= 0) {
             return profile
         }
@@ -195,6 +199,7 @@ object TaskService : IService {
             earnedBeans = earnedBeans,
             happenedAtMillis = if (happenedAtMillis > 0L) happenedAtMillis else nowMillis,
         )
+        // 2. 转换为任务计数事件并依次推进离线玩家任务进度
         var currentProfile = profile
         val taskEventList = taskCountManager.createTaskTypeCountEventDataList(fishEvent)
         for (taskEvent in taskEventList) {
@@ -207,6 +212,7 @@ object TaskService : IService {
      功能：离线英雄峡谷终局结算复用同一套计数型与状态型任务推进链路（含对局数/胜场/击杀助攻/推塔），返回更新后的玩家主档。
      */
     fun recordOfflineMobaSettlement(profile: DbPlayer, settlement: GameMobaSettleAsk): DbPlayer {
+        // 1. 推进 MOBA 离线终局对局数与胜场等通用结算任务
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromMoba(
             player = null,
@@ -214,6 +220,7 @@ object TaskService : IService {
             nowMillis = nowMillis,
         )
         var currentProfile = applyOfflineSettledEvent(profile, settledEvent, nowMillis)
+        // 2. 若本局包含击杀助攻或推塔统计，继续推进对应专项计数任务
         val killAssist = settlement.kills + settlement.assists
         if (killAssist > 0 || settlement.towersDestroyed > 0) {
             val mobaEvent = PlayerMobaStatsEventData(
@@ -235,10 +242,12 @@ object TaskService : IService {
         settledEvent: PlayerGameSettledEventData,
         nowMillis: Long,
     ): DbPlayer {
+        // 1. 记录离线结算去重元数据并获取允许推进任务的周期归属集合
         val (metaUpdatedProfile, eligibleOwnerSet) = taskManager.recordSettlementMeta(profile, settledEvent)
         if (eligibleOwnerSet.isEmpty()) {
             return metaUpdatedProfile
         }
+        // 2. 转换为任务计数/状态事件并逐条更新离线玩家主档任务进度
         var currentProfile = metaUpdatedProfile
         val taskEventList = taskCountManager.createTaskTypeCountEventDataList(settledEvent, eligibleOwnerSet)
         for (taskEvent in taskEventList) {
@@ -251,11 +260,13 @@ object TaskService : IService {
      功能：查询当前玩家全部归属的任务进度及活跃度档位。
      */
     suspend fun handleTaskList(player: Player) {
+        // 1. 按当前逻辑时间刷新玩家全部周期任务及状态型任务进度
         val nowMillis = GameClock.nowMillis()
         val refreshedProfile = taskManager.refreshPlayerAllTask(player.dbPlayer, nowMillis)
         if (refreshedProfile !== player.dbPlayer) {
             player.dbPlayer = refreshedProfile
         }
+        // 2. 组装全归属任务页签响应并推送给客户端
         playerService.postToClient(
             player,
             TaskListResp.newBuilder()
@@ -269,12 +280,14 @@ object TaskService : IService {
      功能：在玩家邮箱内校验周期、领取任务与活跃度档位奖励，并同步最新豆数与榜单。
      */
     suspend fun handleTaskClaim(player: Player, request: TaskClaimReq) {
+        // 1. 执行任务/活跃度领奖校验与发奖，并更新内存玩家档案
         val nowMillis = GameClock.nowMillis()
         val profileBeforeClaim = player.dbPlayer
         val (errorCode, profileAfterClaim) = taskManager.claim(profileBeforeClaim, request, nowMillis)
         if (profileAfterClaim !== profileBeforeClaim) {
             player.dbPlayer = profileAfterClaim
         }
+        // 2. 计算实际增豆量，领奖成功时同步资产给客户端并回发领奖结果
         val addedBeans = if (errorCode == ErrorCode.ErrOk) {
             profileAfterClaim.beans - profileBeforeClaim.beans
         } else {
@@ -291,6 +304,7 @@ object TaskService : IService {
                 .addAllPages(taskProtoManager.buildAllPages(player.dbPlayer, nowMillis))
                 .build(),
         )
+        // 3. 领奖成功后同步更新排行榜与 Center 在线摘要
         if (errorCode == ErrorCode.ErrOk) {
             rankService.syncPlayerRank(player.dbPlayer)
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)

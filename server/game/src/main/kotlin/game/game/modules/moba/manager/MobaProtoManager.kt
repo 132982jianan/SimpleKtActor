@@ -20,7 +20,9 @@ object MobaProtoManager : IService {
      功能：组装 3 种英雄峡谷模式展示项列表。
      */
     fun buildModeItems(): List<MobaModeItem> {
+        // 1. 遍历排序后的 MOBA 模式配置并映射为客户端展示项协议
         return MobaConfigModule.sortedModeList.map { cfg ->
+            // 2. 解析模式枚举并填充入场豆、奖励、积分与人数门槛字段
             val modeEnum = MobaModeType.forNumber(cfg.modeId) ?: MobaModeType.MobaModeUnknown
             MobaModeItem.newBuilder()
                 .setModeType(modeEnum)
@@ -56,10 +58,12 @@ object MobaProtoManager : IService {
      功能：将持久化 DbMobaReplay 组装为本人视角的 72h 回放摘要项。
      */
     fun buildReplaySummary(replay: DbMobaReplay, playerId: Long): MobaReplaySummary {
+        // 1. 定位本人结算项并统计蓝红双方总击杀数
         val mySettle = replay.settleList.firstOrNull { !it.isBot && it.playerId == playerId }
         val blueKills = replay.settleList.filter { it.team == 1 }.sumOf { it.kills }
         val redKills = replay.settleList.filter { it.team == 2 }.sumOf { it.kills }
         val myTeam = mySettle?.team ?: 1
+        // 2. 组装本人视角的回放摘要协议
         return MobaReplaySummary.newBuilder()
             .setReplayId(replay._id)
             .setModeType(MobaModeType.forNumber(replay.modeType) ?: MobaModeType.MobaModeUnknown)

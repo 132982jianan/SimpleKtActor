@@ -36,14 +36,17 @@ class SlgEffectExecutorManager : IService {
      功能：计算兵种克制万分比加成（步克骑、骑克弓法、弓法克步各 +1500 万分比即 +15%）。
      */
     fun classCounterBonusBp(attackerClass: Int, defenderClass: Int): Int {
+        // 1. 判定步兵克骑兵加成
         if (attackerClass == ESlgUnitClass.infantry && defenderClass == ESlgUnitClass.cavalry) {
             return 1500
         }
+        // 2. 判定骑兵克弓兵/法师加成
         if (attackerClass == ESlgUnitClass.cavalry &&
             (defenderClass == ESlgUnitClass.archer || defenderClass == ESlgUnitClass.mage)
         ) {
             return 1500
         }
+        // 3. 判定弓兵/法师克步兵加成，其余组合无克制
         if ((attackerClass == ESlgUnitClass.archer || attackerClass == ESlgUnitClass.mage) &&
             defenderClass == ESlgUnitClass.infantry
         ) {
@@ -80,6 +83,7 @@ class SlgEffectExecutorManager : IService {
         multiTargetIdx: Int,
         random: Random,
     ): Pair<Int, Boolean> {
+        // 1. 校验攻守双方存活并计算双方即时有效属性与基础核心伤害
         if (!attacker.isAlive || !defender.isAlive) {
             return 0 to false
         }
@@ -91,6 +95,7 @@ class SlgEffectExecutorManager : IService {
         } else {
             sqrtTroops * (atkAttr.atk.toDouble() * factorX100 / 100.0) / (defAttr.def.toDouble() + 100.0)
         }
+        // 2. 叠加兵种克制、多队夹击、AOE 多目标衰减、增减伤、暴击与随机浮动系数
         val counterBp = classCounterBonusBp(attacker.unitClass, defender.unitClass)
         val flankBp = flankingBonusBp(state, defender)
         val multiDecay = if (multiTargetIdx <= 0) {
@@ -115,6 +120,7 @@ class SlgEffectExecutorManager : IService {
             .toInt()
             .coerceAtLeast(1)
 
+        // 3. 非真伤优先由护盾吸收，再按三段战损配比扣减兵力并累计攻击方击杀统计
         var remaining = finalDmg
         if (!isTrueDamage && defender.shieldPool > 0) {
             val absorbed = minOf(defender.shieldPool, remaining)
@@ -144,6 +150,7 @@ class SlgEffectExecutorManager : IService {
         events: MutableList<SlgBattleEventFrame>,
         random: Random,
     ) {
+        // 1. 顺序遍历技能下挂载的每条原子效果并解析实际生效目标
         for (effect in effects) {
             val resolvedTargets = when (effect.targetOverride) {
                 1 -> listOf(caster)
@@ -153,6 +160,7 @@ class SlgEffectExecutorManager : IService {
             if (resolvedTargets.isEmpty()) {
                 continue
             }
+            // 2. 按原子效果类型分发执行（伤害/治疗/护盾/怒气/Buff/驱散/连击）并记录战斗事件帧
             when (effect.effectType) {
                 ESlgEffectType.direct_damage,
                 ESlgEffectType.skill_damage,

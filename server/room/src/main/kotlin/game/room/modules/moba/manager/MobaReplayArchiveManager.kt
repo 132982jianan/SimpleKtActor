@@ -210,11 +210,13 @@ object MobaReplayArchiveManager : IService {
         actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
+        // 1. 幂等关闭房间状态并取消全部阶段与帧同步计时器
         if (state.closed) {
             return
         }
         state.phase = MobaRoomPhase.CLOSED
         state.cancelAllTimers()
+        // 2. 通知 Center 注销全员路由并关闭房间 Actor
         val humanPlayerIds = state.humanSeats().map { it.playerId }
         notifyCenterRoomFinished(state.roomId, humanPlayerIds)
         logger.info { "英雄峡谷全员离线超限自动销毁: roomId=${state.roomId}, humans=${humanPlayerIds.size}" }
@@ -229,11 +231,13 @@ object MobaReplayArchiveManager : IService {
         state: MobaRoomActorState,
         reason: String,
     ) {
+        // 1. 幂等标记房间关闭并取消全部计时器
         if (state.closed) {
             return
         }
         state.phase = MobaRoomPhase.CLOSED
         state.cancelAllTimers()
+        // 2. 通知各真人所属 Game 节点安全终止对局（5v5 匹配场同步退还入场豆）
         val refundEntry = state.modeType == MobaModeType.MobaModePvpMatch
         val nowMillis = GameClock.nowMillis()
         for (seatState in state.humanSeats()) {
@@ -254,6 +258,7 @@ object MobaReplayArchiveManager : IService {
                 )
             }
         }
+        // 3. 通知 Center 释放房间路由并关闭 Actor
         notifyCenterRoomFinished(state.roomId, state.humanSeats().map { it.playerId })
         logger.info { "Room 停服安全中止英雄峡谷房间: roomId=${state.roomId}, reason=$reason, refundEntry=$refundEntry" }
         actor.close()
@@ -264,7 +269,9 @@ object MobaReplayArchiveManager : IService {
         winnerTeam: Int,
         seatIndex2StatsMap: Map<Int, MobaPlayerBattleStats>,
     ): MobaSeatState? {
+        // 1. 优先限定在获胜阵营内筛选候选席位（无则退回全员）
         val candidates = state.seats.filter { it.team == winnerTeam }.ifEmpty { state.seats }
+        // 2. 按 KDA、推塔与英雄伤害加权评分挑选最高分席位（同分优先真人）
         return candidates.maxByOrNull { seatState ->
             val stats = seatIndex2StatsMap[seatState.seat]
             val kdaScore = if (stats != null) {

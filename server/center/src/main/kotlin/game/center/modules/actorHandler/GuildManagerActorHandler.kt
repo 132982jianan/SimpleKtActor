@@ -31,6 +31,9 @@ class GuildManagerActorHandler : IActorHandler {
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
 
+    /*
+     功能：注册 GuildManagerActor 支持的全部消息处理器。
+     */
     override fun registerHandlers() {
         actorManagerService.serve<GuildManagerActorId, GuildManagerActorState> {
 

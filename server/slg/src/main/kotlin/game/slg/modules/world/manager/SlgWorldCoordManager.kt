@@ -187,11 +187,13 @@ class SlgWorldCoordManager : IService {
         attackerPlayerId: Long,
         maxWallHp: Int,
     ) {
+        // 1. 校验防守方玩家 ID 并通过并发去重集合防止同一玩家重复飞城
         if (defenderPlayerId <= 0L || !flyAwayInProgressSet.add(defenderPlayerId)) {
             return
         }
         flyAwayScope.launch {
             try {
+                // 2. 在独立协程内执行随机迁城，成功后再将新主城城墙耐久重置为满值
                 val relocated = relocateCity(
                     SlgRelocateCityAsk.newBuilder()
                         .setMapId(mapId)
@@ -220,6 +222,7 @@ class SlgWorldCoordManager : IService {
                             .build(),
                     )
                 }
+                // 3. 通知防守方所属 Game 节点更新坐标耐久，并通过 Center 发送城破飞城战报邮件
                 val liveGameNodeId = runCatching {
                     PlayerOnlineService.getOnlineGameNodeId(defenderPlayerId)
                 }.getOrNull() ?: 1
@@ -300,6 +303,7 @@ class SlgWorldCoordManager : IService {
      功能：初始化整张 600×600 SLG 大地图（起服恢复补偿 -> 确保帝国王座/关隘/圣坛存在 -> 启动单写 SlgWorldCoordActor -> 装配 36 个 RegionActor）。
      */
     suspend fun initWorld(mapId: Int) {
+        // 1. 初始化地形位图、执行 MongoDB 启动补偿恢复并确保王座/关隘/圣坛存在
         activeMapId = mapId
         shuttingDown.set(false)
         terrainMap = SlgTerrainMap(SlgConfigModule.mapSize)
@@ -308,6 +312,7 @@ class SlgWorldCoordManager : IService {
         val allObjs = recovery.recoveredObjs.toMutableList()
         ensureStrategicNodes(mapId, allObjs)
 
+        // 2. 按分块网格拆分实体与部队，构建单写世界协调器初始权威索引
         val gridCount = SlgConfigModule.regionGridCount
         val objsByRegion = HashMap<Pair<Int, Int>, MutableList<DbSlgMapObj>>()
         val troopsByRegion = HashMap<Pair<Int, Int>, MutableList<DbSlgTroop>>()
@@ -327,6 +332,7 @@ class SlgWorldCoordManager : IService {
             }
         }
 
+        // 3. 激活 SlgWorldCoordActor 发布只读投影，再依次装配全部 36 个 RegionActor
         // 先在 SlgWorldCoordActor 邮箱内落定单写权威状态并发布全量只读投影
         mapId2PendingInitStateMap[mapId] = initialState
         actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldCoordInitAsk, SlgWorldCoordInitAnswer>(
@@ -439,12 +445,14 @@ class SlgWorldCoordManager : IService {
      功能：运维负载监控与 KvK 赛终分批清场（action=3 分批清场进入 SlgWorldCoordActor 单写仲裁，纯监控直接无锁读投影）。
      */
     suspend fun adminMapControl(ask: SlgAdminMapControlAsk): SlgAdminMapControlAnswer {
+        // 1. 分批清场写操作路由进 SlgWorldCoordActor 单写邮箱串行仲裁
         if (ask.action == 3) {
             return actorManagerService.callProto<SlgWorldCoordActorId, SlgAdminMapControlAsk, SlgAdminMapControlAnswer>(
                 SlgWorldCoordActorId(ask.mapId),
                 ask,
             ) ?: SlgAdminMapControlAnswer.newBuilder().setOk(false).setMessage("世界协调器繁忙").build()
         }
+        // 2. 纯监控查询直接无锁汇总各只读投影与活跃服务计数
         return SlgAdminMapControlAnswer.newBuilder()
             .setOk(true)
             .setCityCount(playerId2CityObjReadMap.size)
@@ -480,6 +488,7 @@ class SlgWorldCoordManager : IService {
      功能：SlgWorldCoordActor 串行幂等创建或恢复玩家主城（杜绝同一玩家并发双城）。
      */
     suspend fun handleSpawnCity(actor: SlgWorldCoordActor, ask: SlgSpawnCityAsk): SlgSpawnCityAnswer {
+        // 1. 校验未处于停服态并检查玩家是否已存在主城（幂等返回）
         val state = actor.state
         if (state.shuttingDown) {
             return SlgSpawnCityAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
@@ -493,6 +502,7 @@ class SlgWorldCoordManager : IService {
                 .setY(existing.y)
                 .build()
         }
+        // 2. 依次尝试候选出生分块落城，成功后写入权威索引与只读投影
         val candidates = pickSpawnRegions(ask.homeSectorId, ask.spawnZoneMode)
         for ((rx, ry) in candidates) {
             val answer = actorManagerService.callProto<SlgRegionActorId, SlgSpawnCityAsk, SlgSpawnCityAnswer>(
@@ -536,6 +546,7 @@ class SlgWorldCoordManager : IService {
         actor: SlgWorldCoordActor,
         ask: SlgRemoveCityForMigrateAsk,
     ): SlgRemoveCityForMigrateAnswer {
+        // 1. 非强制摘城时串行校验玩家无在途部队与活跃集结
         val state = actor.state
         if (!ask.forceRemove) {
             val activeTroops = state.playerId2TroopIdSetMap[ask.playerId]?.size ?: 0
@@ -544,12 +555,14 @@ class SlgWorldCoordManager : IService {
                 return SlgRemoveCityForMigrateAnswer.newBuilder().setCode(ErrorCode.SlgMigrateHasMarch).build()
             }
         }
+        // 2. 定位原主城所属分块并同步通知该 RegionActor 摘城
         val city = state.playerId2CityObjMap[ask.playerId]
             ?: return SlgRemoveCityForMigrateAnswer.newBuilder().setCode(ErrorCode.ErrOk).build()
         val answer = actorManagerService.callProto<SlgRegionActorId, SlgRemoveCityForMigrateAsk, SlgRemoveCityForMigrateAnswer>(
             SlgRegionActorId(ask.mapId, city.regionX, city.regionY),
             ask,
         ) ?: return SlgRemoveCityForMigrateAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
+        // 3. 摘城成功后同步清理权威状态与无锁只读投影
         if (answer.code == ErrorCode.ErrOk) {
             removeCityFromStateAndProjection(state, ask.playerId, city._id)
         }
@@ -563,6 +576,7 @@ class SlgWorldCoordManager : IService {
         actor: SlgWorldCoordActor,
         ask: SlgToggleCrossShadowAsk,
     ): SlgToggleCrossShadowAnswer {
+        // 1. 定位玩家主城并同步调用所属 RegionActor 切换跨服虚影状态
         val state = actor.state
         val city = state.playerId2CityObjMap[ask.playerId]
             ?: return SlgToggleCrossShadowAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
@@ -570,6 +584,7 @@ class SlgWorldCoordManager : IService {
             SlgRegionActorId(ask.mapId, city.regionX, city.regionY),
             ask,
         ) ?: return SlgToggleCrossShadowAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
+        // 2. 切换成功后更新主城权威快照与只读投影
         if (answer.code == ErrorCode.ErrOk) {
             putCityInStateAndProjection(state, city.copy(crossShadow = ask.shadowOn))
         }
@@ -580,6 +595,7 @@ class SlgWorldCoordManager : IService {
      功能：SlgWorldCoordActor 串行执行随机或定点迁城（支持同分块迁城与跨分块先建后摘组合迁城）。
      */
     suspend fun handleRelocateCity(actor: SlgWorldCoordActor, ask: SlgRelocateCityAsk): SlgRelocateCityAnswer {
+        // 1. 校验未停服与原主城存在，并解析随机或定点目标分块坐标
         val state = actor.state
         if (state.shuttingDown) {
             return SlgRelocateCityAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
@@ -592,6 +608,7 @@ class SlgWorldCoordManager : IService {
             val outer = pickSpawnRegions(city.homeSectorId, 0)
             outer[Random.nextInt(outer.size)]
         }
+        // 2. 同分块迁城直接委托原 RegionActor 原地更新并同步主城投影
         if (targetRx == city.regionX && targetRy == city.regionY) {
             val answer = actorManagerService.callProto<SlgRegionActorId, SlgRelocateCityAsk, SlgRelocateCityAnswer>(
                 SlgRegionActorId(ask.mapId, city.regionX, city.regionY),
@@ -603,6 +620,7 @@ class SlgWorldCoordManager : IService {
             return answer
         }
 
+        // 3. 跨分块迁城采用「先在新分块复用 ID 落城 -> 再从旧分块摘除内存 -> 更新全局索引投影」
         // 跨分块迁城：复用原 city._id 在新分块落城并原地原子覆盖 MongoDB（避免唯一索引 E11000 冲突），成功后再从旧分块内存摘除
         val spawnAskBuilder = SlgSpawnCityAsk.newBuilder()
             .setMapId(ask.mapId)
@@ -660,6 +678,7 @@ class SlgWorldCoordManager : IService {
      功能：SlgWorldCoordActor 串行同步主城等级、战力、护盾与联盟归属变更，并同步刷新该玩家跨分块在途部队的联盟归属。
      */
     suspend fun handleSyncCityState(actor: SlgWorldCoordActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
+        // 1. 定位主城、构造更新后快照并同步通知主城所在 RegionActor
         val state = actor.state
         val city = state.playerId2CityObjMap[ask.playerId]
             ?: return SlgSyncCityStateAnswer.newBuilder().setOk(false).build()
@@ -677,6 +696,7 @@ class SlgWorldCoordManager : IService {
             SlgRegionActorId(ask.mapId, city.regionX, city.regionY),
             ask,
         ) ?: return SlgSyncCityStateAnswer.newBuilder().setOk(false).build()
+        // 2. 更新主城只读投影；若联盟归属发生变化则异步广播至该玩家在途部队所在的其他分块
         if (answer.ok) {
             putCityInStateAndProjection(state, updated)
             if (guildChanged) {
@@ -701,6 +721,7 @@ class SlgWorldCoordManager : IService {
      功能：SlgWorldCoordActor 串行放置联盟旗帜/要塞并登记联盟疆域中心。
      */
     suspend fun handleBuildGuildFlag(actor: SlgWorldCoordActor, ask: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
+        // 1. 校验未停服并委托目标坐标所属 RegionActor 放置联盟旗帜/要塞
         val state = actor.state
         if (state.shuttingDown) {
             return SlgBuildGuildFlagAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
@@ -710,6 +731,7 @@ class SlgWorldCoordManager : IService {
             SlgRegionActorId(ask.mapId, rx, ry),
             ask,
         ) ?: return SlgBuildGuildFlagAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
+        // 2. 放置成功后登记实体分块索引与联盟疆域中心只读投影
         if (answer.code == ErrorCode.ErrOk && ask.guildId > 0L) {
             val pair = rx to ry
             state.objId2RegionPairMap[answer.objId] = pair
@@ -728,6 +750,7 @@ class SlgWorldCoordManager : IService {
         actor: SlgWorldCoordActor,
         ask: SlgAdminMapControlAsk,
     ): SlgAdminMapControlAnswer {
+        // 1. 采集当前世界协调器各项权威运行指标
         val state = actor.state
         val builder = SlgAdminMapControlAnswer.newBuilder()
             .setOk(true)
@@ -736,6 +759,7 @@ class SlgWorldCoordManager : IService {
             .setBattleCount(slgBattleService.getActiveBattleCount())
             .setRallyCount(slgRallyService.getActiveRallyCount())
             .setWatcherCount(state.watcherPlayerIdSet.size)
+        // 2. action=3 时按批次上限串行执行强制摘城清场并记录返乡玩家列表
         if (ask.action == 3) {
             val limit = ask.batchLimit.coerceIn(1, 500)
             val targets = state.playerId2CityObjMap.keys.take(limit)
@@ -762,6 +786,7 @@ class SlgWorldCoordManager : IService {
      功能：SlgWorldCoordActor 串行处理部队分块索引增删改，并发布不可变 Set<Long> 快照到只读投影。
      */
     fun handleTroopIndexSync(actor: SlgWorldCoordActor, ask: SlgWorldTroopIndexSyncAsk) {
+        // 1. 移除模式下同步删除部队分块索引并刷新玩家在外部队不可变快照
         val state = actor.state
         if (ask.remove) {
             state.troopId2RegionPairMap.remove(ask.troopId)
@@ -780,6 +805,7 @@ class SlgWorldCoordManager : IService {
             }
             return
         }
+        // 2. 更新模式下写入最新所属分块坐标并发布更新后的玩家部队集合快照
         val pair = ask.regionX to ask.regionY
         state.troopId2RegionPairMap[ask.troopId] = pair
         troopId2RegionPairReadMap[ask.troopId] = pair
@@ -838,6 +864,7 @@ class SlgWorldCoordManager : IService {
      功能：多 Region 扇出视口订阅与无极缩放 LOD 汇总（zoomLod=2 附带全图宏观战略沙盘摘要）。
      */
     suspend fun subscribeViewport(ask: SlgSubscribeViewportAsk): SlgSubscribeViewportAnswer {
+        // 1. 首次订阅时异步登记全局观察者，并计算视口及 ±10 格缓冲覆盖的分块范围
         if (!watcherPlayerIdReadMap.containsKey(ask.playerId)) {
             actorManagerService.postProto(
                 SlgWorldCoordActorId(ask.mapId),
@@ -851,6 +878,7 @@ class SlgWorldCoordManager : IService {
         val minRy = ((ask.minY - 10) / regionSize).coerceIn(0, gridCount - 1)
         val maxRy = ((ask.maxY + 10) / regionSize).coerceIn(0, gridCount - 1)
 
+        // 2. 扇出调用覆盖范围内的全部 RegionActor 并按 ID 去重合并视口快照
         val mergedSnapshot = SlgViewportSnapshotPush.newBuilder()
             .setMapId(ask.mapId)
             .setMapSize(SlgConfigModule.mapSize)
@@ -883,6 +911,7 @@ class SlgWorldCoordManager : IService {
             }
         }
 
+        // 3. 封装视口快照回包，缩放至宏观层（LOD>=2）时附带全图战略沙盘数据
         val answerBuilder = SlgSubscribeViewportAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setSnapshot(mergedSnapshot.build())
@@ -913,6 +942,7 @@ class SlgWorldCoordManager : IService {
      功能：按 objId 优先无锁直读路由投影定位所属 Region 并返回静态实体详情（未命中时兜底扫描并异步补录索引）。
      */
     suspend fun getObjDetail(ask: SlgGetObjDetailAsk): SlgGetObjDetailAnswer {
+        // 1. 优先通过实体路由投影直接命中所属 RegionActor 查询详情
         val regionPair = objId2RegionPairReadMap[ask.objId]
         if (regionPair != null) {
             val answer = actorManagerService.callProto<SlgRegionActorId, SlgGetObjDetailAsk, SlgGetObjDetailAnswer>(
@@ -923,6 +953,7 @@ class SlgWorldCoordManager : IService {
                 return answer
             }
         }
+        // 2. 路由未命中时兜底扫描其余分块，找到后异步补录实体分块索引
         val gridCount = SlgConfigModule.regionGridCount
         for (ry in 0 until gridCount) {
             for (rx in 0 until gridCount) {
@@ -953,6 +984,7 @@ class SlgWorldCoordManager : IService {
      功能：雷达搜索周边匹配目标（由近及远排序 + Caffeine 记录近期已搜目标实现连续点击轮询，超时或轮询一圈后自动重新命中最近目标）。
      */
     suspend fun searchMapObj(ask: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
+        // 1. 获取并清理玩家按「地图+类型+等级」隔离的 Caffeine 搜索轮询历史缓存
         val visitedCache = if (ask.playerId > 0L) {
             val scopeKey = SearchHistoryScopeKey(
                 playerId = ask.playerId,
@@ -972,6 +1004,7 @@ class SlgWorldCoordManager : IService {
         }
         visitedCache?.cleanUp()
 
+        // 2. 合并短期已搜目标与请求显式排除集合，执行优先近距剪枝搜索
         val excludeIds = LinkedHashSet<Long>()
         if (visitedCache != null) {
             excludeIds.addAll(visitedCache.asMap().keys)
@@ -981,6 +1014,7 @@ class SlgWorldCoordManager : IService {
         }
 
         var result = findBestSearchTarget(ask, excludeIds)
+        // 3. 若本轮全部已轮询完毕则清空历史重头搜索，并记录本次命中目标供下次轮询排除
         if (!result.found && excludeIds.isNotEmpty()) {
             // 附近全部匹配目标本轮已轮询完毕：重置该玩家此类型搜索历史，重新从最近目标开始新一轮轮询
             visitedCache?.invalidateAll()
@@ -1000,6 +1034,7 @@ class SlgWorldCoordManager : IService {
         ask: SlgSearchMapObjAsk,
         excludeIds: Set<Long>,
     ): SlgSearchMapObjAnswer {
+        // 1. 计算全图各分块到搜索原点的最短下界距离并按由近及远排序
         val regionSize = SlgConfigModule.regionSize
         val gridCount = SlgConfigModule.regionGridCount
         val regionOrder = ArrayList<Triple<Int, Int, Double>>(gridCount * gridCount)
@@ -1011,6 +1046,7 @@ class SlgWorldCoordManager : IService {
         }
         regionOrder.sortBy { it.third }
 
+        // 2. 按距离序逐块查询并做距离下界精确剪枝，选出全局最优候选目标
         val regionAsk = ask.toBuilder()
             .clearExcludeObjIds()
             .addAllExcludeObjIds(excludeIds)
@@ -1054,6 +1090,7 @@ class SlgWorldCoordManager : IService {
                 bestDist = hypot(dx.toDouble(), dy.toDouble())
             }
         }
+        // 3. 封装最优命中结果或未找到回包
         return if (bestTarget != null) {
             SlgSearchMapObjAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -1070,10 +1107,12 @@ class SlgWorldCoordManager : IService {
     }
 
     private fun minDistToRegion(originX: Int, originY: Int, rx: Int, ry: Int, regionSize: Int): Double {
+        // 1. 计算目标分块对应的世界坐标矩形边界
         val minX = rx * regionSize
         val maxX = minX + regionSize - 1
         val minY = ry * regionSize
         val maxY = minY + regionSize - 1
+        // 2. 分别求原点到矩形 X/Y 轴区间外的最近偏移量并返回欧氏距离
         val dx = when {
             originX < minX -> (minX - originX).toDouble()
             originX > maxX -> (originX - maxX).toDouble()
@@ -1097,12 +1136,15 @@ class SlgWorldCoordManager : IService {
         bestLevel: Int,
         bestObjId: Long,
     ): Boolean {
+        // 1. 优先选择未被占用的空闲目标
         if (candOccupied != bestOccupied) {
             return !candOccupied
         }
+        // 2. 其次按距离平方由近及远排序
         if (candDistSq != bestDistSq) {
             return candDistSq < bestDistSq
         }
+        // 3. 距离相同时优先等级高、objId 小的稳定顺序
         if (candLevel != bestLevel) {
             return candLevel > bestLevel
         }
@@ -1125,6 +1167,7 @@ class SlgWorldCoordManager : IService {
      功能：创建一条出征部队并路由至出发分块（成功后经 SlgWorldCoordActor 同步写穿索引，保障出征后立即改道/加速必命中）。
      */
     suspend fun createMarch(ask: SlgCreateMarchAsk): SlgCreateMarchAnswer {
+        // 1. 校验未停服并将出征请求路由至出发坐标所属 RegionActor
         if (shuttingDown.get()) {
             return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
@@ -1133,6 +1176,7 @@ class SlgWorldCoordManager : IService {
             SlgRegionActorId(ask.mapId, rx, ry),
             ask,
         ) ?: return SlgCreateMarchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
+        // 2. 出征成功后同步写穿部队分块路由索引，确保后续改道/加速立即可查
         if (answer.code == ErrorCode.ErrOk && answer.hasTroop() && answer.troop.troopId > 0L) {
             actorManagerService.callProto<SlgWorldCoordActorId, SlgWorldTroopIndexSyncAsk, SlgWorldTroopIndexSyncAnswer>(
                 SlgWorldCoordActorId(ask.mapId),
@@ -1153,6 +1197,7 @@ class SlgWorldCoordManager : IService {
      功能：路由自由行军中途改道或战中拉扯至部队当前所在分块（无锁读投影，若恰逢跨区交接微秒窗口则自动向相邻分块兜底）。
      */
     suspend fun redirectMarch(ask: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
+        // 1. 通过部队路由投影直发目标所属 RegionActor 执行中途改道
         val pair = troopId2RegionPairReadMap[ask.request.troopId]
             ?: return SlgRedirectMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
         val direct = actorManagerService.callProto<SlgRegionActorId, SlgRedirectMarchAsk, SlgRedirectMarchAnswer>(
@@ -1162,6 +1207,7 @@ class SlgWorldCoordManager : IService {
         if (direct != null && direct.code != ErrorCode.SlgTroopNotFound) {
             return direct
         }
+        // 2. 若恰逢跨分块交接窗口未命中，依次探测相邻八分块兜底
         for ((nrx, nry) in neighborRegions(pair.first, pair.second)) {
             val retry = actorManagerService.callProto<SlgRegionActorId, SlgRedirectMarchAsk, SlgRedirectMarchAnswer>(
                 SlgRegionActorId(ask.mapId, nrx, nry),
@@ -1178,6 +1224,7 @@ class SlgWorldCoordManager : IService {
      功能：路由行军加速至部队当前所在分块（无锁读投影，若恰逢跨区交接窗口则自动邻区兜底）。
      */
     suspend fun speedupMarch(ask: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
+        // 1. 通过部队路由投影直发目标所属 RegionActor 执行行军加速
         val pair = troopId2RegionPairReadMap[ask.troopId]
             ?: return SlgSpeedupMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
         val direct = actorManagerService.callProto<SlgRegionActorId, SlgSpeedupMarchAsk, SlgSpeedupMarchAnswer>(
@@ -1187,6 +1234,7 @@ class SlgWorldCoordManager : IService {
         if (direct != null && direct.code != ErrorCode.SlgTroopNotFound) {
             return direct
         }
+        // 2. 若恰逢跨分块交接窗口未命中，依次探测相邻八分块兜底
         for ((nrx, nry) in neighborRegions(pair.first, pair.second)) {
             val retry = actorManagerService.callProto<SlgRegionActorId, SlgSpeedupMarchAsk, SlgSpeedupMarchAnswer>(
                 SlgRegionActorId(ask.mapId, nrx, nry),
@@ -1203,6 +1251,7 @@ class SlgWorldCoordManager : IService {
      功能：路由撤军/脱战至部队当前所在分块（无锁读投影，若恰逢跨区交接窗口则自动邻区兜底）。
      */
     suspend fun recallMarch(ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
+        // 1. 通过部队路由投影直发目标所属 RegionActor 执行撤军/脱战
         val pair = troopId2RegionPairReadMap[ask.troopId]
             ?: return SlgRecallMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
         val direct = actorManagerService.callProto<SlgRegionActorId, SlgRecallMarchAsk, SlgRecallMarchAnswer>(
@@ -1212,6 +1261,7 @@ class SlgWorldCoordManager : IService {
         if (direct != null && direct.code != ErrorCode.SlgTroopNotFound) {
             return direct
         }
+        // 2. 若恰逢跨分块交接窗口未命中，依次探测相邻八分块兜底
         for ((nrx, nry) in neighborRegions(pair.first, pair.second)) {
             val retry = actorManagerService.callProto<SlgRegionActorId, SlgRecallMarchAsk, SlgRecallMarchAnswer>(
                 SlgRegionActorId(ask.mapId, nrx, nry),
@@ -1242,9 +1292,11 @@ class SlgWorldCoordManager : IService {
      功能：无锁只读查询本图帝国王座、关隘与圣坛占领归属信息。
      */
     fun getWonderInfo(ask: SlgGetWonderInfoAsk): SlgGetWonderInfoAnswer {
+        // 1. 初始化王座与战略据点查询回包构建器
         val respBuilder = SlgWonderInfoResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setMapId(ask.mapId)
+        // 2. 遍历战略据点只读投影，提取帝国王座国王信息并组装全部据点列表
         for (node in objId2StrategicNodeReadMap.values) {
             if (node.objType == ESlgMapObjType.wonder) {
                 respBuilder.setKingPlayerId(node.ownerPlayerId)
@@ -1271,6 +1323,7 @@ class SlgWorldCoordManager : IService {
     // ==================== 内部辅助方法（权威态与只读投影同步） ====================
 
     private fun rebuildReadProjectionsFromState(state: SlgWorldCoordActorState) {
+        // 1. 全量重建主城（按玩家与按实体双键）及实体分块路由投影
         playerId2CityObjReadMap.clear()
         playerId2CityObjReadMap.putAll(state.playerId2CityObjMap)
 
@@ -1282,6 +1335,7 @@ class SlgWorldCoordManager : IService {
         objId2RegionPairReadMap.clear()
         objId2RegionPairReadMap.putAll(state.objId2RegionPairMap)
 
+        // 2. 全量重建部队分块路由与玩家在外部队不可变集合投影
         troopId2RegionPairReadMap.clear()
         troopId2RegionPairReadMap.putAll(state.troopId2RegionPairMap)
 
@@ -1292,6 +1346,7 @@ class SlgWorldCoordManager : IService {
             }
         }
 
+        // 3. 全量重建战略据点、联盟疆域中心与大地图观察者投影
         objId2StrategicNodeReadMap.clear()
         objId2StrategicNodeReadMap.putAll(state.objId2StrategicNodeMap)
 
@@ -1318,7 +1373,9 @@ class SlgWorldCoordManager : IService {
     }
 
     private fun putMapObjInStateAndProjection(state: SlgWorldCoordActorState, obj: DbSlgMapObj) {
+        // 1. 先更新单写者权威状态内的分类索引
         indexMapObjInState(state, obj)
+        // 2. 同步刷新实体路由、主城、战略据点与联盟疆域的无锁只读投影
         objId2RegionPairReadMap[obj._id] = obj.regionX to obj.regionY
         if (obj.objType == ESlgMapObjType.city && obj.ownerPlayerId > 0L) {
             playerId2CityObjReadMap[obj.ownerPlayerId] = obj
@@ -1347,11 +1404,13 @@ class SlgWorldCoordManager : IService {
     }
 
     private fun neighborRegions(rx: Int, ry: Int): List<Pair<Int, Int>> {
+        // 1. 扫描当前分块周围 3×3 邻域（排除自身）
         val gridCount = SlgConfigModule.regionGridCount
         val neighbors = ArrayList<Pair<Int, Int>>(8)
         for (dy in -1..1) {
             for (dx in -1..1) {
                 if (dx == 0 && dy == 0) continue
+                // 2. 过滤越界坐标后加入候选邻区列表
                 val nx = rx + dx
                 val ny = ry + dy
                 if (nx in 0 until gridCount && ny in 0 until gridCount) {
@@ -1363,6 +1422,7 @@ class SlgWorldCoordManager : IService {
     }
 
     private suspend fun ensureStrategicNodes(mapId: Int, allObjs: MutableList<DbSlgMapObj>) {
+        // 1. 构建已存在实体坐标签名集与 9 处核心战略据点预设清单
         val existingTypes = allObjs.map { it.objType to (it.x to it.y) }.toSet()
         val presets = listOf(
             StrategicPreset(ESlgMapObjType.wonder, 1201, "苍穹帝国王座", 298, 298, 4, 25, 25000),
@@ -1375,6 +1435,7 @@ class SlgWorldCoordManager : IService {
             StrategicPreset(ESlgMapObjType.altar, 1103, "疾行圣坛", 180, 420, 2, 10, 8000),
             StrategicPreset(ESlgMapObjType.altar, 1104, "睿智圣坛", 420, 420, 2, 10, 8000),
         )
+        // 2. 缺失的据点自动补建、落库并追加至启动实体列表
         for (preset in presets) {
             if ((preset.objType to (preset.x to preset.y)) in existingTypes) {
                 continue
@@ -1401,6 +1462,7 @@ class SlgWorldCoordManager : IService {
     }
 
     private fun pickSpawnRegions(homeSectorId: Int, spawnZoneMode: Int): List<Pair<Int, Int>> {
+        // 1. 跨服 KvK 阵营模式下按原服归属返回对应边角出生分块
         if (spawnZoneMode == 1) {
             return when (homeSectorId % 3) {
                 1 -> listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1)
@@ -1408,6 +1470,7 @@ class SlgWorldCoordManager : IService {
                 else -> listOf(2 to 5, 3 to 5, 1 to 5, 4 to 5)
             }
         }
+        // 2. 本服常规模式下随机打乱最外圈资源带分块作为落城候选序列
         val outerRing = listOf(
             0 to 0, 1 to 0, 2 to 0, 3 to 0, 4 to 0, 5 to 0,
             0 to 5, 1 to 5, 2 to 5, 3 to 5, 4 to 5, 5 to 5,
@@ -1418,6 +1481,7 @@ class SlgWorldCoordManager : IService {
     }
 
     private fun buildMacroMapPush(mapId: Int, playerId: Long): SlgMacroMapPush {
+        // 1. 汇总各联盟疆域中心圆点
         val builder = SlgMacroMapPush.newBuilder()
             .setMapId(mapId)
             .setServerTimeMs(GameClock.nowMillis())
@@ -1433,6 +1497,7 @@ class SlgWorldCoordManager : IService {
                     .build(),
             )
         }
+        // 2. 汇总帝国王座、关隘与圣坛等战略热点坐标
         for (node in objId2StrategicNodeReadMap.values) {
             val hType = when (node.objType) {
                 ESlgMapObjType.wonder -> 1
@@ -1449,6 +1514,7 @@ class SlgWorldCoordManager : IService {
                     .build(),
             )
         }
+        // 3. 叠加请求者自身主城锚点并返回全图宏观沙盘协议
         val myCity = playerId2CityObjReadMap[playerId]
         if (myCity != null) {
             builder.addHotspots(

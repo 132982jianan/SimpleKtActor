@@ -52,6 +52,7 @@ object MjRoomClaimManager : IService {
         isHaiDiCandidate: Boolean,
         isDiHuCandidate: Boolean,
     ): MjClaimWindowState? {
+        // 1. 逐位检查除出牌者外的三家是否可点炮胡、直杠、碰或（仅下家）吃牌
         val seat2OptionMap = LinkedHashMap<Int, MjClaimOption>(3)
         val nextSeat = (sourceSeat + 1) % 4
         for (offset in 1..3) {
@@ -85,6 +86,7 @@ object MjRoomClaimManager : IService {
             return null
         }
 
+        // 2. 创建出牌响应窗口、切入 MjPhaseClaimWindow 并启动响应倒计时
         val window = MjClaimWindowState(
             windowKind = MjClaimWindowKind.MjClaimWindowDiscard,
             sourceSeat = sourceSeat,
@@ -108,6 +110,7 @@ object MjRoomClaimManager : IService {
         sourceSeat: Int,
         targetTile: Int,
     ): MjClaimWindowState? {
+        // 1. 逐位检查除补杠者外的三家是否可抢杠胡（遵守过水不胡锁定）
         val seat2OptionMap = LinkedHashMap<Int, MjClaimOption>(3)
         for (offset in 1..3) {
             val seat = (sourceSeat + offset) % 4
@@ -131,6 +134,7 @@ object MjRoomClaimManager : IService {
             return null
         }
 
+        // 2. 创建抢杠胡响应窗口、切入 MjPhaseQiangGangWindow 并启动响应倒计时
         val window = MjClaimWindowState(
             windowKind = MjClaimWindowKind.MjClaimWindowQiangGang,
             sourceSeat = sourceSeat,
@@ -150,12 +154,14 @@ object MjRoomClaimManager : IService {
      功能：向响应窗口内的每名在线候选玩家私发其专属的 MjClaimPromptPush（防透视，不泄露他家候选操作）。
      */
     fun pushClaimPrompts(state: MjRoomActorState, window: MjClaimWindowState) {
+        // 1. 获取当前响应窗口剩余毫秒数并遍历全部候选座位
         val remainMs = window.remainingWindowMillis()
         for ((seat, option) in window.seat2OptionMap) {
             val player = state.getPlayerBySeat(seat) ?: continue
             if (!player.online) {
                 continue
             }
+            // 2. 为每位在线候选者构建并私发专属响应提示包
             val promptPush = MjClaimPromptPush.newBuilder()
                 .setRoomId(state.roomId)
                 .setWindowKind(window.windowKind)
@@ -179,6 +185,7 @@ object MjRoomClaimManager : IService {
         playerId: Long,
         request: MjChiReq,
     ): MjChiResp {
+        // 1. 校验响应窗口阶段、玩家候选资格及提交的两张手牌组合合法性
         val state = actor.state
         val window = state.claimWindow
         if (state.finished || state.phase != MjPhase.MjPhaseClaimWindow || window == null) {
@@ -199,6 +206,7 @@ object MjRoomClaimManager : IService {
             return MjChiResp.newBuilder().setCode(ErrorCode.MjCannotChi).build()
         }
 
+        // 2. 提交吃牌表态并即时评估窗口裁决
         submitClaimAndEvaluate(
             actor = actor,
             claim = MjSubmittedClaim(
@@ -219,6 +227,7 @@ object MjRoomClaimManager : IService {
         actor: MjRoomActor,
         playerId: Long,
     ): MjPengResp {
+        // 1. 校验响应窗口阶段、玩家归属与未重复提交的碰牌资格
         val state = actor.state
         val window = state.claimWindow
         if (state.finished || state.phase != MjPhase.MjPhaseClaimWindow || window == null) {
@@ -231,6 +240,7 @@ object MjRoomClaimManager : IService {
             return MjPengResp.newBuilder().setCode(ErrorCode.MjCannotPeng).build()
         }
 
+        // 2. 提交碰牌表态并即时评估窗口裁决
         submitClaimAndEvaluate(
             actor = actor,
             claim = MjSubmittedClaim(
@@ -249,6 +259,7 @@ object MjRoomClaimManager : IService {
         actor: MjRoomActor,
         playerId: Long,
     ): MjGangResp {
+        // 1. 校验响应窗口阶段、玩家归属与直杠候选资格
         val state = actor.state
         val window = state.claimWindow
         if (state.finished || state.phase != MjPhase.MjPhaseClaimWindow || window == null) {
@@ -261,6 +272,7 @@ object MjRoomClaimManager : IService {
             return MjGangResp.newBuilder().setCode(ErrorCode.MjCannotGang).build()
         }
 
+        // 2. 提交直杠表态并即时评估窗口裁决
         submitClaimAndEvaluate(
             actor = actor,
             claim = MjSubmittedClaim(
@@ -279,6 +291,7 @@ object MjRoomClaimManager : IService {
         actor: MjRoomActor,
         playerId: Long,
     ): MjHuResp {
+        // 1. 校验处于点炮或抢杠胡响应窗口且该玩家具备未提交的胡牌资格
         val state = actor.state
         val window = state.claimWindow
         val inClaimPhase = state.phase == MjPhase.MjPhaseClaimWindow || state.phase == MjPhase.MjPhaseQiangGangWindow
@@ -292,6 +305,7 @@ object MjRoomClaimManager : IService {
             return MjHuResp.newBuilder().setCode(ErrorCode.MjCannotHu).build()
         }
 
+        // 2. 提交胡牌表态并触发优先级评估
         submitClaimAndEvaluate(
             actor = actor,
             claim = MjSubmittedClaim(
@@ -310,6 +324,7 @@ object MjRoomClaimManager : IService {
         actor: MjRoomActor,
         playerId: Long,
     ): MjPassResp {
+        // 1. 校验处于有效响应窗口且该玩家尚未表态
         val state = actor.state
         val window = state.claimWindow
         val inClaimPhase = state.phase == MjPhase.MjPhaseClaimWindow || state.phase == MjPhase.MjPhaseQiangGangWindow
@@ -323,6 +338,7 @@ object MjRoomClaimManager : IService {
             return MjPassResp.newBuilder().setCode(ErrorCode.MjCannotPass).build()
         }
 
+        // 2. 提交过牌表态并即时评估窗口裁决
         submitClaimAndEvaluate(
             actor = actor,
             claim = MjSubmittedClaim(
@@ -341,12 +357,14 @@ object MjRoomClaimManager : IService {
         actor: MjRoomActor,
         claim: MjSubmittedClaim,
     ) {
+        // 1. 校验响应窗口有效性以及该座位属于未表态候选者
         val state = actor.state
         val window = state.claimWindow ?: return
         if (state.finished || claim.seat !in window.seat2OptionMap || claim.seat in window.seat2SubmittedMap) {
             return
         }
 
+        // 2. 若弃胡则开启过水不胡锁定，记录提交表态并尝试提前裁决
         val option = window.seat2OptionMap.getValue(claim.seat)
         if (claim.actionType == MjSubmittedClaim.ACTION_PASS && option.canHu) {
             state.getPlayerBySeat(claim.seat)?.passHuLocked = true
@@ -415,6 +433,7 @@ object MjRoomClaimManager : IService {
         window: MjClaimWindowState,
         huClaims: List<MjSubmittedClaim>,
     ) {
+        // 1. 关闭响应窗口与倒计时，按逆时针顺序整理胡牌玩家并从放炮/补杠方移除目标牌
         val state = actor.state
         state.claimWindow = null
         state.cancelTurnTimer()
@@ -435,6 +454,7 @@ object MjRoomClaimManager : IService {
             }
         }
 
+        // 2. 逐位为胡牌玩家补入胡张、评估番型并写入回放胡牌动作
         val winnerSeat2EvalMap = LinkedHashMap<Int, MjHuEvalResult>(orderedHuClaims.size)
         for (claim in orderedHuClaims) {
             val winnerPlayer = state.getPlayerBySeat(claim.seat) ?: continue
@@ -463,6 +483,7 @@ object MjRoomClaimManager : IService {
             )
         }
 
+        // 3. 判定终局类型（抢杠胡 / 一炮多响 / 点炮单响）并触发结算
         val endType = when {
             isQiangGang -> {
                 MjEndType.MjEndQiangGangHu
@@ -489,6 +510,7 @@ object MjRoomClaimManager : IService {
         window: MjClaimWindowState,
         claim: MjSubmittedClaim,
     ) {
+        // 1. 关闭响应窗口与倒计时，标记已发生副露并从出牌方牌河收回目标牌
         val state = actor.state
         state.claimWindow = null
         state.cancelTurnTimer()
@@ -501,6 +523,7 @@ object MjRoomClaimManager : IService {
             sourcePlayer.discards.removeAt(sourcePlayer.discards.size - 1)
         }
 
+        // 2. 按直杠/碰/吃分别扣手牌、记录副露与回放流水，并推动杠尾补摸或切入等待出牌
         when (claim.actionType) {
             MjSubmittedClaim.ACTION_ZHI_GANG -> {
                 val removeList = listOf(window.targetTile, window.targetTile, window.targetTile)
@@ -604,10 +627,12 @@ object MjRoomClaimManager : IService {
         actor: MjRoomActor,
         window: MjClaimWindowState,
     ) {
+        // 1. 清空响应窗口并取消倒计时
         val state = actor.state
         state.claimWindow = null
         state.cancelTurnTimer()
 
+        // 2. 抢杠窗口全过则继续完成补杠尾摸，出牌窗口全过则轮转下家正常摸牌
         if (window.windowKind == MjClaimWindowKind.MjClaimWindowQiangGang) {
             val sourcePlayer = state.getPlayerBySeat(window.sourceSeat) ?: return
             mjRoomPlayManager.completeBuGangAndDrawTail(actor, sourcePlayer, window.targetTile)

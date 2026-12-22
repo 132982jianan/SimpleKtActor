@@ -35,6 +35,9 @@ class MailManagerActorHandler : IActorHandler {
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
 
+    /*
+     功能：注册 MailManagerActor 支持的全部消息处理器。
+     */
     override fun registerHandlers() {
         actorManagerService.serve<MailManagerActorId, MailManagerActorState> {
 

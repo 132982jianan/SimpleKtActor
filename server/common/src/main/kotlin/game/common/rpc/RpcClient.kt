@@ -32,6 +32,9 @@ class RpcClient(
         activeClients.add(this)
     }
 
+    /*
+     功能：从活跃列表移除并关闭当前 gRPC 客户端通道。
+     */
     override fun close() {
         activeClients.remove(this)
         if (!channel.isShutdown) {

@@ -24,9 +24,14 @@ object NacosServiceDiscovery {
     private val nodeKind2SubscriberListMap = ConcurrentHashMap<NodeKind, CopyOnWriteArrayList<Subscriber>>()
     private val nodeKind2RoundRobinCounterMap = ConcurrentHashMap<NodeKind, AtomicInteger>()
 
+    /*
+     功能：拉取各类型节点的初始健康实例列表并注册 Nacos 变更监听。
+     */
     suspend fun start(kinds: List<NodeKind> = NodeKind.entries) {
+        // 1. 获取已初始化的 Nacos NamingService 与分组配置
         val naming = NacosClient.namingService ?: throw IllegalStateException("Nacos NamingService 未初始化")
         val group = NacosClient.config.group
+        // 2. 逐类节点拉取初始健康实例并注册增量变更监听器
         for (kind in kinds) {
             val initialInstances = NacosClient.awaitStartup("查询 $kind 节点") {
                 naming.getAllInstances(kind.name, group)
@@ -48,6 +53,7 @@ object NacosServiceDiscovery {
     }
 
     private fun refreshInstances(kind: NodeKind, instances: List<Instance>) {
+        // 1. 过滤健康且启用的 Nacos 实例并转换为本地节点映射
         val nodeId2HealthyNodeInfoMap = linkedMapOf<NodeId, NodeInfo>()
         for (nacosInstance in instances) {
             if (!nacosInstance.isHealthy || !nacosInstance.isEnabled || nacosInstance.weight <= 0.0) {
@@ -56,10 +62,12 @@ object NacosServiceDiscovery {
             val nodeInfo = NodeInfo.fromNacosInstance(kind, nacosInstance) ?: continue
             nodeId2HealthyNodeInfoMap[nodeInfo.nodeId] = nodeInfo
         }
+        // 2. 原子替换本地缓存快照并记录调试日志
         nodeKind2NodeInfoMap[kind] = nodeId2HealthyNodeInfoMap.toMap()
         logger.debug {
             "Nacos 实例刷新: kind=$kind, healthyCount=${nodeId2HealthyNodeInfoMap.size}, ids=${nodeId2HealthyNodeInfoMap.keys}"
         }
+        // 3. 逐个通知该节点类型的订阅者，并隔离单个回调异常
         val nodeSubscribers = nodeKind2SubscriberListMap[kind]
         if (nodeSubscribers != null) {
             for (subscriber in nodeSubscribers) {
@@ -73,14 +81,23 @@ object NacosServiceDiscovery {
         }
     }
 
+    /*
+     功能：订阅指定节点类型的健康实例变更通知。
+     */
     fun subscribe(kind: NodeKind, subscriber: Subscriber) {
         nodeKind2SubscriberListMap.computeIfAbsent(kind) { CopyOnWriteArrayList() }.add(subscriber)
     }
 
+    /*
+     功能：获取指定节点类型当前缓存的全部健康实例映射。
+     */
     fun getNodes(kind: NodeKind): Map<NodeId, NodeInfo> {
         return nodeKind2NodeInfoMap[kind] ?: emptyMap()
     }
 
+    /*
+     功能：按节点类型与节点编号获取单个健康实例信息。
+     */
     fun getNode(kind: NodeKind, nodeId: NodeId): NodeInfo? {
         return nodeKind2NodeInfoMap[kind]?.get(nodeId)
     }

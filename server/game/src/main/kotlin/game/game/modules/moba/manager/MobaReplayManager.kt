@@ -43,6 +43,7 @@ object MobaReplayManager : IService {
      功能：校验参与者身份与 72 小时有效期后，解压并返回指定回放的开局快照与全量稀疏帧流。
      */
     suspend fun handleReplayPlay(player: Player, request: MobaReplayPlayReq) {
+        // 1. 按玩家权限与 72 小时有效期查询回放文档
         val replayDoc = mobaReplayArchiveService.findForPlayer(player.playerId, request.replayId)
         if (replayDoc == null) {
             playerService.postToClient(
@@ -51,6 +52,7 @@ object MobaReplayManager : IService {
             )
             return
         }
+        // 2. 解压稀疏帧流并组装完整回放播放响应
         val sparseFrames = mobaReplayArchiveService.decompressSparseFrames(replayDoc.sparseFramesPayload)
         val resp = MobaReplayPlayResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -65,6 +67,7 @@ object MobaReplayManager : IService {
             .addAllSettleList(replayDoc.settleList.sortedBy { it.seat }.map { it.toProto() })
             .addAllSparseFrames(sparseFrames)
             .build()
+        // 3. 推送回放详情给客户端
         playerService.postToClient(player, resp)
     }
 }

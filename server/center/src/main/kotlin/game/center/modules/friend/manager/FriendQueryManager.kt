@@ -42,18 +42,21 @@ object FriendQueryManager : IService {
      功能：按玩家 ID 或昵称搜索玩家并排除自己。
      */
     suspend fun handleFriendSearch(actor: FriendManagerActor, selfId: Long, request: FriendSearchReq): FriendSearchResp {
+        // 1. 清洗查询关键词，为空则直接返回空结果
         ensureState(actor)
         val keyword = request.keyword.trim()
         if (keyword.isEmpty()) {
             return FriendSearchResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
 
+        // 2. 优先尝试按纯数字玩家 ID 精确匹配并排除自身
         val playerId2FoundBriefMap = linkedMapOf<Long, PlayerBrief>()
         val exactPlayerBrief = keyword.toLongOrNull()?.let { centerPlayerService.getOrLoadBrief(it) }
         if (exactPlayerBrief != null && exactPlayerBrief.playerId != selfId) {
             playerId2FoundBriefMap[exactPlayerBrief.playerId] = exactPlayerBrief
         }
 
+        // 3. 按转义后的关键词对数据库昵称执行模糊匹配并去重汇总返回
         val escapedKeyword = Regex.escape(keyword)
         val matchedDbPlayers = Db.dbPlayer.searchRegex(DbPlayer::nickname, escapedKeyword, limit = 20)
         for (dbPlayer in matchedDbPlayers) {
@@ -72,6 +75,7 @@ object FriendQueryManager : IService {
      功能：根据可推荐玩家和配置数量返回好友候选列表。
      */
     suspend fun handleFriendRecommend(actor: FriendManagerActor, selfId: Long): FriendRecommendResp {
+        // 1. 拉取当前玩家关系快照，构造需要排除的 ID 集合（自己、好友、双方申请）
         ensureState(actor)
         val relationSnapshot = friendActorManager.callFriendActorRelationSnapshot(selfId)
         val excludeIds = hashSetOf(selfId)
@@ -79,6 +83,7 @@ object FriendQueryManager : IService {
         excludeIds.addAll(relationSnapshot.sentApplyIdsList)
         excludeIds.addAll(relationSnapshot.receivedApplyIdsList)
 
+        // 2. 优先从近期活跃玩家收集候选，不足配置数量时从数据库补齐
         val playerId2CandidateBriefMap = linkedMapOf<Long, PlayerBrief>()
         for (brief in centerPlayerService.recentActivePlayers()) {
             if (brief.playerId !in excludeIds) {
@@ -98,6 +103,7 @@ object FriendQueryManager : IService {
             }
         }
 
+        // 3. 随机打散后按在线优先排序并截取配置推荐条数返回
         val recommendedBriefs = playerId2CandidateBriefMap.values
             .shuffled()
             .sortedByDescending { it.online }

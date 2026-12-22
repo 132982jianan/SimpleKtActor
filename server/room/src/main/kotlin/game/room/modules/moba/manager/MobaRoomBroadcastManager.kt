@@ -63,9 +63,11 @@ object MobaRoomBroadcastManager : IService {
      功能：向单个指定在线玩家推送客户端下行消息。
      */
     fun pushToPlayer(gameNodeId: NodeId?, playerId: Long, message: Message) {
+        // 1. 过滤无效节点或机器人玩家 ID
         if (gameNodeId == null || playerId <= 0L) {
             return
         }
+        // 2. 序列化下行消息并通过 Cluster 异步推送至目标 Game 节点
         val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
         val body = message.toByteString()
         Cluster.postGame(gameNodeId) { stub ->
@@ -87,6 +89,7 @@ object MobaRoomBroadcastManager : IService {
         playerId: Long,
         channel: ChatChannel,
     ): ChatHistoryResp {
+        // 1. 校验玩家归属并根据请求频道读取队内或全房聊天历史队列
         val seatState = state.findSeatByPlayerId(playerId)
             ?: return ChatHistoryResp.newBuilder()
                 .setCode(ErrorCode.ChatNotInRoom)
@@ -97,6 +100,7 @@ object MobaRoomBroadcastManager : IService {
         } else {
             state.roomChatList
         }
+        // 2. 组装并返回历史聊天响应
         return ChatHistoryResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setChannel(channel)
@@ -113,6 +117,7 @@ object MobaRoomBroadcastManager : IService {
         playerId: Long,
         request: ChatSendReq,
     ): ChatSendResp {
+        // 1. 校验发言玩家是否在房内以及聊天文本非空与长度限制
         val seatState = state.findSeatByPlayerId(playerId)
             ?: return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
 
@@ -125,6 +130,7 @@ object MobaRoomBroadcastManager : IService {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 
+        // 2. 解析频道、构建聊天消息并追加至对应的定长历史队列
         val resolvedChannel = if (request.channel == ChatChannel.ChatTeam) {
             ChatChannel.ChatTeam
         } else {
@@ -151,6 +157,7 @@ object MobaRoomBroadcastManager : IService {
             targetDeque.removeFirst()
         }
 
+        // 3. 按频道广播至本阵营或全房在线真人并返回成功
         val pushMsg = ChatMessagePush.newBuilder()
             .setMessage(chatMessage)
             .build()
@@ -166,11 +173,13 @@ object MobaRoomBroadcastManager : IService {
         gameNodeId2PlayerIdListMap: Map<NodeId, List<Long>>,
         message: Message,
     ) {
+        // 1. 忽略空目标表，仅序列化一次下行消息编号与字节载荷
         if (gameNodeId2PlayerIdListMap.isEmpty()) {
             return
         }
         val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
         val body = message.toByteString()
+        // 2. 按 Game 节点聚包异步投递批量推送请求
         for ((gameNodeId, playerIdList) in gameNodeId2PlayerIdListMap) {
             val ask = GameBatchPushAsk.newBuilder()
                 .addAllPlayerIds(playerIdList)

@@ -47,6 +47,7 @@ object FishSceneTickManager : IService {
         actor: FishSceneActor,
         delayMs: Long,
     ) {
+        // 1. 校验场景运行态并取消上一拍定时器，递增防积压序号
         if (!actor.hasState()) {
             return
         }
@@ -58,6 +59,7 @@ object FishSceneTickManager : IService {
         val nextSeq = ++state.tickSeq
         val roomId = state.roomId
         val clampedDelay = delayMs.coerceIn(1L, TICK_INTERVAL_MS)
+        // 2. 启动单次延迟协程，到期后向场景 Actor 投递下一拍 Tick 消息
         state.tickJob = tickScope.launch {
             delay(clampedDelay)
             actorManagerService.postProto(
@@ -77,6 +79,7 @@ object FishSceneTickManager : IService {
         actor: FishSceneActor,
         tickSeq: Long,
     ) {
+        // 1. 校验场景状态与 tickSeq，过滤已关闭房间或过期节拍
         if (!actor.hasState()) {
             return
         }
@@ -85,6 +88,7 @@ object FishSceneTickManager : IService {
             return
         }
 
+        // 2. 推进双时钟、鱼群生成/鱼潮状态机与子弹碰撞战斗模拟
         val startNanos = System.nanoTime()
         val tierConfig = FishConfigModule.getTierById(state.tierId)
         if (tierConfig != null) {
@@ -100,11 +104,13 @@ object FishSceneTickManager : IService {
             stepSingleTick(state)
         }
 
+        // 3. 巡检断线超时、挂机起立与空房回收；若房间已回收则终止后续调度
         val recycled = fishSceneLifecycleManager.checkTimeoutsAndRecycle(actor, state)
         if (recycled || state.closed) {
             return
         }
 
+        // 4. 周期性广播双时钟校准包并批量回写待入账捕鱼收益
         if (state.sceneTimeMs >= state.nextTimeSyncSceneTimeMs) {
             state.nextTimeSyncSceneTimeMs = state.sceneTimeMs + TIME_SYNC_INTERVAL_MS
             fishSceneBroadcastManager.broadcastToRoom(
@@ -123,6 +129,7 @@ object FishSceneTickManager : IService {
             fishCombatManager.flushAllPendingRewards(state)
         }
 
+        // 5. 按本拍实际耗时自校准下一拍延迟并继续防积压调度
         val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
         val nextDelayMs = (TICK_INTERVAL_MS - elapsedMs).coerceAtLeast(1L)
         scheduleNextTick(actor, nextDelayMs)

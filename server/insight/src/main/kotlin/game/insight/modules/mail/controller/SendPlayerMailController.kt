@@ -23,6 +23,9 @@ object SendPlayerMailController : IResourceHandler<SendPlayerMailController.Path
     @Resource("/api/mail/send-player")
     class Path
 
+    /*
+     功能：处理定向发送个人运维邮件的 HTTP 请求并返回发送结果。
+     */
     override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: SendPlayerMailRequest): SendMailResponse {
         return insightMailService.sendPlayerMail(req)
     }

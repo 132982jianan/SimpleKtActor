@@ -15,6 +15,7 @@ object MailProtoManager : IService {
      功能：将单封持久化个人邮件转换为客户端 MailInfo 协议。
      */
     fun toMailInfo(dbMail: DbMail): MailInfo {
+        // 1. 填充邮件基础元数据与状态标志位
         val builder = MailInfo.newBuilder()
             .setMailId(dbMail._id)
             .setTemplateKey(dbMail.templateKey)
@@ -26,6 +27,7 @@ object MailProtoManager : IService {
             .setGlobalMailId(dbMail.globalMailId)
             .setMailCategory(dbMail.mailCategory)
             .setExtraJson(dbMail.extraJson)
+        // 2. 追加全部附件奖励项并构建协议对象
         for (rewardEntry in dbMail.rewards) {
             builder.addRewards(rewardEntry.toProto())
         }
@@ -36,6 +38,7 @@ object MailProtoManager : IService {
      功能：根据个人有效邮件集合计算红点摘要 MailSummaryPush（总数/未读数/可领附件数）。
      */
     fun toMailSummaryPush(validMailList: Collection<DbMail>): MailSummaryPush {
+        // 1. 遍历有效邮件列表累加未读数与可领附件数
         var unreadCount = 0
         var unclaimedCount = 0
         for (mailDoc in validMailList) {
@@ -46,6 +49,7 @@ object MailProtoManager : IService {
                 unclaimedCount++
             }
         }
+        // 2. 组装邮箱红点摘要推送协议
         return MailSummaryPush.newBuilder()
             .setTotalCount(validMailList.size)
             .setUnreadCount(unreadCount)

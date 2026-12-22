@@ -55,47 +55,47 @@ class MobaRoomActorHandler : IActorHandler {
 
             /*******************玩家请求*******************/
 
-            //功能：（Game.PlayerActor 转发）盲选阶段选择英雄、切换召唤师技能或锁定。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）盲选阶段选择英雄、切换召唤师技能或锁定。
             protoRequest<MobaRoomPickHeroAsk, MobaRoomPickHeroAnswer> { actor ->
                 mobaRoomService.handleMobaRoomPickHero(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）上报 3D 场景加载进度与就绪。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）上报 3D 场景加载进度与就绪。
             protoRequest<MobaRoomLoadProgressAsk, MobaRoomLoadProgressAnswer> { actor ->
                 mobaRoomService.handleMobaRoomLoadProgress(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）提交局内确定性帧同步操作指令。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）提交局内确定性帧同步操作指令。
             protoRequest<MobaRoomFrameInputAsk, MobaRoomFrameInputAnswer> { actor ->
                 mobaRoomService.handleMobaRoomFrameInput(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）每 2 秒上报逻辑核状态哈希进行一致性抽检。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）每 2 秒上报逻辑核状态哈希进行一致性抽检。
             protoRequest<MobaRoomStateHashAsk, MobaRoomStateHashAnswer> { actor ->
                 mobaRoomService.handleMobaRoomStateHash(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）断线重连或补帧分页拉取稀疏历史帧流。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）断线重连或补帧分页拉取稀疏历史帧流。
             protoRequest<MobaRoomSyncFramesAsk, MobaRoomSyncFramesAnswer> { actor ->
                 mobaRoomService.handleMobaRoomSyncFrames(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）发起投降、投降表决或快速人机主动认输。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）发起投降、投降表决或快速人机主动认输。
             protoRequest<MobaRoomSurrenderAsk, MobaRoomSurrenderAnswer> { actor ->
                 mobaRoomService.handleMobaRoomSurrender(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）上报客户端终局判定结果与 10 人战绩统计。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）上报客户端终局判定结果与 10 人战绩统计。
             protoRequest<MobaRoomReportResultAsk, MobaRoomReportResultAnswer> { actor ->
                 mobaRoomService.handleMobaRoomReportResult(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）读取英雄峡谷房间全员或队内聊天历史。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）读取英雄峡谷房间全员或队内聊天历史。
             protoRequest<MobaRoomChatHistoryAsk, MobaRoomChatHistoryAnswer> { actor ->
                 mobaRoomService.handleMobaRoomChatHistory(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）发送英雄峡谷房间全员或队内聊天消息。
+            //功能：（Game.PlayerActor -> Room.MobaRoomActor）发送英雄峡谷房间全员或队内聊天消息。
             protoRequest<MobaRoomChatSendAsk, MobaRoomChatSendAnswer> { actor ->
                 mobaRoomService.handleMobaRoomChatSend(actor, this)
             }

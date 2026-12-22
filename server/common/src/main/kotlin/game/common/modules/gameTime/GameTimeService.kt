@@ -28,6 +28,9 @@ object GameTimeService : IService {
     private val gameTimeBroadcastManager: GameTimeBroadcastManager
         get() = SingletonFactory.getInst(GameTimeBroadcastManager::class.java)
 
+    /*
+     功能：将新的逻辑时间偏移应用到本机时钟，并通知所有时钟监听器。
+     */
     fun applyNodeOffset(offsetMillis: Long, forceReset: Boolean): Boolean {
         if (!GameClock.gmUpdateServerTimeOffset(offsetMillis, forceReset)) {
             return false
@@ -49,6 +52,7 @@ object GameTimeService : IService {
      功能：推进集群逻辑时钟到目标毫秒时间戳并广播全服同步。
      */
     suspend fun advanceToTargetMillis(targetMillis: Long): UpdateGameTimeResponse {
+        // 1. 校验目标时间不得早于当前逻辑时间或物理系统时间
         val sysNow = GameClock.systemNowMillis()
         val curGameNow = GameClock.nowMillis()
         if (targetMillis < curGameNow || targetMillis < sysNow) {
@@ -63,6 +67,7 @@ object GameTimeService : IService {
             )
         }
 
+        // 2. 计算目标偏移量并在 Redis 中原子推进持久化偏移
         val targetOffset = targetMillis - sysNow
         val (applied, finalOffset) = gameTimeOffsetManager.advanceOffset(targetOffset)
         if (!applied) {
@@ -77,6 +82,7 @@ object GameTimeService : IService {
             )
         }
 
+        // 3. 向全集群节点广播同步新偏移量并汇总结果返回
         val nodeResults = gameTimeBroadcastManager.callAllDaemonUpdateGameTime(finalOffset, forceReset = false)
         val allSuccess = nodeResults.all { it.reachable && it.applied }
         logger.info {
@@ -97,10 +103,13 @@ object GameTimeService : IService {
      功能：重置全集群逻辑时钟为物理系统时间。
      */
     suspend fun resetToSystemTime(): UpdateGameTimeResponse {
+        // 1. 清零 Redis 持久化偏移并清理旧逻辑时间下的过期档案
         gameTimeOffsetManager.resetToZero()
+        // 2. 向全集群节点广播强制重置逻辑时钟为物理时间
         val nodeResults = gameTimeBroadcastManager.callAllDaemonUpdateGameTime(0L, forceReset = true)
         val allSuccess = nodeResults.all { it.reachable && it.applied }
         logger.info { "分布式时间已重置为物理系统时间: syncedNodes=${nodeResults.size}" }
+        // 3. 汇总各节点重置状态返回响应
         return UpdateGameTimeResponse(
             success = allSuccess,
             message = if (allSuccess) "集群时间已重置为系统时间" else "部分节点重置异常，请查看节点明细",

@@ -90,6 +90,7 @@ object CenterPlayerManager : IService {
      功能：优先从缓存获取玩家资料，未命中时查询 MongoDB。
      */
     suspend fun getOrLoadBrief(playerId: Long): PlayerBrief? {
+        // 1. 优先命中在线会话缓存与近期活跃离线资料缓存
         val onlineSession = playerId2CenterOnlineSessionMap[playerId]
         if (onlineSession != null) {
             return onlineSession.brief
@@ -98,6 +99,7 @@ object CenterPlayerManager : IService {
         if (cachedPlayerBrief != null) {
             return cachedPlayerBrief.toBuilder().setOnline(false).build()
         }
+        // 2. 缓存未命中时回源查询 MongoDB 并回填近期活跃缓存
         val dbPlayer = Db.dbPlayer.findOne(playerId) ?: return null
         val loadedPlayerBrief = dbPlayer.toBrief(online = false)
         playerId2RecentPlayerBriefMap[playerId] = loadedPlayerBrief
@@ -108,6 +110,7 @@ object CenterPlayerManager : IService {
      功能：批量获取或加载多名玩家资料。
      */
     suspend fun getOrLoadBriefs(playerIds: Collection<Long>): Map<Long, PlayerBrief> {
+        // 1. 先从在线会话表与近期活跃缓存批量命中，记录未命中 ID 列表
         val playerId2PlayerBriefMap = linkedMapOf<Long, PlayerBrief>()
         val missingPlayerIds = mutableListOf<Long>()
         for (playerId in playerIds) {
@@ -123,6 +126,7 @@ object CenterPlayerManager : IService {
                 }
             }
         }
+        // 2. 对未命中的玩家一次性批量查库并回填内存缓存
         if (missingPlayerIds.isNotEmpty()) {
             val dbPlayers = Db.dbPlayer.findManyByIds(missingPlayerIds)
             for (dbPlayer in dbPlayers) {
@@ -170,6 +174,7 @@ object CenterPlayerManager : IService {
      功能：向指定区服的全部在线玩家广播 Protobuf 下行消息（用于本服世界聊天隔离广播）。
      */
     fun postSectorBroadcastOnline(sectorId: Int, message: Message) {
+        // 1. 筛选属于目标区服的在线玩家并按承载 Game 节点分组聚合
         val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
         val body = message.toByteString()
         val nodeId2PlayerIdListMap = LinkedHashMap<NodeId, MutableList<Long>>()
@@ -179,6 +184,7 @@ object CenterPlayerManager : IService {
                 nodeId2PlayerIdListMap.computeIfAbsent(session.gameNodeId) { ArrayList() }.add(session.brief.playerId)
             }
         }
+        // 2. 按 Game 节点逐个发送批量推送 RPC，减少跨进程网络开销
         for ((gameNodeId, playerIds) in nodeId2PlayerIdListMap) {
             Cluster.postGame(gameNodeId) { stub ->
                 stub.batchPushClientMsg(
@@ -213,6 +219,7 @@ object CenterPlayerManager : IService {
      功能：同步玩家公会归属变更至缓存、在线 Game 或离线 MongoDB。
      */
     suspend fun postGameGuildChanged(playerId: Long, guildId: Long, guildName: String) {
+        // 1. 刷新 Center 内存中的近期活跃资料与在线会话缓存
         val existingPlayerBrief = playerId2RecentPlayerBriefMap[playerId]
         if (existingPlayerBrief != null) {
             val updatedPlayerBrief = existingPlayerBrief.toBuilder()
@@ -225,6 +232,7 @@ object CenterPlayerManager : IService {
                 playerId2CenterOnlineSessionMap[playerId] = onlineSession.copy(brief = updatedPlayerBrief)
             }
         }
+        // 2. 在线玩家通知对应 Game 节点同步，离线玩家直接回写 MongoDB 角色文档
         val onlineSession = playerId2CenterOnlineSessionMap[playerId]
         if (onlineSession != null) {
             Cluster.postGame(onlineSession.gameNodeId) { stub ->

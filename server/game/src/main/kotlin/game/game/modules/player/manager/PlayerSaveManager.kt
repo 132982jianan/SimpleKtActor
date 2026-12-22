@@ -62,6 +62,7 @@ class PlayerSaveManager : IService {
         persist: suspend (DbPlayer) -> Boolean = Db.dbPlayer::replace,
         retryDelay: Duration = logoutRetryDelay,
     ): Boolean {
+        // 1. 按最大重试次数循环尝试将玩家最终主档落库
         for (retry in 0..maxLogoutSaveRetries) {
             try {
                 player.saveProfile(persist)
@@ -69,6 +70,7 @@ class PlayerSaveManager : IService {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                // 2. 发生异常时在未达上限前延时重试，耗尽后记录错误并放弃
                 if (retry < maxLogoutSaveRetries) {
                     val nextRetry = retry + 1
                     logger.warn(failure) {

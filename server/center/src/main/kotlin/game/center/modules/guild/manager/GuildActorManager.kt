@@ -151,6 +151,7 @@ object GuildActorManager : IService {
      功能：校验申请人和公会容量，按入会设置直接接纳或记录申请。
      */
     suspend fun handleGuildApply(state: GuildActorState, applyPlayerId: Long): GuildApplyResp {
+        // 1. 校验申请人区服归属、重复入会状态与公会人数上限
         val dbGuild = state.dbGuild
         val applicantBrief = centerPlayerService.getOrLoadBrief(applyPlayerId)
         val applicantSectorId = if (applicantBrief != null && applicantBrief.sectorId > 0) applicantBrief.sectorId else 1
@@ -165,6 +166,7 @@ object GuildActorManager : IService {
             return GuildApplyResp.newBuilder().setCode(ErrorCode.GuildFull).build()
         }
 
+        // 2. 自动审批模式：向 GuildManagerActor 串行确认归属后直接入会自动落库并广播成员
         val now = GameClock.now()
         if (dbGuild.autoJoin) {
             //向工会管理actor发起加入请求
@@ -209,6 +211,7 @@ object GuildActorManager : IService {
                 .build()
         }
 
+        // 3. 审核模式：在全局索引登记申请并持久化至公会待审批列表
         val recordResp =
             actorManagerService.callProto<GuildManagerActorId, GuildRecordApplyAsk, GuildRecordApplyAnswer>(
                 GuildManagerActorId,
@@ -237,6 +240,7 @@ object GuildActorManager : IService {
         operatorId: Long,
         request: GuildHandleApplyReq,
     ): GuildHandleApplyResp {
+        // 1. 校验审批人副会长及以上权限以及目标申请是否存在
         val guildDocument = state.dbGuild
         val operator = guildDocument.members[operatorId]
         if (operator == null || operator.role < GuildRole.GuildRoleViceLeader.number) {
@@ -248,6 +252,7 @@ object GuildActorManager : IService {
             return GuildHandleApplyResp.newBuilder().setCode(ErrorCode.GuildApplyNotFound).build()
         }
 
+        // 2. 拒绝分支：移除申请、同步清理全局待审索引并广播公会更新
         if (!request.accept) {
             val updatedGuild = guildDocument.copy(applies = guildDocument.applies - applicantId)
             state.dbGuild = updatedGuild
@@ -264,6 +269,7 @@ object GuildActorManager : IService {
             return GuildHandleApplyResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
 
+        // 3. 同意分支：校验容量并向 GuildManagerActor 提交全局原子入会裁决
         if (guildDocument.members.size >= guildDocument.maxMembers) {
             return GuildHandleApplyResp.newBuilder().setCode(ErrorCode.GuildFull).build()
         }
@@ -280,6 +286,7 @@ object GuildActorManager : IService {
             return GuildHandleApplyResp.newBuilder().setCode(code).build()
         }
 
+        // 4. 写入新成员并持久化，同步更新全局索引并广播成员变动
         val now = GameClock.now()
         val updatedGuild = guildDocument.copy(
             members = guildDocument.members + (applicantId to GuildMember(
@@ -304,6 +311,7 @@ object GuildActorManager : IService {
         operatorId: Long,
         request: GuildKickReq,
     ): GuildKickResp {
+        // 1. 校验操作者管理权限、目标成员身份及职级压制关系
         val guildDocument = state.dbGuild
         val operator = guildDocument.members[operatorId]
 
@@ -319,6 +327,7 @@ object GuildActorManager : IService {
             return GuildKickResp.newBuilder().setCode(ErrorCode.GuildNoPermission).build()
         }
 
+        // 2. 从成员列表中移除目标并持久化，同步更新全局归属索引
         val updatedGuild = guildDocument.copy(members = guildDocument.members - targetPlayerId)
         state.dbGuild = updatedGuild
         Db.dbGuild.replace(updatedGuild)
@@ -334,6 +343,7 @@ object GuildActorManager : IService {
                 .build(),
         )
 
+        // 3. 推送被踢通知给目标玩家并广播剩余公会成员刷新详情
         centerPlayerService.postGamePushToPlayer(
             targetPlayerId,
             GuildUpdatePush.newBuilder()
@@ -350,6 +360,7 @@ object GuildActorManager : IService {
      功能：处理成员主动退会并更新公会归属。
      */
     suspend fun handleGuildLeave(state: GuildActorState, playerId: Long): GuildLeaveResp {
+        // 1. 校验成员身份并拦截会长直接退会
         val guildDocument = state.dbGuild
         val member = guildDocument.members[playerId]
             ?: return GuildLeaveResp.newBuilder().setCode(ErrorCode.GuildNotIn).build()
@@ -357,6 +368,7 @@ object GuildActorManager : IService {
             return GuildLeaveResp.newBuilder().setCode(ErrorCode.GuildLeaderCannotLeave).build()
         }
 
+        // 2. 移除成员并持久化，同步更新全局索引并广播剩余成员
         val updatedGuild = guildDocument.copy(members = guildDocument.members - playerId)
         state.dbGuild = updatedGuild
         Db.dbGuild.replace(updatedGuild)
@@ -383,12 +395,14 @@ object GuildActorManager : IService {
         operatorId: Long,
         request: GuildUpdateNoticeReq,
     ): GuildUpdateNoticeResp {
+        // 1. 校验操作者副会长及以上权限
         val guildDocument = state.dbGuild
         val operator = guildDocument.members[operatorId]
         if (operator == null || operator.role < GuildRole.GuildRoleViceLeader.number) {
             return GuildUpdateNoticeResp.newBuilder().setCode(ErrorCode.GuildNoPermission).build()
         }
 
+        // 2. 截断并持久化新公告，同步全局索引并广播公会成员
         val updatedGuild = guildDocument.copy(notice = request.notice.trim().take(200))
         state.dbGuild = updatedGuild
         Db.dbGuild.replace(updatedGuild)
@@ -405,12 +419,14 @@ object GuildActorManager : IService {
         operatorId: Long,
         request: GuildUpdateSettingReq,
     ): GuildUpdateSettingResp {
+        // 1. 校验操作者副会长及以上权限
         val guildDocument = state.dbGuild
         val operator = guildDocument.members[operatorId]
         if (operator == null || operator.role < GuildRole.GuildRoleViceLeader.number) {
             return GuildUpdateSettingResp.newBuilder().setCode(ErrorCode.GuildNoPermission).build()
         }
 
+        // 2. 更新自动入会开关并落库，同步全局索引与成员视图
         val updatedGuild = guildDocument.copy(autoJoin = request.autoJoin)
         state.dbGuild = updatedGuild
         Db.dbGuild.replace(updatedGuild)
@@ -427,6 +443,7 @@ object GuildActorManager : IService {
         operatorId: Long,
         request: GuildSetRoleReq,
     ): GuildSetRoleResp {
+        // 1. 校验会长权限、目标成员合法性及可设置的职级范围
         val guildDocument = state.dbGuild
         val operator = guildDocument.members[operatorId]
         if (operator == null || operator.role != GuildRole.GuildRoleLeader.number) {
@@ -445,6 +462,7 @@ object GuildActorManager : IService {
             return GuildSetRoleResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
 
+        // 2. 更新目标成员职级并落库，广播通知公会成员刷新
         val updatedGuild =
             guildDocument.copy(members = guildDocument.members + (targetPlayerId to targetMember.copy(role = request.role.number)))
         state.dbGuild = updatedGuild
@@ -461,6 +479,7 @@ object GuildActorManager : IService {
         operatorId: Long,
         request: GuildTransferReq,
     ): GuildTransferResp {
+        // 1. 校验会长身份以及目标继任成员合法性
         val guildDocument = state.dbGuild
         val operator = guildDocument.members[operatorId]
         if (operator == null || operator.role != GuildRole.GuildRoleLeader.number) {
@@ -473,6 +492,7 @@ object GuildActorManager : IService {
             return GuildTransferResp.newBuilder().setCode(ErrorCode.GuildTargetNotMember).build()
         }
 
+        // 2. 交换双方职级并落库，同步更新全局会长索引并广播成员
         val updatedGuild = guildDocument.copy(
             members = guildDocument.members +
                     (operatorId to operator.copy(role = GuildRole.GuildRoleMember.number)) +
@@ -492,6 +512,7 @@ object GuildActorManager : IService {
         actor: GuildActor,
         operatorId: Long,
     ): GuildDisbandResp {
+        // 1. 校验会长解散权限并提取全体成员与待审申请人列表
         val state = actor.state
         val guildDocument = state.dbGuild
         val operator = guildDocument.members[operatorId]
@@ -502,6 +523,7 @@ object GuildActorManager : IService {
         val memberIds = guildDocument.members.keys.toList()
         val applicantIds = guildDocument.applies.keys.toList()
 
+        // 2. 删除公会文档与名称唯一占位，并通知 GuildManagerActor 清理全局索引
         Db.dbGuild.delete(guildDocument._id)
         Db.dbGuildName.delete(guildDetailManager.normalizeName(guildDocument.name))
 
@@ -515,6 +537,7 @@ object GuildActorManager : IService {
                 .build(),
         )
 
+        // 3. 向全体原成员推送解散通知并关闭当前 GuildActor
         val push = GuildUpdatePush.newBuilder()
             .setGuildId(guildDocument._id)
             .setDisbanded(true)
@@ -537,6 +560,7 @@ object GuildActorManager : IService {
         senderId: Long,
         request: ChatSendReq,
     ): ChatSendResp {
+        // 1. 校验发送者成员身份以及聊天内容非空且未超长
         val guildDocument = state.dbGuild
         if (senderId !in guildDocument.members) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNoGuild).build()
@@ -550,6 +574,7 @@ object GuildActorManager : IService {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 
+        // 2. 构造公会聊天消息并写入内存环形历史缓存
         val senderName = centerPlayerService.getOrLoadBrief(senderId)?.nickname ?: senderId.toString()
         val chatMsg = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
@@ -566,6 +591,7 @@ object GuildActorManager : IService {
             state.chatHistory.removeFirst()
         }
 
+        // 3. 向公会全体成员推送新聊天消息
         val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
         for (memberId in guildDocument.members.keys) {
             centerPlayerService.postGamePushToPlayer(memberId, push)
@@ -608,12 +634,14 @@ object GuildActorManager : IService {
         reason: String,
         detail: GuildDetail? = null,
     ) {
+        // 1. 构造公会最新详情推送包
         val resolvedDetail = detail ?: guildDetailManager.buildDetail(dbGuild)
         val push = GuildUpdatePush.newBuilder()
             .setGuildId(dbGuild._id)
             .setReason(reason)
             .setGuild(resolvedDetail)
             .build()
+        // 2. 逐个异步推送给公会全体在线成员
         for (memberId in dbGuild.members.keys) {
             centerPlayerService.postGamePushToPlayer(memberId, push)
         }
@@ -626,6 +654,7 @@ object GuildActorManager : IService {
         state: GuildActorState,
         ask: CenterSlgGuildHelpOpAsk,
     ): CenterSlgGuildHelpOpAnswer {
+        // 1. 校验请求玩家属于当前联盟
         val dbGuild = state.dbGuild
         if (ask.playerId !in dbGuild.members) {
             return CenterSlgGuildHelpOpAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
@@ -633,6 +662,7 @@ object GuildActorManager : IService {
         val helps = dbGuild.slgHelps.toMutableList()
         var helpedCount = 0
 
+        // 2. 按操作类型分流：发起新求助（保留最近 50 条）或一键帮助全部可助盟友并通知受助者 Game
         when (ask.opType) {
             1 -> {
                 if (ask.queueId.isNotBlank() && helps.none { it.playerId == ask.playerId && it.queueId == ask.queueId }) {
@@ -693,6 +723,7 @@ object GuildActorManager : IService {
             }
         }
 
+        // 3. 过滤并返回当前玩家仍可协助的盟友求助列表
         val respBuilder = CenterSlgGuildHelpOpAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setHelpedCount(helpedCount)
@@ -721,6 +752,7 @@ object GuildActorManager : IService {
         state: GuildActorState,
         ask: CenterSlgGuildTechDonateAsk,
     ): CenterSlgGuildTechDonateAnswer {
+        // 1. 校验成员身份、联盟科技配置以及是否已达满级
         val dbGuild = state.dbGuild
         if (ask.playerId !in dbGuild.members) {
             return CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
@@ -735,12 +767,14 @@ object GuildActorManager : IService {
         if (lv >= techCfg.maxLevel) {
             return CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.SlgTechMaxLevel).build()
         }
+        // 2. 累加科技经验并判定是否触发自动升级
         var exp = (exps[ask.techId] ?: 0L) + ask.expGain.coerceAtLeast(100L)
         val needExp = (lv + 1) * 1000L
         if (exp >= needExp) {
             exp -= needExp
             lv++
         }
+        // 3. 持久化最新联盟科技等级与经验并返回全量科技快照
         levels[ask.techId] = lv
         exps[ask.techId] = exp
         val updatedGuild = dbGuild.copy(slgTechLevels = levels, slgTechExp = exps)

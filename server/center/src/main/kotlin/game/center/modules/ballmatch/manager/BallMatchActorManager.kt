@@ -110,6 +110,7 @@ object BallMatchActorManager : IService {
      功能：受理玩家加入球球指定场次匹配队列（校验六玩法互斥，启动短倒计时，人满立即开房）。
      */
     suspend fun handleJoinMatch(actor: BallMatchActor, ask: CenterBallMatchStartAsk): CenterBallMatchStartAnswer {
+        // 1. 校验目标场次配置、重复排队与六玩法单向房间互斥
         val state = ensureState(actor)
         val playerId = ask.brief.playerId
         val tierConfig = BallConfigModule.getEnabledTier(ask.tierId)
@@ -124,6 +125,7 @@ object BallMatchActorManager : IService {
             return failJoin(ErrorCode.MatchAlreadyInRoom)
         }
 
+        // 2. 将玩家加入指定场次队列并登记反查索引
         val nowMs = System.currentTimeMillis()
         val queue = state.tierId2QueueMap.getOrPut(tierConfig.tierId) { linkedMapOf() }
         val entry = BallMatchEntry(
@@ -137,6 +139,7 @@ object BallMatchActorManager : IService {
         queue[playerId] = entry
         state.playerId2TierIdMap[playerId] = tierConfig.tierId
 
+        // 3. 若真人人数已达开房规模则立即开房，否则启动或复用短倒计时补 AI 开房
         if (queue.size >= tierConfig.targetPlayerCount) {
             // 真人已达目标规模，立即开房
             launchRoomForTier(state, tierConfig.tierId)
@@ -179,6 +182,7 @@ object BallMatchActorManager : IService {
             waitRemainSec = ((openAtMs - nowMs).coerceAtLeast(0L) / 1000L).toInt().coerceAtLeast(1)
         }
 
+        // 4. 返回当前排队人数与预计剩余等待秒数
         return CenterBallMatchStartAnswer.newBuilder()
             .setResponse(
                 BallMatchStartResp.newBuilder()
@@ -195,6 +199,7 @@ object BallMatchActorManager : IService {
      功能：受理玩家取消球球匹配队列，确认移出后返回应退还的门票豆与开局质量加成。
      */
     fun handleCancelMatch(actor: BallMatchActor, ask: CenterBallMatchCancelAsk): CenterBallMatchCancelAnswer {
+        // 1. 从玩家反查表与场次队列中移除匹配记录
         val state = ensureState(actor)
         val tierId = state.playerId2TierIdMap.remove(ask.playerId)
             ?: return CenterBallMatchCancelAnswer.newBuilder()
@@ -203,6 +208,7 @@ object BallMatchActorManager : IService {
                 .build()
         val queue = state.tierId2QueueMap[tierId]
         val removedEntry = queue?.remove(ask.playerId)
+        // 2. 若队列已清空则取消对应场次的补 AI 倒计时任务，并返回需退还的资产
         if (queue != null && queue.isEmpty()) {
             state.tierId2CountdownJobMap.remove(tierId)?.cancel()
             state.tierId2OpenAtMsMap.remove(tierId)
@@ -219,6 +225,7 @@ object BallMatchActorManager : IService {
      功能：短倒计时到点触发：将队列中全部等待真人打包并交由目标 Room 节点补齐房内 AI 立即开战。
      */
     suspend fun handleCountdownFire(actor: BallMatchActor, ask: BallMatchCountdownAsk) {
+        // 1. 校验倒计时序号防止过期触发并清理计时器状态
         val state = ensureState(actor)
         val expectedSeq = state.tierId2CheckSeqMap[ask.tierId] ?: return
         if (ask.checkSeq != expectedSeq) {
@@ -226,6 +233,7 @@ object BallMatchActorManager : IService {
         }
         state.tierId2CountdownJobMap.remove(ask.tierId)
         state.tierId2OpenAtMsMap.remove(ask.tierId)
+        // 2. 若场次队列仍有等待玩家则立即触发开房
         val queue = state.tierId2QueueMap[ask.tierId] ?: return
         if (queue.isEmpty()) {
             return
@@ -234,6 +242,7 @@ object BallMatchActorManager : IService {
     }
 
     private suspend fun launchRoomForTier(state: BallMatchActorState, tierId: Int) {
+        // 1. 校验场次配置与队列非空，取消倒计时并轮询选定 Room 节点
         val tierConfig = BallConfigModule.getEnabledTier(tierId) ?: return
         val queue = state.tierId2QueueMap[tierId] ?: return
         if (queue.isEmpty()) {
@@ -248,6 +257,7 @@ object BallMatchActorManager : IService {
             return
         }
 
+        // 2. 从队列头部取出最多 targetPlayerCount 名真人并清理排队索引
         val batch = ArrayList<BallMatchEntry>()
         val iterator = queue.entries.iterator()
         while (iterator.hasNext() && batch.size < tierConfig.targetPlayerCount) {
@@ -260,6 +270,7 @@ object BallMatchActorManager : IService {
             return
         }
 
+        // 3. 调用目标 Room 节点创建球球房间，失败则将玩家放回队列防止资产丢失
         val roomId = idService.newBallRoomId()
         val createAskBuilder = BallRoomCreateAsk.newBuilder()
             .setRoomId(roomId)
@@ -288,6 +299,7 @@ object BallMatchActorManager : IService {
             return
         }
 
+        // 4. 向房间路由表登记房间并通知所有参战玩家所在 Game 节点
         // 登记房间路由
         ballRoomRouteService.callBallRoomMgrActorRegisterRoom(
             BallRoomMgrRegisterAsk.newBuilder()
@@ -320,6 +332,7 @@ object BallMatchActorManager : IService {
     }
 
     private suspend fun isPlayerBusyInAnyRoom(playerId: Long): Boolean {
+        // 1. 依次检查球球、五子棋、斗地主、麻将与捕鱼房间占用状态
         if (ballRoomRouteService.callBallRoomMgrActorQueryPlayerRoom(
                 BallRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
             ).inRoom
@@ -350,6 +363,7 @@ object BallMatchActorManager : IService {
         ) {
             return true
         }
+        // 2. 检查 MOBA 正式对局或自定义大厅占用状态
         val mobaQuery = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
             MobaRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
         )

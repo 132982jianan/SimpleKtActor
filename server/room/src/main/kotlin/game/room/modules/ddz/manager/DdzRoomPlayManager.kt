@@ -47,6 +47,7 @@ object DdzRoomPlayManager : IService {
         playerId: Long,
         request: DdzBidReq,
     ): DdzBidResp {
+        // 1. 校验对局阶段、玩家归属、当前行动轮次与叫分数值合法性
         val state = actor.state
         if (state.finished || state.turnState.phase != DdzPhase.DdzPhaseBidding) {
             return DdzBidResp.newBuilder().setCode(ErrorCode.DdzInvalidPhase).build()
@@ -61,6 +62,7 @@ object DdzRoomPlayManager : IService {
             return DdzBidResp.newBuilder().setCode(ErrorCode.DdzInvalidBid).build()
         }
 
+        // 2. 手动操作自动解除托管并执行叫分流转
         if (player.trustee) {
             ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
         }
@@ -144,6 +146,7 @@ object DdzRoomPlayManager : IService {
         playerId: Long,
         request: DdzPlayReq,
     ): DdzPlayResp {
+        // 1. 校验出牌阶段、玩家归属、当前轮次与手牌持有合法性
         val state = actor.state
         if (state.finished || state.turnState.phase != DdzPhase.DdzPhasePlaying) {
             return DdzPlayResp.newBuilder().setCode(ErrorCode.DdzInvalidPhase).build()
@@ -159,6 +162,7 @@ object DdzRoomPlayManager : IService {
             return DdzPlayResp.newBuilder().setCode(ErrorCode.DdzInvalidCards).build()
         }
 
+        // 2. 结合桌面上一手牌型识别本次出牌并校验压制关系
         val turnState = state.turnState
         val activeLastPattern = if (turnState.lastPlaySeat == -1 || turnState.lastPlaySeat == player.seat) {
             null
@@ -172,6 +176,7 @@ object DdzRoomPlayManager : IService {
             return DdzPlayResp.newBuilder().setCode(ErrorCode.DdzCannotBeatLast).build()
         }
 
+        // 3. 解除托管（若已开启）并执行出牌流转
         if (player.trustee) {
             ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
         }
@@ -189,6 +194,7 @@ object DdzRoomPlayManager : IService {
         autoTrustee: Boolean,
         preIdentifiedPattern: game.room.modules.ddz.model.DdzPlayPattern? = null,
     ) {
+        // 1. 解析牌型、从手牌扣除打出牌张并更新炸弹倍率、桌面控制权与回放流水
         val state = actor.state
         val turnState = state.turnState
         val activeLastPattern = if (turnState.lastPlaySeat == -1 || turnState.lastPlaySeat == player.seat) {
@@ -228,6 +234,7 @@ object DdzRoomPlayManager : IService {
             ),
         )
 
+        // 2. 若手牌清空则判定春天/反春翻倍、广播最后一手并触发终局结算
         if (player.handCards.isEmpty()) {
             val springType = evaluateSpringType(state, winnerSeat = player.seat)
             if (springType != DdzSpringType.DdzSpringNone) {
@@ -256,6 +263,7 @@ object DdzRoomPlayManager : IService {
             return
         }
 
+        // 3. 轮转至下家、启动新一轮倒计时并广播出牌推送
         val nextSeat = (player.seat + 1) % 3
         turnState.currentTurnSeat = nextSeat
         val nextPlayer = state.getPlayerBySeat(nextSeat)
@@ -288,6 +296,7 @@ object DdzRoomPlayManager : IService {
         actor: DdzRoomActor,
         playerId: Long,
     ): DdzPassResp {
+        // 1. 校验出牌阶段、玩家归属、当前轮次以及非自由首出约束
         val state = actor.state
         if (state.finished || state.turnState.phase != DdzPhase.DdzPhasePlaying) {
             return DdzPassResp.newBuilder().setCode(ErrorCode.DdzInvalidPhase).build()
@@ -301,6 +310,7 @@ object DdzRoomPlayManager : IService {
             return DdzPassResp.newBuilder().setCode(ErrorCode.DdzCannotPass).build()
         }
 
+        // 2. 手动操作解除托管并执行过牌流转
         if (player.trustee) {
             ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
         }
@@ -316,6 +326,7 @@ object DdzRoomPlayManager : IService {
         player: DdzRoomPlayerState,
         autoTrustee: Boolean,
     ) {
+        // 1. 记录过牌动作并累加连续过牌次数，判定是否触发新一轮自由出牌
         val state = actor.state
         val turnState = state.turnState
         player.lastActionKind = DdzLastActionKind.DdzActionPass
@@ -342,6 +353,7 @@ object DdzRoomPlayManager : IService {
             }
         }
 
+        // 2. 写入回放流水、轮转行动座位并重启下家倒计时
         state.replayActions.add(
             DdzRecordedAction(
                 kind = DdzReplayActionKind.DdzReplayPass.number,
@@ -354,6 +366,7 @@ object DdzRoomPlayManager : IService {
         turnState.currentTurnSeat = nextSeat
         val remainMs = ddzRoomTimerManager.scheduleCurrentTurn(state)
 
+        // 3. 向全桌在线玩家广播过牌结果与新轮次标记
         val playPush = DdzPlayPush.newBuilder()
             .setRoomId(state.roomId)
             .setSeat(player.seat)
@@ -377,12 +390,14 @@ object DdzRoomPlayManager : IService {
         playerId: Long,
         request: DdzTrusteeReq,
     ): DdzTrusteeResp {
+        // 1. 校验房间未结束并查找对应玩家状态
         if (state.finished) {
             return DdzTrusteeResp.newBuilder().setCode(ErrorCode.DdzInvalidPhase).build()
         }
         val player = state.getPlayerById(playerId)
             ?: return DdzTrusteeResp.newBuilder().setCode(ErrorCode.DdzRoomNotFound).build()
 
+        // 2. 更新托管状态并返回生效结果
         ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = request.enabled)
         return DdzTrusteeResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -394,6 +409,7 @@ object DdzRoomPlayManager : IService {
      功能：判定春天（地主胜且两农民 0 出牌）与反春（农民胜且地主仅出开局 1 手）。
      */
     fun evaluateSpringType(state: DdzRoomActorState, winnerSeat: Int): DdzSpringType {
+        // 1. 定位地主座位，地主胜出时检查两农民是否全程未出牌（春天）
         val landlordSeat = state.turnState.landlordSeat
         val landlord = state.getPlayerBySeat(landlordSeat) ?: return DdzSpringType.DdzSpringNone
         if (winnerSeat == landlordSeat) {
@@ -404,6 +420,7 @@ object DdzRoomPlayManager : IService {
                 DdzSpringType.DdzSpringNone
             }
         }
+        // 2. 农民胜出时检查地主是否仅出过开局 1 手（反春）
         return if (landlord.playCount <= 1) {
             DdzSpringType.DdzSpringFarmer
         } else {
@@ -422,6 +439,7 @@ object DdzRoomPlayManager : IService {
     }
 
     private fun decideLandlord(state: DdzRoomActorState, landlordSeat: Int, bidScore: Int) {
+        // 1. 赋予地主身份、发入三张底牌并重排地主手牌
         val turnState = state.turnState
         val landlord = state.getPlayerBySeat(landlordSeat) ?: return
         landlord.isLandlord = true
@@ -430,6 +448,7 @@ object DdzRoomPlayManager : IService {
         landlord.handCards.clear()
         landlord.handCards.addAll(sortedHand)
 
+        // 2. 切换回合状态进入出牌期并清空三家叫分期最近动作展示
         turnState.landlordSeat = landlordSeat
         turnState.highestBid = bidScore
         turnState.multiplier = bidScore.coerceIn(1, state.maxMultiplier)
@@ -445,6 +464,7 @@ object DdzRoomPlayManager : IService {
             seatPlayer.lastActionPlay = null
         }
 
+        // 3. 记录定地主回放事件、开启地主首出倒计时并广播定地主通知
         state.replayActions.add(
             DdzRecordedAction(
                 kind = DdzReplayActionKind.DdzReplayLandlordDecide.number,
@@ -477,6 +497,7 @@ object DdzRoomPlayManager : IService {
         turnRemainMs: Long,
         autoTrustee: Boolean,
     ) {
+        // 1. 构建叫分广播消息体
         val push = DdzBidPush.newBuilder()
             .setRoomId(state.roomId)
             .setSeat(seat)
@@ -486,6 +507,7 @@ object DdzRoomPlayManager : IService {
             .setTurnRemainMs(turnRemainMs)
             .setAutoTrustee(autoTrustee)
             .build()
+        // 2. 向全桌在线玩家广播叫分进展
         ddzRoomLifecycleManager.broadcastToOnlinePlayers(state, push)
     }
 }

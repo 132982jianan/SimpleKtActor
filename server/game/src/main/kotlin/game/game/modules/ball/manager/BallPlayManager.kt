@@ -37,12 +37,14 @@ object BallPlayManager : IService {
      功能：处理玩家 20Hz 高频转向输入（经 postBallRoom 异步低延迟投递，不阻塞 PlayerActor）。
      */
     fun handleMoveDir(player: Player, request: BallMoveDirReq) {
+        // 1. 校验玩家当前处于对应的球球房间中
         val roomId = player.roomId
         val roomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameBall || roomId == null || roomNodeId == null || (request.roomId != 0L && request.roomId != roomId)) {
             playerService.postToClient(player, BallMoveDirResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
             return
         }
+        // 2. 异步投递转向指令到目标 Room 并立即回复客户端成功
         Cluster.postBallRoom(roomNodeId) { stub ->
             stub.moveDir(
                 BallRoomMoveDirAsk.newBuilder()
@@ -61,12 +63,14 @@ object BallPlayManager : IService {
      功能：转发玩家 Space 分身弹射请求至 Room 并回包。
      */
     suspend fun handleSplit(player: Player, request: BallSplitReq) {
+        // 1. 校验玩家所在球球房间与请求房间号是否一致
         val roomId = player.roomId
         val roomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameBall || roomId == null || roomNodeId == null || (request.roomId != 0L && request.roomId != roomId)) {
             playerService.postToClient(player, BallSplitResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
             return
         }
+        // 2. 转发分裂请求至 Room 并回传结果给客户端
         val answer = Cluster.callBallRoom(roomNodeId) { stub ->
             stub.split(
                 BallRoomSplitAsk.newBuilder()
@@ -83,12 +87,14 @@ object BallPlayManager : IService {
      功能：转发玩家 W 吐孢子请求至 Room 并回包。
      */
     suspend fun handleEject(player: Player, request: BallEjectReq) {
+        // 1. 校验玩家所在球球房间与请求房间号是否一致
         val roomId = player.roomId
         val roomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameBall || roomId == null || roomNodeId == null || (request.roomId != 0L && request.roomId != roomId)) {
             playerService.postToClient(player, BallEjectResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
             return
         }
+        // 2. 转发吐孢子请求至 Room 并回传结果给客户端
         val answer = Cluster.callBallRoom(roomNodeId) { stub ->
             stub.eject(
                 BallRoomEjectAsk.newBuilder()
@@ -105,12 +111,14 @@ object BallPlayManager : IService {
      功能：转发玩家主动退出当前球球房间请求并释放本地六玩法互斥锁。
      */
     suspend fun handleLeaveRoom(player: Player, request: BallLeaveRoomReq) {
+        // 1. 若玩家已不在球球房间则直接幂等返回成功
         val roomId = player.roomId
         val roomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameBall || roomId == null || roomNodeId == null) {
             playerService.postToClient(player, BallLeaveRoomResp.newBuilder().setCode(ErrorCode.ErrOk).build())
             return
         }
+        // 2. 通知 Room 执行退房，并清理本地房间绑定与玩法互斥状态
         val targetRoomId = if (request.roomId != 0L) request.roomId else roomId
         val answer = Cluster.callBallRoom(roomNodeId) { stub ->
             stub.leaveRoom(
@@ -123,6 +131,7 @@ object BallPlayManager : IService {
         player.activeGameType = GameType.GameUnknown
         player.roomId = null
         player.roomNodeId = null
+        // 3. 将退房响应下发给客户端
         val response = answer?.response ?: BallLeaveRoomResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         playerService.postToClient(player, response)
     }
@@ -131,6 +140,7 @@ object BallPlayManager : IService {
      功能：转发查询球球房间聊天历史请求至 Room。
      */
     suspend fun handleRoomChatHistory(player: Player) {
+        // 1. 校验玩家当前处于球球房间中
         val roomId = player.roomId
         val roomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameBall || roomId == null || roomNodeId == null) {
@@ -140,6 +150,7 @@ object BallPlayManager : IService {
             )
             return
         }
+        // 2. 向对应 Room 拉取房间聊天历史并返回客户端
         val answer = Cluster.callBallRoom(roomNodeId) { stub ->
             stub.ballRoomChatHistory(
                 BallRoomChatHistoryAsk.newBuilder()
@@ -157,12 +168,14 @@ object BallPlayManager : IService {
      功能：转发发送球球房间聊天消息请求至 Room。
      */
     suspend fun handleRoomChatSend(player: Player, request: ChatSendReq) {
+        // 1. 校验玩家当前处于球球房间中
         val roomId = player.roomId
         val roomNodeId = player.roomNodeId
         if (player.activeGameType != GameType.GameBall || roomId == null || roomNodeId == null) {
             playerService.postToClient(player, ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build())
             return
         }
+        // 2. 转发聊天内容至对应 Room 并回传发送结果
         val answer = Cluster.callBallRoom(roomNodeId) { stub ->
             stub.ballRoomChatSend(
                 BallRoomChatSendAsk.newBuilder()

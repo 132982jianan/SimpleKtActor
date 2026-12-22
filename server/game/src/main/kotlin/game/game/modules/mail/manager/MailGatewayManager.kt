@@ -39,6 +39,7 @@ object MailGatewayManager : IService {
      功能：新角色首次建档时向 Center 发送 welcome_new_player 欢迎邮件（附赠小型豆子袋×2 + 球球质量加成券×2）。
      */
     suspend fun sendWelcomeMailForNewPlayer(playerId: Long) {
+        // 1. 组装新角色欢迎邮件模板与附赠道具附件并调用 Center 投递
         Cluster.callCenter { stub ->
             stub.mailSendPlayer(
                 CenterMailSendPlayerAsk.newBuilder()
@@ -65,6 +66,7 @@ object MailGatewayManager : IService {
      功能：登录同步邮箱红点摘要（自动合并全服邮件并更新玩家拉取游标）。
      */
     suspend fun syncSummaryOnLogin(player: Player) {
+        // 1. 携带创角时间与全服邮件游标向 Center 查询并合并邮件红点摘要
         val dbPlayer = player.dbPlayer
         val answer = Cluster.callCenter { stub ->
             stub.mailSummary(
@@ -75,6 +77,7 @@ object MailGatewayManager : IService {
                     .build(),
             )
         } ?: return
+        // 2. 推进本地全服邮件拉取游标并下发邮箱红点摘要给客户端
         if (answer.newLastPulledGlobalMailId > player.dbPlayer.lastPulledGlobalMailId) {
             player.dbPlayer = player.dbPlayer.copy(lastPulledGlobalMailId = answer.newLastPulledGlobalMailId)
         }
@@ -87,6 +90,7 @@ object MailGatewayManager : IService {
      功能：转发查询个人收件箱邮件列表请求至 Center，同步更新全服拉取游标并回包客户端。
      */
     suspend fun handleMailList(player: Player) {
+        // 1. 向 Center 查询个人收件箱列表并自动合并最新全服邮件
         val dbPlayer = player.dbPlayer
         val answer = Cluster.callCenter { stub ->
             stub.mailList(
@@ -101,6 +105,7 @@ object MailGatewayManager : IService {
             playerService.postToClient(player, MailListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
+        // 2. 更新全服邮件拉取游标并向客户端返回邮件列表响应
         if (answer.newLastPulledGlobalMailId > player.dbPlayer.lastPulledGlobalMailId) {
             player.dbPlayer = player.dbPlayer.copy(lastPulledGlobalMailId = answer.newLastPulledGlobalMailId)
         }

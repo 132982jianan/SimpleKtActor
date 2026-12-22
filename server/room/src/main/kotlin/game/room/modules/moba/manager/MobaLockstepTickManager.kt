@@ -54,6 +54,7 @@ object MobaLockstepTickManager : IService {
         playerId: Long,
         request: MobaFrameInputReq,
     ): MobaFrameInputResp {
+        // 1. 校验对局运行状态、玩家席位归属与单帧提交指令频次上限
         if (state.phase != MobaRoomPhase.RUNNING) {
             return MobaFrameInputResp.newBuilder().setCode(ErrorCode.MobaInvalidPhase).build()
         }
@@ -70,6 +71,7 @@ object MobaLockstepTickManager : IService {
             return MobaFrameInputResp.newBuilder().setCode(ErrorCode.MobaFrameInputTooFrequent).build()
         }
 
+        // 2. 过滤服务端保留权威指令、强制覆写 seat 防冒充后写入本帧指令缓冲
         var accepted = 0
         for (rawCmd in incomingList) {
             // 禁止客户端伪造服务端权威指令
@@ -108,6 +110,7 @@ object MobaLockstepTickManager : IService {
         actor: MobaRoomActor,
         delayMs: Long,
     ) {
+        // 1. 校验房间处于运行或结算阶段并取消旧定时任务，递增防积压帧序号
         if (!actor.hasState()) {
             return
         }
@@ -119,6 +122,7 @@ object MobaLockstepTickManager : IService {
         val nextSeq = ++state.tickSeq
         val roomId = state.roomId
         val clampedDelay = delayMs.coerceIn(1L, TICK_INTERVAL_MS)
+        // 2. 启动单次延迟协程，到期后向房间 Actor 投递下一拍锁步 Tick
         state.tickJob = tickScope.launch {
             delay(clampedDelay)
             actorManagerService.postProto(

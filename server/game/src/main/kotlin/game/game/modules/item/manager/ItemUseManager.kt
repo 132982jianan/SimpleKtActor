@@ -39,6 +39,7 @@ object ItemUseManager : IService {
         random: Random = Random.Default,
         syncRemote: Boolean = true,
     ): ItemUseResp {
+        // 1. 校验道具配置、可使用性、数量合法性、库存及特殊道具前置条件
         val itemId = request.itemId
         val useCount = request.count
         val itemConfig = ItemConfigModule.getItemConfig(itemId)
@@ -63,6 +64,7 @@ object ItemUseManager : IService {
             }
         }
 
+        // 2. 先扣除被使用道具，再按道具类型执行对应效果（开箱/加弹/加成/SLG 道具）
         if (!itemInventoryManager.costItems(player, mapOf(itemId to useCount), pushClient = syncRemote)) {
             return failResp(itemId, ErrorCode.ItemNotEnough, player)
         }
@@ -132,6 +134,7 @@ object ItemUseManager : IService {
             }
         }
 
+        // 3. 组装使用结果响应并按需同步客户端资料、Center 摘要与豆子榜
         val remainCount = itemInventoryManager.getItemCount(player, itemId)
         val resp = ItemUseResp.newBuilder()
             .setCode(ErrorCode.ErrOk)

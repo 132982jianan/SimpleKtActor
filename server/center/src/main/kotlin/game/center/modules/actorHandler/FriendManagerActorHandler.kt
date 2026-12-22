@@ -21,6 +21,9 @@ class FriendManagerActorHandler : IActorHandler {
     private val actorManagerService: ActorManagerService
         get() = SingletonFactory.getInst(ActorManagerService::class.java)
 
+    /*
+     功能：注册 FriendManagerActor 支持的全部消息处理器。
+     */
     override fun registerHandlers() {
         actorManagerService.serve<FriendManagerActorId, FriendManagerActorState> {
 

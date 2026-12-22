@@ -71,6 +71,7 @@ object MobaRoomPhaseManager : IService {
         playerId: Long,
         request: MobaPickHeroReq,
     ): MobaPickHeroResp {
+        // 1. 校验盲选阶段、玩家归属与未锁定状态
         if (state.phase != MobaRoomPhase.HERO_SELECT) {
             return MobaPickHeroResp.newBuilder().setCode(ErrorCode.MobaInvalidPhase).build()
         }
@@ -80,6 +81,7 @@ object MobaRoomPhaseManager : IService {
             return MobaPickHeroResp.newBuilder().setCode(ErrorCode.MobaHeroAlreadyLocked).build()
         }
 
+        // 2. 校验目标英雄合法性与同队去重（若与同队 AI 撞车则自动替 AI 换英雄）
         val targetHeroId = if (request.heroId > 0) request.heroId else seatState.heroId
         if (targetHeroId > 0) {
             if (!MobaConfigModule.isValidHero(targetHeroId)) {
@@ -105,6 +107,7 @@ object MobaRoomPhaseManager : IService {
             seatState.heroId = targetHeroId
         }
 
+        // 3. 更新召唤师技能与锁定状态，推送本队盲选快照并在全员锁定时转入加载阶段
         if (request.summonerD in 1..2) {
             seatState.summonerD = request.summonerD
         }
@@ -142,13 +145,14 @@ object MobaRoomPhaseManager : IService {
         actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
+        // 1. 校验当前处于盲选阶段并取消盲选超时定时任务
         if (state.phase != MobaRoomPhase.HERO_SELECT) {
             return
         }
         state.phaseTimerJob?.cancel()
         state.phaseTimerJob = null
 
-        // 为未选或未锁定的席位补全同队不重复英雄
+        // 2. 为两队未选英雄席位自动补齐同队不重复英雄并标记 AI 就绪
         for (team in 1..2) {
             val usedHeroSet = state.seats
                 .filter { it.team == team && it.heroId > 0 }
@@ -170,6 +174,7 @@ object MobaRoomPhaseManager : IService {
             }
         }
 
+        // 3. 切换至 LOADING 阶段、推送全员加载快照并启动加载超时屏障计时
         val loadSec = MobaConfigModule.loadTimeoutSec
         state.phase = MobaRoomPhase.LOADING
         state.phaseDeadlineMs = GameClock.nowMillis() + loadSec * 1000L
@@ -187,6 +192,7 @@ object MobaRoomPhaseManager : IService {
         playerId: Long,
         request: MobaLoadProgressReq,
     ): MobaLoadProgressResp {
+        // 1. 校验加载阶段与玩家归属，单调更新其加载百分比与就绪标记
         if (state.phase != MobaRoomPhase.LOADING) {
             return MobaLoadProgressResp.newBuilder().setCode(ErrorCode.MobaInvalidPhase).build()
         }
@@ -202,6 +208,7 @@ object MobaRoomPhaseManager : IService {
             seatState.ready = true
         }
 
+        // 2. 广播全员加载进度，在线真人全部就绪时立即触发开战
         pushLoadingSnapshotToAll(state)
 
         val onlineHumans = state.onlineHumanSeats()
@@ -219,9 +226,11 @@ object MobaRoomPhaseManager : IService {
         state: MobaRoomActorState,
         phaseSeq: Int,
     ) {
+        // 1. 校验房间未关闭且 phaseSeq 匹配，过滤过期阶段超时事件
         if (state.closed || phaseSeq != state.phaseSeq) {
             return
         }
+        // 2. 按当前阶段自动推进至加载屏障或正式开战
         when (state.phase) {
             MobaRoomPhase.HERO_SELECT -> {
                 enterLoading(actor, state)
@@ -242,6 +251,7 @@ object MobaRoomPhaseManager : IService {
         actor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
+        // 1. 校验处于 LOADING 阶段，取消加载计时器并切入 RUNNING 帧同步阶段
         if (state.phase != MobaRoomPhase.LOADING) {
             return
         }
@@ -252,6 +262,7 @@ object MobaRoomPhaseManager : IService {
         state.battleStartPhysicalMs = System.currentTimeMillis()
         state.currentFrame = -1
 
+        // 2. 全房广播开战初始化包并启动 20Hz 确定性帧同步 Tick
         val battleStartPush = MobaBattleStartPush.newBuilder()
             .setMatchInit(state.buildMatchInitProto())
             .build()
@@ -266,8 +277,10 @@ object MobaRoomPhaseManager : IService {
      功能：向指定玩家单独下发其所在队伍的盲选状态快照（断线重连时调用）。
      */
     fun pushHeroSelectSnapshotToPlayer(state: MobaRoomActorState, seatState: MobaSeatState) {
+        // 1. 计算盲选剩余秒数并筛选本队所有席位状态
         val remainSec = ((state.phaseDeadlineMs - GameClock.nowMillis()) / 1000L).toInt().coerceAtLeast(0)
         val allies = state.seats.filter { it.team == seatState.team }.sortedBy { it.seat }.map { it.toSelectProto() }
+        // 2. 组装盲选快照并私发给指定玩家
         val push = MobaHeroSelectPush.newBuilder()
             .setRoomId(state.roomId)
             .setModeType(state.modeType)
@@ -284,8 +297,10 @@ object MobaRoomPhaseManager : IService {
      功能：向指定玩家单独下发 3D 场景加载进度快照（断线重连时调用）。
      */
     fun pushLoadingSnapshotToPlayer(state: MobaRoomActorState, seatState: MobaSeatState) {
+        // 1. 计算加载倒计时并收集全部 10 席位加载进度
         val remainSec = ((state.phaseDeadlineMs - GameClock.nowMillis()) / 1000L).toInt().coerceAtLeast(0)
         val allSeats = state.seats.sortedBy { it.seat }.map { it.toLoadProto() }
+        // 2. 组装加载进度快照并私发给指定玩家
         val push = MobaLoadingPush.newBuilder()
             .setRoomId(state.roomId)
             .setModeType(state.modeType)
@@ -318,8 +333,10 @@ object MobaRoomPhaseManager : IService {
     }
 
     private fun pushHeroSelectSnapshotToTeam(state: MobaRoomActorState, team: Int) {
+        // 1. 计算盲选倒计时并提取该阵营全部席位选择状态
         val remainSec = ((state.phaseDeadlineMs - GameClock.nowMillis()) / 1000L).toInt().coerceAtLeast(0)
         val allies = state.seats.filter { it.team == team }.sortedBy { it.seat }.map { it.toSelectProto() }
+        // 2. 逐位向该阵营在线真人推送带本人座位视角的盲选快照
         for (seatState in state.seats) {
             if (!seatState.isBot && seatState.team == team && seatState.online) {
                 val push = MobaHeroSelectPush.newBuilder()
@@ -337,8 +354,10 @@ object MobaRoomPhaseManager : IService {
     }
 
     private fun pushLoadingSnapshotToAll(state: MobaRoomActorState) {
+        // 1. 计算加载倒计时并收集全部 10 席位加载进度
         val remainSec = ((state.phaseDeadlineMs - GameClock.nowMillis()) / 1000L).toInt().coerceAtLeast(0)
         val allSeats = state.seats.sortedBy { it.seat }.map { it.toLoadProto() }
+        // 2. 逐位向全部在线真人推送带本人座位视角的加载快照
         for (seatState in state.seats) {
             if (!seatState.isBot && seatState.online) {
                 val push = MobaLoadingPush.newBuilder()
@@ -360,9 +379,11 @@ object MobaRoomPhaseManager : IService {
         state: MobaRoomActorState,
         delayMs: Long,
     ) {
+        // 1. 取消旧阶段计时器并递增防竞态 phaseSeq
         state.phaseTimerJob?.cancel()
         val nextPhaseSeq = ++state.phaseSeq
         val roomId = state.roomId
+        // 2. 启动定时协程在到期后向房间 Actor 投递阶段超时事件
         state.phaseTimerJob = phaseScope.launch {
             delay(delayMs.coerceAtLeast(500L))
             actorManagerService.postProto(

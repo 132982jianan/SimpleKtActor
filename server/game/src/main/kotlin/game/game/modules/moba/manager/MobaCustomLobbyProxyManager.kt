@@ -50,6 +50,7 @@ object MobaCustomLobbyProxyManager : IService {
      功能：校验五玩法空闲态后向 Center 创建好友约战备战厅并标记本地 roomId=lobbyId（roomNodeId=null 标识约战厅态）。
      */
     suspend fun handleCustomCreate(player: Player, request: MobaCustomCreateReq) {
+        // 1. 校验玩家当前未处于任何匹配队列或对局房间内
         if (player.isInAnyMatchQueue) {
             playerService.postToClient(player, MobaCustomCreateResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
             return
@@ -58,6 +59,7 @@ object MobaCustomLobbyProxyManager : IService {
             playerService.postToClient(player, MobaCustomCreateResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
             return
         }
+        // 2. 请求 Center 创建好友约战备战厅
         val answer = Cluster.callCenter { stub ->
             stub.mobaCustomCreate(
                 CenterMobaCustomCreateAsk.newBuilder()
@@ -67,6 +69,7 @@ object MobaCustomLobbyProxyManager : IService {
                     .build(),
             )
         }
+        // 3. 建房成功时绑定本地约战态并回传响应
         val resp = answer?.response ?: MobaCustomCreateResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (resp.code == ErrorCode.ErrOk && resp.hasLobby()) {
             player.activeGameType = GameType.GameMoba
@@ -96,6 +99,7 @@ object MobaCustomLobbyProxyManager : IService {
      功能：校验五玩法空闲态后加入好友约战房。
      */
     suspend fun handleCustomJoin(player: Player, request: MobaCustomJoinReq) {
+        // 1. 校验玩家当前处于空闲态（未排队且未在房间内）
         if (player.isInAnyMatchQueue) {
             playerService.postToClient(player, MobaCustomJoinResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
             return
@@ -104,6 +108,7 @@ object MobaCustomLobbyProxyManager : IService {
             playerService.postToClient(player, MobaCustomJoinResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
             return
         }
+        // 2. 请求 Center 加入目标约战备战厅
         val answer = Cluster.callCenter { stub ->
             stub.mobaCustomJoin(
                 CenterMobaCustomJoinAsk.newBuilder()
@@ -113,6 +118,7 @@ object MobaCustomLobbyProxyManager : IService {
                     .build(),
             )
         }
+        // 3. 加入成功时标记本地约战态并回传响应
         val resp = answer?.response ?: MobaCustomJoinResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (resp.code == ErrorCode.ErrOk && resp.hasLobby()) {
             player.activeGameType = GameType.GameMoba
@@ -126,6 +132,7 @@ object MobaCustomLobbyProxyManager : IService {
      功能：主动退出好友约战备战厅并清空本地约战态。
      */
     suspend fun handleCustomLeave(player: Player) {
+        // 1. 通知 Center 将玩家移出约战备战厅
         val answer = Cluster.callCenter { stub ->
             stub.mobaCustomLeave(
                 CenterMobaCustomLeaveAsk.newBuilder()
@@ -133,6 +140,7 @@ object MobaCustomLobbyProxyManager : IService {
                     .build(),
             )
         }
+        // 2. 清理本地约战厅绑定态并回传退房响应
         val resp = answer?.response ?: MobaCustomLeaveResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (player.activeGameType == GameType.GameMoba && player.roomNodeId == null) {
             player.activeGameType = GameType.GameUnknown
@@ -177,6 +185,7 @@ object MobaCustomLobbyProxyManager : IService {
      功能：房主启动好友约战（空位自动补 AI 并创建正式 MobaRoomActor）。
      */
     suspend fun handleCustomStart(player: Player) {
+        // 1. 请求 Center 启动约战并分配正式 MOBA 房间
         val answer = Cluster.callCenter { stub ->
             stub.mobaCustomStart(
                 CenterMobaCustomStartAsk.newBuilder()
@@ -184,6 +193,7 @@ object MobaCustomLobbyProxyManager : IService {
                     .build(),
             )
         }
+        // 2. 开战成功时将本地约战态升级为正式对局房间绑定并回传响应
         val resp = answer?.response ?: MobaCustomStartResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (resp.code == ErrorCode.ErrOk && resp.roomId > 0L && answer != null && answer.roomNodeId > 0) {
             player.activeGameType = GameType.GameMoba
@@ -243,6 +253,7 @@ object MobaCustomLobbyProxyManager : IService {
      功能：在 PlayerActor 邮箱内处理被房主踢出或备战厅解散通知，清空本地约战态并下发提示。
      */
     fun applyCustomLobbyLeft(actor: PlayerActor, ask: GameMobaCustomLobbyLeftAsk) {
+        // 1. 校验 Actor 状态并清理对应约战备战厅绑定
         if (!actor.hasState()) {
             return
         }
@@ -251,6 +262,7 @@ object MobaCustomLobbyProxyManager : IService {
             state.activeGameType = GameType.GameUnknown
             state.roomId = null
         }
+        // 2. 推送备战厅解散或被踢提示给客户端
         playerService.postToClient(
             state,
             MobaCustomLobbyPush.newBuilder()

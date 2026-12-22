@@ -137,6 +137,7 @@ object AccountActorManager : IService {
     ): GameAccountLoginAnswer {
         val accountId = actor.actorId.accountId
 
+        // 1. 同节点账号重入时先踢出旧连接并要求客户端重连
         if (!spawning) {
             logger.info { "同 Game 账号重入互踢: accountId=$accountId" }
             performAccountLogout(
@@ -152,6 +153,7 @@ object AccountActorManager : IService {
                 .build()
         }
 
+        // 2. 原子抢占 MongoDB 账号节点占位，首次登录时插入新账号记录
         val selfGameId = NodeContext.selfNodeIdValue
         val physicalNow = GameClock.systemNowMillis()
         var dbAccount = Db.dbAccount.findOneNullAndUpdate(
@@ -178,6 +180,7 @@ object AccountActorManager : IService {
             }
         }
 
+        // 3. 占位失败说明账号在其他节点在线，触发跨服踢人或过期占位清理后关闭当前 Actor
         if (dbAccount == null) {
             kickRemoteOrClearStale(accountId, selfGameId, physicalNow)
             actor.close()
@@ -188,6 +191,7 @@ object AccountActorManager : IService {
                 .build()
         }
 
+        // 4. 初始化账号 Actor 状态并向客户端下发默认区服及登录成功响应
         actor.state = AccountActorState(
             dbAccount = dbAccount,
             sessionId = req.sessionId,
@@ -211,12 +215,14 @@ object AccountActorManager : IService {
      功能：请求原 Game 踢出旧会话，节点失联且占位过期时清理该占位。
      */
     private suspend fun kickRemoteOrClearStale(accountId: String, selfGameId: Int, physicalNow: Long) {
+        // 1. 查询当前账号在 MongoDB 中的跨服占位节点
         val existingAccount = Db.dbAccount.findOne(accountId) ?: return
         val oldGameId = existingAccount.gameId ?: return
         if (oldGameId == selfGameId) {
             return
         }
 
+        // 2. 通过 RPC 通知原 Game 节点踢出旧会话
         val kickResp = Cluster.callGame(NodeId(oldGameId)) { stub ->
             stub.kickAccount(
                 GameKickAccountAsk.newBuilder()
@@ -227,6 +233,7 @@ object AccountActorManager : IService {
             )
         }
 
+        // 3. 若目标节点失联且占位超过超时阈值，原子清理残留占位
         val kicked = kickResp != null
         val lastLogin = existingAccount.loginInstant?.toEpochMilliseconds() ?: 0L
         if (!kicked && lastLogin + GameConstants.ACCOUNT_STALE_OCCUPANCY_MS < physicalNow) {
@@ -269,11 +276,13 @@ object AccountActorManager : IService {
         message: String,
         kickClient: Boolean,
     ) {
+        // 1. 校验账号状态，未初始化时直接关闭 Actor
         if (!actor.hasState()) {
             actor.close()
             return
         }
         val state = actor.state
+        // 2. 若已登录角色则先等待 PlayerActor 完成下线存盘
         val playerId = state.playerId
         if (playerId != null) {
             playerService.callPlayerActorLogout(
@@ -286,6 +295,7 @@ object AccountActorManager : IService {
             state.playerId = null
         }
 
+        // 3. 原子释放 MongoDB 中的账号节点占位
         val clearedAccount = state.dbAccount.copy(gameId = null, loginInstant = null)
         Db.dbAccount.replaceOne(
             field1 = DbAccount::gameId,
@@ -295,6 +305,7 @@ object AccountActorManager : IService {
             data = clearedAccount,
         )
 
+        // 4. 按需通知 SessionActor 踢出客户端连接并关闭当前 AccountActor
         if (kickClient) {
             sessionService.postSessionActorKick(
                 SessionKickAsk.newBuilder()
@@ -325,6 +336,7 @@ object AccountActorManager : IService {
         actor: AccountActor,
         req: AccountHeartbeatAsk,
     ) {
+        // 1. 校验账号状态与当前绑定会话是否一致
         if (!actor.hasState()) {
             return
         }
@@ -332,6 +344,7 @@ object AccountActorManager : IService {
         if (state.sessionId != req.sessionId) {
             return
         }
+        // 2. 将心跳异步转发至已登录的 PlayerActor
         val playerId = state.playerId ?: return
         playerService.postPlayerActorHeartbeat(playerId)
     }
@@ -343,6 +356,7 @@ object AccountActorManager : IService {
         actor: AccountActor,
         req: GameClientMsgAsk,
     ) {
+        // 1. 校验账号状态与当前会话归属
         if (!actor.hasState()) {
             return
         }
@@ -351,6 +365,7 @@ object AccountActorManager : IService {
             return
         }
 
+        // 2. 优先匹配账号级协议处理器，解析失败时回发非法请求响应
         val handler = playerRequestRegistry.find<AccountActor>(req.msgId)
         if (handler != null) {
             if (!handler.dispatchPlayerRequest(actor, req.body, actor.actorId.accountId, state.playerId)) {
@@ -368,6 +383,7 @@ object AccountActorManager : IService {
             return
         }
 
+        // 3. 非账号级协议在玩家已登录角色后转发给 PlayerActor 处理
         val playerId = state.playerId
         if (playerId == null) {
             MsgLog.logClientRecvBytes(actor.actorId.accountId, null, req.msgId, req.body)
@@ -388,6 +404,7 @@ object AccountActorManager : IService {
      功能：返回全部开放多区服列表（含本账号唯一角色的当前归属区服与主城战力摘要）。
      */
     suspend fun handleSectorList(state: AccountActorState) {
+        // 1. 查询全部开放区服及当前账号已创建角色的归属区服
         val dbSectorList = sectorService.listAllSectors()
         val existingPlayer = Db.dbPlayer.findOne(state.dbAccount.playerId)
         val boundSectorId = when {
@@ -395,6 +412,7 @@ object AccountActorManager : IService {
             state.dbAccount.sectorId > 0 -> state.dbAccount.sectorId
             else -> 0
         }
+        // 2. 组装各区服元数据及本账号在对应区服的角色摘要
         val responseBuilder = SectorListResp.newBuilder()
         for (dbSector in dbSectorList) {
             val hasRoleHere = existingPlayer != null && boundSectorId == dbSector._id
@@ -413,6 +431,7 @@ object AccountActorManager : IService {
             }
             responseBuilder.addSectors(sectorBuilder.build())
         }
+        // 3. 向客户端下发区服列表响应
         postToClient(state.sessionId, state.dbAccount._id, state.playerId, responseBuilder.build())
     }
 
@@ -425,6 +444,7 @@ object AccountActorManager : IService {
     ) {
         val state = actor.state
         val playerId = state.dbAccount.playerId
+        // 1. 解析目标登录区服（已有角色按归属服进入，新号校验自选服或分配推荐服）
         val existingPlayer = Db.dbPlayer.findOne(playerId)
 
         val resolvedSectorId = if (existingPlayer != null) {
@@ -449,6 +469,7 @@ object AccountActorManager : IService {
             requestedId
         }
 
+        // 2. 若账号绑定的区服发生变化则同步更新账号表并累计新服注册数
         if (state.dbAccount.sectorId != resolvedSectorId) {
             val updatedAccount = state.dbAccount.copy(sectorId = resolvedSectorId)
             Db.dbAccount.replace(updatedAccount)
@@ -458,6 +479,7 @@ object AccountActorManager : IService {
             }
         }
 
+        // 3. 调用 PlayerActor 完成角色登录，失败时回滚登出并通知客户端服务繁忙
         try {
             val login = playerService.callPlayerActorLogin(
                 playerId,
@@ -503,6 +525,7 @@ object AccountActorManager : IService {
         actor: AccountActor,
         request: AccountCommitMigrateAsk,
     ): AccountCommitMigrateAnswer {
+        // 1. 校验账号 Actor 状态及迁服目标角色 ID 是否匹配
         if (!actor.hasState()) {
             return AccountCommitMigrateAnswer.newBuilder().setOk(false).build()
         }
@@ -510,6 +533,7 @@ object AccountActorManager : IService {
         if (state.dbAccount.playerId != request.playerId) {
             return AccountCommitMigrateAnswer.newBuilder().setOk(false).build()
         }
+        // 2. 更新账号所属区服并持久化至 MongoDB
         val updatedAccount = state.dbAccount.copy(sectorId = request.toSectorId)
         Db.dbAccount.replace(updatedAccount)
         state.dbAccount = updatedAccount
@@ -523,6 +547,7 @@ object AccountActorManager : IService {
      功能：解析登录响应中的默认推荐区服（已有角色返回角色所在服，否则返回推荐新服）。
      */
     private suspend fun resolveDefaultSectorInfo(dbAccount: DbAccount): SectorInfo {
+        // 1. 按已有角色区服、账号绑定区服、推荐新服的优先级解析默认区服
         val existingPlayer = Db.dbPlayer.findOne(dbAccount.playerId)
         val sector = when {
             existingPlayer != null -> sectorService.findSector(existingPlayer.sectorId)
@@ -530,6 +555,7 @@ object AccountActorManager : IService {
             else -> null
         } ?: sectorService.pickRecommendedSector()
 
+        // 2. 组装区服基础信息及已有角色的昵称、城堡等级与战力摘要
         val hasRole = existingPlayer != null
         val builder = SectorInfo.newBuilder()
             .setSectorId(sector._id)
@@ -556,6 +582,7 @@ object AccountActorManager : IService {
         playerId: Long?,
         message: Message,
     ) {
+        // 1. 解析下行协议号并序列化消息体后投递给 SessionActor 下发客户端
         sessionService.postSessionActorPush(
             SessionPushAsk.newBuilder()
                 .setSessionId(sessionId)

@@ -41,6 +41,9 @@ import game.rpc.proto.CenterFriendRecommendAsk
 import game.rpc.proto.CenterFriendSearchAsk
 import game.rpc.proto.CenterFriendSendGiftAsk
 
+/*
+ 功能：好友领域入口服务，代理好友列表、申请、搜索及互赠领礼请求，并处理赠礼奖励发放与同步。
+ */
 object FriendService : IService {
     private val eventService: EventService
         get() = SingletonFactory.getInst(EventService::class.java)
@@ -63,6 +66,7 @@ object FriendService : IService {
      功能：由 Center 确认成功送礼后，给送方发放奖励并同步余额。
      */
     suspend fun handleFriendSendGift(player: Player, request: FriendSendGiftReq) {
+        // 1. 调用 Center 执行好友送礼校验与每日次数扣减
         val giftBeans = FriendConfigModule.friendGiftBeans
         val sendGiftResponse = Cluster.callCenter { stub ->
             stub.friendSendGift(
@@ -73,6 +77,7 @@ object FriendService : IService {
             )
         }
 
+        // 2. 送礼成功后为送方发放回礼豆子，并同步排行榜、玩家摘要与任务事件
         val addedBeans = if (sendGiftResponse?.code == ErrorCode.ErrOk) {
             giftBeans
         } else {
@@ -89,6 +94,7 @@ object FriendService : IService {
         if (sendGiftResponse?.code == ErrorCode.ErrOk) {
             eventService.sendEventData(PlayerSentGiftsEventData(player, 1, sentAtMillis))
         }
+        // 3. 向客户端返回送礼结果及最新余额
         playerService.postToClient(
             player,
             FriendSendGiftResp.newBuilder()
@@ -105,6 +111,7 @@ object FriendService : IService {
      功能：从 Center 确认实际领取份数，增加玩家余额并同步排行。
      */
     suspend fun handleFriendClaimGift(player: Player, request: FriendClaimGiftReq) {
+        // 1. 向 Center 确认可领取的好友礼物份数
         val claimGiftResponse = Cluster.callCenter { stub ->
             stub.friendClaimGift(
                 CenterFriendClaimGiftAsk.newBuilder()
@@ -114,6 +121,7 @@ object FriendService : IService {
             )
         }
 
+        // 2. 按确认份数发放豆子奖励并同步排行榜与资产信息
         var addedBeans = 0L
         if (claimGiftResponse != null && claimGiftResponse.code == ErrorCode.ErrOk && claimGiftResponse.claimedCount > 0) {
             addedBeans = claimGiftResponse.claimedCount.toLong() * FriendConfigModule.friendGiftBeans
@@ -124,6 +132,7 @@ object FriendService : IService {
             playerService.postPlayerInfoSync(player)
         }
 
+        // 3. 向客户端返回领礼响应
         playerService.postToClient(
             player,
             FriendClaimGiftResp.newBuilder()
@@ -140,6 +149,7 @@ object FriendService : IService {
      功能：按 Center 确认的实际领礼和送礼份数分别发放奖励。
      */
     suspend fun handleFriendOneKeyGift(player: Player) {
+        // 1. 依次向 Center 发起一键领礼与一键送礼请求
         val giftBeans = FriendConfigModule.friendGiftBeans
         val claimResp = Cluster.callCenter { stub ->
             stub.friendOneKeyClaim(
@@ -156,6 +166,7 @@ object FriendService : IService {
                     .build(),
             )
         }
+        // 2. 汇总实际领礼与送礼奖励豆子入账，同步资产、排行榜并派发送礼任务事件
         val claimedCount = claimResp?.takeIf { it.code == ErrorCode.ErrOk }?.claimedCount ?: 0
         val sentCount = sendResp?.takeIf { it.code == ErrorCode.ErrOk }?.sentCount ?: 0
         val sentAtMillis = GameClock.nowMillis()
@@ -171,6 +182,7 @@ object FriendService : IService {
         if (sentCount > 0) {
             eventService.sendEventData(PlayerSentGiftsEventData(player, sentCount, sentAtMillis))
         }
+        // 3. 综合两步操作错误码并向客户端下发一键互赠结果
         val code = when {
             claimResp == null || sendResp == null -> {
                 ErrorCode.ErrServerBusy

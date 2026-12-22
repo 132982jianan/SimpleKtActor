@@ -80,23 +80,35 @@ class RpcServer(
         grpcServer = serverBuilder.build()
     }
 
+    /*
+     功能：启动 gRPC 服务端监听并初始化健康状态为未就绪。
+     */
     fun start() {
         healthStatusManager.setStatus(HealthStatusManager.SERVICE_NAME_ALL_SERVICES, HealthCheckResponse.ServingStatus.NOT_SERVING)
         grpcServer.start()
         logger.info { "gRPC Server 已启动监听端口: $port" }
     }
 
+    /*
+     功能：将 gRPC 服务端标记为就绪状态，允许接收业务调用。
+     */
     fun markReady() {
         serverReady.set(true)
         healthStatusManager.setStatus(HealthStatusManager.SERVICE_NAME_ALL_SERVICES, HealthCheckResponse.ServingStatus.SERVING)
         logger.info { "gRPC Server 已标记为 READY（端口 $port）" }
     }
 
+    /*
+     功能：将 gRPC 服务端标记为未就绪状态，拒绝新的业务调用。
+     */
     fun markNotReady() {
         serverReady.set(false)
         healthStatusManager.setStatus(HealthStatusManager.SERVICE_NAME_ALL_SERVICES, HealthCheckResponse.ServingStatus.NOT_SERVING)
     }
 
+    /*
+     功能：优雅停止 gRPC 服务端并在宽限期后强制关闭未终止连接。
+     */
     suspend fun stop() {
         // 将健康状态设为不可服务。
         markNotReady()

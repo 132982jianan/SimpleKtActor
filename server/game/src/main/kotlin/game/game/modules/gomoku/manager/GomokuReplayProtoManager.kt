@@ -41,6 +41,7 @@ object GomokuReplayProtoManager : IService {
      功能：组装五子棋棋谱编号、双方执子、结束时间、手数和结果。
      */
     private fun toSummary(dbReplay: DbGomokuReplay): GomokuReplaySummary =
+        // 1. 组装棋谱基础信息、过期时间及胜负结局，并映射双方执子座位列表
         GomokuReplaySummary.newBuilder()
             .setReplayId(dbReplay._id)
             .setBoardSize(dbReplay.boardSize)

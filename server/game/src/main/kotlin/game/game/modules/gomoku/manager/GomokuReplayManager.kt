@@ -46,6 +46,7 @@ object GomokuReplayManager : IService {
      功能：按五子棋棋谱 ID 校验参赛身份和有效期，向当前玩家发送动作序列。
      */
     suspend fun handleGomokuReplayPlay(player: Player, replayPlayRequest: GomokuReplayPlayReq) {
+        // 1. 按棋谱 ID 查询并校验参赛身份与有效期，转换完整回放动作响应
         val replayId = replayPlayRequest.replayId
         val replayPlayResponse = try {
             val dbReplay = gomokuReplayArchiveService.findForPlayer(player.playerId, replayId)
@@ -60,6 +61,7 @@ object GomokuReplayManager : IService {
             logger.error(failure) { "读取五子棋棋谱失败: replayId=$replayId" }
             GomokuReplayPlayResp.newBuilder().setReplayId(replayId).setCode(ErrorCode.ErrServerBusy).build()
         }
+        // 2. 向客户端推送五子棋单局回放响应
         playerService.postToClient(player, replayPlayResponse)
     }
 }

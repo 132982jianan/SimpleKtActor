@@ -71,6 +71,7 @@ object DdzRoomLifecycleManager : IService {
         actor: DdzRoomActor,
         req: DdzRoomCreateAsk,
     ): DdzRoomCreateAnswer {
+        // 1. 校验参战人数与场次配置合法性，不合法时直接关闭房间 Actor
         if (req.playersList.size != 3) {
             actor.close()
             return DdzRoomCreateAnswer.newBuilder().setOk(false).setMessage("斗地主房间必须恰好包含 3 名玩家").build()
@@ -81,6 +82,7 @@ object DdzRoomLifecycleManager : IService {
             return DdzRoomCreateAnswer.newBuilder().setOk(false).setMessage("未知斗地主场次: ${req.tierId}").build()
         }
 
+        // 2. 初始化房间状态与三名玩家的座位映射表
         val state = DdzRoomActorState(
             roomId = actor.actorId.roomId,
             replayId = idService.newDdzReplayId(),
@@ -104,6 +106,7 @@ object DdzRoomLifecycleManager : IService {
         }
         actor.state = state
 
+        // 3. 随机选定首叫座位并执行首轮发牌与快照广播
         val firstBidSeat = Random.nextInt(3)
         dealNewRound(state, firstBidSeat = firstBidSeat)
         logger.info {
@@ -116,6 +119,7 @@ object DdzRoomLifecycleManager : IService {
      功能：洗 54 张牌发 17×3 + 3 张底牌，重置本轮叫分状态，开启倒计时并按玩家私发防透视快照。
      */
     fun dealNewRound(state: DdzRoomActorState, firstBidSeat: Int, deckOverride: List<Int>? = null) {
+        // 1. 生成洗好的 54 张牌（支持测试覆盖牌堆），分配底牌与三家各 17 张初始手牌
         val deck = if (deckOverride != null && deckOverride.size == DdzCardRuleManager.TOTAL_CARDS) {
             deckOverride
         } else {
@@ -132,6 +136,7 @@ object DdzRoomLifecycleManager : IService {
             player.resetForNewDeal(dealt)
         }
 
+        // 2. 重置回合状态至叫分阶段并指定首叫座位
         val turnState = state.turnState
         turnState.phase = DdzPhase.DdzPhaseBidding
         turnState.firstBidSeat = firstBidSeat
@@ -146,6 +151,7 @@ object DdzRoomLifecycleManager : IService {
         turnState.lastPattern = null
         turnState.passCount = 0
 
+        // 3. 开启当前回合倒计时并向所有在线玩家私发防透视快照
         ddzRoomTimerManager.scheduleCurrentTurn(state)
 
         for (player in state.orderedPlayers()) {
@@ -162,6 +168,7 @@ object DdzRoomLifecycleManager : IService {
         actor: DdzRoomActor,
         req: DdzRoomPlayerReconnectAsk,
     ): DdzRoomPlayerReconnectAnswer {
+        // 1. 校验房间状态并定位重连玩家，刷新 Game 节点与在线状态
         if (!actor.hasState() || actor.state.finished) {
             return DdzRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
         }
@@ -173,7 +180,7 @@ object DdzRoomLifecycleManager : IService {
         player.brief = req.latestBrief
         player.online = true
 
-        // 重连自动解除托管，恢复人工操作权
+        // 2. 重连自动解除托管并在轮到该玩家时重新按人工超时排期
         if (player.trustee) {
             ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
             if (state.turnState.currentTurnSeat == player.seat) {
@@ -181,6 +188,7 @@ object DdzRoomLifecycleManager : IService {
             }
         }
 
+        // 3. 通知其余在线玩家该座位恢复在线，并向重连玩家私发防透视快照
         val statusPush = DdzPlayerStatusPush.newBuilder()
             .setRoomId(state.roomId)
             .setSeat(player.seat)
@@ -205,6 +213,7 @@ object DdzRoomLifecycleManager : IService {
         actor: DdzRoomActor,
         req: DdzRoomPlayerOfflineAsk,
     ): DdzRoomPlayerOfflineAnswer {
+        // 1. 校验房间状态并定位离线玩家，标记其离线状态
         if (!actor.hasState() || actor.state.finished) {
             return DdzRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
         }
@@ -213,6 +222,7 @@ object DdzRoomLifecycleManager : IService {
             ?: return DdzRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
 
         player.online = false
+        // 2. 向同桌其他在线玩家广播离线状态
         val statusPush = DdzPlayerStatusPush.newBuilder()
             .setRoomId(state.roomId)
             .setSeat(player.seat)
@@ -225,6 +235,7 @@ object DdzRoomLifecycleManager : IService {
             }
         }
 
+        // 3. 立即为离线玩家开启自动托管代打
         ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = true)
         logger.info { "斗地主玩家离线并切入托管: roomId=${state.roomId}, playerId=${req.playerId}" }
         return DdzRoomPlayerOfflineAnswer.newBuilder().setOk(true).setCode(ErrorCode.ErrOk).build()
@@ -238,6 +249,7 @@ object DdzRoomLifecycleManager : IService {
         playerId: Long,
         request: ChatSendReq,
     ): ChatSendResp {
+        // 1. 校验发言玩家归属与聊天内容非空及长度限制
         val player = state.getPlayerById(playerId)
             ?: return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
 
@@ -249,6 +261,7 @@ object DdzRoomLifecycleManager : IService {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 
+        // 2. 组装聊天消息并追加至定长最近聊天队列
         val chatMsg = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
@@ -264,6 +277,7 @@ object DdzRoomLifecycleManager : IService {
             state.recentChats.removeFirst()
         }
 
+        // 3. 向全桌在线玩家广播消息并返回成功
         val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
         broadcastToOnlinePlayers(state, push)
         return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
@@ -289,6 +303,7 @@ object DdzRoomLifecycleManager : IService {
         winnerSeat: Int,
         springType: DdzSpringType,
     ) {
+        // 1. 幂等标记对局结束、取消回合计时器并记录终局时间
         val state = actor.state
         if (state.finished) {
             return
@@ -297,6 +312,7 @@ object DdzRoomLifecycleManager : IService {
         state.cancelTurnTimer()
         val endedAt = GameClock.now()
 
+        // 2. 注册 onClose 结算归档钩子并触发关闭房间 Actor
         actor.onClose {
             settleAndArchiveFinishedRoom(state, winnerSeat, springType, endedAt)
         }
@@ -307,6 +323,7 @@ object DdzRoomLifecycleManager : IService {
      功能：为指定接收玩家构建防透视全量房间快照（仅包含本人手牌，叫分期底牌置空）。
      */
     fun buildSnapshotForPlayer(state: DdzRoomActorState, targetPlayer: DdzRoomPlayerState): DdzRoomSnapshotPush {
+        // 1. 填充房间基础配置、个人私密手牌、三家座位状态与最近聊天记录
         val turnState = state.turnState
         val builder = DdzRoomSnapshotPush.newBuilder()
             .setRoomId(state.roomId)
@@ -329,6 +346,7 @@ object DdzRoomLifecycleManager : IService {
             .addAllSeatLastActions(state.orderedPlayers().map { it.toSeatLastActionProto() })
             .addAllRecentChats(state.recentChats)
 
+        // 2. 按阶段与桌面状态补充公开底牌与当前待压牌型
         if (turnState.phase != DdzPhase.DdzPhaseBidding && turnState.landlordSeat >= 0) {
             builder.addAllBottomCards(state.bottomCards)
         }
@@ -359,11 +377,13 @@ object DdzRoomLifecycleManager : IService {
         totalActualDeducted: Long,
         seats: List<Int>,
     ): Map<Int, Long> {
+        // 1. 判断胜方阵营：地主获胜则独得全部实扣豆子
         val seat2RewardMap = LinkedHashMap<Int, Long>()
         val landlordWon = winnerSeat == landlordSeat
         if (landlordWon) {
             seat2RewardMap[landlordSeat] = totalActualDeducted
         } else {
+            // 2. 农民获胜则两农民均分实扣总额，奇数余豆归先走完的获胜农民
             val farmerSeats = seats.filter { it != landlordSeat }
             val baseShare = totalActualDeducted / 2L
             val remainder = totalActualDeducted - baseShare * 2L
@@ -581,6 +601,7 @@ object DdzRoomLifecycleManager : IService {
     }
 
     private suspend fun archiveWithRetry(finishedReplay: DbDdzReplay) {
+        // 1. 最多尝试 3 次调用归档服务写入终局回放
         for (attempt in 1..3) {
             try {
                 ddzReplayArchiveService.archiveFinishedGame(finishedReplay)
@@ -588,6 +609,7 @@ object DdzRoomLifecycleManager : IService {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                // 2. 记录异常日志并在未达重试上限前按线性退避延迟重试
                 logger.error(failure) { "斗地主回放归档失败: replayId=${finishedReplay._id}, attempt=$attempt" }
                 if (attempt < 3) {
                     delay(250L * attempt)

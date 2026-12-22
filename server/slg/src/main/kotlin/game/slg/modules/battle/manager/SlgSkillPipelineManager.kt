@@ -29,9 +29,11 @@ class SlgSkillPipelineManager : IService {
      功能：递减单位全部技能冷却拍数。
      */
     fun tickCooldowns(unit: SlgBattleUnit) {
+        // 1. 无冷却中技能时直接跳过
         if (unit.skillId2CooldownMap.isEmpty()) {
             return
         }
+        // 2. 逐项递减剩余冷却拍数，归零后从冷却表移除
         val iterator = unit.skillId2CooldownMap.entries.iterator()
         while (iterator.hasNext()) {
             val entry = iterator.next()
@@ -55,6 +57,7 @@ class SlgSkillPipelineManager : IService {
         events: MutableList<SlgBattleEventFrame>,
         random: Random,
     ): Boolean {
+        // 1. 校验施法者存活、沉默态以及当前触发时机下可用技能列表
         if (!caster.isAlive) {
             return false
         }
@@ -65,6 +68,7 @@ class SlgSkillPipelineManager : IService {
         if (skills.isEmpty()) {
             return false
         }
+        // 2. 逐个校验触发条件、选取目标与效果配置，并写入冷却/触发标记
         var castedAny = false
         for (skillCfg in skills) {
             if (!caster.isAlive) {
@@ -87,6 +91,7 @@ class SlgSkillPipelineManager : IService {
             if (skillCfg.triggerTiming == ESlgSkillTrigger.on_hp_below) {
                 caster.triggeredHpBelowSkillIds.add(skillCfg.skillId)
             }
+            // 3. 执行技能原子效果、追加战报日志，满怒主动大招每拍仅施放一次
             caster.skillCastCount += 1
             effectExecutorManager.executeEffects(
                 state = state,
@@ -118,8 +123,10 @@ class SlgSkillPipelineManager : IService {
         primaryTarget: SlgBattleUnit?,
         skillCfg: SlgSkillConfig,
     ): List<SlgBattleUnit> {
+        // 1. 解析目标数量上限与空间覆盖半径
         val limit = skillCfg.maxTargets.coerceAtLeast(1)
         val radius = skillCfg.aoeRadiusX100.coerceAtLeast(200).toDouble()
+        // 2. 按目标选择器类型（自身/当前目标/圆形/扇形/友方 AOE）筛选并按距离截断
         return when (skillCfg.targetType) {
             ESlgSkillTarget.self -> listOf(caster)
             ESlgSkillTarget.current_target -> {
@@ -176,10 +183,12 @@ class SlgSkillPipelineManager : IService {
     }
 
     private fun collectSkillsForUnit(unit: SlgBattleUnit, triggerTiming: Int): List<SlgSkillConfig> {
+        // 1. 无参战英雄快照时直接返回空列表
         if (unit.heroSnapshots.isEmpty()) {
             return emptyList()
         }
         val result = ArrayList<SlgSkillConfig>()
+        // 2. 满怒主动大招按主副将槽位轮转选取单个可用技能并推进轮转游标
         if (triggerTiming == ESlgSkillTrigger.on_rage_full) {
             val slotCount = unit.heroSnapshots.size
             for (offset in 0 until slotCount) {
@@ -195,6 +204,7 @@ class SlgSkillPipelineManager : IService {
             }
             return result
         }
+        // 3. 其余触发时机遍历全部英雄收集匹配的主动与被动技能
         for (hero in unit.heroSnapshots) {
             val heroCfg = SlgHeroConfigModule.getConfig(hero.heroId) ?: continue
             val active = SlgSkillConfigModule.getSkill(heroCfg.activeSkillId)
@@ -215,12 +225,14 @@ class SlgSkillPipelineManager : IService {
         skillCfg: SlgSkillConfig,
         random: Random,
     ): Boolean {
+        // 1. 校验兵种限制与技能冷却状态
         if (skillCfg.unitClassLimit != ESlgUnitClass.all && skillCfg.unitClassLimit != caster.unitClass) {
             return false
         }
         if ((caster.skillId2CooldownMap[skillCfg.skillId] ?: 0) > 0) {
             return false
         }
+        // 2. 校验低血量一次性阈值与周期拍间隔条件
         if (skillCfg.triggerTiming == ESlgSkillTrigger.on_hp_below) {
             if (caster.triggeredHpBelowSkillIds.contains(skillCfg.skillId)) {
                 return false
@@ -236,6 +248,7 @@ class SlgSkillPipelineManager : IService {
                 return false
             }
         }
+        // 3. 判定技能概率触发检定
         if (skillCfg.chancePct < 100 && random.nextInt(100) >= skillCfg.chancePct) {
             return false
         }

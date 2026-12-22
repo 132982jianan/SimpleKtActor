@@ -225,6 +225,7 @@ object DdzCardRuleManager : IService {
      功能：根据桌面上一手牌型解析当前出牌；首出返回最高优先级牌型，跟牌优先匹配能压过上家的牌型。
      */
     fun identifyForContext(rawCards: List<Int>, lastPattern: DdzPlayPattern?): DdzPlayPattern? {
+        // 1. 枚举该手牌的所有合法牌型解释，自由首出时直接返回最高优先级牌型
         val candidates = identifyAllPatterns(rawCards)
         if (candidates.isEmpty()) {
             return null
@@ -232,6 +233,7 @@ object DdzCardRuleManager : IService {
         if (lastPattern == null) {
             return candidates.first()
         }
+        // 2. 跟牌场景优先返回能够压制上家牌型的候选解释，否则兜底返回首个牌型
         for (candidate in candidates) {
             if (canBeat(candidate, lastPattern)) {
                 return candidate
@@ -244,6 +246,7 @@ object DdzCardRuleManager : IService {
      功能：判断新牌型是否可以压制桌面上一手牌型。
      */
     fun canBeat(current: DdzPlayPattern, last: DdzPlayPattern): Boolean {
+        // 1. 处理非法牌型与火箭（王炸）的绝对压制优先级
         if (current.patternType == DdzPatternType.DdzPatternNone) {
             return false
         }
@@ -253,6 +256,7 @@ object DdzCardRuleManager : IService {
         if (last.patternType == DdzPatternType.DdzPatternRocket) {
             return false
         }
+        // 2. 处理炸弹对普通牌型及同类炸弹的压制比较
         if (current.patternType == DdzPatternType.DdzPatternBomb) {
             if (last.patternType != DdzPatternType.DdzPatternBomb) {
                 return true
@@ -262,6 +266,7 @@ object DdzCardRuleManager : IService {
         if (last.patternType == DdzPatternType.DdzPatternBomb) {
             return false
         }
+        // 3. 普通牌型要求类型、连段长度与总张数完全一致且核心点数更大
         return current.patternType == last.patternType &&
             current.chainLength == last.chainLength &&
             current.cards.size == last.cards.size &&
@@ -272,6 +277,7 @@ object DdzCardRuleManager : IService {
      功能：在给定手牌中找出所有可压过上家（或首出推荐）的候选出牌列表（普通牌型优先从小到大，其次炸弹与火箭）。
      */
     fun findBeatCandidates(handCards: List<Int>, lastPattern: DdzPlayPattern?): List<List<Int>> {
+        // 1. 校验手牌并构建点数升序索引；自由首出返回最小单牌，面对王炸直接无解
         if (handCards.isEmpty()) {
             return emptyList()
         }
@@ -284,6 +290,7 @@ object DdzCardRuleManager : IService {
             return emptyList()
         }
 
+        // 2. 按上家牌型收集所有点数更大的同牌型压制候选
         val candidates = mutableListOf<List<Int>>()
         when (lastPattern.patternType) {
             DdzPatternType.DdzPatternSingle -> {
@@ -330,6 +337,7 @@ object DdzCardRuleManager : IService {
             }
         }
 
+        // 3. 补充可跨牌型压制的炸弹与火箭候选
         if (lastPattern.patternType != DdzPatternType.DdzPatternBomb) {
             collectBombs(rank2CardsAsc, -1, candidates)
         }
@@ -353,6 +361,7 @@ object DdzCardRuleManager : IService {
         chainLen: Int,
         requirePairsLeft: Boolean,
     ): Int? {
+        // 1. 枚举所有合法起始点数，检查连续 chainLen 个点数是否均至少有 3 张
         var bestStart: Int? = null
         for (start in 0..(MAX_CHAIN_RANK - chainLen + 1)) {
             var allHaveTriple = true
@@ -365,6 +374,7 @@ object DdzCardRuleManager : IService {
             if (!allHaveTriple) {
                 continue
             }
+            // 2. 若为飞机带对，额外校验扣除三张主体后剩余各点数张数均为偶数
             if (requirePairsLeft) {
                 var allLeftEven = true
                 for ((rank, count) in rankCountMap) {
@@ -388,11 +398,13 @@ object DdzCardRuleManager : IService {
     }
 
     private fun findFourWithTwoPairRank(rankCountMap: Map<Int, Int>): Int? {
+        // 1. 遍历点数表筛选数量为 4 的候选主牌点数
         var bestRank: Int? = null
         for ((rank, count) in rankCountMap) {
             if (count != 4) {
                 continue
             }
+            // 2. 校验其余点数的张数全部为偶数以构成两对，并保留最高主牌点数
             var validPairs = true
             for ((otherRank, otherCount) in rankCountMap) {
                 if (otherRank == rank) {
@@ -494,6 +506,7 @@ object DdzCardRuleManager : IService {
         unitCount: Int,
         out: MutableList<List<Int>>,
     ) {
+        // 1. 遍历高于上家起点的所有连续区间，逐点数检查张数是否充足
         for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLen + 1)) {
             var ok = true
             val selected = mutableListOf<Int>()
@@ -505,6 +518,7 @@ object DdzCardRuleManager : IService {
                 }
                 selected.addAll(cards.take(unitCount))
             }
+            // 2. 满足完整连段时按降序整理并加入候选集
             if (ok) {
                 out.add(sortCardsDescending(selected))
             }
@@ -517,6 +531,7 @@ object DdzCardRuleManager : IService {
         chainLen: Int,
         out: MutableList<List<Int>>,
     ) {
+        // 1. 枚举高于上家起点的连续三张主体区间
         for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLen + 1)) {
             val coreRanks = (start until start + chainLen).toSet()
             var ok = true
@@ -532,6 +547,7 @@ object DdzCardRuleManager : IService {
             if (!ok) {
                 continue
             }
+            // 2. 从非主体点数中挑选最小单牌翅膀并拼装完整候选
             val wings = pickSmallestSingles(rankMap, coreRanks, chainLen)
             if (wings.size == chainLen) {
                 out.add(sortCardsDescending(coreCards) + wings)
@@ -545,6 +561,7 @@ object DdzCardRuleManager : IService {
         chainLen: Int,
         out: MutableList<List<Int>>,
     ) {
+        // 1. 枚举高于上家起点的连续三张主体区间
         for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLen + 1)) {
             val coreRanks = (start until start + chainLen).toSet()
             var ok = true
@@ -560,6 +577,7 @@ object DdzCardRuleManager : IService {
             if (!ok) {
                 continue
             }
+            // 2. 从非主体点数中挑选最小对子翅膀并拼装完整候选
             val wings = pickSmallestPairs(rankMap, coreRanks, chainLen)
             if (wings.size == chainLen * 2) {
                 out.add(sortCardsDescending(coreCards) + wings)
@@ -604,12 +622,14 @@ object DdzCardRuleManager : IService {
         excludeRanks: Set<Int>,
         needCount: Int,
     ): List<Int> {
+        // 1. 按散单 -> 对子 -> 三张 -> 炸弹的拆牌代价顺序遍历非排除点数
         val picked = mutableListOf<Int>()
         for (preferredCount in listOf(1, 2, 3, 4)) {
             for ((rank, cards) in rankMap) {
                 if (rank in excludeRanks || cards.size != preferredCount) {
                     continue
                 }
+                // 2. 按牌面从小到大取够所需单牌张数后提前返回
                 for (cardId in cards.reversed()) {
                     picked.add(cardId)
                     if (picked.size == needCount) {
@@ -626,12 +646,14 @@ object DdzCardRuleManager : IService {
         excludeRanks: Set<Int>,
         needPairs: Int,
     ): List<Int> {
+        // 1. 按自然对子 -> 三张 -> 炸弹的拆牌代价顺序遍历非排除点数
         val picked = mutableListOf<Int>()
         for (preferredCount in listOf(2, 3, 4)) {
             for ((rank, cards) in rankMap) {
                 if (rank in excludeRanks || cards.size != preferredCount) {
                     continue
                 }
+                // 2. 成对抽取牌张，凑齐所需对数后立即返回
                 val pairCount = cards.size / 2
                 for (pairIndex in 0 until pairCount) {
                     picked.add(cards[pairIndex * 2])

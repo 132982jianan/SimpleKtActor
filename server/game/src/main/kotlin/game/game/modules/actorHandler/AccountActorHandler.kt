@@ -37,12 +37,12 @@ class AccountActorHandler : IActorHandler {
 
             /*******************玩家请求*******************/
 
-            //功能：（经 Game 转发）为登录账号原子占位并绑定 本地会话，重复登录时处理旧会话。
+            //功能：（Game.SessionActor -> Game.AccountActor）为登录账号原子占位并绑定本地会话，重复登录时处理旧会话。
             protoRequestSpawn<GameAccountLoginAsk, GameAccountLoginAnswer> { actor, spawning ->
                 accountService.handleAccountLogin(actor, this, spawning)
             }
 
-            //功能：（经 Game 转发）处理选服和角色登录，并将已登录角色的业务消息投递给 PlayerActor。
+            //功能：（Game.SessionActor -> Game.AccountActor）处理选服和角色登录，并将已登录角色的业务消息投递给 PlayerActor。
             protoRequest<GameClientMsgAsk, GameClientMsgAnswer> { actor ->
                 accountService.dispatchAccountRequest(actor, this)
                 GameClientMsgAnswer.newBuilder().setOk(true).build()

@@ -174,6 +174,7 @@ object PlayerActorManager : IService {
      功能：按 Room 聚合列表向本 Game 多名在线玩家批量投递同一客户端下行消息（捕鱼 20Hz 广播优化）。
      */
     fun postPlayerActorBatchPush(request: GameBatchPushAsk): GameBatchPushAnswer {
+        // 1. 遍历目标玩家列表，逐个向在线 PlayerActor 投递下行推送消息
         var deliveredCount = 0
         for (playerId in request.playerIdsList) {
             val pushAsk = GamePushPlayerAsk.newBuilder()
@@ -185,6 +186,7 @@ object PlayerActorManager : IService {
                 deliveredCount++
             }
         }
+        // 2. 返回实际投递成功的在线玩家数量
         return GameBatchPushAnswer.newBuilder().setDeliveredCount(deliveredCount).build()
     }
 
@@ -370,6 +372,7 @@ object PlayerActorManager : IService {
         req: PlayerLoginAsk,
         spawning: Boolean,
     ) {
+        // 1. 加载或首次创建玩家主档、初始化 Actor 状态并启动周期脏存盘
         val playerId = actor.actorId.playerId
         val now = GameClock.now()
         if (spawning || !actor.hasState()) {
@@ -399,6 +402,7 @@ object PlayerActorManager : IService {
         val state = actor.state.player
         val selfGameId = NodeContext.selfNodeIdValue
 
+        // 2. 写入在线状态、同步排行榜并向 Center 上报上线以恢复公会与在局信息
         playerOnlineService.setPlayerOnline(state.dbPlayer._id, selfGameId)
         rankService.syncPlayerRank(state.dbPlayer)
 
@@ -439,6 +443,7 @@ object PlayerActorManager : IService {
             }
         }
 
+        // 3. 执行登录态跨天同步并下发登录成功与登录完成推送
         playerDailyResetManager.synchronize(state, login = true)
         val brief = state.dbPlayer.toBrief(online = true)
         playerSyncManager.postToClient(
@@ -460,6 +465,7 @@ object PlayerActorManager : IService {
                 .build(),
         )
 
+        // 4. 若存在未结束对局，按玩法向对应房间节点发起断线重连恢复，失败则清理残余房间绑定
         if (inRoom && roomNodeId != null) {
             val reconnectOk = when (activeGameType) {
                 GameType.GameDdz -> {
@@ -560,6 +566,7 @@ object PlayerActorManager : IService {
      功能：通知相关节点玩家离线，处理退队退款并强制保存最终主档。
      */
     suspend fun handleLogout(actor: PlayerActor) {
+        // 1. 校验 Actor 状态并通知 Center 标记玩家下线
         if (!actor.hasState()) {
             actor.close()
             return
@@ -578,6 +585,7 @@ object PlayerActorManager : IService {
             )
         }
 
+        // 2. 处理退队退款（五子棋/MOBA/球球匹配预扣豆与增益道具返还）并重置排队态
         // 如果之前正在五子棋匹配，退还五子棋预扣的 50 豆（斗地主与麻将匹配不预扣豆）
         if (offlineResp != null && offlineResp.removedFromGomokuMatch) {
             state.dbPlayer = state.dbPlayer.withBeans(state.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
@@ -604,6 +612,7 @@ object PlayerActorManager : IService {
         state.matchingGameType = GameType.GameUnknown
         state.matchingTierId = 0
 
+        // 3. 若仍在对局房间中，按玩法通知对应房间节点切换为离线/托管状态
         // 如果之前在房间中，按玩法通知对应房间服务标记离线
         val activeRoomId = state.roomId
         val activeRoomNode = state.roomNodeId
@@ -672,6 +681,7 @@ object PlayerActorManager : IService {
             }
         }
 
+        // 4. 注销 SLG 视口订阅、强制保存玩家档案、清理在线索引并关闭 Actor
         // 注销 SLG 大地图视口订阅（部队仍在 SLG 节点持续持久化运行）
         slgService.onPlayerLogout(state)
 

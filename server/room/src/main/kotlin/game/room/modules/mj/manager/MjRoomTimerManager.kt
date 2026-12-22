@@ -40,11 +40,13 @@ object MjRoomTimerManager : IService {
      功能：为当前出牌座位开启物理倒计时任务（托管态使用短延迟），返回本次倒计时毫秒数。
      */
     fun scheduleDiscardTurn(state: MjRoomActorState): Long {
+        // 1. 取消旧计时器并校验房间处于等待出牌阶段
         state.cancelTurnTimer()
         if (state.finished || state.phase != MjPhase.MjPhaseWaitDiscard) {
             state.turnDeadlineNano = 0L
             return 0L
         }
+        // 2. 递增 turnSeq、按托管态计算超时毫秒数并启动定时任务投递超时事件
         val currentPlayer = state.getPlayerBySeat(state.currentTurnSeat) ?: return 0L
         state.turnSeq += 1
         val scheduledTurnSeq = state.turnSeq
@@ -77,6 +79,7 @@ object MjRoomTimerManager : IService {
      功能：按当前响应窗口剩余时间与待决托管玩家情况重新调度单一定时任务。
      */
     fun rescheduleClaimWindowTimer(state: MjRoomActorState, window: MjClaimWindowState) {
+        // 1. 取消旧计时器并校验响应窗口仍有效且存在未表态座位
         state.cancelTurnTimer()
         if (state.finished || state.claimWindow !== window) {
             return
@@ -85,6 +88,7 @@ object MjRoomTimerManager : IService {
         if (pendingSeats.isEmpty()) {
             return
         }
+        // 2. 若存在待决托管玩家则取托管短延迟，否则按窗口剩余时间排期
         val hasPendingTrustee = pendingSeats.any { seat ->
             state.getPlayerBySeat(seat)?.trustee == true
         }
@@ -95,6 +99,7 @@ object MjRoomTimerManager : IService {
             remainMs.coerceAtLeast(50L)
         }
 
+        // 3. 递增防竞态 turnSeq 并启动定时协程触发窗口超时检查
         state.turnSeq += 1
         val scheduledTurnSeq = state.turnSeq
         val roomId = state.roomId
@@ -111,6 +116,7 @@ object MjRoomTimerManager : IService {
         actor: MjRoomActor,
         expectedTurnSeq: Int,
     ) {
+        // 1. 校验房间状态与 turnSeq 序号，过滤已结束房间或过期超时事件
         if (!actor.hasState()) {
             return
         }
@@ -122,6 +128,7 @@ object MjRoomTimerManager : IService {
             return
         }
 
+        // 2. 按阶段分流处理：出牌超时自动切托管并代打，响应窗口超时执行窗口表态收口
         when (state.phase) {
             MjPhase.MjPhaseWaitDiscard -> {
                 val currentPlayer = state.getPlayerBySeat(state.currentTurnSeat) ?: return
@@ -151,6 +158,7 @@ object MjRoomTimerManager : IService {
         enabled: Boolean,
         triggerReschedule: Boolean = true,
     ) {
+        // 1. 托管状态无变化则幂等返回，否则更新标记并向全桌广播托管变更
         if (player.trustee == enabled) {
             return
         }
@@ -162,6 +170,7 @@ object MjRoomTimerManager : IService {
             .build()
         mjRoomLifecycleManager.broadcastToOnlinePlayers(state, trusteePush)
 
+        // 2. 切入托管且当前有本人待办操作（出牌期或待决响应窗口）时重排为短延迟计时
         if (!triggerReschedule || state.finished) {
             return
         }
@@ -182,12 +191,14 @@ object MjRoomTimerManager : IService {
         actor: MjRoomActor,
         currentPlayer: MjRoomPlayerState,
     ) {
+        // 1. 托管出牌期优先检查是否可自摸，能胡直接自动自摸
         val state = actor.state
         // 托管出牌期：若可自摸胡牌则自动自摸，否则摸什么打什么（无刚摸牌时打最后一张）
         if (mjRoomPlayManager.canPlayerSelfHuNow(state, currentPlayer)) {
             mjRoomPlayManager.executeSelfHu(actor, currentPlayer, autoTrustee = true)
             return
         }
+        // 2. 否则执行摸打策略（优先打出刚摸牌，无则打末尾手牌）
         val tileToDiscard = if (currentPlayer.drawnTile >= 0 && currentPlayer.countTile(currentPlayer.drawnTile) > 0) {
             currentPlayer.drawnTile
         } else {

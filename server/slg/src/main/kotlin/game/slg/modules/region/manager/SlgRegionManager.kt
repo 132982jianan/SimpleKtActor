@@ -125,6 +125,7 @@ class SlgRegionManager : IService {
         loadedTroops: List<DbSlgTroop>,
         terrain: SlgTerrainMap,
     ) {
+        // 1. 创建分块状态并装载起服恢复的静态实体与在外部队
         val state = SlgRegionActorState(
             mapId = mapId,
             regionX = regionX,
@@ -136,7 +137,9 @@ class SlgRegionManager : IService {
         for (troop in loadedTroops) {
             placeTroopInState(state, troop, markDirty = false)
         }
+        // 2. 补齐本分块野怪与资源田刷新配额
         refillSpawnQuota(state, terrain)
+        // 3. 暂存初始状态并投递首拍节拍驱动消息激活 RegionActor
         val actorId = SlgRegionActorId(mapId, regionX, regionY)
         pendingRegionId2StateMap[actorId] = state
         actorManagerService.postProto(
@@ -154,6 +157,7 @@ class SlgRegionManager : IService {
      功能：执行 2Hz Region 主节拍（推进在途行军/返城、执行无锁跨区交接、推进资源采集、每 30 秒异步刷盘与补怪）。
      */
     suspend fun handleRegionTick(actor: SlgRegionActor, ask: SlgRegionTickAsk) {
+        // 1. 首拍认领预构建状态，并校验未停服及节拍序号防重入
         if (!actor.hasState()) {
             val initState = pendingRegionId2StateMap.remove(actor.actorId) ?: return
             actor.state = initState
@@ -166,6 +170,7 @@ class SlgRegionManager : IService {
         val now = GameClock.nowMillis()
         val terrain = slgWorldService.getTerrainMap()
 
+        // 2. 遍历分块内活跃部队，分别推进在途行军/返城与资源田采集进度
         val troopIds = state.troopId2EntityMap.keys.toList()
         for (troopId in troopIds) {
             val troop = state.troopId2EntityMap[troopId] ?: continue
@@ -180,6 +185,7 @@ class SlgRegionManager : IService {
             }
         }
 
+        // 3. 按低频周期分别执行燃烧主城扣耐久（5 秒）与脏实体刷盘/配额补刷（30 秒）
         state.tickCounter += 1
         // 每 10 个 500ms 拍（约 5 秒）结算一次燃烧中主城的城墙耐久掉血，耐久归零自动触发强制随机飞城
         if (state.tickCounter % 10 == 0) {
@@ -192,6 +198,7 @@ class SlgRegionManager : IService {
             refillSpawnQuota(state, terrain)
         }
 
+        // 4. 递增节拍序号并调度下一拍 500ms 定时任务
         state.tickSeq += 1L
         scheduleNextTick(actor.actorId, state)
     }
@@ -200,10 +207,12 @@ class SlgRegionManager : IService {
      功能：处理停服通知：立即取消 2Hz 节拍，刷新全量在途部队时间戳并强制同步刷盘至 MongoDB。
      */
     suspend fun handleRegionShutdown(actor: SlgRegionActor, ask: SlgRegionShutdownAsk) {
+        // 1. 标记停服并取消 2Hz 节拍协程
         val state = actor.state
         state.stopped = true
         state.tickJob?.cancel()
         state.tickJob = null
+        // 2. 统一刷新所有在途部队时间戳并强制全量同步落库 MongoDB
         val now = GameClock.nowMillis()
         for ((troopId, troop) in state.troopId2EntityMap) {
             state.troopId2EntityMap[troopId] = troop.copy(lastTickAtMs = now)
@@ -218,6 +227,7 @@ class SlgRegionManager : IService {
      功能：处理其他 Region 单向异步投递的无锁跨区部队交接（凭 handoverSeq 幂等防重）。
      */
     fun handleTroopHandover(actor: SlgRegionActor, ask: SlgTroopHandoverAsk) {
+        // 1. 按 handoverSeq 做幂等防重并反序列化跨区交接部队文档
         val state = actor.state
         val lastSeq = state.troopId2LastHandoverSeqMap[ask.troopId] ?: 0
         if (ask.handoverSeq <= lastSeq) {
@@ -225,6 +235,7 @@ class SlgRegionManager : IService {
         }
         val incoming = runCatching { json.decodeFromString(DbSlgTroop.serializer(), ask.troopJson) }.getOrNull() ?: return
         state.troopId2LastHandoverSeqMap[ask.troopId] = ask.handoverSeq
+        // 2. 修正所属分块与实时联盟归属后写入本分块状态，广播 AOI 并更新全局路由索引
         val liveGuildId = resolveLiveGuildId(incoming.ownerPlayerId, incoming.guildId)
         val liveGuildName = resolveLiveGuildName(incoming.ownerPlayerId, incoming.guildName)
         val localized = incoming.copy(
@@ -250,8 +261,10 @@ class SlgRegionManager : IService {
      功能：处理视口订阅，返回本 Region 视口初始全量快照；若防守方刚上线/重连且本区块存在攻打其主城的在途敌军，补发攻城预警。
      */
     fun handleSubscribeViewport(actor: SlgRegionActor, ask: SlgSubscribeViewportAsk): SlgSubscribeViewportAnswer {
+        // 1. 登记视口订阅并采集本分块初始全量快照
         val state = actor.state
         val snapshot = aoiManager.subscribeViewport(state, ask)
+        // 2. 扫描本分块内指向该玩家主城的在途敌方攻城部队并补推红光预警
         val myCity = slgWorldService.findCityByPlayerId(ask.playerId)
         if (myCity != null && ask.gameNodeId > 0) {
             val nowMs = GameClock.nowMillis()
@@ -304,6 +317,7 @@ class SlgRegionManager : IService {
      功能：在本 Region 内按「空闲矿优先 -> 距中心由近及远 -> 等级降序 -> ID 升序」搜索最优匹配目标，跳过近期已搜目标及己方/盟友采集中矿点。
      */
     fun handleSearchInRegion(actor: SlgRegionActor, ask: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
+        // 1. 预处理资源点类型判定、排除目标集与搜索者实时联盟 ID
         val state = actor.state
         val isResourceSearch = ask.objTypeValue == ESlgMapObjType.farm_node ||
             ask.objTypeValue == ESlgMapObjType.wood_node ||
@@ -316,6 +330,7 @@ class SlgRegionManager : IService {
         var bestOccupied = false
         var bestDistSq = Long.MAX_VALUE
 
+        // 2. 遍历本分块静态实体，过滤类型/等级/排除集/己方或盟友占矿，并择优保留候选
         for (obj in state.objId2EntityMap.values) {
             if (obj.objType != ask.objTypeValue || obj.crossShadow) {
                 continue
@@ -364,6 +379,7 @@ class SlgRegionManager : IService {
                 bestDistSq = distSq
             }
         }
+        // 3. 返回本分块最优命中目标或未命中结果
         val chosen = bestObj ?: return SlgSearchMapObjAnswer.newBuilder().setCode(ErrorCode.ErrOk).setFound(false).build()
         return SlgSearchMapObjAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -383,12 +399,15 @@ class SlgRegionManager : IService {
         bestLevel: Int,
         bestObjId: Long,
     ): Boolean {
+        // 1. 优先选择未被占用的空闲矿点/目标
         if (candOccupied != bestOccupied) {
             return !candOccupied
         }
+        // 2. 其次按距离原点由近及远比较
         if (candDistSq != bestDistSq) {
             return candDistSq < bestDistSq
         }
+        // 3. 距离相同时优先等级高、objId 小的稳定顺序
         if (candLevel != bestLevel) {
             return candLevel > bestLevel
         }
@@ -399,6 +418,7 @@ class SlgRegionManager : IService {
      功能：在本 Region 幂等创建玩家主城（寻找空闲 2×2 可建造坐标，落库并广播进入视野）。
      */
     suspend fun handleSpawnCity(actor: SlgRegionActor, ask: SlgSpawnCityAsk): SlgSpawnCityAnswer {
+        // 1. 幂等检查本分块内是否已有该玩家主城
         val state = actor.state
         val existing = state.objId2EntityMap.values.firstOrNull {
             it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
@@ -411,6 +431,7 @@ class SlgRegionManager : IService {
                 .setY(existing.y)
                 .build()
         }
+        // 2. 校验指定坐标或随机寻找空闲 2×2 可建造地块
         val terrain = slgWorldService.getTerrainMap()
         val slot = if (ask.usePreferredPos) {
             if (!isSlotFreeInRegion(state, terrain, ask.preferredX, ask.preferredY, 2, ignoreObjId = ask.reuseCityObjId)) {
@@ -421,6 +442,7 @@ class SlgRegionManager : IService {
             findFreeSlotInRegion(state, terrain, footprint = 2)
                 ?: return SlgSpawnCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
         }
+        // 3. 构造主城实体（支持跨分块迁城复用 ID）、落格入库并广播视野更新
         val cityObjId = if (ask.reuseCityObjId > 0L) ask.reuseCityObjId else idService.newSlgMapObjId()
         val city = DbSlgMapObj(
             _id = cityObjId,
@@ -459,6 +481,7 @@ class SlgRegionManager : IService {
      功能：永久迁服或 KvK 退场时原子摘除本 Region 内的玩家主城。
      */
     suspend fun handleRemoveCity(actor: SlgRegionActor, ask: SlgRemoveCityForMigrateAsk): SlgRemoveCityForMigrateAnswer {
+        // 1. 查找目标主城并在非强制模式下校验本分块内无该玩家在途部队
         val state = actor.state
         val city = state.objId2EntityMap.values.firstOrNull {
             it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
@@ -472,6 +495,7 @@ class SlgRegionManager : IService {
                 return SlgRemoveCityForMigrateAnswer.newBuilder().setCode(ErrorCode.SlgMigrateHasMarch).build()
             }
         }
+        // 2. 清理占格状态、按需删除 MongoDB 记录并广播主城移除
         removeObjFromState(state, city, recordDbDelete = !ask.skipDbDelete)
         if (!ask.skipDbDelete) {
             Db.dbSlgMapObj.delete(city._id)
@@ -488,11 +512,13 @@ class SlgRegionManager : IService {
      功能：切换原服主城的跨服保护虚影态。
      */
     suspend fun handleToggleCrossShadow(actor: SlgRegionActor, ask: SlgToggleCrossShadowAsk): SlgToggleCrossShadowAnswer {
+        // 1. 定位本分块内玩家主城并更新跨服虚影保护标记
         val state = actor.state
         val city = state.objId2EntityMap.values.firstOrNull {
             it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
         } ?: return SlgToggleCrossShadowAnswer.newBuilder().setCode(ErrorCode.SlgTargetInvalid).build()
         val updated = city.copy(crossShadow = ask.shadowOn)
+        // 2. 持久化主城状态、广播 AOI 更新并返回原城坐标
         state.objId2EntityMap[city._id] = updated
         state.dirtyObjIdSet.add(city._id)
         Db.dbSlgMapObj.replace(updated)
@@ -508,6 +534,7 @@ class SlgRegionManager : IService {
      功能：在同 Region 内执行随机或定点迁城（跨 Region 迁城由 SlgWorldCoordManager 组合摘城+建城完成）。
      */
     suspend fun handleRelocateCityInRegion(actor: SlgRegionActor, ask: SlgRelocateCityAsk): SlgRelocateCityAnswer {
+        // 1. 定位原主城并按定点/随机模式校验或选取本分块内新的空闲 2×2 地块
         val state = actor.state
         val city = state.objId2EntityMap.values.firstOrNull {
             it.objType == ESlgMapObjType.city && it.ownerPlayerId == ask.playerId
@@ -522,6 +549,7 @@ class SlgRegionManager : IService {
             findFreeSlotInRegion(state, terrain, footprint = 2)
                 ?: return SlgRelocateCityAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
         }
+        // 2. 释放旧占格、写入新坐标占格并持久化 MongoDB，同时向新旧视野推送移除与进入
         val oldX = city.x
         val oldY = city.y
         removeObjFromState(state, city, recordDbDelete = false)
@@ -541,6 +569,7 @@ class SlgRegionManager : IService {
      功能：同步主城等级、战力、护盾与联盟归属变更，同时刷新本分块内该玩家在途部队的联盟归属并撤销已成友方/受保护目标的攻城预警。
      */
     suspend fun handleSyncCityState(actor: SlgRegionActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
+        // 1. 同步更新本分块内玩家主城属性，并在开启护盾或成为友方时撤销指向该城的攻城预警
         val state = actor.state
         val nowMs = GameClock.nowMillis()
         var handled = false
@@ -581,6 +610,7 @@ class SlgRegionManager : IService {
             }
         }
 
+        // 2. 同步刷新本分块内该玩家所有在外部队的联盟归属、穿格行军线与友方攻城预警撤销
         // 同步刷新本分块内该玩家所有在外部队的最新联盟归属（涵盖同分块与跨分块行军）
         val troopIds = state.troopId2EntityMap.keys.toList()
         for (troopId in troopIds) {
@@ -629,6 +659,7 @@ class SlgRegionManager : IService {
      功能：在出发 Region 内创建一条出征行军部队（三段式 A* 寻路 + 穿格行军线同步 + 敌袭红光告警）。
      */
     suspend fun handleCreateMarch(actor: SlgRegionActor, ask: SlgCreateMarchAsk): SlgCreateMarchAnswer {
+        // 1. 校验出征兵力数量以及目标阵营友好性、护盾保护与矿点友军占用前置条件
         val state = actor.state
         val req = ask.request
         val totalTroops = req.unitId2CountMapMap.values.sum()
@@ -686,6 +717,7 @@ class SlgRegionManager : IService {
                 }
             }
         }
+        // 2. 执行 A* 寻路、汇总部队衍生属性（主兵种/射程/最慢移速/总负重）并推算行军耗时
         val terrain = slgWorldService.getTerrainMap()
         val isScout = req.marchType == SlgMarchType.SlgMarchScout
         val waypoints = SlgAStarPathfinder.findPath(
@@ -712,6 +744,7 @@ class SlgRegionManager : IService {
         val effectiveDist = (distance - stopDistTiles).coerceAtLeast(0.4)
         val speedTilesPerSec = (speedX10 / 10.0) * (10000 + ask.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
         val travelMs = ((effectiveDist / speedTilesPerSec.coerceAtLeast(0.8)) * 1000.0).toLong().coerceAtLeast(1200L)
+        // 3. 构建部队实体并登记至分块状态、AOI 视野、穿格行军线、全局索引与敌袭攻城预警
         val now = GameClock.nowMillis()
         val troopId = idService.newSlgTroopId()
         val troop = DbSlgTroop(
@@ -792,12 +825,14 @@ class SlgRegionManager : IService {
      功能：派出高速无视地形斥候侦查部队。
      */
     suspend fun handleCreateScout(actor: SlgRegionActor, ask: SlgCreateScoutAsk): SlgCreateScoutAnswer {
+        // 1. 将斥候侦查请求转换为斥候类型的标准行军创建请求
         val marchReq = game.proto.SlgMarchCreateReq.newBuilder()
             .setMarchType(SlgMarchType.SlgMarchScout)
             .setTargetX(ask.request.targetX)
             .setTargetY(ask.request.targetY)
             .setTargetObjId(ask.request.targetObjId)
             .build()
+        // 2. 复用行军创建管线派出斥候并封装侦查回包
         val answer = handleCreateMarch(
             actor,
             SlgCreateMarchAsk.newBuilder()
@@ -821,6 +856,7 @@ class SlgRegionManager : IService {
      功能：处理自由行军中途改目标、战中拉扯走位、切换集火目标或野外扎营。
      */
     fun handleRedirectMarch(actor: SlgRegionActor, ask: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
+        // 1. 校验部队存在及归属权，若正处战斗中则直接转发战中切换集火或风筝走位指令
         val state = actor.state
         val troop = state.troopId2EntityMap[ask.request.troopId]
             ?: return SlgRedirectMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
@@ -850,6 +886,7 @@ class SlgRegionManager : IService {
                 .setTroop(aoiManager.toTroopBrief(troop, state))
                 .build()
         }
+        // 2. 非战斗态从当前坐标重新 A* 寻路、释放原采集占矿并更新新目标航点与到达时间
         val terrain = slgWorldService.getTerrainMap()
         val curTileX = troop.curX100 / 100
         val curTileY = troop.curY100 / 100
@@ -880,6 +917,7 @@ class SlgRegionManager : IService {
             lastTickAtMs = now,
             campOnArrive = ask.request.campOnArrive,
         )
+        // 3. 回写部队状态、广播 AOI 并替换跨区穿格行军线
         state.troopId2EntityMap[troop._id] = updated
         state.dirtyTroopIdSet.add(troop._id)
         val cellIdx = state.aoiGrid.cellIndexForWorld(curTileX, curTileY)
@@ -895,12 +933,14 @@ class SlgRegionManager : IService {
      功能：执行行军加速，按万分比缩短剩余行军时间。
      */
     fun handleSpeedupMarch(actor: SlgRegionActor, ask: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
+        // 1. 校验部队存在及归属玩家身份
         val state = actor.state
         val troop = state.troopId2EntityMap[ask.troopId]
             ?: return SlgSpeedupMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
         if (troop.ownerPlayerId != ask.playerId) {
             return SlgSpeedupMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
         }
+        // 2. 按万分比缩减剩余到达时间并等比例提升当前行军速度
         val now = GameClock.nowMillis()
         val remainMs = (troop.arriveTimeMs - now).coerceAtLeast(0L)
         val cutMs = (remainMs * ask.reduceRatioBp.coerceIn(500, 9000)) / 10000L
@@ -910,6 +950,7 @@ class SlgRegionManager : IService {
             moveSpeedX10 = newSpeedX10,
             lastTickAtMs = now,
         )
+        // 3. 回写脏状态、广播视野更新并返回加速后部队快照
         state.troopId2EntityMap[troop._id] = updated
         state.dirtyTroopIdSet.add(troop._id)
         val cellIdx = state.aoiGrid.cellIndexForWorld(updated.curX100 / 100, updated.curY100 / 100)
@@ -924,6 +965,7 @@ class SlgRegionManager : IService {
      功能：处理撤军返城或战中主动脱战撤离（攻城部队撤离时同步撤销防守方红光攻城预警）。
      */
     suspend fun handleRecallMarch(actor: SlgRegionActor, ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
+        // 1. 校验部队存在及归属权，若正处战斗中则下发战中撤军脱战指令
         val state = actor.state
         val troop = state.troopId2EntityMap[ask.troopId]
             ?: return SlgRecallMarchAnswer.newBuilder().setCode(ErrorCode.SlgTroopNotFound).build()
@@ -941,6 +983,7 @@ class SlgRegionManager : IService {
                 .setTroop(aoiManager.toTroopBrief(troop, state))
                 .build()
         }
+        // 2. 撤销攻城红光预警并切换部队为掉头返城状态
         notifyCityAttackWarn(state, troop, active = false)
         val returning = switchTroopToReturning(state, troop, slgWorldService.getTerrainMap())
         return SlgRecallMarchAnswer.newBuilder()
@@ -957,6 +1000,7 @@ class SlgRegionManager : IService {
         troop: DbSlgTroop,
         active: Boolean,
     ) {
+        // 1. 仅针对攻城行军解析目标敌方主城及防守方玩家 ID
         if (troop.marchType != SlgMarchType.SlgMarchAttackCity_VALUE || troop.targetObjId <= 0L) {
             return
         }
@@ -967,6 +1011,7 @@ class SlgRegionManager : IService {
         if (defenderId <= 0L || defenderId == troop.ownerPlayerId) {
             return
         }
+        // 2. 查找防守方当前真实在线 Game 节点并下发/撤销攻城红光告警
         val defenderGameNodeId = state.aoiGrid.playerId2GameNodeIdMap[defenderId]
             ?: runCatching { PlayerOnlineService.getOnlineGameNodeId(defenderId) }.getOrNull()
             ?: return
@@ -979,6 +1024,7 @@ class SlgRegionManager : IService {
      功能：在本 Region 放置联盟领地旗帜或中心要塞。
      */
     suspend fun handleBuildGuildFlag(actor: SlgRegionActor, ask: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
+        // 1. 确定建筑占地尺寸并校验目标坐标可建造且无占格冲突
         val state = actor.state
         val terrain = slgWorldService.getTerrainMap()
         val isAllianceFort = ask.objType == SlgMapObjType.SlgMapObjAllianceFort
@@ -986,6 +1032,7 @@ class SlgRegionManager : IService {
         if (!isSlotFreeInRegion(state, terrain, ask.x, ask.y, footprint)) {
             return SlgBuildGuildFlagAnswer.newBuilder().setCode(ErrorCode.SlgTileBlocked).build()
         }
+        // 2. 创建联盟旗帜/要塞实体、落格持久化并广播进入视野
         val objId = idService.newSlgMapObjId()
         val flag = DbSlgMapObj(
             _id = objId,
@@ -1019,6 +1066,7 @@ class SlgRegionManager : IService {
      功能：接收 SlgBattleActor 推送的 1Hz 战斗帧广播与战毕结算回写。
      */
     suspend fun handleBattleUpdate(actor: SlgRegionActor, ask: SlgRegionBattleUpdateAsk) {
+        // 1. 广播本拍 1Hz 战斗帧至周边视野观察者，未终局时直接返回
         val state = actor.state
         aoiManager.broadcastBattleFrame(state, ask.centerX, ask.centerY, ask.frameBytes.toByteArray())
         if (!ask.finished || ask.settleJson.isBlank()) {
@@ -1029,6 +1077,7 @@ class SlgRegionManager : IService {
         }.getOrNull() ?: return
 
         val terrain = slgWorldService.getTerrainMap()
+        // 2. 按战斗目标类型结算静态实体（删野怪 / 攻城掠夺烧墙与城破飞城 / 战略据点易主与 KvK 积分上报）
         // 1) 更新目标静态实体（打怪胜利删除野怪、攻城掠夺触发烧墙与资源掠夺、据点/王座易主并上报 KvK 积分）
         val targetObj = if (settle.targetObjId > 0L) state.objId2EntityMap[settle.targetObjId] else null
         var plunderItems: Map<Int, Long> = emptyMap()
@@ -1116,6 +1165,7 @@ class SlgRegionManager : IService {
             }
         }
 
+        // 3. 合并战利品与掠夺资源回写各参战部队，全灭直接回城结算、残兵掉头返城
         // 2) 更新所有参战玩家部队状态并遣返城池
         for ((troopId, remainUnits) in settle.troopId2RemainUnitMap) {
             val troop = state.troopId2EntityMap[troopId] ?: continue
@@ -1158,9 +1208,11 @@ class SlgRegionManager : IService {
         targetFootprint: Int,
         isReturning: Boolean,
     ): Double {
+        // 1. 返城与野外扎营直达落点，停靠半径为 0
         if (isReturning || marchType == SlgMarchType.SlgMarchMoveAndCamp_VALUE) {
             return 0.0
         }
+        // 2. 按战斗远程/近战射程或采集/侦查类型返回对应的防穿模停靠外缘距离
         return when (marchType) {
             SlgMarchType.SlgMarchAttackMonster_VALUE,
             SlgMarchType.SlgMarchAttackTroop_VALUE,
@@ -1188,6 +1240,7 @@ class SlgRegionManager : IService {
         now: Long,
         terrain: SlgTerrainMap,
     ) {
+        // 1. 计算本拍位移步长、目标外缘停靠半径与是否已满足到达条件
         val dtSec = ((now - troop.lastTickAtMs).coerceIn(100L, 5000L)) / 1000.0
         val speedTilesPerSec = (troop.moveSpeedX10 / 10.0) *
             (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
@@ -1213,6 +1266,7 @@ class SlgRegionManager : IService {
             arrived = true
         }
 
+        // 2. 沿 A* 航点折线推进坐标，抵达射程外缘或终点时精准对齐停靠点
         if (!arrived) {
             while (stepX100 > 0.0 && wpIdx < troop.waypoints.size) {
                 val wp = troop.waypoints[wpIdx]
@@ -1271,6 +1325,7 @@ class SlgRegionManager : IService {
             }
         }
 
+        // 3. 若跨越分块边界则执行无锁单向异步 Handover 交接至新分块
         val newX100 = cx.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
         val newY100 = cy.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
         val newTileX = newX100 / 100
@@ -1307,6 +1362,7 @@ class SlgRegionManager : IService {
             return
         }
 
+        // 4. 更新本分块 AOI 桶归属与广播位置，已抵达终点时触发归城或到达结算
         val oldCellIdx = state.aoiGrid.cellIndexForWorld(oldTileX, oldTileY)
         val newCellIdx = state.aoiGrid.cellIndexForWorld(newTileX, newTileY)
         if (oldCellIdx != newCellIdx) {
@@ -1331,9 +1387,11 @@ class SlgRegionManager : IService {
         rawTroop: DbSlgTroop,
         terrain: SlgTerrainMap,
     ) {
+        // 1. 校准部队最新联盟归属快照并注销已抵达的穿格行军线
         val troop = syncTroopGuildSnapshot(state, rawTroop)
         val attackerGuildId = troop.guildId
         syncPassingLinesForTroop(troop, remove = true)
+        // 2. 按行军业务类型分发到达结算（扎营/采矿抢矿/PVE/PVP/攻城据点/侦查/集结/援防/建造/贸易/探索）
         when (troop.marchType) {
             SlgMarchType.SlgMarchMoveAndCamp_VALUE -> {
                 val camped = troop.copy(state = SlgTroopState.SlgTroopCamping_VALUE)
@@ -1559,11 +1617,13 @@ class SlgRegionManager : IService {
         now: Long,
         terrain: SlgTerrainMap,
     ) {
+        // 1. 校验目标资源点存活与余量，缺失或采空时立即掉头返城
         val node = state.objId2EntityMap[troop.targetObjId]
         if (node == null || node.remainResource <= 0L) {
             switchTroopToReturning(state, troop, terrain)
             return
         }
+        // 2. 按本拍时间差、采集速率与剩余负重计算本次实际采集增量并更新部队负载
         val cfg = SlgMapConfigModule.getConfig(node.configId)
         val ratePerMin = (cfg?.gatherRatePerMin ?: 300).toDouble()
         val speedMult = (10000 + troop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
@@ -1583,6 +1643,7 @@ class SlgRegionManager : IService {
         state.troopId2EntityMap[troop._id] = updatedTroop
         state.dirtyTroopIdSet.add(troop._id)
 
+        // 3. 矿点耗尽或部队满载时收尾发采集报告并返城，否则低频校偏广播实时进度
         if (newNodeRemain <= 0L || (alreadyCarried + taken) >= troop.loadCap) {
             if (newNodeRemain <= 0L) {
                 removeObjFromState(state, node)
@@ -1627,6 +1688,7 @@ class SlgRegionManager : IService {
         targetObj: DbSlgMapObj,
         battleKind: Int,
     ) {
+        // 1. 生成战斗 ID 并构建攻方玩家部队与守方野怪/城池/据点守军战斗单位
         val battleId = idService.newSlgBattleId()
         val atkUnit = buildPlayerBattleUnit(attackerTroop, side = 1)
         val cfg = SlgMapConfigModule.getConfig(targetObj.configId)
@@ -1665,6 +1727,7 @@ class SlgRegionManager : IService {
             monsterRewardItemId = cfg?.rewardItemId ?: 50001,
             monsterRewardItemCount = cfg?.rewardItemCount ?: 5000,
         )
+        // 2. 切换攻方部队为战斗态、广播双方战斗标记并启动实时战斗 Actor
         val fighting = attackerTroop.copy(
             state = SlgTroopState.SlgTroopFighting_VALUE,
             battleId = battleId,
@@ -1696,9 +1759,11 @@ class SlgRegionManager : IService {
         battleKind: Int,
         targetObjId: Long,
     ) {
+        // 1. 分配战斗 ID 并将攻守两支玩家部队转换为参战单位
         val battleId = idService.newSlgBattleId()
         val atkUnit = buildPlayerBattleUnit(attackerTroop, side = 1)
         val defUnit = buildPlayerBattleUnit(defenderTroop, side = 2)
+        // 2. 将双方状态切换为战斗中并启动 PVP 实时战斗 Actor
         val now = GameClock.nowMillis()
         val atkFighting = attackerTroop.copy(state = SlgTroopState.SlgTroopFighting_VALUE, battleId = battleId, lastTickAtMs = now)
         val defFighting = defenderTroop.copy(state = SlgTroopState.SlgTroopFighting_VALUE, battleId = battleId, lastTickAtMs = now)
@@ -1721,6 +1786,7 @@ class SlgRegionManager : IService {
     }
 
     private fun buildPlayerBattleUnit(troop: DbSlgTroop, side: Int): SlgBattleUnit {
+        // 1. 映射部队基础标识、空间位置、兵种组成、英雄与属性快照构建战斗单位
         return SlgBattleUnit(
             entityId = troop._id,
             isPlayerTroop = true,
@@ -1783,12 +1849,14 @@ class SlgRegionManager : IService {
     }
 
     private fun tickBurningCities(state: SlgRegionActorState, now: Long) {
+        // 1. 扫描本分块内处于燃烧期且尚有城墙耐久的玩家主城
         val objIds = state.objId2EntityMap.keys.toList()
         for (objId in objIds) {
             val obj = state.objId2EntityMap[objId] ?: continue
             if (obj.objType != ESlgMapObjType.city || obj.burnEndTimeMs <= now || obj.wallHp <= 0) {
                 continue
             }
+            // 2. 扣减燃烧耐久并广播更新，耐久归零时异步触发强制随机飞城
             val nextWallHp = (obj.wallHp - 100).coerceAtLeast(0)
             val updatedCity = obj.copy(wallHp = nextWallHp)
             state.objId2EntityMap[objId] = updatedCity
@@ -1823,6 +1891,7 @@ class SlgRegionManager : IService {
         troop: DbSlgTroop,
         terrain: SlgTerrainMap,
     ): DbSlgTroop {
+        // 1. 释放当前占用的资源矿点，并规划从当前位置返回主城的 A* 航点与耗时
         releaseGatheringNodeIfHeld(state, troop)
         val curX = troop.curX100 / 100
         val curY = troop.curY100 / 100
@@ -1838,6 +1907,7 @@ class SlgRegionManager : IService {
         val speedTilesPerSec = (troop.moveSpeedX10 / 10.0) *
             (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
         val travelMs = ((distance / speedTilesPerSec.coerceAtLeast(1.0)) * 1000.0).toLong().coerceAtLeast(1000L)
+        // 2. 切换部队状态为返城态、回写脏标、广播 AOI 并替换穿格行军线
         val now = GameClock.nowMillis()
         val returning = troop.copy(
             state = SlgTroopState.SlgTroopReturning_VALUE,
@@ -1872,6 +1942,7 @@ class SlgRegionManager : IService {
     }
 
     private fun resolveLineTouchedRegions(troop: DbSlgTroop): Set<Pair<Int, Int>> {
+        // 1. 沿航点折线按 25 格步长采样，收集路径经过的全部所属分块
         val regionSize = SlgConfigModule.regionSize
         val gridCount = SlgConfigModule.regionGridCount
         val touchedRegions = LinkedHashSet<Pair<Int, Int>>()
@@ -1895,6 +1966,7 @@ class SlgRegionManager : IService {
                 }
             }
         }
+        // 2. 补充目标点及部队当前所在分块，确保起终点不遗漏
         if (troop.targetX > 0 || troop.targetY > 0) {
             touchedRegions.add(
                 (troop.targetX / regionSize).coerceIn(0, gridCount - 1) to
@@ -1906,6 +1978,7 @@ class SlgRegionManager : IService {
     }
 
     private fun replacePassingLinesForTroop(oldTroop: DbSlgTroop, newTroop: DbSlgTroop) {
+        // 1. 计算新旧航线覆盖分块差集，向不再途经的旧分块发送行军线注销通知
         val oldRegions = resolveLineTouchedRegions(oldTroop)
         val newRegions = if (newTroop.waypoints.size >= 2) resolveLineTouchedRegions(newTroop) else emptySet()
         for ((rx, ry) in oldRegions - newRegions) {
@@ -1919,6 +1992,7 @@ class SlgRegionManager : IService {
                     .build(),
             )
         }
+        // 2. 向新路径途经的全部分块同步最新穿格行军线覆盖数据
         if (newRegions.isNotEmpty()) {
             val lineJson = json.encodeToString(aoiManager.buildLineOverlay(newTroop))
             for ((rx, ry) in newRegions) {
@@ -1936,11 +2010,13 @@ class SlgRegionManager : IService {
     }
 
     private fun syncPassingLinesForTroop(troop: DbSlgTroop, remove: Boolean) {
+        // 1. 校验非移除场景下至少具备起止两个航点，并解析途经分块集合
         if (troop.waypoints.size < 2 && !remove) {
             return
         }
         val touchedRegions = resolveLineTouchedRegions(troop)
         val lineJson = if (remove) "" else json.encodeToString(aoiManager.buildLineOverlay(troop))
+        // 2. 向途经全部分块异步广播穿格行军线登记或注销请求
         for ((rx, ry) in touchedRegions) {
             actorManagerService.postProto(
                 SlgRegionActorId(troop.mapId, rx, ry),
@@ -1955,6 +2031,7 @@ class SlgRegionManager : IService {
     }
 
     private suspend fun refillSpawnQuota(state: SlgRegionActorState, terrain: SlgTerrainMap) {
+        // 1. 计算分块中心所处资源带等级并统计现有各配置 ID 实体数量
         val regionSize = SlgConfigModule.regionSize
         val centerX = state.regionX * regionSize + regionSize / 2
         val centerY = state.regionY * regionSize + regionSize / 2
@@ -1963,6 +2040,7 @@ class SlgRegionManager : IService {
         for (obj in state.objId2EntityMap.values) {
             countByConfig[obj.configId] = (countByConfig[obj.configId] ?: 0) + 1
         }
+        // 2. 遍历匹配资源带的可刷配置，按缺口寻找空闲地块补齐野怪与资源田
         for (cfg in SlgMapConfigModule.spawnableConfigList) {
             if (regionZone !in cfg.zoneMin..cfg.zoneMax) {
                 continue
@@ -1998,6 +2076,7 @@ class SlgRegionManager : IService {
     }
 
     private suspend fun flushDirtyEntities(state: SlgRegionActorState, forceAll: Boolean) {
+        // 1. 按全量（停服）或脏标增量模式将静态实体与部队持久化至 MongoDB
         if (forceAll) {
             for (obj in state.objId2EntityMap.values) {
                 runCatching { Db.dbSlgMapObj.replace(obj) }
@@ -2019,6 +2098,7 @@ class SlgRegionManager : IService {
                 }
             }
         }
+        // 2. 执行待删除实体与部队的 DB 清理并重置全部脏标/删除集合
         for (deletedObjId in state.deletedObjIdSet) {
             runCatching { Db.dbSlgMapObj.delete(deletedObjId) }
         }
@@ -2032,6 +2112,7 @@ class SlgRegionManager : IService {
     }
 
     private fun placeObjInState(state: SlgRegionActorState, obj: DbSlgMapObj, markDirty: Boolean) {
+        // 1. 登记实体映射并按占地尺寸填充本分块占格矩阵
         state.objId2EntityMap[obj._id] = obj
         val regionSize = state.aoiGrid.regionSize
         val baseX = state.regionX * regionSize
@@ -2045,6 +2126,7 @@ class SlgRegionManager : IService {
                 }
             }
         }
+        // 2. 加入所属 AOI 桶并按需标记脏标
         state.aoiGrid.getCellForWorld(obj.x, obj.y).objectIds.add(obj._id)
         if (markDirty) {
             state.dirtyObjIdSet.add(obj._id)
@@ -2057,6 +2139,7 @@ class SlgRegionManager : IService {
         obj: DbSlgMapObj,
         recordDbDelete: Boolean = true,
     ) {
+        // 1. 移除实体映射并清理其在分块占格矩阵中的全部占地格子
         state.objId2EntityMap.remove(obj._id)
         val regionSize = state.aoiGrid.regionSize
         val baseX = state.regionX * regionSize
@@ -2072,6 +2155,7 @@ class SlgRegionManager : IService {
                 }
             }
         }
+        // 2. 从 AOI 桶与脏集合移除，并按需登记待删 DB ID
         state.aoiGrid.getCellForWorld(obj.x, obj.y).objectIds.remove(obj._id)
         state.dirtyObjIdSet.remove(obj._id)
         if (recordDbDelete) {
@@ -2103,9 +2187,11 @@ class SlgRegionManager : IService {
         footprint: Int,
         ignoreObjId: Long = 0L,
     ): Boolean {
+        // 1. 先校验目标占地矩形地形是否允许建造
         if (!terrain.isAreaBuildable(worldX, worldY, footprint)) {
             return false
         }
+        // 2. 逐格校验在本分块边界内且未被其他实体占用
         val regionSize = state.aoiGrid.regionSize
         val baseX = state.regionX * regionSize
         val baseY = state.regionY * regionSize
@@ -2130,6 +2216,7 @@ class SlgRegionManager : IService {
         terrain: SlgTerrainMap,
         footprint: Int,
     ): SlgTilePoint? {
+        // 1. 计算分块原点并在安全内边距范围内随机采样最多 80 次寻找空闲地块
         val regionSize = state.aoiGrid.regionSize
         val baseX = state.regionX * regionSize
         val baseY = state.regionY * regionSize
@@ -2149,9 +2236,11 @@ class SlgRegionManager : IService {
         attrLoadPct: Int,
         isScout: Boolean,
     ): QuadrupleStats {
+        // 1. 斥候直接返回高速无负重固定属性
         if (isScout) {
             return QuadrupleStats(ESlgUnitClass.cavalry, 150, 48, 0L)
         }
+        // 2. 遍历参战兵种统计各兵种大类数量、全队最慢移速与基础负重之和
         var maxClass = ESlgUnitClass.infantry
         var maxClassCount = -1
         var minSpeed = 999
@@ -2170,6 +2259,7 @@ class SlgRegionManager : IService {
             }
             baseLoad += (cfg?.loadCap ?: 20).toLong() * cnt
         }
+        // 3. 取人数最多大类确定主兵种与射程，并结合负重万分比加成返回汇总结果
         for ((cls, cnt) in classCountMap) {
             if (cnt > maxClassCount) {
                 maxClassCount = cnt
@@ -2187,6 +2277,7 @@ class SlgRegionManager : IService {
     }
 
     private fun scheduleNextTick(actorId: SlgRegionActorId, state: SlgRegionActorState) {
+        // 1. 取消旧节拍协程并启动延迟 500ms 的下一拍 Region 节拍投递
         val nextSeq = state.tickSeq
         state.tickJob?.cancel()
         state.tickJob = tickScope.launch {

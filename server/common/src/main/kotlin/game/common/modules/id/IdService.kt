@@ -10,6 +10,9 @@ import game.common.mongo.GlobalDb
 import game.common.nacos.NodeKind
 import game.common.service.IService
 
+/*
+ 功能：提供全服通用分布式发号服务，生成聊天、玩家、公会、房间、回放、邮件及 SLG 实体等唯一 ID。
+ */
 class IdService : IService {
     private val chatIdGroup by lazy {
         val selfNode = NodeContext.selfNodeInfo

@@ -53,6 +53,9 @@ import game.rpc.proto.CenterGuildUpdateNoticeAsk
 import game.rpc.proto.CenterGuildUpdateSettingAsk
 import game.rpc.proto.GameGuildChangedAsk
 
+/*
+ 功能：公会领域入口服务，代理公会管理与公会聊天请求，并同步在线玩家的公会归属变更。
+ */
 object GuildService : IService {
     private val eventService: EventService
         get() = SingletonFactory.getInst(EventService::class.java)
@@ -80,6 +83,7 @@ object GuildService : IService {
         actor: PlayerActor,
         req: GameGuildChangedAsk,
     ) {
+        // 1. 校验玩家 Actor 在线态并更新主档中的公会 ID 与名称
         if (!actor.hasState()) {
             return
         }
@@ -89,6 +93,7 @@ object GuildService : IService {
             guildName = req.guildName,
         )
 
+        // 2. 同步最新玩家资料到客户端并刷新 SLG 大地图主城联盟归属
         playerService.postPlayerInfoSync(state)
         slgService.syncCityStateToSlg(state)
     }

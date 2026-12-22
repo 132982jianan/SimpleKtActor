@@ -69,6 +69,7 @@ object BallAoiGridManager : IService {
         state: BallRoomActorState,
         playerEntity: BallPlayerEntity,
     ): HashSet<Long> {
+        // 1. 统计玩家所有存活分身球的外接包围盒与总质量
         var minX = Float.MAX_VALUE
         var maxX = -Float.MAX_VALUE
         var minY = Float.MAX_VALUE
@@ -86,6 +87,7 @@ object BallAoiGridManager : IService {
             aliveCount++
         }
 
+        // 2. 计算并更新视野中心坐标（全灭时沿用最后记录的中心点）
         val cx: Float
         val cy: Float
         if (aliveCount == 0) {
@@ -102,6 +104,7 @@ object BallAoiGridManager : IService {
             playerEntity.lastCenterY = cy
         }
 
+        // 3. 按总质量动态缩放视口边距并从空间网格查询可见实体集合
         val halfWidth = (560f + 22f * sqrt(totalMass.coerceAtLeast(20f))).coerceAtMost(MAX_HALF_WIDTH)
         val halfHeight = halfWidth * 0.65f
         val queryMinX = (minX - halfWidth - VIEW_MARGIN).coerceAtLeast(0f)

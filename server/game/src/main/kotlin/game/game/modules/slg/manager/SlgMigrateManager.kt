@@ -59,6 +59,7 @@ object SlgMigrateManager : IService {
      功能：预检玩家当前是否满足永久迁服的全部前置条件，并返回可迁入的其他区服列表。
      */
     suspend fun handleMigratePreview(player: Player): SlgMigratePreviewResp {
+        // 1. 计算迁服冷却剩余秒数与移民令库存，并拉取全区服列表
         slgCityManager.ensureInitialized(player)
         val db = player.dbPlayer
         val nowMs = GameClock.nowMillis()
@@ -72,6 +73,7 @@ object SlgMigrateManager : IService {
         val itemCount = itemService.getItemCount(player, SlgConfigModule.migrateItemId)
         val allSectors = sectorService.listAllSectors()
 
+        // 2. 填充各项前置检查结果并筛选所有可迁入的其他区服目标
         val builder = SlgMigratePreviewResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setCurrentSectorId(db.sectorId)
@@ -111,7 +113,7 @@ object SlgMigrateManager : IService {
         val fromSectorId = db.sectorId
         val targetSectorId = request.targetSectorId
 
-        // Step 1: 严格前置校验
+        // 1. 严格校验目标区服开放状态、无联盟/无在外部队/非跨服态、冷却时间与目标节点存活
         if (targetSectorId <= 0 || targetSectorId == fromSectorId) {
             return SlgMigrateServerResp.newBuilder().setCode(ErrorCode.SlgMigrateSameSector).build()
         }
@@ -141,7 +143,7 @@ object SlgMigrateManager : IService {
             return SlgMigrateServerResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         }
 
-        // Step 2: 置 migrating=true 冻结出征并预扣移民令（Step 1~3 失败可原地回滚）
+        // 2. 置 migrating=true 冻结出征并预扣移民令（前 3 步失败可原地回滚）
         player.slgMigrating = true
         val migrateItemId = SlgConfigModule.migrateItemId
         if (!itemService.costItems(player, mapOf(migrateItemId to 1L))) {
@@ -150,7 +152,7 @@ object SlgMigrateManager : IService {
         }
 
         try {
-            // Step 3: 向原服 slg 节点二次校验无活跃行军并原子摘除原主城
+            // 3. 向原服 slg 节点二次校验无活跃行军并原子摘除原主城、注销旧视口
             val removeAnswer = Cluster.callSlgMap(fromSlgNode) { stub ->
                 stub.removeCityForMigrate(
                     SlgRemoveCityForMigrateAsk.newBuilder()
@@ -168,7 +170,7 @@ object SlgMigrateManager : IService {
             }
             slgMapProxyManager.unsubscribeViewport(player, fromSectorId)
 
-            // Step 4: 原子改写 MongoDB 归属标识（slgCityObjId=0 进入可自愈孤儿态，杜绝双城）
+            // 4. 原子改写 MongoDB 与账号区服归属（slgCityObjId=0 进入可自愈孤儿态，杜绝双城）
             player.dbPlayer = player.dbPlayer.copy(
                 sectorId = targetSectorId,
                 currentMapId = targetSectorId,
@@ -188,7 +190,7 @@ object SlgMigrateManager : IService {
             sectorService.incrementRegisteredCount(fromSectorId, -1)
             sectorService.incrementRegisteredCount(targetSectorId, 1)
 
-            // Step 5: 目标服大地图安全区随机落点建城并立即存盘
+            // 5. 在目标服大地图安全区随机落点建城并立即存盘
             val wallLevel = player.dbPlayer.slgData.buildings[13]?.level ?: 1
             val maxWallHp = SlgBuildingConfigModule.getConfig(13, wallLevel)?.wallHp ?: 5000
             val spawnAnswer = Cluster.callSlgMap(toSlgNode) { stub ->
@@ -225,7 +227,7 @@ object SlgMigrateManager : IService {
                 }
             }
 
-            // Step 6: 同步 Center 排行榜迁出旧服/写入新服 + 发送迁服系统通知邮件
+            // 6. 同步 Center 排行榜迁出旧服/写入新服并发送迁服系统通知邮件
             rankService.syncPlayerRank(player.dbPlayer)
             Cluster.postCenter { stub ->
                 stub.slgMigrateSyncRankAndChat(
@@ -249,7 +251,7 @@ object SlgMigrateManager : IService {
                 )
             }
 
-            // Step 7: 零断线热推客户端
+            // 7. 零断线向客户端热推迁服成功、新主城快照与基础信息同步
             playerService.postToClient(
                 player,
                 SlgMigrateSuccessPush.newBuilder()

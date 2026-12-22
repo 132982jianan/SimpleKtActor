@@ -51,6 +51,7 @@ object FishSettleManager : IService {
         actor: PlayerActor,
         ask: GameFishRewardBatchAsk,
     ): GameFishRewardBatchAnswer {
+        // 1. 校验玩家 Actor 在线态并将批量捕鱼收益与统计合并到玩家档案
         if (!actor.hasState()) {
             return GameFishRewardBatchAnswer.newBuilder().setOk(false).build()
         }
@@ -65,6 +66,7 @@ object FishSettleManager : IService {
             maxSingleReward = ask.maxSingleReward,
         )
 
+        // 2. 有捕获记录时派发捕鱼任务进度事件
         if (ask.caughtCount > 0 || ask.bossCaughtCount > 0) {
             eventService.sendEventData(
                 PlayerFishCaughtEventData(
@@ -77,6 +79,7 @@ object FishSettleManager : IService {
             )
         }
 
+        // 3. 同步排行榜、Center 玩家摘要及客户端资产并返回最新豆子余额
         val latestPlayer = state.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
@@ -92,11 +95,13 @@ object FishSettleManager : IService {
      功能：当捕鱼分红或批量收益回写时玩家已离线，安全落库至 MongoDB 并刷新豆子榜与离线捕鱼任务。
      */
     suspend fun applyOfflineRewardBatch(ask: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
+        // 1. 从 MongoDB 加载离线玩家档案
         val storedPlayer = Db.dbPlayer.findOne(ask.playerId)
         if (storedPlayer == null) {
             logger.warn { "离线捕鱼收益入账找不到玩家文档: playerId=${ask.playerId}" }
             return GameFishRewardBatchAnswer.newBuilder().setOk(false).build()
         }
+        // 2. 合并捕鱼收益、累计离线任务进度并写回数据库
         val baseUpdated = applyRewardStatsToProfile(
             profile = storedPlayer,
             returnedBullets = 0L,
@@ -114,6 +119,7 @@ object FishSettleManager : IService {
             happenedAtMillis = ask.happenedAtMillis,
         )
         Db.dbPlayer.replace(settledPlayer)
+        // 3. 刷新排行榜与 Center 离线玩家摘要后返回最新豆子余额
         rankService.syncPlayerRank(settledPlayer)
         Cluster.postCenter { stub ->
             stub.updatePlayerBrief(
@@ -135,6 +141,7 @@ object FishSettleManager : IService {
         actor: PlayerActor,
         ask: GameFishSeatLeaveSettleAsk,
     ): GameFishSeatLeaveSettleAnswer {
+        // 1. 校验玩家 Actor 在线态，清理座位托管并在退房时解除房间绑定
         if (!actor.hasState()) {
             return GameFishSeatLeaveSettleAnswer.newBuilder().setOk(false).build()
         }
@@ -149,6 +156,7 @@ object FishSettleManager : IService {
             }
         }
 
+        // 2. 组装本场战报统计并调用共用结清逻辑归还余弹与收益
         val sessionStats = FishRoomSessionStats.newBuilder()
             .setTierId(ask.tierId)
             .setTierName(ask.tierName)
@@ -172,6 +180,7 @@ object FishSettleManager : IService {
             happenedAtMillis = ask.happenedAtMillis,
         )
 
+        // 3. 返回结算后的最新子弹与豆子余额
         return GameFishSeatLeaveSettleAnswer.newBuilder()
             .setOk(true)
             .setCurrentBullets(state.dbPlayer.fishBullets)
@@ -183,11 +192,13 @@ object FishSettleManager : IService {
      功能：玩家已离线（如 30 秒断线超时或停服）时将剩余托管子弹与未入账收益安全写回 MongoDB 并刷新豆子榜与任务。
      */
     suspend fun applyOfflineSeatLeaveSettle(ask: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer {
+        // 1. 从 MongoDB 加载离线玩家档案
         val storedPlayer = Db.dbPlayer.findOne(ask.playerId)
         if (storedPlayer == null) {
             logger.warn { "离线捕鱼离座结清找不到玩家文档: playerId=${ask.playerId}" }
             return GameFishSeatLeaveSettleAnswer.newBuilder().setOk(false).build()
         }
+        // 2. 退还托管余弹、合并未结清捕鱼收益与离线任务进度并持久化
         val baseUpdated = applyRewardStatsToProfile(
             profile = storedPlayer,
             returnedBullets = ask.returnedBullets,
@@ -205,6 +216,7 @@ object FishSettleManager : IService {
             happenedAtMillis = ask.happenedAtMillis,
         )
         Db.dbPlayer.replace(settledPlayer)
+        // 3. 刷新排行榜与 Center 离线玩家摘要并返回最新余额
         rankService.syncPlayerRank(settledPlayer)
         Cluster.postCenter { stub ->
             stub.updatePlayerBrief(
@@ -239,6 +251,7 @@ object FishSettleManager : IService {
         sessionStats: FishRoomSessionStats,
         happenedAtMillis: Long = GameClock.nowMillis(),
     ) {
+        // 1. 将归还子弹与未结清收益合入玩家主档并派发捕鱼任务事件
         player.dbPlayer = applyRewardStatsToProfile(
             profile = player.dbPlayer,
             returnedBullets = returnedBullets,
@@ -261,11 +274,13 @@ object FishSettleManager : IService {
             )
         }
 
+        // 2. 立即存盘并同步排行榜、Center 玩家摘要及客户端资产
         playerService.saveChangedProfile(player)
         rankService.syncPlayerRank(player.dbPlayer)
         playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
         playerService.postPlayerInfoSync(player)
 
+        // 3. 向客户端推送本场捕鱼结算战报
         playerService.postToClient(
             player,
             FishSessionSummaryPush.newBuilder()
@@ -293,6 +308,7 @@ object FishSettleManager : IService {
         bulletsFired: Long,
         maxSingleReward: Long,
     ): DbPlayer {
+        // 1. 钳制非负增量并累计捕鱼战绩统计字段
         val safeReturned = returnedBullets.coerceAtLeast(0L)
         val safeBeans = beansEarned.coerceAtLeast(0L)
         val oldStats: FishPlayerStats = profile.fishStats
@@ -303,6 +319,7 @@ object FishSettleManager : IService {
             totalBeansEarned = oldStats.totalBeansEarned + safeBeans,
             maxSingleReward = maxOf(oldStats.maxSingleReward, maxSingleReward.coerceAtLeast(0L)),
         )
+        // 2. 更新豆子、子弹库存与战绩统计后返回新玩家档案
         return profile
             .withBeans((profile.beans + safeBeans).coerceAtLeast(0L))
             .withFishBullets((profile.fishBullets + safeReturned).coerceAtLeast(0L))

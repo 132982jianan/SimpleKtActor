@@ -18,19 +18,27 @@ object TaskProtoManager : IService {
     private val taskManager: TaskManager
         get() = SingletonFactory.getInst(TaskManager::class.java)
 
+    /*
+     功能：组装玩家全部任务周期页签的协议列表。
+     */
     fun buildAllPages(profile: DbPlayer, nowMillis: Long): List<TaskPage> {
         return EnumTaskOwner.entries.map { taskOwnerEnum ->
             buildPage(profile, taskOwnerEnum, nowMillis)
         }
     }
 
+    /*
+     功能：按指定任务归属周期组装单个任务页签及活跃度挡位协议。
+     */
     fun buildPage(profile: DbPlayer, taskOwnerEnum: EnumTaskOwner, nowMillis: Long): TaskPage {
+        // 1. 计算当前任务周期并读取对应归属的玩家进度、启用任务与活跃度档位配置
         val taskOwner = taskOwnerEnum.owner
         val cycle = taskManager.cycleAt(taskOwner, nowMillis)
         val ownerProgress = taskManager.getTaskProgress(profile, taskOwner)
         val enabledTasks = TaskConfigModule.getEnabledTasksByOwner(taskOwner)
         val activityTiers = TaskConfigModule.getActivityTiersByOwner(taskOwner)
 
+        // 2. 组装页签基础信息、全部任务项展示进度与活跃度档位领取状态
         return TaskPage.newBuilder()
             .setPeriod(taskOwnerEnum.period)
             .setPeriodStart(cycle.periodStart?.toString() ?: "")

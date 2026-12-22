@@ -34,9 +34,11 @@ object SectorManager : IService {
      功能：起服时使用分布式锁串行补齐缺失的默认区服（至少 3 服），若锁暂被其他进程持有则短暂等待后再用主键幂等兜底。
      */
     suspend fun ensureDefaultSectors(): List<DbSector> {
+        // 1. 计算目标默认区服数并尝试获取初始化分布式锁
         val targetCount = maxOf(3, SlgConfigModule.defaultSectorCount)
         val lockToken = tryAcquireInitLock()
         try {
+            // 2. 查询现有区服并按主键幂等补齐缺失的默认区服文档
             val now = GameClock.now()
             val existingSectorList = Db.dbSector.findAll()
             val existingIdSet = existingSectorList.map { it._id }.toHashSet()
@@ -63,6 +65,7 @@ object SectorManager : IService {
                     createdCount++
                 }
             }
+            // 3. 重新读取并按区服编号升序返回最终区服列表
             val finalSectors = Db.dbSector.findAll().sortedBy { it._id }
             if (createdCount > 0) {
                 logger.info {
@@ -71,6 +74,7 @@ object SectorManager : IService {
             }
             return finalSectors
         } finally {
+            // 4. 若持有分布式锁则在退出前安全释放
             if (lockToken != null) {
                 try {
                     redisManager.unlock(SECTOR_INIT_LOCK_NAME, lockToken)
@@ -120,6 +124,7 @@ object SectorManager : IService {
     }
 
     private suspend fun tryAcquireInitLock(): String? {
+        // 1. 最多重试 6 次尝试抢占区服初始化分布式锁
         repeat(6) { attempt ->
             val token = try {
                 redisManager.tryLock(SECTOR_INIT_LOCK_NAME, SECTOR_INIT_LOCK_EXPIRE_SEC)
@@ -129,6 +134,7 @@ object SectorManager : IService {
             if (token != null) {
                 return token
             }
+            // 2. 未抢到锁时短暂退避等待后再重试
             if (attempt < 5) {
                 delay(150L)
             }

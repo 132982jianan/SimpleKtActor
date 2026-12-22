@@ -58,6 +58,7 @@ object MobaMatchProxyManager : IService {
      功能：校验五玩法互斥后，通过 Center 开启快速人机 1v9 对局并绑定 Room。
      */
     suspend fun handleStartBot(player: Player, request: MobaStartBotReq) {
+        // 1. 校验玩家当前未处于任何匹配队列或房间中
         if (player.isInAnyMatchQueue) {
             playerService.postToClient(player, MobaStartBotResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
             return
@@ -67,6 +68,7 @@ object MobaMatchProxyManager : IService {
             return
         }
 
+        // 2. 请求 Center 开启快速人机对局并分配 MOBA 房间
         val answer = Cluster.callCenter { stub ->
             stub.mobaStartBotGame(
                 CenterMobaStartBotAsk.newBuilder()
@@ -80,6 +82,7 @@ object MobaMatchProxyManager : IService {
             playerService.postToClient(player, MobaStartBotResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
+        // 3. 绑定本地对局房间信息并回传开局响应
         if (answer.code == ErrorCode.ErrOk && answer.roomId > 0L && answer.roomNodeId > 0) {
             player.activeGameType = GameType.GameMoba
             player.roomId = answer.roomId
@@ -98,6 +101,7 @@ object MobaMatchProxyManager : IService {
      功能：校验五玩法互斥并在 PlayerActor 串行预扣 50 豆后加入 5v5 真人匹配队列，远端失败立即回滚。
      */
     suspend fun handleMatchStart(player: Player) {
+        // 1. 校验玩家空闲态、5v5 模式开关及入场豆余额
         if (player.isInAnyMatchQueue) {
             playerService.postToClient(player, MobaMatchStartResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
             return
@@ -119,12 +123,13 @@ object MobaMatchProxyManager : IService {
             return
         }
 
-        // 无锁串行预扣入场豆
+        // 2. 在 PlayerActor 邮箱内串行预扣入场豆并标记匹配态
         if (entryFee > 0L) {
             player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - entryFee)
         }
         player.matchingGameType = GameType.GameMoba
 
+        // 3. 请求 Center 加入 5v5 真人匹配队列，失败时立即全额回滚入场豆
         val answer = Cluster.callCenter { stub ->
             stub.mobaMatchStart(
                 CenterMobaMatchStartAsk.newBuilder()
@@ -150,6 +155,7 @@ object MobaMatchProxyManager : IService {
             return
         }
 
+        // 4. 同步豆子榜与客户端资产，并回发入队成功响应
         if (entryFee > 0L) {
             rankService.syncPlayerRank(player.dbPlayer)
             playerService.postPlayerInfoSync(player)
@@ -167,10 +173,12 @@ object MobaMatchProxyManager : IService {
      功能：取消 5v5 真人公共匹配，Center 确认移出后在 PlayerActor 串行全额退还入场豆。
      */
     suspend fun handleMatchCancel(player: Player) {
+        // 1. 校验玩家当前处于 MOBA 匹配队列中
         if (player.matchingGameType != GameType.GameMoba) {
             playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(ErrorCode.MatchNotInQueue).build())
             return
         }
+        // 2. 请求 Center 移出匹配队列
         val answer = Cluster.callCenter { stub ->
             stub.mobaMatchCancel(
                 CenterMobaMatchCancelAsk.newBuilder()
@@ -182,6 +190,7 @@ object MobaMatchProxyManager : IService {
             playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
+        // 3. 确认移出后清理排队态、退还预扣入场豆并同步客户端与榜单
         if (answer.removed) {
             player.matchingGameType = GameType.GameUnknown
             if (answer.refundBeans > 0L) {
@@ -200,6 +209,7 @@ object MobaMatchProxyManager : IService {
         actor: PlayerActor,
         ask: GameMobaMatchSuccessAsk,
     ) {
+        // 1. 校验 Actor 状态并清理排队态、绑定 MOBA 对局房间
         if (!actor.hasState()) {
             return
         }
@@ -210,6 +220,7 @@ object MobaMatchProxyManager : IService {
         state.roomId = ask.roomId
         state.roomNodeId = NodeId(ask.roomNodeId)
 
+        // 2. 下发开局通知推送给客户端
         playerService.postToClient(
             state,
             MobaMatchSuccessPush.newBuilder()

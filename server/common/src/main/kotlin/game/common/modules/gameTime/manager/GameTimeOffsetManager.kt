@@ -80,7 +80,7 @@ object GameTimeOffsetManager : IService {
      */
     suspend fun resetToZero(): Long {
         return withTimeOffsetLock {
-            // 回拨前按旧逻辑时间清理，即使无人查看或后台清理尚未运行，也不会复活棋谱。
+            // 1. 回拨前按旧逻辑时间清理各玩法棋谱与过期邮件，防止时间回退导致过期记录复活
             val previousOffsetMillis = readPersistedOffsetMillis()
             val previousLogicalNowMillis = GameClock.systemNowMillis() + previousOffsetMillis
             gomokuReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
@@ -88,6 +88,7 @@ object GameTimeOffsetManager : IService {
             mjReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             mobaReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis)
             mailArchiveService.deleteExpiredAt(previousLogicalNowMillis)
+            // 2. 将持久化时间偏移归零并强制重置本机时钟为物理时间
             writePersistedOffsetMillis(0L)
             GameClock.gmUpdateServerTimeOffset(0L, forceReset = true)
             0L

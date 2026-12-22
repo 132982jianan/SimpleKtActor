@@ -48,52 +48,52 @@ class MobaRoomMgrActorHandler : IActorHandler {
 
             /*******************玩家请求*******************/
 
-            //功能：（Game.PlayerActor 转发）开启快速人机 1v9 秒建房。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）开启快速人机 1v9 秒建房。
             protoRequestSpawn<CenterMobaStartBotAsk, CenterMobaStartBotAnswer> { actor ->
                 mobaRoomRouteService.handleMobaRoomMgrStartBotGame(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）创建好友约战备战厅。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）创建好友约战备战厅。
             protoRequestSpawn<CenterMobaCustomCreateAsk, CenterMobaCustomCreateAnswer> { actor ->
                 mobaRoomRouteService.handleCustomCreate(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）邀请指定在线好友加入约战备战厅。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）邀请指定在线好友加入约战备战厅。
             protoRequestSpawn<CenterMobaCustomInviteAsk, CenterMobaCustomInviteAnswer> { actor ->
                 mobaRoomRouteService.handleCustomInvite(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）接受邀请或凭房号加入约战备战厅。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）接受邀请或凭房号加入约战备战厅。
             protoRequestSpawn<CenterMobaCustomJoinAsk, CenterMobaCustomJoinAnswer> { actor ->
                 mobaRoomRouteService.handleCustomJoin(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发或下线触发）退出好友约战备战厅。
+            //功能：（主动退出由 Game.PlayerActor -> Center.MobaRoomMgrActor；离线由 Game.PlayerActor -> Center.CenterRpcImpl.playerOffline -> Center.MobaRoomMgrActor）退出好友约战备战厅。
             protoRequestSpawn<CenterMobaCustomLeaveAsk, CenterMobaCustomLeaveAnswer> { actor ->
                 mobaRoomRouteService.handleCustomLeave(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）约战备战厅内自由切换蓝红阵营席位。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）约战备战厅内自由切换蓝红阵营席位。
             protoRequestSpawn<CenterMobaCustomSwitchSeatAsk, CenterMobaCustomSwitchSeatAnswer> { actor ->
                 mobaRoomRouteService.handleCustomSwitchSeat(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）房主调整约战房 AI 难度、踢人或移交房主。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）房主调整约战房 AI 难度、踢人或移交房主。
             protoRequestSpawn<CenterMobaCustomSettingAsk, CenterMobaCustomSettingAnswer> { actor ->
                 mobaRoomRouteService.handleCustomSetting(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）房主启动约战（空位补 AI 并创建 Room）。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）房主启动约战（空位补 AI 并创建 Room）。
             protoRequestSpawn<CenterMobaCustomStartAsk, CenterMobaCustomStartAnswer> { actor ->
                 mobaRoomRouteService.handleCustomStart(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）读取好友约战备战厅聊天历史。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）读取好友约战备战厅聊天历史。
             protoRequestSpawn<CenterMobaCustomChatHistoryAsk, CenterMobaCustomChatHistoryAnswer> { actor ->
                 mobaRoomRouteService.handleCustomChatHistory(actor, this)
             }
 
-            //功能：（Game.PlayerActor 转发）发送好友约战备战厅全员聊天。
+            //功能：（Game.PlayerActor -> Center.MobaRoomMgrActor）发送好友约战备战厅全员聊天。
             protoRequestSpawn<CenterMobaCustomChatSendAsk, CenterMobaCustomChatSendAnswer> { actor ->
                 mobaRoomRouteService.handleCustomChatSend(actor, this)
             }

@@ -74,6 +74,7 @@ object MailManagerActorManager : IService {
      功能：确保 MailManagerActor 状态已初始化，首次访问时从 MongoDB 加载活跃全服邮件模板并启动每小时定时清理调度器。
      */
     private suspend fun ensureLoaded(actor: MailManagerActor): MailManagerActorState {
+        // 1. 懒初始化状态，若已加载直接返回
         if (!actor.hasState()) {
             actor.state = MailManagerActorState()
         }
@@ -81,6 +82,7 @@ object MailManagerActorManager : IService {
         if (state.initialized) {
             return state
         }
+        // 2. 从 MongoDB 加载全部未过期全服邮件模板到内存池
         val nowMillis = GameClock.nowMillis()
         val loadedGlobals = Db.dbGlobalMail.findMany(
             Filters.gt(DbGlobalMail::expireAt.name, Date(nowMillis)),
@@ -91,6 +93,7 @@ object MailManagerActorManager : IService {
         }
         state.initialized = true
 
+        // 3. 启动每小时定时清理过期邮件调度器并注册停服取消钩子
         state.cleanTimerJob?.cancel()
         state.cleanTimerJob = CoroutineScope(Dispatcher.Scheduler).launch(
             CallOriginContext(CallOrigin.formatComponent("MailManagerActor.clean")),
@@ -122,6 +125,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailCleanExpiredAsk,
     ): CenterMailCleanExpiredAnswer {
+        // 1. 确定截止时间并清理内存全服模板池中的过期项
         val state = ensureLoaded(actor)
         val cutoffMillis = if (ask.cutoffMillis > 0L) ask.cutoffMillis else GameClock.nowMillis()
         val cutoffDate = Date(cutoffMillis)
@@ -134,6 +138,7 @@ object MailManagerActorManager : IService {
             }
         }
 
+        // 2. 批量删除 MongoDB 过期个人与全服邮件，并广播所有活跃 MailActor 同步剔除内存缓存
         val deletedPersonal = Db.dbMail.deleteMany(Filters.lte(DbMail::expireAt.name, cutoffDate))
         val deletedGlobal = Db.dbGlobalMail.deleteMany(Filters.lte(DbGlobalMail::expireAt.name, cutoffDate))
         actorManagerService.broadcastProto(
@@ -156,6 +161,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailSendGlobalAsk,
     ): CenterMailSendGlobalAnswer {
+        // 1. 校验标题与正文非空，并规范化有效期、附件及目标创角时间区间
         val state = ensureLoaded(actor)
         val title = ask.title.trim()
         val content = ask.content.trim()
@@ -174,6 +180,7 @@ object MailManagerActorManager : IService {
         val maxCreatedAt = if (ask.maxPlayerCreatedAtMs > 0L) Instant.fromEpochMilliseconds(ask.maxPlayerCreatedAtMs) else null
         val operator = ask.operator.ifBlank { "insight_gm" }
 
+        // 2. O(1) 持久化全服邮件模板文档并写入内存模板池
         val doc = DbGlobalMail(
             _id = globalMailId,
             title = title,
@@ -188,6 +195,7 @@ object MailManagerActorManager : IService {
         Db.dbGlobalMail.insert(doc)
         state.globalMailId2DocMap[globalMailId] = doc
 
+        // 3. 向全服在线玩家广播邮箱红点提示并返回发布结果
         // 向在线玩家广播红点提示（unread >= 1），玩家点开邮箱时按游标增量合并。
         centerPlayerService.postAllGameBroadcastOnline(
             MailSummaryPush.newBuilder()
@@ -226,9 +234,11 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailDeleteGlobalAsk,
     ): CenterMailDeleteGlobalAnswer {
+        // 1. 从内存模板池与数据库集合中同步删除目标全服邮件模板
         val state = ensureLoaded(actor)
         val removed = state.globalMailId2DocMap.remove(ask.globalMailId)
         val deletedCount = Db.dbGlobalMail.deleteMany(Filters.eq("_id", ask.globalMailId))
+        // 2. 校验是否命中删除记录并返回运维响应
         if (removed == null && deletedCount == 0L) {
             return CenterMailDeleteGlobalAnswer.newBuilder()
                 .setOk(false)
@@ -249,6 +259,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailSendPlayerAsk,
     ): CenterMailSendPlayerAnswer {
+        // 1. 校验收件人列表非空，结合模板配置补全标题、正文、有效期与初始标志位
         ensureLoaded(actor)
         if (ask.targetPlayerIdsCount == 0) {
             return CenterMailSendPlayerAnswer.newBuilder()
@@ -279,6 +290,7 @@ object MailManagerActorManager : IService {
             initialFlag = initialFlag or DbMail.FLAG_SHOW_ONLY
         }
 
+        // 2. 去重遍历目标玩家列表，逐个调用其 MailActor 串行投递并统计成功数
         var sentCount = 0
         for (targetPlayerId in ask.targetPlayerIdsList.distinct()) {
             if (targetPlayerId <= 0L) {
@@ -319,6 +331,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailListAsk,
     ): CenterMailListAnswer {
+        // 1. 按玩家上次拉取游标与创角时间筛选待合并的新增全服邮件模板
         val state = ensureLoaded(actor)
         val (matchedTemplates, latestGlobalId) = collectPendingGlobals(
             state = state,
@@ -326,6 +339,7 @@ object MailManagerActorManager : IService {
             playerCreatedAtMs = ask.playerCreatedAtMs,
             nowMillis = GameClock.nowMillis(),
         )
+        // 2. 路由至玩家个人 MailActor 完成增量合并并获取收件箱列表与新游标
         val innerAsk = MailActorListWithGlobalsAsk.newBuilder()
             .setPlayerId(ask.playerId)
             .setLastPulledGlobalMailId(ask.lastPulledGlobalMailId)
@@ -349,6 +363,7 @@ object MailManagerActorManager : IService {
         actor: MailManagerActor,
         ask: CenterMailSummaryAsk,
     ): CenterMailSummaryAnswer {
+        // 1. 按玩家上次拉取游标与创角时间筛选待合并的新增全服邮件模板
         val state = ensureLoaded(actor)
         val (matchedTemplates, latestGlobalId) = collectPendingGlobals(
             state = state,
@@ -356,6 +371,7 @@ object MailManagerActorManager : IService {
             playerCreatedAtMs = ask.playerCreatedAtMs,
             nowMillis = GameClock.nowMillis(),
         )
+        // 2. 路由至玩家个人 MailActor 合并后返回邮箱红点摘要与推进后的游标
         val innerAsk = MailActorSummaryWithGlobalsAsk.newBuilder()
             .setPlayerId(ask.playerId)
             .setLastPulledGlobalMailId(ask.lastPulledGlobalMailId)
@@ -381,6 +397,7 @@ object MailManagerActorManager : IService {
         playerCreatedAtMs: Long,
         nowMillis: Long,
     ): Pair<List<MailActorSyncGlobalTemplate>, Long> {
+        // 1. 按 ID 升序遍历模板池，过滤已拉取或已过期的全服邮件并推进最新游标
         var latestGlobalId = lastPulledGlobalMailId
         val matched = ArrayList<MailActorSyncGlobalTemplate>()
         for (doc in state.globalMailId2DocMap.values.sortedBy { it._id }) {
@@ -393,6 +410,7 @@ object MailManagerActorManager : IService {
             if (doc._id > latestGlobalId) {
                 latestGlobalId = doc._id
             }
+            // 2. 校验玩家创角时间区间限制，命中则转换为增量同步模板
             val minAt = doc.minPlayerCreatedAt?.toEpochMilliseconds()
             val maxAt = doc.maxPlayerCreatedAt?.toEpochMilliseconds()
             if (playerCreatedAtMs > 0L) {

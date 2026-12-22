@@ -34,11 +34,13 @@ object DdzMatchManager : IService {
      功能：拉取 Luban 场次配置并聚合 Center 当前排队人数，返回给客户端。
      */
     suspend fun handleDdzTierList(player: Player) {
+        // 1. 向 Center 查询各斗地主场次的实时排队人数
         val queueStatsAnswer = Cluster.callCenter { stub ->
             stub.ddzQueueStats(CenterDdzQueueStatsAsk.getDefaultInstance())
         }
         val tierId2QueueSizeMap = queueStatsAnswer?.tierId2QueueSizeMapMap ?: emptyMap()
 
+        // 2. 结合配置表组装已开放场次列表与排队人数并下发客户端
         val respBuilder = DdzTierListResp.newBuilder().setCode(ErrorCode.ErrOk)
         for (tierConfig in DdzConfigModule.enabledTierList) {
             respBuilder.addTiers(
@@ -62,6 +64,7 @@ object DdzMatchManager : IService {
      功能：在 PlayerActor 邮箱内校验跨玩法互斥与场次豆子门槛（不预扣豆），并请求 Center 加入 3 人队列。
      */
     suspend fun handleDdzMatchStart(player: Player, request: DdzMatchStartReq) {
+        // 1. 校验玩家当前不处于房间或匹配队列中，且目标场次存在并满足豆子门槛
         val tierId = request.tierId
         if (player.roomId != null) {
             playerService.postToClient(
@@ -122,6 +125,7 @@ object DdzMatchManager : IService {
             return
         }
 
+        // 2. 请求 Center 将玩家加入对应场次的 3 人斗地主匹配队列
         val joinAnswer = Cluster.callCenter { stub ->
             stub.joinDdzMatch(
                 CenterJoinDdzMatchAsk.newBuilder()
@@ -143,6 +147,7 @@ object DdzMatchManager : IService {
             return
         }
 
+        // 3. 入队成功后更新本地匹配态并向客户端下发队列响应
         if (player.roomId == null) {
             player.matchingGameType = GameType.GameDdz
             player.matchingTierId = tierId
@@ -162,6 +167,7 @@ object DdzMatchManager : IService {
      功能：请求 Center 移出斗地主匹配队列并清理本地排队态。
      */
     suspend fun handleDdzMatchCancel(player: Player) {
+        // 1. 向 Center 请求将玩家移出斗地主匹配队列
         val cancelAnswer = Cluster.callCenter { stub ->
             stub.cancelDdzMatch(
                 CenterCancelDdzMatchAsk.newBuilder()
@@ -176,6 +182,7 @@ object DdzMatchManager : IService {
             )
             return
         }
+        // 2. 确认移出后清理本地匹配状态并返回取消结果
         if (cancelAnswer.removed && player.matchingGameType == GameType.GameDdz) {
             player.matchingGameType = GameType.GameUnknown
             player.matchingTierId = 0
@@ -193,6 +200,7 @@ object DdzMatchManager : IService {
         actor: PlayerActor,
         req: GameDdzMatchSuccessAsk,
     ) {
+        // 1. 校验玩家 Actor 在线态，清理匹配态并绑定斗地主房间与 Room 节点
         if (!actor.hasState()) {
             return
         }
@@ -203,6 +211,7 @@ object DdzMatchManager : IService {
         state.roomId = req.roomId
         state.roomNodeId = NodeId(req.roomNodeId)
 
+        // 2. 向客户端推送斗地主匹配成功通知
         playerService.postToClient(
             state,
             DdzMatchSuccessPush.newBuilder()

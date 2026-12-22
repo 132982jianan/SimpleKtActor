@@ -243,11 +243,14 @@ object BallRoomLifecycleManager : IService {
      功能：处理玩家高频转向输入 BallRoomMoveDirAsk。
      */
     fun handleMoveDir(actor: BallRoomActor, ask: BallRoomMoveDirAsk): BallRoomMoveDirAnswer {
+        // 1. 校验房间状态与目标玩家归属
         if (!actor.hasState() || actor.state.finished) {
             return BallRoomMoveDirAnswer.newBuilder().setCode(ErrorCode.BallRoomNotFound).build()
         }
         val playerEntity = actor.state.playerId2EntityMap[ask.playerId]
             ?: return BallRoomMoveDirAnswer.newBuilder().setCode(ErrorCode.BallRoomNotFound).build()
+
+        // 2. 归一化方向向量并更新玩家移动速度比例
         val len = hypot(ask.dirX, ask.dirY)
         if (len > 0.001f) {
             playerEntity.dirX = ask.dirX / len
@@ -261,6 +264,7 @@ object BallRoomLifecycleManager : IService {
      功能：处理玩家 Space 分身弹射请求。
      */
     fun handleSplit(actor: BallRoomActor, ask: BallRoomSplitAsk): BallRoomSplitAnswer {
+        // 1. 校验房间状态并定位玩家实体
         if (!actor.hasState() || actor.state.finished) {
             return BallRoomSplitAnswer.newBuilder()
                 .setResponse(BallSplitResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
@@ -270,6 +274,8 @@ object BallRoomLifecycleManager : IService {
             ?: return BallRoomSplitAnswer.newBuilder()
                 .setResponse(BallSplitResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
                 .build()
+
+        // 2. 委托物理引擎执行分裂并封装响应结果
         val (code, newCount) = physicsManager.handleSplit(actor.state, playerEntity, System.currentTimeMillis())
         return BallRoomSplitAnswer.newBuilder()
             .setResponse(BallSplitResp.newBuilder().setCode(code).setNewCellCount(newCount).build())
@@ -280,6 +286,7 @@ object BallRoomLifecycleManager : IService {
      功能：处理玩家 W 吐孢子请求。
      */
     fun handleEject(actor: BallRoomActor, ask: BallRoomEjectAsk): BallRoomEjectAnswer {
+        // 1. 校验房间状态并定位玩家实体
         if (!actor.hasState() || actor.state.finished) {
             return BallRoomEjectAnswer.newBuilder()
                 .setResponse(BallEjectResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
@@ -289,6 +296,8 @@ object BallRoomLifecycleManager : IService {
             ?: return BallRoomEjectAnswer.newBuilder()
                 .setResponse(BallEjectResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
                 .build()
+
+        // 2. 委托物理引擎喷射孢子并封装响应结果
         val (code, ejectedCount) = physicsManager.handleEject(actor.state, playerEntity, System.currentTimeMillis())
         return BallRoomEjectAnswer.newBuilder()
             .setResponse(BallEjectResp.newBuilder().setCode(code).setEjectedCount(ejectedCount).build())
@@ -299,12 +308,15 @@ object BallRoomLifecycleManager : IService {
      功能：处理玩家主动退出球球房间（放弃本局奖励、移除场上分身并注销 Center 路由；无真人剩余时自动提前销毁房间）。
      */
     suspend fun handleLeaveRoom(actor: BallRoomActor, ask: BallRoomLeaveAsk): BallRoomLeaveAnswer {
+        // 1. 校验房间状态，若已结束则幂等返回成功
         if (!actor.hasState() || actor.state.finished) {
             return BallRoomLeaveAnswer.newBuilder()
                 .setResponse(BallLeaveRoomResp.newBuilder().setCode(ErrorCode.ErrOk).build())
                 .build()
         }
         val state = actor.state
+
+        // 2. 移除玩家所有场上分身并通知 Center 注销其房间路由
         val playerEntity = state.playerId2EntityMap.remove(ask.playerId)
         if (playerEntity != null) {
             for (cellId in playerEntity.cellIdSet.toList()) {
@@ -320,6 +332,8 @@ object BallRoomLifecycleManager : IService {
                 )
             }
         }
+
+        // 3. 若房内已无存活真人则提前结束房间、通知 Center 并关闭 Actor
         val hasRemainingHumans = state.playerId2EntityMap.values.any { !it.isBot }
         if (!hasRemainingHumans) {
             state.finished = true
@@ -343,12 +357,15 @@ object BallRoomLifecycleManager : IService {
      功能：处理玩家断线重连恢复球球房间：刷新 gameNodeId、解除 AI 托管并下发全量 AOI 视野快照。
      */
     fun handleReconnect(actor: BallRoomActor, ask: BallRoomReconnectAsk): BallRoomReconnectAnswer {
+        // 1. 校验房间状态并查找重连玩家实体
         if (!actor.hasState() || actor.state.finished) {
             return BallRoomReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.BallRoomNotFound).build()
         }
         val state = actor.state
         val playerEntity = state.playerId2EntityMap[ask.playerId]
             ?: return BallRoomReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.BallRoomNotFound).build()
+
+        // 2. 刷新节点路由、解除 AI 托管并重推全量 AOI 快照
         playerEntity.gameNodeId = NodeId(ask.newGameNodeId)
         playerEntity.online = true
         playerEntity.aiTakeover = false
@@ -376,6 +393,7 @@ object BallRoomLifecycleManager : IService {
      功能：读取球球房间最近 50 条房间聊天记录。
      */
     fun handleChatHistory(actor: BallRoomActor, ask: BallRoomChatHistoryAsk): BallRoomChatHistoryAnswer {
+        // 1. 校验房间状态与玩家是否在房内
         if (!actor.hasState() || actor.state.finished || !actor.state.playerId2EntityMap.containsKey(ask.playerId)) {
             return BallRoomChatHistoryAnswer.newBuilder()
                 .setResponse(
@@ -386,6 +404,8 @@ object BallRoomLifecycleManager : IService {
                 )
                 .build()
         }
+
+        // 2. 组装并返回房间聊天历史列表
         val resp = ChatHistoryResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setChannel(ChatChannel.ChatRoom)
@@ -398,6 +418,7 @@ object BallRoomLifecycleManager : IService {
      功能：在球球房间频道发言并向房内全部在线真人广播。
      */
     fun handleChatSend(actor: BallRoomActor, ask: BallRoomChatSendAsk): BallRoomChatSendAnswer {
+        // 1. 校验房间状态、发言玩家归属与聊天内容长度
         if (!actor.hasState() || actor.state.finished) {
             return BallRoomChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build())
@@ -419,6 +440,8 @@ object BallRoomLifecycleManager : IService {
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build())
                 .build()
         }
+
+        // 2. 构建聊天消息并写入定长环形历史队列
         val chatMessage = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
@@ -432,6 +455,8 @@ object BallRoomLifecycleManager : IService {
         while (state.chatHistory.size > ChatConfigModule.chatHistoryLimit) {
             state.chatHistory.removeFirst()
         }
+
+        // 3. 向房内全部在线真人广播消息并返回成功
         syncManager.broadcastToOnlineHumans(state, ChatMessagePush.newBuilder().setMessage(chatMessage).build())
         return BallRoomChatSendAnswer.newBuilder()
             .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build())
@@ -442,6 +467,7 @@ object BallRoomLifecycleManager : IService {
      功能：Room 节点优雅停服时安全销毁球球房，对赏金场未完局玩家全额退回门票豆与加成券（离线玩家走系统退费邮件）。
      */
     suspend fun handleShutdown(actor: BallRoomActor, ask: BallRoomShutdownAsk) {
+        // 1. 校验房间状态并标记结束，取消后续物理 Tick 调度
         if (!actor.hasState()) {
             actor.close()
             return
@@ -455,6 +481,7 @@ object BallRoomLifecycleManager : IService {
         state.tickJob?.cancel()
         state.tickJob = null
 
+        // 2. 遍历全部真人玩家执行退费（在线直退 Game，离线补发系统退费邮件）
         val humanEntities = state.playerId2EntityMap.values.filter { !it.isBot }
         val endedAtMillis = GameClock.nowMillis()
         for (human in humanEntities) {
@@ -500,6 +527,8 @@ object BallRoomLifecycleManager : IService {
                 Cluster.callCenter { stub -> stub.mailSendPlayer(mailAsk.build()) }
             }
         }
+
+        // 3. 通知 Center 清理房间与玩家路由并关闭房间 Actor
         Cluster.postCenter { stub ->
             stub.ballRoomFinished(
                 CenterBallRoomFinishedAsk.newBuilder()
@@ -513,6 +542,7 @@ object BallRoomLifecycleManager : IService {
     }
 
     private suspend fun finishRoundAndSettle(actor: BallRoomActor, state: BallRoomActorState, nowMs: Long) {
+        // 1. 幂等标记对局结束并停止物理 Tick，生成最终排名榜单
         if (state.finished) {
             return
         }
@@ -526,6 +556,7 @@ object BallRoomLifecycleManager : IService {
         val endedAtMillis = GameClock.nowMillis()
         val humanIds = ArrayList<Long>()
 
+        // 2. 按排名为全部真人玩家执行在线结算或离线邮件补发
         for (entry in rankings) {
             val playerEntity = state.playerId2EntityMap[entry.playerId] ?: continue
             if (playerEntity.isBot) {
@@ -591,6 +622,7 @@ object BallRoomLifecycleManager : IService {
             }
         }
 
+        // 3. 通知 Center 注销房间并关闭房间 Actor
         Cluster.postCenter { stub ->
             stub.ballRoomFinished(
                 CenterBallRoomFinishedAsk.newBuilder()
@@ -615,11 +647,14 @@ object BallRoomLifecycleManager : IService {
     }
 
     private fun scheduleNextTick(actor: BallRoomActor, state: BallRoomActorState) {
+        // 1. 房间已结束则停止调度，否则捕获当前期望帧序号
         if (state.finished) {
             return
         }
         val expectedTickSeq = state.tickSeq
         val roomActorId = actor.actorId
+
+        // 2. 启动单次延迟协程，在 50ms 后向房间 Actor 投递下一拍 Tick 消息
         state.tickJob = CoroutineScope(Dispatcher.Scheduler).launch(
             CallOriginContext(CallOrigin.formatComponent("BallRoomLifecycleManager.tick")),
         ) {

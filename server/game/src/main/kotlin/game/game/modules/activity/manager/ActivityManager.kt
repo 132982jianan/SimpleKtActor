@@ -54,7 +54,7 @@ object ActivityManager : IService {
         val openActivityMap = LinkedHashMap<Int, BaseActivityData>(storedData.openActivityMap)
         var changedFlag = false
 
-        // Step 1: 清理失效或已结束的活动时间控制
+        // 1. 清理失效或已结束的活动时间控制
         val expiredControlIds = ArrayList<Int>()
         for ((controlId, recordedOpenAt) in openControlMap) {
             val controlConfig = ActivityConfigModule.getControlConfig(controlId)
@@ -83,7 +83,7 @@ object ActivityManager : IService {
             changedFlag = true
         }
 
-        // Step 2: 关闭不再有效的活动并回调关闭钩子
+        // 2. 关闭不再有效的活动并回调关闭钩子
         val closingActivities = ArrayList<BaseActivityData>()
         for ((activityId, activityData) in openActivityMap) {
             val activityConfig = ActivityConfigModule.getActivityConfig(activityId)
@@ -106,7 +106,7 @@ object ActivityManager : IService {
             changedFlag = true
         }
 
-        // Step 3: 扫描全部时间控制策略，按互斥组激活新窗口
+        // 3. 扫描全部时间控制策略，按互斥组激活新窗口
         for (controlConfig in ActivityConfigModule.controlId2ControlConfigMap.values) {
             val controlId = controlConfig.controlId
             if (openControlMap.containsKey(controlId)) {
@@ -132,7 +132,7 @@ object ActivityManager : IService {
             changedFlag = true
         }
 
-        // Step 4: 为已生效控制策略下的启用活动创建实例并回调开启钩子
+        // 4. 为已生效控制策略下的启用活动创建实例并回调开启钩子
         for (activityConfig in ActivityConfigModule.enabledActivityConfigList) {
             val activityId = activityConfig.activityId
             if (openActivityMap.containsKey(activityId)) {
@@ -155,7 +155,7 @@ object ActivityManager : IService {
             changedFlag = true
         }
 
-        // Step 5: 对全部进行中的活动同步调整结束时间（支持热更调持续天数）并执行 onRefresh
+        // 5. 对全部进行中的活动同步调整结束时间（支持热更调持续天数）并执行 onRefresh
         for ((activityId, currentData) in openActivityMap.toMap()) {
             val activityConfig = ActivityConfigModule.getActivityConfig(activityId) ?: continue
             val controlConfig = ActivityConfigModule.getControlConfig(activityConfig.timeControlId) ?: continue
@@ -191,6 +191,7 @@ object ActivityManager : IService {
         nowMillis: Long,
         serverFirstOpenAt: Instant? = GlobalDb.firstOpenAt,
     ): Pair<ErrorCode, DbPlayer> {
+        // 1. 先刷新玩家活动状态并校验目标活动是否存在且为签到类型
         val refreshedProfile = refreshPlayerActivities(profile, nowMillis, serverFirstOpenAt)
         val activityData = refreshedProfile.activities.openActivityMap[request.activityId]
             ?: return ErrorCode.ActivityNotFound to refreshedProfile
@@ -198,6 +199,7 @@ object ActivityManager : IService {
             return ErrorCode.ErrInvalidParam to refreshedProfile
         }
 
+        // 2. 委派签到模板管理器执行具体签到或宝箱领取逻辑
         val (errorCode, updatedSignData, addedBeans) = activitySignManager.handleSignAction(
             profile = refreshedProfile,
             data = activityData,
@@ -208,6 +210,7 @@ object ActivityManager : IService {
             return errorCode to refreshedProfile
         }
 
+        // 3. 发放奖励豆子并写回更新后的签到活动存档
         val nextActivityMap = LinkedHashMap<Int, BaseActivityData>(refreshedProfile.activities.openActivityMap)
         nextActivityMap[request.activityId] = updatedSignData
         val updatedProfile = refreshedProfile.withBeans(refreshedProfile.beans + addedBeans).copy(
@@ -223,6 +226,7 @@ object ActivityManager : IService {
         nowMillis: Long,
         serverFirstOpenAt: Instant? = GlobalDb.firstOpenAt,
     ): Pair<ErrorCode, DbPlayer> {
+        // 1. 先刷新玩家活动状态并校验目标活动是否存在且为定时福利类型
         val refreshedProfile = refreshPlayerActivities(profile, nowMillis, serverFirstOpenAt)
         val activityData = refreshedProfile.activities.openActivityMap[request.activityId]
             ?: return ErrorCode.ActivityNotFound to refreshedProfile
@@ -230,6 +234,7 @@ object ActivityManager : IService {
             return ErrorCode.ErrInvalidParam to refreshedProfile
         }
 
+        // 2. 委派定时福利模板管理器校验并标记领取
         val (errorCode, updatedGiftData, addedBeans) = activityTimeGiftManager.handleClaim(
             profile = refreshedProfile,
             data = activityData,
@@ -238,6 +243,7 @@ object ActivityManager : IService {
             return errorCode to refreshedProfile
         }
 
+        // 3. 发放奖励豆子并写回更新后的活动存档
         val nextActivityMap = LinkedHashMap<Int, BaseActivityData>(refreshedProfile.activities.openActivityMap)
         nextActivityMap[request.activityId] = updatedGiftData
         val updatedProfile = refreshedProfile.withBeans(refreshedProfile.beans + addedBeans).copy(

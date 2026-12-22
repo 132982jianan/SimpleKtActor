@@ -25,6 +25,9 @@ import game.proto.GameType
 import game.rpc.proto.CenterChatHistoryAsk
 import game.rpc.proto.CenterChatSendAsk
 
+/*
+ 功能：聊天领域入口服务，按频道将聊天历史与发送请求路由至对应房间服、公会或 Center 服务。
+ */
 object ChatService : IService {
     private val eventService: EventService
         get() = SingletonFactory.getInst(EventService::class.java)
@@ -68,6 +71,7 @@ object ChatService : IService {
      功能：通过 Center 的 ChatHistory RPC 处理读取世界或私聊聊天历史，将结果返回当前玩家。
      */
     suspend fun handleChatHistory(player: Player, request: ChatHistoryReq) {
+        // 1. 按频道将房间、队伍与公会聊天历史查询路由至对应子服务
         when (request.channel) {
             ChatChannel.ChatRoom -> {
                 when (player.activeGameType) {
@@ -105,6 +109,7 @@ object ChatService : IService {
             }
         }
 
+        // 2. 世界与私聊频道统一向 Center 拉取历史记录并回发客户端
         playerService.postToClient(player, queryCenterHistory(player, request))
     }
 
@@ -123,6 +128,7 @@ object ChatService : IService {
      功能：通过 Center 的 ChatSend RPC 处理发送世界或私聊聊天消息，将结果返回当前玩家。
      */
     suspend fun handleChatSend(player: Player, request: ChatSendReq) {
+        // 1. 按频道将房间、队伍与公会聊天发送请求路由至对应子服务
         when (request.channel) {
             ChatChannel.ChatRoom -> {
                 when (player.activeGameType) {
@@ -160,6 +166,7 @@ object ChatService : IService {
             }
         }
 
+        // 2. 世界与私聊频道转发至 Center 处理并回发发送结果
         val response = Cluster.callCenter { stub ->
             stub.chatSend(
                 CenterChatSendAsk.newBuilder()

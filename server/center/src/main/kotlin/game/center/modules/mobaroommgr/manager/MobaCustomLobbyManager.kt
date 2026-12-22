@@ -184,6 +184,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomCreateAsk,
     ): CenterMobaCustomCreateAnswer {
+        // 1. 校验房主不在本玩法及其他玩法的活跃房间或备战厅中
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val ownerId = request.brief.playerId
         if (state.playerId2ActiveRoomIdMap.containsKey(ownerId) || state.playerId2CustomLobbyIdMap.containsKey(ownerId)) {
@@ -193,6 +194,7 @@ object MobaCustomLobbyManager : IService {
             return createAnswer(ErrorCode.MatchAlreadyInRoom, null)
         }
 
+        // 2. 分配备战厅 ID、初始化大厅状态并安排房主落座 0 号蓝方席位
         val lobbyId = idService.newMobaRoomId()
         val difficulty = if (request.aiDifficulty == MobaAiDifficulty.MobaAiUnknown) {
             MobaAiDifficulty.MobaAiNormal
@@ -210,6 +212,7 @@ object MobaCustomLobbyManager : IService {
             gameNodeId = NodeId(request.gameNodeId),
             brief = request.brief,
         )
+        // 3. 登记大厅索引与玩家反向路由并返回初始快照
         state.customLobbyId2StateMap[lobbyId] = lobbyState
         state.playerId2CustomLobbyIdMap[ownerId] = lobbyId
         return createAnswer(ErrorCode.ErrOk, lobbyState.toProto())
@@ -222,6 +225,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomInviteAsk,
     ): CenterMobaCustomInviteAnswer {
+        // 1. 校验被邀目标参数、备战厅存在性与席位未满
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val inviterId = request.inviterPlayerId
         val targetId = request.targetPlayerId
@@ -236,6 +240,7 @@ object MobaCustomLobbyManager : IService {
             return inviteAnswer(ErrorCode.MobaCustomLobbyFull)
         }
 
+        // 2. 校验双方好友关系、目标在线状态与全玩法空闲状态
         // 校验确为好友关系
         val relationSnapshot = friendService.callFriendActorRelationSnapshot(inviterId)
         if (!relationSnapshot.friendIdsList.contains(targetId)) {
@@ -253,6 +258,7 @@ object MobaCustomLobbyManager : IService {
             return inviteAnswer(ErrorCode.MobaTargetBusy)
         }
 
+        // 3. 构造带 30 秒有效期的约战邀请弹窗并推送至目标好友所在 Game 节点
         val inviterSeat = lobbyState.seatIndex2EntryMap.values.firstOrNull { it.playerId == inviterId }
             ?: return inviteAnswer(ErrorCode.MobaCustomLobbyNotFound)
         val inviterHead = if (inviterSeat.brief.hasHead()) {
@@ -288,6 +294,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomJoinAsk,
     ): CenterMobaCustomJoinAnswer {
+        // 1. 校验玩家全玩法空闲态、目标备战厅存在且尚有空位
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val playerId = request.brief.playerId
         if (state.playerId2ActiveRoomIdMap.containsKey(playerId) || state.playerId2CustomLobbyIdMap.containsKey(playerId)) {
@@ -301,6 +308,7 @@ object MobaCustomLobbyManager : IService {
         val emptySeat = lobbyState.findFirstEmptySeat()
             ?: return joinAnswer(ErrorCode.MobaCustomLobbyFull, null)
 
+        // 2. 分配首个空席位、登记玩家大厅路由并向厅内全员广播最新快照
         lobbyState.seatIndex2EntryMap[emptySeat] = MobaCustomSeatEntry(
             seat = emptySeat,
             playerId = playerId,
@@ -319,6 +327,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomLeaveAsk,
     ): CenterMobaCustomLeaveAnswer {
+        // 1. 移除玩家大厅反向映射与对应席位
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val playerId = request.playerId
         val lobbyId = state.playerId2CustomLobbyIdMap.remove(playerId)
@@ -332,6 +341,7 @@ object MobaCustomLobbyManager : IService {
 
         val seatIndex = lobbyState.findSeatByPlayerId(playerId)
         val removedEntry = if (seatIndex != null) lobbyState.seatIndex2EntryMap.remove(seatIndex) else null
+        // 2. 空房时销毁大厅，否则在房主离开时顺延移交房主并广播更新
         if (lobbyState.seatIndex2EntryMap.isEmpty()) {
             state.customLobbyId2StateMap.remove(lobbyId)
         } else {
@@ -354,6 +364,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomSwitchSeatAsk,
     ): CenterMobaCustomSwitchSeatAnswer {
+        // 1. 校验目标席位范围、玩家所在大厅以及目标席位是否空闲
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val playerId = request.playerId
         val targetSeat = request.targetSeat
@@ -372,6 +383,7 @@ object MobaCustomLobbyManager : IService {
         if (lobbyState.seatIndex2EntryMap.containsKey(targetSeat)) {
             return switchSeatAnswer(ErrorCode.MobaSeatOccupied)
         }
+        // 2. 迁移玩家席位记录并向厅内广播最新快照
         val oldEntry = lobbyState.seatIndex2EntryMap.remove(currentSeat)!!
         lobbyState.seatIndex2EntryMap[targetSeat] = oldEntry.copy(seat = targetSeat)
         broadcastLobbySnapshot(lobbyState, notice = "")
@@ -385,6 +397,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomSettingAsk,
     ): CenterMobaCustomSettingAnswer {
+        // 1. 校验备战厅存在且操作者为当前房主
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val ownerId = request.playerId
         val lobbyId = state.playerId2CustomLobbyIdMap[ownerId]
@@ -395,6 +408,7 @@ object MobaCustomLobbyManager : IService {
             return settingAnswer(ErrorCode.MobaNotLobbyOwner)
         }
 
+        // 2. 按房主操作类型执行改 AI 难度、踢人离房或移交房主，并广播最新快照
         val req = request.request
         when (req.action) {
             MobaCustomSettingAction.MobaCustomActionSetDifficulty -> {
@@ -438,6 +452,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomStartAsk,
     ): CenterMobaCustomStartAnswer {
+        // 1. 校验房主身份并轮询选定可用 Room 节点
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val ownerId = request.playerId
         val lobbyId = state.playerId2CustomLobbyIdMap[ownerId]
@@ -451,6 +466,7 @@ object MobaCustomLobbyManager : IService {
         val roomNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.room)
             ?: return startAnswer(ErrorCode.ErrServerBusy, 0L, 0)
 
+        // 2. 生成房间与回放 ID，按 0..9 席位组装真人与空位补齐的 AI 初始化列表
         val roomId = idService.newMobaRoomId()
         val replayId = idService.newMobaReplayId()
         val seatInitList = ArrayList<MobaRoomSeatInitAsk>(10)
@@ -477,6 +493,7 @@ object MobaCustomLobbyManager : IService {
             }
         }
 
+        // 3. 调用 Room 节点创建好友约战对局
         val createResp = Cluster.callMobaRoom(roomNode.nodeId) { stub ->
             stub.createMobaRoom(
                 MobaRoomCreateAsk.newBuilder()
@@ -493,6 +510,7 @@ object MobaCustomLobbyManager : IService {
             return startAnswer(ErrorCode.ErrServerBusy, 0L, 0)
         }
 
+        // 4. 销毁备战厅、升级为正式活跃房间路由并通知全体真人切入盲选阶段
         // 销毁备战厅并升级为正式对局路由
         state.customLobbyId2StateMap.remove(lobbyId)
         val humanPlayerIds = humanEntries.mapTo(LinkedHashSet()) { it.playerId }
@@ -533,6 +551,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatHistoryAsk,
     ): CenterMobaCustomChatHistoryAnswer {
+        // 1. 定位玩家当前所在的约战备战厅
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val lobbyId = state.playerId2CustomLobbyIdMap[request.playerId]
             ?: return CenterMobaCustomChatHistoryAnswer.newBuilder()
@@ -542,6 +561,7 @@ object MobaCustomLobbyManager : IService {
             ?: return CenterMobaCustomChatHistoryAnswer.newBuilder()
                 .setResponse(ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom).build())
                 .build()
+        // 2. 返回该备战厅缓存的全部近期房间聊天记录
         return CenterMobaCustomChatHistoryAnswer.newBuilder()
             .setResponse(
                 ChatHistoryResp.newBuilder()
@@ -561,6 +581,7 @@ object MobaCustomLobbyManager : IService {
         actor: MobaRoomMgrActor,
         request: CenterMobaCustomChatSendAsk,
     ): CenterMobaCustomChatSendAnswer {
+        // 1. 校验发送者处于有效备战厅内且聊天内容非空未超长
         val state = mobaRoomMgrActorManager.ensureState(actor)
         val lobbyId = state.playerId2CustomLobbyIdMap[request.playerId]
             ?: return CenterMobaCustomChatSendAnswer.newBuilder()
@@ -589,6 +610,7 @@ object MobaCustomLobbyManager : IService {
                 .build()
         }
 
+        // 2. 构造房间聊天消息并按上限写入备战厅环形历史队列
         val chatMessage = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
@@ -604,6 +626,7 @@ object MobaCustomLobbyManager : IService {
             lobbyState.chatList.removeFirst()
         }
 
+        // 3. 向备战厅内全体成员广播推送聊天消息
         val pushMsg = ChatMessagePush.newBuilder().setMessage(chatMessage).build()
         for (entry in lobbyState.seatIndex2EntryMap.values) {
             centerPlayerService.postGamePushToPlayer(entry.playerId, pushMsg)
@@ -630,6 +653,7 @@ object MobaCustomLobbyManager : IService {
         lobbyId: Long,
         notice: String,
     ) {
+        // 1. 异步通知玩家所在 Game 节点其已离开约战备战厅及提示原因
         Cluster.postGame(gameNodeId) { stub ->
             stub.notifyMobaCustomLobbyLeft(
                 GameMobaCustomLobbyLeftAsk.newBuilder()
