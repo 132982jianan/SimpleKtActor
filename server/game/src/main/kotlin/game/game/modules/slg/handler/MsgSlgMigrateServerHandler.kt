@@ -13,7 +13,7 @@ class MsgSlgMigrateServerHandler : AbsPlayerRequestHandler<Player, SlgMigrateSer
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgMigrateServerReq) {
-        slgService.handleMigrateServer(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgMigrateServerReq: SlgMigrateServerReq) {
+        slgService.handleMigrateServer(player, slgMigrateServerReq)
     }
 }

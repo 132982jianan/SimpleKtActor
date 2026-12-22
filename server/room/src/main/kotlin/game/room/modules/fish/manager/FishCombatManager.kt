@@ -46,7 +46,7 @@ object FishCombatManager : IService {
     fun handleSwitchCannon(
         state: FishSceneActorState,
         playerId: Long,
-        request: FishSwitchCannonReq,
+        fishSwitchCannonReq: FishSwitchCannonReq,
     ): FishSwitchCannonResp {
         // 1. 校验玩家在座在线状态及目标炮倍是否在场次允许范围内
         val seatState = state.findSeatByPlayerId(playerId)
@@ -56,15 +56,15 @@ object FishCombatManager : IService {
                 .build()
         }
         val tierConfig = FishConfigModule.getTierById(state.tierId)
-        if (tierConfig == null || !FishConfigModule.isCannonAllowedInTier(tierConfig, request.cannonLevel)) {
+        if (tierConfig == null || !FishConfigModule.isCannonAllowedInTier(tierConfig, fishSwitchCannonReq.cannonLevel)) {
             return FishSwitchCannonResp.newBuilder()
                 .setCode(ErrorCode.FishCannonNotAllowed)
                 .setCannonLevel(seatState.cannonLevel)
                 .build()
         }
         // 2. 更新座位炮倍与活跃时间并向全房广播座位变更
-        if (seatState.cannonLevel != request.cannonLevel) {
-            seatState.cannonLevel = request.cannonLevel
+        if (seatState.cannonLevel != fishSwitchCannonReq.cannonLevel) {
+            seatState.cannonLevel = fishSwitchCannonReq.cannonLevel
             seatState.lastActivitySceneTimeMs = state.sceneTimeMs
             fishSceneBroadcastManager.broadcastToRoom(
                 state,
@@ -89,7 +89,7 @@ object FishCombatManager : IService {
     fun handleFire(
         state: FishSceneActorState,
         playerId: Long,
-        request: FishFireReq,
+        fishFireReq: FishFireReq,
     ): FishFireResp {
         // 1. 校验玩家在座在线状态、场次配置与目标炮台档位合法性
         val seatState = state.findSeatByPlayerId(playerId)
@@ -104,8 +104,8 @@ object FishCombatManager : IService {
                 .setRemainBullets(seatState.escrowedBullets)
                 .build()
 
-        val targetCannonLevel = if (request.cannonLevel > 0) {
-            request.cannonLevel
+        val targetCannonLevel = if (fishFireReq.cannonLevel > 0) {
+            fishFireReq.cannonLevel
         } else {
             seatState.cannonLevel
         }
@@ -154,7 +154,7 @@ object FishCombatManager : IService {
 
         // 3. 扣除托管子弹、更新炮口角度与发射统计，并生成在飞子弹实体
         seatState.cannonLevel = targetCannonLevel
-        val clampedAngle = FishPathMathManager.clampSeatAngle(seatState.seat, request.angle.toDouble())
+        val clampedAngle = FishPathMathManager.clampSeatAngle(seatState.seat, fishFireReq.angle.toDouble())
         seatState.aimAngle = clampedAngle.toFloat()
         seatState.escrowedBullets -= bulletCost
         seatState.lastFireSceneTimeMs = state.sceneTimeMs
@@ -208,13 +208,13 @@ object FishCombatManager : IService {
         }
 
         // 预先缓存本拍全部可命中存活鱼的当前逻辑坐标，避免嵌套重复求值
-        val fishId2PosMap = LinkedHashMap<Long, FishPoint2D>(state.fishId2FishEntityMap.size)
+        val fishId2PositionMap = LinkedHashMap<Long, FishPoint2D>(state.fishId2FishEntityMap.size)
         for ((fishId, fish) in state.fishId2FishEntityMap) {
             val progress = FishPathMathManager.computeProgress(fish, state.motionTimeMs)
             if (progress in 0.0..<1.0) {
                 val position = FishPathMathManager.evaluatePathPosition(fish.pathType, fish.points, fish.params, progress)
                 if (FishPathMathManager.isInsideHittableBounds(position, fish.radius)) {
-                    fishId2PosMap[fishId] = position
+                    fishId2PositionMap[fishId] = position
                 }
             }
         }
@@ -228,8 +228,8 @@ object FishCombatManager : IService {
             if (!state.bulletId2FishBulletMap.containsKey(bullet.bulletId)) {
                 continue
             }
-            val prevX = bullet.x
-            val prevY = bullet.y
+            val previousX = bullet.x
+            val previousY = bullet.y
             val aliveAfterStep = advanceBulletWithBounce(bullet, TICK_DT_SEC, state.sceneTimeMs)
             if (!aliveAfterStep) {
                 state.bulletId2FishBulletMap.remove(bullet.bulletId)
@@ -239,31 +239,31 @@ object FishCombatManager : IService {
 
             // 线段-圆最近距离碰撞判定（取距离最短的存活鱼）
             var hitFish: FishEntityState? = null
-            var hitFishPos: FishPoint2D? = null
-            var bestDistSq = Double.MAX_VALUE
+            var hitFishPosition: FishPoint2D? = null
+            var bestDistanceSquared = Double.MAX_VALUE
 
-            for ((fishId, fishPos) in fishId2PosMap) {
+            for ((fishId, fishPosition) in fishId2PositionMap) {
                 val fish = state.fishId2FishEntityMap[fishId] ?: continue
                 if (fish.hp <= 0) {
                     continue
                 }
                 val combinedRadius = fish.radius + bullet.radius
-                val distSq = FishPathMathManager.pointToSegmentDistSq(
-                    ax = prevX,
-                    ay = prevY,
+                val distanceSquared = FishPathMathManager.pointToSegmentDistSq(
+                    ax = previousX,
+                    ay = previousY,
                     bx = bullet.x,
                     by = bullet.y,
-                    cx = fishPos.x,
-                    cy = fishPos.y,
+                    cx = fishPosition.x,
+                    cy = fishPosition.y,
                 )
-                if (distSq <= combinedRadius * combinedRadius && distSq < bestDistSq) {
-                    bestDistSq = distSq
+                if (distanceSquared <= combinedRadius * combinedRadius && distanceSquared < bestDistanceSquared) {
+                    bestDistanceSquared = distanceSquared
                     hitFish = fish
-                    hitFishPos = fishPos
+                    hitFishPosition = fishPosition
                 }
             }
 
-            if (hitFish != null && hitFishPos != null) {
+            if (hitFish != null && hitFishPosition != null) {
                 state.bulletId2FishBulletMap.remove(bullet.bulletId)
                 removedBulletIds.add(bullet.bulletId)
 
@@ -278,7 +278,7 @@ object FishCombatManager : IService {
                     state = state,
                     tierConfig = tierConfig,
                     fish = hitFish,
-                    fishPos = hitFishPos,
+                    fishPos = hitFishPosition,
                     bulletId = bullet.bulletId,
                     attackerPlayerId = bullet.ownerPlayerId,
                     attackerSeat = ownerSeat?.seat ?: bullet.seat,
@@ -307,13 +307,13 @@ object FishCombatManager : IService {
     /*
      功能：推进单颗子弹一个时间步长并执行边界镜像反弹，返回该子弹本拍后是否依然存活。
      */
-    fun advanceBulletWithBounce(bullet: FishBulletState, dtSec: Double, sceneTimeMs: Long): Boolean {
+    fun advanceBulletWithBounce(bullet: FishBulletState, deltaSeconds: Double, sceneTimeMs: Long): Boolean {
         // 1. 校验子弹最大存活时长并计算单步位移后的目标坐标
         if (sceneTimeMs - bullet.spawnSceneTimeMs >= BULLET_MAX_LIFETIME_MS) {
             return false
         }
-        var nextX = bullet.x + bullet.vx * dtSec
-        var nextY = bullet.y + bullet.vy * dtSec
+        var nextX = bullet.x + bullet.vx * deltaSeconds
+        var nextY = bullet.y + bullet.vy * deltaSeconds
 
         // 2. 循环处理四边越界镜像反弹与剩余反弹次数扣减
         var guard = 0
@@ -583,7 +583,7 @@ object FishCombatManager : IService {
             FishConfigModule.SPECIAL_LIGHTNING -> {
                 // 2. 闪电电鳗：筛选范围内普通鱼按血量升序取上限目标，施加连锁电击伤害并广播特效
                 val radius = speciesConfig.specialRadius.toDouble().coerceAtLeast(100.0)
-                val radiusSq = radius * radius
+                val radiusSquared = radius * radius
                 val maxTargets = speciesConfig.specialMaxTargets.coerceAtLeast(1)
                 val damage = FishConfigModule.computeScaledSpecialDamage(speciesConfig, tierConfig)
 
@@ -596,17 +596,17 @@ object FishCombatManager : IService {
                     if (progress !in 0.0..<1.0) {
                         continue
                     }
-                    val targetPos = FishPathMathManager.evaluatePathPosition(target.pathType, target.points, target.params, progress)
-                    val dx = targetPos.x - originPos.x
-                    val dy = targetPos.y - originPos.y
-                    if (dx * dx + dy * dy <= radiusSq) {
-                        candidates.add(target to targetPos)
+                    val targetPosition = FishPathMathManager.evaluatePathPosition(target.pathType, target.points, target.params, progress)
+                    val dx = targetPosition.x - originPos.x
+                    val dy = targetPosition.y - originPos.y
+                    if (dx * dx + dy * dy <= radiusSquared) {
+                        candidates.add(target to targetPosition)
                     }
                 }
                 val selected = candidates.sortedBy { it.first.hp }.take(maxTargets)
                 val targetFishIds = mutableListOf<Long>()
                 val damageEvents = mutableListOf<FishHitEvent>()
-                for ((targetFish, targetPos) in selected) {
+                for ((targetFish, targetPosition) in selected) {
                     if (!state.fishId2FishEntityMap.containsKey(targetFish.fishId)) {
                         continue
                     }
@@ -615,7 +615,7 @@ object FishCombatManager : IService {
                         state = state,
                         tierConfig = tierConfig,
                         fish = targetFish,
-                        fishPos = targetPos,
+                        fishPos = targetPosition,
                         bulletId = 0L,
                         attackerPlayerId = triggerPlayerId,
                         attackerSeat = triggerSeat,
@@ -664,7 +664,7 @@ object FishCombatManager : IService {
             FishConfigModule.SPECIAL_BOMB -> {
                 // 2. 爆裂河豚：筛选爆炸半径内全部存活鱼，批量施加范围伤害并广播爆破特效
                 val radius = speciesConfig.specialRadius.toDouble().coerceAtLeast(100.0)
-                val radiusSq = radius * radius
+                val radiusSquared = radius * radius
                 val damage = FishConfigModule.computeScaledSpecialDamage(speciesConfig, tierConfig)
 
                 val targets = mutableListOf<Pair<FishEntityState, FishPoint2D>>()
@@ -676,17 +676,17 @@ object FishCombatManager : IService {
                     if (progress !in 0.0..<1.0) {
                         continue
                     }
-                    val targetPos = FishPathMathManager.evaluatePathPosition(target.pathType, target.points, target.params, progress)
-                    val dx = targetPos.x - originPos.x
-                    val dy = targetPos.y - originPos.y
-                    if (dx * dx + dy * dy <= radiusSq) {
-                        targets.add(target to targetPos)
+                    val targetPosition = FishPathMathManager.evaluatePathPosition(target.pathType, target.points, target.params, progress)
+                    val dx = targetPosition.x - originPos.x
+                    val dy = targetPosition.y - originPos.y
+                    if (dx * dx + dy * dy <= radiusSquared) {
+                        targets.add(target to targetPosition)
                     }
                 }
 
                 val targetFishIds = mutableListOf<Long>()
                 val damageEvents = mutableListOf<FishHitEvent>()
-                for ((targetFish, targetPos) in targets) {
+                for ((targetFish, targetPosition) in targets) {
                     if (!state.fishId2FishEntityMap.containsKey(targetFish.fishId)) {
                         continue
                     }
@@ -695,7 +695,7 @@ object FishCombatManager : IService {
                         state = state,
                         tierConfig = tierConfig,
                         fish = targetFish,
-                        fishPos = targetPos,
+                        fishPos = targetPosition,
                         bulletId = 0L,
                         attackerPlayerId = triggerPlayerId,
                         attackerSeat = triggerSeat,
@@ -747,7 +747,7 @@ object FishCombatManager : IService {
         nowLogicalMs: Long,
     ) {
         // 1. 组装批量收益上报请求并同步刷新座位缓存豆子数、清零待回写计数器
-        val ask = GameFishRewardBatchAsk.newBuilder()
+        val gameFishRewardBatchAsk = GameFishRewardBatchAsk.newBuilder()
             .setPlayerId(seatState.playerId)
             .setRoomId(state.roomId)
             .setBeansEarned(seatState.pendingBeans)
@@ -769,7 +769,7 @@ object FishCombatManager : IService {
 
         // 2. 异步投递至玩家所在 Game 节点完成入账
         Cluster.postGame(seatState.gameNodeId) { stub ->
-            stub.notifyFishRewardBatch(ask)
+            stub.notifyFishRewardBatch(gameFishRewardBatchAsk)
         }
     }
 }

@@ -13,7 +13,7 @@ class MsgGomokuResignHandler : AbsPlayerRequestHandler<Player, GomokuResignReq>(
     private val gomokuService: GomokuService
         get() = SingletonFactory.getInst(GomokuService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: GomokuResignReq) {
-        gomokuService.handleGomokuResign(owner)
+    override suspend fun handlePlayerRequest(player: Player, gomokuResignReq: GomokuResignReq) {
+        gomokuService.handleGomokuResign(player)
     }
 }

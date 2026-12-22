@@ -10,7 +10,7 @@ class MsgShopBuyHandler : AbsPlayerRequestHandler<Player, ShopBuyReq>() {
     private val shopService: ShopService
         get() = SingletonFactory.getInst(ShopService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: ShopBuyReq) {
-        shopService.handleShopBuy(player, request)
+    override suspend fun handlePlayerRequest(player: Player, shopBuyReq: ShopBuyReq) {
+        shopService.handleShopBuy(player, shopBuyReq)
     }
 }

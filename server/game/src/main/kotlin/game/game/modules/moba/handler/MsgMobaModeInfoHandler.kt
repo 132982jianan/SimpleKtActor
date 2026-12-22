@@ -13,7 +13,7 @@ class MsgMobaModeInfoHandler : AbsPlayerRequestHandler<Player, MobaModeInfoReq>(
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaModeInfoReq) {
+    override suspend fun handlePlayerRequest(player: Player, mobaModeInfoReq: MobaModeInfoReq) {
         mobaService.handleModeInfo(player)
     }
 }

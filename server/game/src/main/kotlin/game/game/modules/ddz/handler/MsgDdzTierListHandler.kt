@@ -13,7 +13,7 @@ class MsgDdzTierListHandler : AbsPlayerRequestHandler<Player, DdzTierListReq>() 
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: DdzTierListReq) {
+    override suspend fun handlePlayerRequest(player: Player, ddzTierListReq: DdzTierListReq) {
         ddzService.handleDdzTierList(player)
     }
 }

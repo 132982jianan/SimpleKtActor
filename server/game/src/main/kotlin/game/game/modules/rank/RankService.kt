@@ -28,32 +28,32 @@ object RankService : IService {
     /*
      功能：查询指定类型的排行榜与玩家自己的排名，返回排行结果。
      */
-    suspend fun handleRankList(player: Player, request: RankListReq) {
-        val rankListResponse = queryRankList(player.dbPlayer, request.rankType, request.topN)
-        playerService.postToClient(player, rankListResponse)
+    suspend fun handleRankList(player: Player, rankListReq: RankListReq) {
+        val rankListResp = queryRankList(player.dbPlayer, rankListReq.rankType, rankListReq.topN)
+        playerService.postToClient(player, rankListResp)
     }
 
     /*
      功能：按排行榜配置表同步玩家最新数据至 Redis 各榜单 ZSet 与元数据 Hash。
      */
-    suspend fun syncPlayerRank(player: DbPlayer) {
+    suspend fun syncPlayerRank(dbPlayer: DbPlayer) {
         // 1. 遍历所有排行榜配置，提取玩家对应维度数值并写入 Redis ZSet
         val nowMillis = rankRedisService.currentRankTimeMillis()
         for (rankConfig in RankConfigModule.allRankConfigs) {
-            val rankValue = extractPlayerRankValue(rankConfig.rankId, player) ?: continue
-            val actualKey = resolveRedisKey(rankConfig.rankId, rankConfig.redisKey, player.sectorId)
-            rankRedisService.updateRankScore(actualKey, player._id, rankValue, nowMillis)
+            val rankValue = extractPlayerRankValue(rankConfig.rankId, dbPlayer) ?: continue
+            val actualKey = resolveRedisKey(rankConfig.rankId, rankConfig.redisKey, dbPlayer.sectorId)
+            rankRedisService.updateRankScore(actualKey, dbPlayer._id, rankValue, nowMillis)
         }
         // 2. 同步刷新排行榜展示所需的玩家昵称与战绩元数据 Hash
         rankRedisService.updateRankPlayerMeta(
             RankPlayerMeta(
-                playerId = player._id,
-                nickname = player.nickname,
-                score = player.score,
-                beans = player.beans,
-                wins = player.gomokuStats.wins,
-                losses = player.gomokuStats.losses,
-                draws = player.gomokuStats.draws,
+                playerId = dbPlayer._id,
+                nickname = dbPlayer.nickname,
+                score = dbPlayer.score,
+                beans = dbPlayer.beans,
+                wins = dbPlayer.gomokuStats.wins,
+                losses = dbPlayer.gomokuStats.losses,
+                draws = dbPlayer.gomokuStats.draws,
             ),
         )
     }
@@ -62,7 +62,7 @@ object RankService : IService {
      功能：查询指定维度的排行榜 TopN 及自身当前排名。
      */
     suspend fun queryRankList(
-        player: DbPlayer,
+        dbPlayer: DbPlayer,
         rankType: RankType,
         topN: Int,
     ): RankListResp {
@@ -76,27 +76,27 @@ object RankService : IService {
         }
 
         // 2. 拉取 Redis 榜单 TopN，并批量查询元数据与缺失玩家的数据库兜底信息
-        val actualKey = resolveRedisKey(rankTypeToQuery.number, rankConfig.redisKey, player.sectorId)
+        val actualKey = resolveRedisKey(rankTypeToQuery.number, rankConfig.redisKey, dbPlayer.sectorId)
         val rankedEntries = rankRedisService.getTopRank(actualKey, entryLimit)
         val rankedPlayerIds = rankedEntries.map { it.playerId }
-        val playerId2RankPlayerMetaMap = rankRedisService.getRankMetas(rankedPlayerIds)
+        val playerIdToRankPlayerMetaMap = rankRedisService.getRankMetas(rankedPlayerIds)
 
-        val uncachedPlayerIds = rankedPlayerIds.filter { it !in playerId2RankPlayerMetaMap.keys }
-        val playerId2UncachedDbPlayerMap = if (uncachedPlayerIds.isNotEmpty()) {
+        val uncachedPlayerIds = rankedPlayerIds.filter { it !in playerIdToRankPlayerMetaMap.keys }
+        val playerIdToUncachedDbPlayerMap = if (uncachedPlayerIds.isNotEmpty()) {
             Db.dbPlayer.findManyByIds(uncachedPlayerIds).associateBy { it._id }
         } else {
             emptyMap()
         }
 
         // 3. 计算玩家自身排名与分数并组装最终排行榜响应列表
-        val displayedPosition = rankedPlayerIds.indexOf(player._id)
+        val displayedPosition = rankedPlayerIds.indexOf(dbPlayer._id)
         val myRank = if (displayedPosition >= 0) {
             displayedPosition + 1
         } else {
-            rankRedisService.getPlayerRank(actualKey, player._id)
+            rankRedisService.getPlayerRank(actualKey, dbPlayer._id)
         }
-        val myScore = extractPlayerRankValue(rankTypeToQuery.number, player) ?: 0L
-        val rankListResponse = RankListResp.newBuilder()
+        val myScore = extractPlayerRankValue(rankTypeToQuery.number, dbPlayer) ?: 0L
+        val rankListRespBuilder = RankListResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setRankType(rankTypeToQuery)
             .setMyRank(myRank)
@@ -105,18 +105,18 @@ object RankService : IService {
         var rank = 1
         for (rankedEntry in rankedEntries) {
             val rankedPlayerId = rankedEntry.playerId
-            val rankMeta = playerId2RankPlayerMetaMap[rankedPlayerId]
-            val storedPlayer = playerId2UncachedDbPlayerMap[rankedPlayerId]
+            val rankMeta = playerIdToRankPlayerMetaMap[rankedPlayerId]
+            val storedPlayer = playerIdToUncachedDbPlayerMap[rankedPlayerId]
             val nickname = rankMeta?.nickname ?: storedPlayer?.nickname ?: rankedPlayerId.toString()
-            val entry = RankEntry.newBuilder()
+            val rankEntryBuilder = RankEntry.newBuilder()
                 .setRank(rank)
                 .setPlayerId(rankedPlayerId)
                 .setNickname(nickname)
                 .setScore(rankedEntry.value)
-            rankListResponse.addEntries(entry)
+            rankListRespBuilder.addEntries(rankEntryBuilder)
             rank++
         }
-        return rankListResponse.build()
+        return rankListRespBuilder.build()
     }
 
     private fun resolveRedisKey(rankId: Int, baseKey: String, sectorId: Int): String {
@@ -129,12 +129,12 @@ object RankService : IService {
         }
     }
 
-    private fun extractPlayerRankValue(rankId: Int, player: DbPlayer): Long? {
+    private fun extractPlayerRankValue(rankId: Int, dbPlayer: DbPlayer): Long? {
         return when (rankId) {
-            RankType.RankScore.number -> player.score.toLong()
-            RankType.RankBeans.number -> player.beans
-            RankType.RankSlgPower.number -> player.slgData.totalPower
-            RankType.RankSlgKill.number -> player.slgData.totalKills
+            RankType.RankScore.number -> dbPlayer.score.toLong()
+            RankType.RankBeans.number -> dbPlayer.beans
+            RankType.RankSlgPower.number -> dbPlayer.slgData.totalPower
+            RankType.RankSlgKill.number -> dbPlayer.slgData.totalKills
             else -> null
         }
     }

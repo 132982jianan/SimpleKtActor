@@ -13,7 +13,7 @@ class MsgGuildKickHandler : AbsPlayerRequestHandler<Player, GuildKickReq>() {
     private val guildService: GuildService
         get() = SingletonFactory.getInst(GuildService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: GuildKickReq) {
-        guildService.handleGuildKick(player, request)
+    override suspend fun handlePlayerRequest(player: Player, guildKickReq: GuildKickReq) {
+        guildService.handleGuildKick(player, guildKickReq)
     }
 }

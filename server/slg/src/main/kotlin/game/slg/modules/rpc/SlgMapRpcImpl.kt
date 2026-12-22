@@ -62,150 +62,150 @@ class SlgMapRpcImpl : SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineImplBase()
     /*
      功能：幂等创建或恢复玩家主城。
      */
-    override suspend fun spawnCity(request: SlgSpawnCityAsk): SlgSpawnCityAnswer {
-        return slgWorldService.spawnCity(request)
+    override suspend fun spawnCity(slgSpawnCityAsk: SlgSpawnCityAsk): SlgSpawnCityAnswer {
+        return slgWorldService.spawnCity(slgSpawnCityAsk)
     }
 
     /*
      功能：永久迁服原子摘城。
      */
-    override suspend fun removeCityForMigrate(request: SlgRemoveCityForMigrateAsk): SlgRemoveCityForMigrateAnswer {
-        return slgWorldService.removeCityForMigrate(request)
+    override suspend fun removeCityForMigrate(slgRemoveCityForMigrateAsk: SlgRemoveCityForMigrateAsk): SlgRemoveCityForMigrateAnswer {
+        return slgWorldService.removeCityForMigrate(slgRemoveCityForMigrateAsk)
     }
 
     /*
      功能：切换原服主城跨服保护虚影态。
      */
-    override suspend fun toggleCrossShadow(request: SlgToggleCrossShadowAsk): SlgToggleCrossShadowAnswer {
-        return slgWorldService.toggleCrossShadow(request)
+    override suspend fun toggleCrossShadow(slgToggleCrossShadowAsk: SlgToggleCrossShadowAsk): SlgToggleCrossShadowAnswer {
+        return slgWorldService.toggleCrossShadow(slgToggleCrossShadowAsk)
     }
 
     /*
      功能：随机或定点迁城。
      */
-    override suspend fun relocateCity(request: SlgRelocateCityAsk): SlgRelocateCityAnswer {
-        return slgWorldService.relocateCity(request)
+    override suspend fun relocateCity(slgRelocateCityAsk: SlgRelocateCityAsk): SlgRelocateCityAnswer {
+        return slgWorldService.relocateCity(slgRelocateCityAsk)
     }
 
     /*
      功能：同步主城护盾与等级。
      */
-    override suspend fun syncCityState(request: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
-        return slgWorldService.syncCityState(request)
+    override suspend fun syncCityState(slgSyncCityStateAsk: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
+        return slgWorldService.syncCityState(slgSyncCityStateAsk)
     }
 
     /*
      功能：校验玩家是否在本图有活跃部队或集结。
      */
-    override suspend fun checkPlayerBusy(request: SlgCheckPlayerBusyAsk): SlgCheckPlayerBusyAnswer {
-        return slgWorldService.checkPlayerBusy(request)
+    override suspend fun checkPlayerBusy(slgCheckPlayerBusyAsk: SlgCheckPlayerBusyAsk): SlgCheckPlayerBusyAnswer {
+        return slgWorldService.checkPlayerBusy(slgCheckPlayerBusyAsk)
     }
 
     /*
      功能：订阅或更新视口与无极缩放 LOD。
      */
-    override suspend fun subscribeViewport(request: SlgSubscribeViewportAsk): SlgSubscribeViewportAnswer {
-        return slgWorldService.subscribeViewport(request)
+    override suspend fun subscribeViewport(slgSubscribeViewportAsk: SlgSubscribeViewportAsk): SlgSubscribeViewportAnswer {
+        return slgWorldService.subscribeViewport(slgSubscribeViewportAsk)
     }
 
     /*
      功能：注销视口订阅。
      */
-    override suspend fun unsubscribeViewport(request: SlgUnsubscribeViewportAsk): SlgUnsubscribeViewportAnswer {
-        return slgWorldService.unsubscribeViewport(request)
+    override suspend fun unsubscribeViewport(slgUnsubscribeViewportAsk: SlgUnsubscribeViewportAsk): SlgUnsubscribeViewportAnswer {
+        return slgWorldService.unsubscribeViewport(slgUnsubscribeViewportAsk)
     }
 
     /*
      功能：查询实体详情。
      */
-    override suspend fun getObjDetail(request: SlgGetObjDetailAsk): SlgGetObjDetailAnswer {
-        return slgWorldService.getObjDetail(request)
+    override suspend fun getObjDetail(slgGetObjDetailAsk: SlgGetObjDetailAsk): SlgGetObjDetailAnswer {
+        return slgWorldService.getObjDetail(slgGetObjDetailAsk)
     }
 
     /*
      功能：雷达搜索最近匹配目标。
      */
-    override suspend fun searchMapObj(request: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
-        return slgWorldService.searchMapObj(request)
+    override suspend fun searchMapObj(slgSearchMapObjAsk: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
+        return slgWorldService.searchMapObj(slgSearchMapObjAsk)
     }
 
     /*
      功能：创建英雄带兵出征部队。
      */
-    override suspend fun createMarch(request: SlgCreateMarchAsk): SlgCreateMarchAnswer {
-        return slgWorldService.createMarch(request)
+    override suspend fun createMarch(slgCreateMarchAsk: SlgCreateMarchAsk): SlgCreateMarchAnswer {
+        return slgWorldService.createMarch(slgCreateMarchAsk)
     }
 
     /*
      功能：自由行军中途改目标与战中拉扯。
      */
-    override suspend fun redirectMarch(request: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
-        return slgWorldService.redirectMarch(request)
+    override suspend fun redirectMarch(slgRedirectMarchAsk: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
+        return slgWorldService.redirectMarch(slgRedirectMarchAsk)
     }
 
     /*
      功能：行军加速。
      */
-    override suspend fun speedupMarch(request: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
-        return slgWorldService.speedupMarch(request)
+    override suspend fun speedupMarch(slgSpeedupMarchAsk: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
+        return slgWorldService.speedupMarch(slgSpeedupMarchAsk)
     }
 
     /*
      功能：撤军或脱战返城。
      */
-    override suspend fun recallMarch(request: SlgRecallMarchAsk): SlgRecallMarchAnswer {
-        return slgWorldService.recallMarch(request)
+    override suspend fun recallMarch(slgRecallMarchAsk: SlgRecallMarchAsk): SlgRecallMarchAnswer {
+        return slgWorldService.recallMarch(slgRecallMarchAsk)
     }
 
     /*
      功能：派出高速斥候侦查。
      */
-    override suspend fun createScout(request: SlgCreateScoutAsk): SlgCreateScoutAnswer {
-        return slgWorldService.createScout(request)
+    override suspend fun createScout(slgCreateScoutAsk: SlgCreateScoutAsk): SlgCreateScoutAnswer {
+        return slgWorldService.createScout(slgCreateScoutAsk)
     }
 
     /*
      功能：放置联盟旗帜或要塞。
      */
-    override suspend fun buildGuildFlag(request: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
-        return slgWorldService.buildGuildFlag(request)
+    override suspend fun buildGuildFlag(slgBuildGuildFlagAsk: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
+        return slgWorldService.buildGuildFlag(slgBuildGuildFlagAsk)
     }
 
     /*
      功能：查询本联盟活跃集结列表。
      */
-    override suspend fun listRallies(request: SlgListRalliesAsk): SlgListRalliesAnswer {
+    override suspend fun listRallies(slgListRalliesAsk: SlgListRalliesAsk): SlgListRalliesAnswer {
         return SlgListRalliesAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .addAllRallies(slgRallyService.listRalliesByGuild(request.guildId))
+            .addAllRallies(slgRallyService.listRalliesByGuild(slgListRalliesAsk.guildId))
             .build()
     }
 
     /*
      功能：发起联盟集结。
      */
-    override suspend fun createRally(request: SlgCreateRallyAsk): SlgCreateRallyAnswer {
-        return slgRallyService.createRally(request)
+    override suspend fun createRally(slgCreateRallyAsk: SlgCreateRallyAsk): SlgCreateRallyAnswer {
+        return slgRallyService.createRally(slgCreateRallyAsk)
     }
 
     /*
      功能：加入联盟集结。
      */
-    override suspend fun joinRally(request: SlgJoinRallyAsk): SlgJoinRallyAnswer {
-        return slgRallyService.joinRally(request)
+    override suspend fun joinRally(slgJoinRallyAsk: SlgJoinRallyAsk): SlgJoinRallyAnswer {
+        return slgRallyService.joinRally(slgJoinRallyAsk)
     }
 
     /*
      功能：查询王座与关隘归属。
      */
-    override suspend fun getWonderInfo(request: SlgGetWonderInfoAsk): SlgGetWonderInfoAnswer {
-        return slgWorldService.getWonderInfo(request)
+    override suspend fun getWonderInfo(slgGetWonderInfoAsk: SlgGetWonderInfoAsk): SlgGetWonderInfoAnswer {
+        return slgWorldService.getWonderInfo(slgGetWonderInfoAsk)
     }
 
     /*
      功能：运维监控与 KvK 清场。
      */
-    override suspend fun adminMapControl(request: SlgAdminMapControlAsk): SlgAdminMapControlAnswer {
-        return slgWorldService.adminMapControl(request)
+    override suspend fun adminMapControl(slgAdminMapControlAsk: SlgAdminMapControlAsk): SlgAdminMapControlAnswer {
+        return slgWorldService.adminMapControl(slgAdminMapControlAsk)
     }
 }

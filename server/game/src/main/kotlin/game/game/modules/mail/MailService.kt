@@ -30,9 +30,9 @@ object MailService : IService {
         eventService.register(PlayerSyncModuleDataEventData::class.java, this, ::onPlayerSyncModuleData)
     }
 
-    private suspend fun onPlayerSyncModuleData(event: PlayerSyncModuleDataEventData) {
-        if (event.login) {
-            mailGatewayManager.syncSummaryOnLogin(event.player)
+    private suspend fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
+        if (playerSyncModuleDataEventData.login) {
+            mailGatewayManager.syncSummaryOnLogin(playerSyncModuleDataEventData.player)
         }
     }
 
@@ -53,35 +53,35 @@ object MailService : IService {
     /*
      功能：处理客户端标记邮件已读请求。
      */
-    suspend fun handleMailRead(player: Player, request: MailReadReq) {
-        mailGatewayManager.handleMailRead(player, request)
+    suspend fun handleMailRead(player: Player, mailReadReq: MailReadReq) {
+        mailGatewayManager.handleMailRead(player, mailReadReq)
     }
 
     /*
      功能：处理客户端切换邮件锁定/解锁状态请求。
      */
-    suspend fun handleMailLock(player: Player, request: MailLockReq) {
-        mailGatewayManager.handleMailLock(player, request)
+    suspend fun handleMailLock(player: Player, mailLockReq: MailLockReq) {
+        mailGatewayManager.handleMailLock(player, mailLockReq)
     }
 
     /*
      功能：处理客户端切换邮件收藏星标状态请求。
      */
-    suspend fun handleMailMark(player: Player, request: MailMarkReq) {
-        mailGatewayManager.handleMailMark(player, request)
+    suspend fun handleMailMark(player: Player, mailMarkReq: MailMarkReq) {
+        mailGatewayManager.handleMailMark(player, mailMarkReq)
     }
 
     /*
      功能：处理客户端单封或一键领取邮件附件请求。
      */
-    suspend fun handleMailClaim(player: Player, request: MailClaimReq) {
-        mailClaimManager.handleMailClaim(player, request)
+    suspend fun handleMailClaim(player: Player, mailClaimReq: MailClaimReq) {
+        mailClaimManager.handleMailClaim(player, mailClaimReq)
     }
 
     /*
      功能：处理客户端单删或一键删除邮件请求。
      */
-    suspend fun handleMailDelete(player: Player, request: MailDeleteReq) {
-        mailGatewayManager.handleMailDelete(player, request)
+    suspend fun handleMailDelete(player: Player, mailDeleteReq: MailDeleteReq) {
+        mailGatewayManager.handleMailDelete(player, mailDeleteReq)
     }
 }

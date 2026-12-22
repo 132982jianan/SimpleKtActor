@@ -80,11 +80,11 @@ object MobaMatchActorManager : IService {
     private val ballRoomRouteService: BallRoomRouteService
         get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
 
-    private fun ensureState(actor: MobaMatchActor): MobaMatchActorState {
-        if (!actor.hasState()) {
-            actor.state = MobaMatchActorState()
+    private fun ensureState(mobaMatchActor: MobaMatchActor): MobaMatchActorState {
+        if (!mobaMatchActor.hasState()) {
+            mobaMatchActor.state = MobaMatchActorState()
         }
-        return actor.state
+        return mobaMatchActor.state
     }
 
     /*
@@ -100,16 +100,16 @@ object MobaMatchActorManager : IService {
     /*
      功能：向 MobaMatchActor 投递加入 5v5 真人公共匹配请求。
      */
-    suspend fun callMatchStart(request: CenterMobaMatchStartAsk): CenterMobaMatchStartAnswer {
-        return actorManagerService.callProto(MobaMatchActorId, request)
+    suspend fun callMatchStart(centerMobaMatchStartAsk: CenterMobaMatchStartAsk): CenterMobaMatchStartAnswer {
+        return actorManagerService.callProto(MobaMatchActorId, centerMobaMatchStartAsk)
             ?: CenterMobaMatchStartAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
     /*
      功能：向 MobaMatchActor 投递取消 5v5 真人公共匹配请求。
      */
-    suspend fun callMatchCancel(request: CenterMobaMatchCancelAsk): CenterMobaMatchCancelAnswer {
-        return actorManagerService.callProto(MobaMatchActorId, request)
+    suspend fun callMatchCancel(centerMobaMatchCancelAsk: CenterMobaMatchCancelAsk): CenterMobaMatchCancelAnswer {
+        return actorManagerService.callProto(MobaMatchActorId, centerMobaMatchCancelAsk)
             ?: CenterMobaMatchCancelAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
@@ -118,10 +118,10 @@ object MobaMatchActorManager : IService {
     /*
      功能：在 MobaMatchActor 邮箱内返回当前排队人数快照。
      */
-    fun handleModeStats(actor: MobaMatchActor): CenterMobaModeStatsAnswer {
-        val state = ensureState(actor)
+    fun handleModeStats(mobaMatchActor: MobaMatchActor): CenterMobaModeStatsAnswer {
+        val mobaMatchActorState = ensureState(mobaMatchActor)
         return CenterMobaModeStatsAnswer.newBuilder()
-            .setPvpQueueSize(state.queueList.size)
+            .setPvpQueueSize(mobaMatchActorState.queueList.size)
             .build()
     }
 
@@ -129,20 +129,20 @@ object MobaMatchActorManager : IService {
      功能：在 MobaMatchActor 邮箱内校验五玩法互斥后将玩家加入 5v5 队列，凑满人数立即轮询 Room 建房。
      */
     suspend fun handleMatchStart(
-        actor: MobaMatchActor,
-        request: CenterMobaMatchStartAsk,
+        mobaMatchActor: MobaMatchActor,
+        centerMobaMatchStartAsk: CenterMobaMatchStartAsk,
     ): CenterMobaMatchStartAnswer {
         // 1. 校验 5v5 模式开关、重复排队以及跨玩法单向房间互斥
-        val state = ensureState(actor)
-        val playerId = request.brief.playerId
+        val mobaMatchActorState = ensureState(mobaMatchActor)
+        val playerId = centerMobaMatchStartAsk.brief.playerId
         val modeConfig = MobaConfigModule.getModeConfig(MobaConfigModule.MODE_PVP_MATCH)
         if (modeConfig == null || !modeConfig.enabled) {
             return CenterMobaMatchStartAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
-        if (state.playerId2QueueEntryMap.containsKey(playerId)) {
+        if (mobaMatchActorState.playerId2QueueEntryMap.containsKey(playerId)) {
             return CenterMobaMatchStartAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInQueue)
-                .setQueueSize(state.queueList.size)
+                .setQueueSize(mobaMatchActorState.queueList.size)
                 .build()
         }
 
@@ -150,49 +150,49 @@ object MobaMatchActorManager : IService {
         if (isPlayerInAnyRoom(playerId)) {
             return CenterMobaMatchStartAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
-                .setQueueSize(state.queueList.size)
+                .setQueueSize(mobaMatchActorState.queueList.size)
                 .build()
         }
 
         // 2. 将玩家加入 5v5 公共匹配 FIFO 队列
         val entry = MobaMatchEntry(
             playerId = playerId,
-            gameNodeId = NodeId(request.gameNodeId),
-            brief = request.brief,
-            entryFeeBeans = request.entryFeeBeans,
+            gameNodeId = NodeId(centerMobaMatchStartAsk.gameNodeId),
+            brief = centerMobaMatchStartAsk.brief,
+            entryFeeBeans = centerMobaMatchStartAsk.entryFeeBeans,
             queuedAtMs = GameClock.nowMillis(),
         )
-        state.queueList.addLast(entry)
-        state.playerId2QueueEntryMap[playerId] = entry
+        mobaMatchActorState.queueList.addLast(entry)
+        mobaMatchActorState.playerId2QueueEntryMap[playerId] = entry
 
         // 3. 凑满最小真人规模时出队建房（失败回滚队首），否则按配置启动超时补 AI 检查
         val minHumans = modeConfig.pvpMinHumans.coerceIn(1, 10)
-        if (state.queueList.size >= minHumans) {
+        if (mobaMatchActorState.queueList.size >= minHumans) {
             val matchedList = ArrayList<MobaMatchEntry>(minHumans)
             repeat(minHumans) {
-                val polled = state.queueList.removeFirst()
-                state.playerId2QueueEntryMap.remove(polled.playerId)
+                val polled = mobaMatchActorState.queueList.removeFirst()
+                mobaMatchActorState.playerId2QueueEntryMap.remove(polled.playerId)
                 matchedList.add(polled)
             }
             val created = tryCreatePvpRoom(matchedList)
             if (!created) {
                 // 建房失败时按原顺序放回队首
                 for (rollbackEntry in matchedList.asReversed()) {
-                    state.queueList.addFirst(rollbackEntry)
-                    state.playerId2QueueEntryMap[rollbackEntry.playerId] = rollbackEntry
+                    mobaMatchActorState.queueList.addFirst(rollbackEntry)
+                    mobaMatchActorState.playerId2QueueEntryMap[rollbackEntry.playerId] = rollbackEntry
                 }
                 return CenterMobaMatchStartAnswer.newBuilder()
                     .setCode(ErrorCode.ErrServerBusy)
-                    .setQueueSize(state.queueList.size)
+                    .setQueueSize(mobaMatchActorState.queueList.size)
                     .build()
             }
-        } else if (modeConfig.pvpBotFillTimeoutSec > 0 && state.queueList.size == 1) {
-            scheduleBotFillCheck(state, modeConfig.pvpBotFillTimeoutSec * 1000L)
+        } else if (modeConfig.pvpBotFillTimeoutSec > 0 && mobaMatchActorState.queueList.size == 1) {
+            scheduleBotFillCheck(mobaMatchActorState, modeConfig.pvpBotFillTimeoutSec * 1000L)
         }
 
         return CenterMobaMatchStartAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setQueueSize(state.queueList.size)
+            .setQueueSize(mobaMatchActorState.queueList.size)
             .build()
     }
 
@@ -200,22 +200,22 @@ object MobaMatchActorManager : IService {
      功能：在 MobaMatchActor 邮箱内将玩家从 5v5 匹配队列移除并返回应退还的入场豆。
      */
     fun handleMatchCancel(
-        actor: MobaMatchActor,
-        request: CenterMobaMatchCancelAsk,
+        mobaMatchActor: MobaMatchActor,
+        centerMobaMatchCancelAsk: CenterMobaMatchCancelAsk,
     ): CenterMobaMatchCancelAnswer {
         // 1. 从匹配索引与队列中移除该玩家
-        val state = ensureState(actor)
-        val removedEntry = state.playerId2QueueEntryMap.remove(request.playerId)
+        val mobaMatchActorState = ensureState(mobaMatchActor)
+        val removedEntry = mobaMatchActorState.playerId2QueueEntryMap.remove(centerMobaMatchCancelAsk.playerId)
             ?: return CenterMobaMatchCancelAnswer.newBuilder()
                 .setCode(ErrorCode.MatchNotInQueue)
                 .setRemoved(false)
                 .setRefundBeans(0L)
                 .build()
-        state.queueList.removeIf { it.playerId == request.playerId }
+        mobaMatchActorState.queueList.removeIf { it.playerId == centerMobaMatchCancelAsk.playerId }
         // 2. 队列为空时取消补 AI 定时器，并返回应退还的入场豆
-        if (state.queueList.isEmpty()) {
-            state.fillCheckJob?.cancel()
-            state.fillCheckJob = null
+        if (mobaMatchActorState.queueList.isEmpty()) {
+            mobaMatchActorState.fillCheckJob?.cancel()
+            mobaMatchActorState.fillCheckJob = null
         }
         return CenterMobaMatchCancelAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -228,12 +228,12 @@ object MobaMatchActorManager : IService {
      功能：可选配置化超时补 AI 触发处理（默认 pvpBotFillTimeoutSec = 0 关闭，热更开启后自动把队内真人补齐 AI 成局）。
      */
     suspend fun handleFillCheckTimeout(
-        actor: MobaMatchActor,
-        checkSeq: Long,
+        mobaMatchActor: MobaMatchActor,
+        checkSequence: Long,
     ) {
         // 1. 校验定时序号有效性、队列非空与超时补 AI 配置开关
-        val state = ensureState(actor)
-        if (checkSeq != state.fillCheckSeq || state.queueList.isEmpty()) {
+        val mobaMatchActorState = ensureState(mobaMatchActor)
+        if (checkSequence != mobaMatchActorState.fillCheckSeq || mobaMatchActorState.queueList.isEmpty()) {
             return
         }
         val modeConfig = MobaConfigModule.getModeConfig(MobaConfigModule.MODE_PVP_MATCH) ?: return
@@ -241,18 +241,18 @@ object MobaMatchActorManager : IService {
             return
         }
         // 2. 取出最多 10 名队内真人尝试补 AI 建房，失败则按原序放回队首
-        val takeCount = minOf(state.queueList.size, 10)
+        val takeCount = minOf(mobaMatchActorState.queueList.size, 10)
         val matchedList = ArrayList<MobaMatchEntry>(takeCount)
         repeat(takeCount) {
-            val polled = state.queueList.removeFirst()
-            state.playerId2QueueEntryMap.remove(polled.playerId)
+            val polled = mobaMatchActorState.queueList.removeFirst()
+            mobaMatchActorState.playerId2QueueEntryMap.remove(polled.playerId)
             matchedList.add(polled)
         }
         val created = tryCreatePvpRoom(matchedList)
         if (!created) {
             for (rollbackEntry in matchedList.asReversed()) {
-                state.queueList.addFirst(rollbackEntry)
-                state.playerId2QueueEntryMap[rollbackEntry.playerId] = rollbackEntry
+                mobaMatchActorState.queueList.addFirst(rollbackEntry)
+                mobaMatchActorState.playerId2QueueEntryMap[rollbackEntry.playerId] = rollbackEntry
             }
         }
     }
@@ -306,13 +306,13 @@ object MobaMatchActorManager : IService {
         val seatIndex2HumanMap = LinkedHashMap<Int, MobaMatchEntry>()
         val blueOrder = listOf(0, 1, 2, 3, 4)
         val redOrder = listOf(5, 6, 7, 8, 9)
-        var bluePtr = 0
-        var redPtr = 0
-        for ((idx, entry) in matchedHumans.withIndex()) {
-            val targetSeat = if (idx % 2 == 0) {
-                blueOrder[bluePtr++]
+        var bluePointer = 0
+        var redPointer = 0
+        for ((index, entry) in matchedHumans.withIndex()) {
+            val targetSeat = if (index % 2 == 0) {
+                blueOrder[bluePointer++]
             } else {
-                redOrder[redPtr++]
+                redOrder[redPointer++]
             }
             seatIndex2HumanMap[targetSeat] = entry
         }
@@ -361,7 +361,7 @@ object MobaMatchActorManager : IService {
         }
 
         // 3. 调用目标 Room 节点创建 MOBA 房间
-        val createResp = Cluster.callMobaRoom(roomNode.nodeId) { stub ->
+        val mobaRoomCreateAnswer = Cluster.callMobaRoom(roomNode.nodeId) { stub ->
             stub.createMobaRoom(
                 MobaRoomCreateAsk.newBuilder()
                     .setRoomId(roomId)
@@ -372,8 +372,8 @@ object MobaMatchActorManager : IService {
                     .build(),
             )
         }
-        if (createResp == null || !createResp.ok) {
-            logger.warn { "5v5 真人匹配创建 MobaRoom 失败: roomId=$roomId, msg=${createResp?.message}" }
+        if (mobaRoomCreateAnswer == null || !mobaRoomCreateAnswer.ok) {
+            logger.warn { "5v5 真人匹配创建 MobaRoom 失败: roomId=$roomId, msg=${mobaRoomCreateAnswer?.message}" }
             return false
         }
 
@@ -405,14 +405,14 @@ object MobaMatchActorManager : IService {
         return true
     }
 
-    private fun scheduleBotFillCheck(state: MobaMatchActorState, delayMs: Long) {
-        state.fillCheckJob?.cancel()
-        val nextSeq = ++state.fillCheckSeq
-        state.fillCheckJob = matchTimerScope.launch {
-            delay(delayMs.coerceAtLeast(1000L))
+    private fun scheduleBotFillCheck(mobaMatchActorState: MobaMatchActorState, delayMillis: Long) {
+        mobaMatchActorState.fillCheckJob?.cancel()
+        val nextSequence = ++mobaMatchActorState.fillCheckSeq
+        mobaMatchActorState.fillCheckJob = matchTimerScope.launch {
+            delay(delayMillis.coerceAtLeast(1000L))
             actorManagerService.postProto(
                 MobaMatchActorId,
-                MobaMatchFillCheckAsk.newBuilder().setCheckSeq(nextSeq).build(),
+                MobaMatchFillCheckAsk.newBuilder().setCheckSeq(nextSequence).build(),
             )
         }
     }

@@ -13,7 +13,7 @@ class MsgMobaCustomSettingHandler : AbsPlayerRequestHandler<Player, MobaCustomSe
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaCustomSettingReq) {
-        mobaService.handleCustomSetting(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaCustomSettingReq: MobaCustomSettingReq) {
+        mobaService.handleCustomSetting(player, mobaCustomSettingReq)
     }
 }

@@ -65,12 +65,12 @@ object MjRoomPlayManager : IService {
      功能：处理玩家手动出牌请求。
      */
     fun handleDiscard(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
-        request: MjDiscardReq,
+        mjDiscardReq: MjDiscardReq,
     ): MjDiscardResp {
         // 1. 校验等待出牌阶段、玩家归属、当前轮次与手牌持有合法性
-        val state = actor.state
+        val state = mjRoomActor.state
         if (state.finished || state.phase != MjPhase.MjPhaseWaitDiscard) {
             return MjDiscardResp.newBuilder().setCode(ErrorCode.MjInvalidPhase).build()
         }
@@ -79,13 +79,13 @@ object MjRoomPlayManager : IService {
         if (state.currentTurnSeat != player.seat) {
             return MjDiscardResp.newBuilder().setCode(ErrorCode.MjNotYourTurn).build()
         }
-        val tile = request.tile
+        val tile = mjDiscardReq.tile
         if (!mjRuleManager.isValidTile(tile) || player.countTile(tile) <= 0) {
             return MjDiscardResp.newBuilder().setCode(ErrorCode.MjTileNotInHand).build()
         }
 
         // 2. 执行出牌状态流转并返回成功
-        executeDiscard(actor, player, tile = tile, autoTrustee = false)
+        executeDiscard(mjRoomActor, player, tile = tile, autoTrustee = false)
         return MjDiscardResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
 
@@ -93,13 +93,13 @@ object MjRoomPlayManager : IService {
      功能：执行指定座位的出牌动作（手动或托管代打共用），并触发响应窗口检测或轮转下家摸牌。
      */
     fun executeDiscard(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         player: MjRoomPlayerState,
         tile: Int,
         autoTrustee: Boolean,
     ) {
         // 1. 校验出牌阶段并从手牌移除目标牌，更新牌河、海底/地胡标记与回放流水
-        val state = actor.state
+        val state = mjRoomActor.state
         if (state.finished || state.phase != MjPhase.MjPhaseWaitDiscard) {
             return
         }
@@ -169,18 +169,18 @@ object MjRoomPlayManager : IService {
             .build()
         mjRoomLifecycleManager.broadcastToOnlinePlayers(state, discardPush)
 
-        advanceToDraw(actor, targetSeat = nextSeat, fromTail = false)
+        advanceToDraw(mjRoomActor, targetSeat = nextSeat, fromTail = false)
     }
 
     /*
      功能：处理出牌期的暗杠或补杠请求（响应期的直杠由 MjRoomClaimManager 处理）。
      */
     fun handleSelfGang(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
-        request: MjGangReq,
+        mjGangReq: MjGangReq,
     ): MjGangResp {
-        val state = actor.state
+        val state = mjRoomActor.state
         if (state.finished || state.phase != MjPhase.MjPhaseWaitDiscard) {
             return MjGangResp.newBuilder().setCode(ErrorCode.MjInvalidPhase).build()
         }
@@ -192,14 +192,14 @@ object MjRoomPlayManager : IService {
         if (state.wallRemainCount <= 0) {
             return MjGangResp.newBuilder().setCode(ErrorCode.MjCannotGang).build()
         }
-        val tile = request.tile
+        val tile = mjGangReq.tile
         if (!mjRuleManager.isValidTile(tile)) {
             return MjGangResp.newBuilder().setCode(ErrorCode.MjCannotGang).build()
         }
 
         // 1. 暗杠：手中持有 4 张同牌
         if (player.countTile(tile) == 4) {
-            executeAnGang(actor, player, tile)
+            executeAnGang(mjRoomActor, player, tile)
             return MjGangResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
 
@@ -216,7 +216,7 @@ object MjRoomPlayManager : IService {
             if (openedQiangGangWindow != null) {
                 mjRoomClaimManager.pushClaimPrompts(state, openedQiangGangWindow)
             } else {
-                completeBuGangAndDrawTail(actor, player, tile)
+                completeBuGangAndDrawTail(mjRoomActor, player, tile)
             }
             return MjGangResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
@@ -228,12 +228,12 @@ object MjRoomPlayManager : IService {
      功能：执行暗杠并从牌尾补摸 1 张牌。
      */
     fun executeAnGang(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         player: MjRoomPlayerState,
         tile: Int,
     ) {
         // 1. 从暗手牌扣除 4 张同牌，添加暗杠副露并写入回放动作
-        val state = actor.state
+        val state = mjRoomActor.state
         val gangTiles = listOf(tile, tile, tile, tile)
         if (!player.removeTiles(gangTiles)) {
             return
@@ -263,19 +263,19 @@ object MjRoomPlayManager : IService {
 
         // 2. 按视角推送暗杠副露并从牌尾为杠牌者补摸 1 张
         pushMeldToAllPlayers(state, actorPlayer = player, meldRecord = meldRecord, turnRemainMs = 0L)
-        advanceToDraw(actor, targetSeat = player.seat, fromTail = true)
+        advanceToDraw(mjRoomActor, targetSeat = player.seat, fromTail = true)
     }
 
     /*
      功能：无人抢杠胡时确认补杠成立，升级明碰副露为补杠并从牌尾补摸 1 张牌。
      */
     fun completeBuGangAndDrawTail(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         player: MjRoomPlayerState,
         tile: Int,
     ) {
         // 1. 定位对应明碰并扣除手中第 4 张牌，将原副露升级为补杠并记录回放
-        val state = actor.state
+        val state = mjRoomActor.state
         val pengIndex = player.melds.indexOfFirst {
             it.meldType == MjMeldType.MjMeldPeng && it.targetTile == tile
         }
@@ -309,18 +309,18 @@ object MjRoomPlayManager : IService {
 
         // 2. 广播补杠落定并从牌尾为该玩家补摸 1 张
         pushMeldToAllPlayers(state, actorPlayer = player, meldRecord = upgradedMeld, turnRemainMs = 0L)
-        advanceToDraw(actor, targetSeat = player.seat, fromTail = true)
+        advanceToDraw(mjRoomActor, targetSeat = player.seat, fromTail = true)
     }
 
     /*
      功能：处理出牌期的自摸胡牌请求。
      */
     fun handleSelfHu(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
     ): MjHuResp {
         // 1. 校验出牌阶段、玩家归属、当前轮次与自摸胡资格
-        val state = actor.state
+        val state = mjRoomActor.state
         if (state.finished || state.phase != MjPhase.MjPhaseWaitDiscard) {
             return MjHuResp.newBuilder().setCode(ErrorCode.MjInvalidPhase).build()
         }
@@ -334,7 +334,7 @@ object MjRoomPlayManager : IService {
         }
 
         // 2. 执行自摸胡结算并返回成功
-        executeSelfHu(actor, player, autoTrustee = false)
+        executeSelfHu(mjRoomActor, player, autoTrustee = false)
         return MjHuResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
 
@@ -342,12 +342,12 @@ object MjRoomPlayManager : IService {
      功能：执行自摸胡牌结算（手动或托管自动自摸共用）。
      */
     fun executeSelfHu(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         player: MjRoomPlayerState,
         autoTrustee: Boolean,
     ) {
         // 1. 判定天胡、地胡、杠上开花与海底捞月等时机番条件并计算最优番型
-        val state = actor.state
+        val state = mjRoomActor.state
         val isTianHu = player.seat == state.dealerSeat &&
             state.totalDiscardCount == 0 &&
             !state.anyMeldOccurred &&
@@ -390,7 +390,7 @@ object MjRoomPlayManager : IService {
         )
 
         mjRoomLifecycleManager.finishGame(
-            actor = actor,
+            mjRoomActor = mjRoomActor,
             endType = MjEndType.MjEndZiMo,
             loserSeat = -1,
             winningTile = winningTile,
@@ -402,12 +402,12 @@ object MjRoomPlayManager : IService {
      功能：轮转至目标座位摸牌（正常从牌头摸，杠后从牌尾补摸）；若牌墙已空则立即触发荒庄流局。
      */
     fun advanceToDraw(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         targetSeat: Int,
         fromTail: Boolean,
     ) {
         // 1. 按需从牌头或牌尾摸牌，若牌墙耗尽则记录荒庄流局并结束对局
-        val state = actor.state
+        val state = mjRoomActor.state
         if (state.finished) {
             return
         }
@@ -426,7 +426,7 @@ object MjRoomPlayManager : IService {
                 ),
             )
             mjRoomLifecycleManager.finishGame(
-                actor = actor,
+                mjRoomActor = mjRoomActor,
                 endType = MjEndType.MjEndDraw,
                 loserSeat = -1,
                 winningTile = -1,
@@ -542,7 +542,7 @@ object MjRoomPlayManager : IService {
     fun handleTrustee(
         state: MjRoomActorState,
         playerId: Long,
-        request: MjTrusteeReq,
+        mjTrusteeReq: MjTrusteeReq,
     ): MjTrusteeResp {
         // 1. 校验房间未结束并查找对应玩家
         if (state.finished) {
@@ -552,7 +552,7 @@ object MjRoomPlayManager : IService {
             ?: return MjTrusteeResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
 
         // 2. 更新托管状态并返回生效结果
-        mjRoomTimerManager.setPlayerTrustee(state, player, enabled = request.enabled)
+        mjRoomTimerManager.setPlayerTrustee(state, player, enabled = mjTrusteeReq.enabled)
         return MjTrusteeResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setEnabled(player.trustee)

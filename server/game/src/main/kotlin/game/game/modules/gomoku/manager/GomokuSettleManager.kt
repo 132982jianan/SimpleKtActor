@@ -41,51 +41,51 @@ object GomokuSettleManager : IService {
      功能：将五子棋对局结算计入玩家主档，同步余额、积分和战绩。
      */
     suspend fun applyGomokuSettlement(
-        actor: PlayerActor,
-        req: GameGomokuSettleAsk,
+        playerActor: PlayerActor,
+        gameGomokuSettleAsk: GameGomokuSettleAsk,
     ): GameGomokuSettleAnswer {
         // 1. 校验玩家 Actor 在线态，清理五子棋房间绑定与匹配队列标记
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return GameGomokuSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state.player
-        if (state.roomId == req.roomId && state.activeGameType == GameType.GameGomoku) {
-            state.roomId = null
-            state.roomNodeId = null
-            state.activeGameType = GameType.GameUnknown
+        val player = playerActor.state.player
+        if (player.roomId == gameGomokuSettleAsk.roomId && player.activeGameType == GameType.GameGomoku) {
+            player.roomId = null
+            player.roomNodeId = null
+            player.activeGameType = GameType.GameUnknown
         }
-        if (state.matchingGameType == GameType.GameGomoku) {
-            state.matchingGameType = GameType.GameUnknown
-            state.matchingTierId = 0
+        if (player.matchingGameType == GameType.GameGomoku) {
+            player.matchingGameType = GameType.GameUnknown
+            player.matchingTierId = 0
         }
 
         // 2. 更新豆子余额、积分与五子棋胜负平战绩，并派发对局结算任务事件
-        val playerBeforeSettlement = state.dbPlayer
-        val newBeans = (playerBeforeSettlement.beans + req.beansDelta).coerceAtLeast(0L)
-        val newScore = (playerBeforeSettlement.score + req.scoreDelta).coerceAtLeast(0)
-        val oldStats = playerBeforeSettlement.gomokuStats
+        val playerBeforeSettlement = player.dbPlayer
+        val newBeans = (playerBeforeSettlement.beans + gameGomokuSettleAsk.beansDelta).coerceAtLeast(0L)
+        val newScore = (playerBeforeSettlement.score + gameGomokuSettleAsk.scoreDelta).coerceAtLeast(0)
+        val previousGomokuStats = playerBeforeSettlement.gomokuStats
         val settledPlayer = playerBeforeSettlement.withBeans(newBeans).copy(
             score = newScore,
-            gomokuStats = oldStats.copy(
-                wins = if (req.outcome == 1) oldStats.wins + 1 else oldStats.wins,
-                losses = if (req.outcome == 2) oldStats.losses + 1 else oldStats.losses,
-                draws = if (req.outcome == 3) oldStats.draws + 1 else oldStats.draws,
+            gomokuStats = previousGomokuStats.copy(
+                wins = if (gameGomokuSettleAsk.outcome == 1) previousGomokuStats.wins + 1 else previousGomokuStats.wins,
+                losses = if (gameGomokuSettleAsk.outcome == 2) previousGomokuStats.losses + 1 else previousGomokuStats.losses,
+                draws = if (gameGomokuSettleAsk.outcome == 3) previousGomokuStats.draws + 1 else previousGomokuStats.draws,
             ),
         )
-        state.dbPlayer = settledPlayer
+        player.dbPlayer = settledPlayer
         eventService.sendEventData(
             PlayerGameSettledEventData.fromGomoku(
-                player = state,
-                settlement = req,
+                player = player,
+                settlement = gameGomokuSettleAsk,
                 nowMillis = GameClock.nowMillis(),
             ),
         )
 
         // 3. 同步排行榜、Center 玩家摘要及客户端资料并返回最新余额与积分
-        val latestPlayer = state.dbPlayer
+        val latestPlayer = player.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(state)
+        playerService.postPlayerInfoSync(player)
 
         return GameGomokuSettleAnswer.newBuilder()
             .setOk(true)
@@ -97,33 +97,33 @@ object GomokuSettleManager : IService {
     /*
      功能：当五子棋对局结束时玩家已离线，直接落库更新豆子、积分、五子棋战绩并推进离线任务与排行榜。
      */
-    suspend fun applyOfflineGomokuSettlement(request: GameGomokuSettleAsk): GameGomokuSettleAnswer {
+    suspend fun applyOfflineGomokuSettlement(gameGomokuSettleAsk: GameGomokuSettleAsk): GameGomokuSettleAnswer {
         // 1. 从 MongoDB 加载离线玩家档案
-        val storedPlayer = Db.dbPlayer.findOne(request.playerId)
+        val storedPlayer = Db.dbPlayer.findOne(gameGomokuSettleAsk.playerId)
         if (storedPlayer == null) {
-            logger.warn { "离线五子棋对局结算找不到玩家文档: playerId=${request.playerId}" }
+            logger.warn { "离线五子棋对局结算找不到玩家文档: playerId=${gameGomokuSettleAsk.playerId}" }
             return GameGomokuSettleAnswer.newBuilder().setOk(false).build()
         }
 
         // 2. 更新豆子、积分、五子棋战绩与离线任务进度并持久化至数据库
-        val newBeans = (storedPlayer.beans + request.beansDelta).coerceAtLeast(0L)
-        val newScore = (storedPlayer.score + request.scoreDelta).coerceAtLeast(0)
-        val oldStats = storedPlayer.gomokuStats
+        val newBeans = (storedPlayer.beans + gameGomokuSettleAsk.beansDelta).coerceAtLeast(0L)
+        val newScore = (storedPlayer.score + gameGomokuSettleAsk.scoreDelta).coerceAtLeast(0)
+        val previousGomokuStats = storedPlayer.gomokuStats
         val settledBasePlayer = storedPlayer.withBeans(newBeans).copy(
             score = newScore,
-            gomokuStats = oldStats.copy(
-                wins = if (request.outcome == 1) oldStats.wins + 1 else oldStats.wins,
-                losses = if (request.outcome == 2) oldStats.losses + 1 else oldStats.losses,
-                draws = if (request.outcome == 3) oldStats.draws + 1 else oldStats.draws,
+            gomokuStats = previousGomokuStats.copy(
+                wins = if (gameGomokuSettleAsk.outcome == 1) previousGomokuStats.wins + 1 else previousGomokuStats.wins,
+                losses = if (gameGomokuSettleAsk.outcome == 2) previousGomokuStats.losses + 1 else previousGomokuStats.losses,
+                draws = if (gameGomokuSettleAsk.outcome == 3) previousGomokuStats.draws + 1 else previousGomokuStats.draws,
             ),
         )
-        val settledPlayer = taskService.recordOfflineGomokuSettlement(settledBasePlayer, request)
+        val settledPlayer = taskService.recordOfflineGomokuSettlement(settledBasePlayer, gameGomokuSettleAsk)
         Db.dbPlayer.replace(settledPlayer)
         // 3. 刷新排行榜与 Center 离线玩家摘要后返回结算结果
         rankService.syncPlayerRank(settledPlayer)
 
-        Cluster.postCenter { stub ->
-            stub.updatePlayerBrief(
+        Cluster.postCenter { centerStub ->
+            centerStub.updatePlayerBrief(
                 CenterUpdateBriefAsk.newBuilder()
                     .setBrief(settledPlayer.toBrief(online = false))
                     .build(),

@@ -53,13 +53,13 @@ object FishSceneBroadcastManager : IService {
         val msgId = ClientMsgProtocol.resolveOutboundMsgId(message)
         val body = message.toByteString()
         for ((gameNodeId, playerIdList) in gameNodeId2PlayerIdListMap) {
-            val ask = GameBatchPushAsk.newBuilder()
+            val gameBatchPushAsk = GameBatchPushAsk.newBuilder()
                 .addAllPlayerIds(playerIdList)
                 .setMsgId(msgId)
                 .setBody(body)
                 .build()
             Cluster.postGame(gameNodeId) { stub ->
-                stub.batchPushClientMsg(ask)
+                stub.batchPushClientMsg(gameBatchPushAsk)
             }
         }
     }
@@ -96,7 +96,7 @@ object FishSceneBroadcastManager : IService {
     /*
      功能：校验房内成员身份与内容长度，将房间聊天消息缓存并广播全房（在座 + 观战）。
      */
-    fun handleChatSend(state: FishSceneActorState, playerId: Long, request: ChatSendReq): ChatSendResp {
+    fun handleChatSend(state: FishSceneActorState, playerId: Long, chatSendReq: ChatSendReq): ChatSendResp {
         // 1. 校验发言玩家是否在座或观战以及聊天文本非空与长度限制
         val seatState = state.findSeatByPlayerId(playerId)
         val spectatorState = state.playerId2SpectatorMap[playerId]
@@ -105,12 +105,12 @@ object FishSceneBroadcastManager : IService {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
         }
 
-        val trimmedContent = request.content.trim()
+        val trimmedContent = chatSendReq.content.trim()
         if (trimmedContent.isEmpty()) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
         }
-        val maxLen = ChatConfigModule.chatMaxContentLen.coerceAtLeast(1)
-        if (trimmedContent.length > maxLen) {
+        val maxLength = ChatConfigModule.chatMaxContentLen.coerceAtLeast(1)
+        if (trimmedContent.length > maxLength) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 

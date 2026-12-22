@@ -13,7 +13,7 @@ class MsgMobaPickHeroHandler : AbsPlayerRequestHandler<Player, MobaPickHeroReq>(
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaPickHeroReq) {
-        mobaService.handlePickHero(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaPickHeroReq: MobaPickHeroReq) {
+        mobaService.handlePickHero(player, mobaPickHeroReq)
     }
 }

@@ -72,9 +72,9 @@ object SlgStart : IServerStart {
         )
 
         // Step 2: 启动 SLG 大地图 gRPC 服务（暂不标 ready，待起服恢复全部 36 个 Region 后才对外放量）
-        val rpc = RpcServer(nodeInfo.privateRpcPort, slgMapRpcImpl)
-        rpc.start()
-        rpcServer = rpc
+        val startedRpcServer = RpcServer(nodeInfo.privateRpcPort, slgMapRpcImpl)
+        startedRpcServer.start()
+        rpcServer = startedRpcServer
 
         // Step 3: 执行大地图启动恢复补偿与 36 个 100×100 分块初始化
         withContext(CallOriginContext(CallOrigin.formatComponent("SlgStart.initWorld"))) {
@@ -82,7 +82,7 @@ object SlgStart : IServerStart {
         }
 
         // Step 4: 标记 gRPC 就绪并向 Nacos 注册本 SLG 节点
-        rpc.markReady()
+        startedRpcServer.markReady()
         NacosClient.registerCurrentNode(nodeInfo)
 
         // Step 5: 启动时向 Center 注册一次 mapId -> slgNodeId，并仅在 Center 重启（Nacos startInstant 变化）时自动补注册
@@ -127,8 +127,8 @@ object SlgStart : IServerStart {
             withContext(CallOriginContext(CallOrigin.formatComponent("SlgStart.stop"))) {
                 runCatching {
                     slgWorldService.shutdownWorld("SLG 节点优雅停服")
-                }.onFailure { ex ->
-                    logger.error(ex) { "SLG 停服全量刷盘异常" }
+                }.onFailure { exception ->
+                    logger.error(exception) { "SLG 停服全量刷盘异常" }
                 }
             }
 
@@ -146,7 +146,7 @@ object SlgStart : IServerStart {
         registerJob = heartbeatScope.launch {
             while (isActive) {
                 val centerStart = NacosServiceDiscovery.chooseSingle(NodeKind.center)?.startInstant
-                val resp = runCatching {
+                val registerAnswer = runCatching {
                     Cluster.callCenter { centerStub ->
                         centerStub.slgRegisterMapNode(
                             CenterSlgRegisterMapNodeAsk.newBuilder()
@@ -157,7 +157,7 @@ object SlgStart : IServerStart {
                         )
                     }
                 }.getOrNull()
-                if (resp != null && resp.ok) {
+                if (registerAnswer != null && registerAnswer.ok) {
                     lastRegisteredCenterStartRef.set(centerStart)
                     logger.info { "SLG 地图路由已注册至 Center: mapId=$mapId -> slgNodeId=$slgNodeId" }
                     break

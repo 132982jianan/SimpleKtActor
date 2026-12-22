@@ -25,7 +25,7 @@ object SlgClusterStatusController : IResourceHandler<SlgClusterStatusController.
     /*
      功能：处理查询 SLG 集群节点负载与 KvK 阶段状态的 HTTP 请求。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): SlgClusterStatusResponse {
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, requestBody: Unit): SlgClusterStatusResponse {
         return slgInsightService.getClusterStatus()
     }
 }

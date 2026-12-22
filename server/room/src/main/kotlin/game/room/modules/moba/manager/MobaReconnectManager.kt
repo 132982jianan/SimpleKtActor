@@ -118,7 +118,7 @@ object MobaReconnectManager : IService {
     fun handleSyncFrames(
         state: MobaRoomActorState,
         playerId: Long,
-        request: MobaSyncFramesReq,
+        mobaSyncFramesReq: MobaSyncFramesReq,
     ): MobaSyncFramesResp {
         // 1. 校验玩家归属与对局运行/结算阶段，计算本次分页覆盖帧区间
         val seatState = state.findSeatByPlayerId(playerId)
@@ -128,8 +128,8 @@ object MobaReconnectManager : IService {
         }
 
         val serverFrame = state.currentFrame.coerceAtLeast(0)
-        val fromFrame = request.fromFrame.coerceAtLeast(0)
-        val batchSpan = request.batchSize.coerceIn(100, MAX_SYNC_BATCH_FRAMES)
+        val fromFrame = mobaSyncFramesReq.fromFrame.coerceAtLeast(0)
+        val batchSpan = mobaSyncFramesReq.batchSize.coerceIn(100, MAX_SYNC_BATCH_FRAMES)
         val coveredToFrame = minOf(serverFrame, fromFrame + batchSpan - 1)
         val hasMore = coveredToFrame < serverFrame
 

@@ -31,12 +31,12 @@ object InsightTimeManager : IService {
     /*
      功能：根据运维指令执行分布式时间推进或重置。
      */
-    suspend fun updateGameTime(req: UpdateGameTimeRequest): UpdateGameTimeResponse {
+    suspend fun updateGameTime(updateGameTimeRequest: UpdateGameTimeRequest): UpdateGameTimeResponse {
         // 1. 归一化操作指令并分发至对应的时间推进或重置分支
-        return when (req.operation.trim().uppercase()) {
+        return when (updateGameTimeRequest.operation.trim().uppercase()) {
             // 2. 指定绝对时间戳推进：校验目标时间戳合法后同步全集群
             "SET" -> {
-                val targetTimeMillis = req.targetTimeMillis
+                val targetTimeMillis = updateGameTimeRequest.targetTimeMillis
                 if (targetTimeMillis == null || targetTimeMillis <= 0L) {
                     buildInvalidTimeResponse("SET 操作必须传入合法的 targetTimeMillis")
                 } else {
@@ -46,11 +46,11 @@ object InsightTimeManager : IService {
 
             // 3. 按小时增量推进：校验增量大于 0 后计算目标时间并推进
             "ADD_HOURS" -> {
-                val hours = req.deltaHours ?: 0L
-                if (hours <= 0L) {
+                val deltaHours = updateGameTimeRequest.deltaHours ?: 0L
+                if (deltaHours <= 0L) {
                     buildInvalidTimeResponse("ADD_HOURS 操作必须传入大于 0 的小时数")
                 } else {
-                    val targetTimeMillis = GameClock.nowMillis() + hours * 3_600_000L
+                    val targetTimeMillis = GameClock.nowMillis() + deltaHours * 3_600_000L
                     gameTimeService.advanceToTargetMillis(targetTimeMillis)
                 }
             }
@@ -72,7 +72,7 @@ object InsightTimeManager : IService {
 
             // 5. 未知操作类型返回参数错误响应
             else -> {
-                buildInvalidTimeResponse("不支持的操作类型: ${req.operation}")
+                buildInvalidTimeResponse("不支持的操作类型: ${updateGameTimeRequest.operation}")
             }
         }
     }

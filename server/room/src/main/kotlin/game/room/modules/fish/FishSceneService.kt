@@ -67,85 +67,85 @@ object FishSceneService : IService {
     /*
      功能：向 FishSceneActor 投递创建纯内存捕鱼房间请求。
      */
-    suspend fun callFishSceneCreate(request: FishRoomCreateAsk): FishRoomCreateAnswer {
-        return fishSceneActorManager.callFishSceneActorCreate(request)
+    suspend fun callFishSceneCreate(fishRoomCreateAsk: FishRoomCreateAsk): FishRoomCreateAnswer {
+        return fishSceneActorManager.callFishSceneActorCreate(fishRoomCreateAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递玩家以观战态进房请求。
      */
-    suspend fun callFishSceneJoin(request: FishRoomJoinAsk): FishRoomJoinAnswer {
-        return fishSceneActorManager.callFishSceneActorJoin(request)
+    suspend fun callFishSceneJoin(fishRoomJoinAsk: FishRoomJoinAsk): FishRoomJoinAnswer {
+        return fishSceneActorManager.callFishSceneActorJoin(fishRoomJoinAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递玩家离开房间请求。
      */
-    suspend fun callFishSceneLeave(request: FishRoomLeaveAsk): FishRoomLeaveAnswer {
-        return fishSceneActorManager.callFishSceneActorLeave(request)
+    suspend fun callFishSceneLeave(fishRoomLeaveAsk: FishRoomLeaveAsk): FishRoomLeaveAnswer {
+        return fishSceneActorManager.callFishSceneActorLeave(fishRoomLeaveAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递玩家断线重连请求。
      */
-    suspend fun callFishSceneReconnect(request: FishRoomPlayerReconnectAsk): FishRoomPlayerReconnectAnswer {
-        return fishSceneActorManager.callFishSceneActorReconnect(request)
+    suspend fun callFishSceneReconnect(fishRoomPlayerReconnectAsk: FishRoomPlayerReconnectAsk): FishRoomPlayerReconnectAnswer {
+        return fishSceneActorManager.callFishSceneActorReconnect(fishRoomPlayerReconnectAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递玩家断线事件。
      */
-    suspend fun callFishSceneOffline(request: FishRoomPlayerOfflineAsk): FishRoomPlayerOfflineAnswer {
-        return fishSceneActorManager.callFishSceneActorOffline(request)
+    suspend fun callFishSceneOffline(fishRoomPlayerOfflineAsk: FishRoomPlayerOfflineAsk): FishRoomPlayerOfflineAnswer {
+        return fishSceneActorManager.callFishSceneActorOffline(fishRoomPlayerOfflineAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递玩家入座或换座请求。
      */
-    suspend fun callFishSceneSitDown(request: FishRoomSitDownAsk): FishRoomSitDownAnswer {
-        return fishSceneActorManager.callFishSceneActorSitDown(request)
+    suspend fun callFishSceneSitDown(fishRoomSitDownAsk: FishRoomSitDownAsk): FishRoomSitDownAnswer {
+        return fishSceneActorManager.callFishSceneActorSitDown(fishRoomSitDownAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递玩家主动离座转为观战请求。
      */
-    suspend fun callFishSceneStandUp(request: FishRoomStandUpAsk): FishRoomStandUpAnswer {
-        return fishSceneActorManager.callFishSceneActorStandUp(request)
+    suspend fun callFishSceneStandUp(fishRoomStandUpAsk: FishRoomStandUpAsk): FishRoomStandUpAnswer {
+        return fishSceneActorManager.callFishSceneActorStandUp(fishRoomStandUpAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递切换炮台倍率请求。
      */
-    suspend fun callFishSceneSwitchCannon(request: FishRoomSwitchCannonAsk): FishRoomSwitchCannonAnswer {
-        return fishSceneActorManager.callFishSceneActorSwitchCannon(request)
+    suspend fun callFishSceneSwitchCannon(fishRoomSwitchCannonAsk: FishRoomSwitchCannonAsk): FishRoomSwitchCannonAnswer {
+        return fishSceneActorManager.callFishSceneActorSwitchCannon(fishRoomSwitchCannonAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递发射炮弹请求。
      */
-    suspend fun callFishSceneFire(request: FishRoomFireAsk): FishRoomFireAnswer {
-        return fishSceneActorManager.callFishSceneActorFire(request)
+    suspend fun callFishSceneFire(fishRoomFireAsk: FishRoomFireAsk): FishRoomFireAnswer {
+        return fishSceneActorManager.callFishSceneActorFire(fishRoomFireAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递房内购弹直充座位弹夹请求。
      */
-    suspend fun callFishSceneAddSeatBullets(request: FishRoomAddSeatBulletsAsk): FishRoomAddSeatBulletsAnswer {
-        return fishSceneActorManager.callFishSceneActorAddSeatBullets(request)
+    suspend fun callFishSceneAddSeatBullets(fishRoomAddSeatBulletsAsk: FishRoomAddSeatBulletsAsk): FishRoomAddSeatBulletsAnswer {
+        return fishSceneActorManager.callFishSceneActorAddSeatBullets(fishRoomAddSeatBulletsAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递读取捕鱼房间聊天历史请求。
      */
-    suspend fun callFishSceneChatHistory(request: FishRoomChatHistoryAsk): FishRoomChatHistoryAnswer {
-        return fishSceneActorManager.callFishSceneActorChatHistory(request)
+    suspend fun callFishSceneChatHistory(fishRoomChatHistoryAsk: FishRoomChatHistoryAsk): FishRoomChatHistoryAnswer {
+        return fishSceneActorManager.callFishSceneActorChatHistory(fishRoomChatHistoryAsk)
     }
 
     /*
      功能：向 FishSceneActor 投递发送捕鱼房间聊天请求。
      */
-    suspend fun callFishSceneChatSend(request: FishRoomChatSendAsk): FishRoomChatSendAnswer {
-        return fishSceneActorManager.callFishSceneActorChatSend(request)
+    suspend fun callFishSceneChatSend(fishRoomChatSendAsk: FishRoomChatSendAsk): FishRoomChatSendAnswer {
+        return fishSceneActorManager.callFishSceneActorChatSend(fishRoomChatSendAsk)
     }
 
     /*
@@ -161,10 +161,10 @@ object FishSceneService : IService {
      功能：在 FishSceneActor 邮箱内创建房间并启动 20Hz Tick。
      */
     fun handleFishSceneCreate(
-        actor: FishSceneActor,
-        request: FishRoomCreateAsk,
+        fishSceneActor: FishSceneActor,
+        fishRoomCreateAsk: FishRoomCreateAsk,
     ): FishRoomCreateAnswer {
-        return fishSceneLifecycleManager.handleCreate(actor, request)
+        return fishSceneLifecycleManager.handleCreate(fishSceneActor, fishRoomCreateAsk)
     }
 
     /*
@@ -172,9 +172,9 @@ object FishSceneService : IService {
      */
     fun handleFishSceneJoin(
         state: FishSceneActorState,
-        request: FishRoomJoinAsk,
+        fishRoomJoinAsk: FishRoomJoinAsk,
     ): FishRoomJoinAnswer {
-        return fishSceneLifecycleManager.handleJoin(state, request)
+        return fishSceneLifecycleManager.handleJoin(state, fishRoomJoinAsk)
     }
 
     /*
@@ -182,9 +182,9 @@ object FishSceneService : IService {
      */
     fun handleFishSceneLeave(
         state: FishSceneActorState,
-        request: FishRoomLeaveAsk,
+        fishRoomLeaveAsk: FishRoomLeaveAsk,
     ): FishRoomLeaveAnswer {
-        return fishSceneLifecycleManager.handleLeave(state, request)
+        return fishSceneLifecycleManager.handleLeave(state, fishRoomLeaveAsk)
     }
 
     /*
@@ -192,9 +192,9 @@ object FishSceneService : IService {
      */
     fun handleFishSceneSitDown(
         state: FishSceneActorState,
-        request: FishRoomSitDownAsk,
+        fishRoomSitDownAsk: FishRoomSitDownAsk,
     ): FishRoomSitDownAnswer {
-        return fishSceneLifecycleManager.handleSitDown(state, request)
+        return fishSceneLifecycleManager.handleSitDown(state, fishRoomSitDownAsk)
     }
 
     /*
@@ -202,9 +202,9 @@ object FishSceneService : IService {
      */
     fun handleFishSceneStandUp(
         state: FishSceneActorState,
-        request: FishRoomStandUpAsk,
+        fishRoomStandUpAsk: FishRoomStandUpAsk,
     ): FishRoomStandUpAnswer {
-        return fishSceneLifecycleManager.handleStandUp(state, request)
+        return fishSceneLifecycleManager.handleStandUp(state, fishRoomStandUpAsk)
     }
 
     /*
@@ -213,9 +213,9 @@ object FishSceneService : IService {
     fun handleFishSceneSwitchCannon(
         state: FishSceneActorState,
         playerId: Long,
-        request: FishSwitchCannonReq,
+        fishSwitchCannonReq: FishSwitchCannonReq,
     ): FishSwitchCannonResp {
-        return fishCombatManager.handleSwitchCannon(state, playerId, request)
+        return fishCombatManager.handleSwitchCannon(state, playerId, fishSwitchCannonReq)
     }
 
     /*
@@ -224,9 +224,9 @@ object FishSceneService : IService {
     fun handleFishSceneFire(
         state: FishSceneActorState,
         playerId: Long,
-        request: FishFireReq,
+        fishFireReq: FishFireReq,
     ): FishFireResp {
-        return fishCombatManager.handleFire(state, playerId, request)
+        return fishCombatManager.handleFire(state, playerId, fishFireReq)
     }
 
     /*
@@ -234,9 +234,9 @@ object FishSceneService : IService {
      */
     fun handleFishSceneAddSeatBullets(
         state: FishSceneActorState,
-        request: FishRoomAddSeatBulletsAsk,
+        fishRoomAddSeatBulletsAsk: FishRoomAddSeatBulletsAsk,
     ): FishRoomAddSeatBulletsAnswer {
-        return fishSceneLifecycleManager.handleAddSeatBullets(state, request)
+        return fishSceneLifecycleManager.handleAddSeatBullets(state, fishRoomAddSeatBulletsAsk)
     }
 
     /*
@@ -244,9 +244,9 @@ object FishSceneService : IService {
      */
     fun handleFishSceneReconnect(
         state: FishSceneActorState,
-        request: FishRoomPlayerReconnectAsk,
+        fishRoomPlayerReconnectAsk: FishRoomPlayerReconnectAsk,
     ): FishRoomPlayerReconnectAnswer {
-        return fishSceneLifecycleManager.handlePlayerReconnect(state, request)
+        return fishSceneLifecycleManager.handlePlayerReconnect(state, fishRoomPlayerReconnectAsk)
     }
 
     /*
@@ -254,19 +254,19 @@ object FishSceneService : IService {
      */
     fun handleFishSceneOffline(
         state: FishSceneActorState,
-        request: FishRoomPlayerOfflineAsk,
+        fishRoomPlayerOfflineAsk: FishRoomPlayerOfflineAsk,
     ): FishRoomPlayerOfflineAnswer {
-        return fishSceneLifecycleManager.handlePlayerOffline(state, request)
+        return fishSceneLifecycleManager.handlePlayerOffline(state, fishRoomPlayerOfflineAsk)
     }
 
     /*
      功能：在 FishSceneActor 邮箱内执行单拍 20Hz 权威模拟与回收巡检。
      */
     fun handleFishSceneTick(
-        actor: FishSceneActor,
+        fishSceneActor: FishSceneActor,
         tickSeq: Long,
     ) {
-        fishSceneTickManager.handleTick(actor, tickSeq)
+        fishSceneTickManager.handleTick(fishSceneActor, tickSeq)
     }
 
     /*
@@ -282,15 +282,15 @@ object FishSceneService : IService {
     fun handleFishSceneChatSend(
         state: FishSceneActorState,
         playerId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
-        return fishSceneBroadcastManager.handleChatSend(state, playerId, request)
+        return fishSceneBroadcastManager.handleChatSend(state, playerId, chatSendReq)
     }
 
     /*
      功能：在 FishSceneActor 邮箱内执行停服全量结清并销毁 Actor。
      */
-    suspend fun handleFishSceneShutdown(actor: FishSceneActor) {
-        fishSceneLifecycleManager.handleShutdown(actor)
+    suspend fun handleFishSceneShutdown(fishSceneActor: FishSceneActor) {
+        fishSceneLifecycleManager.handleShutdown(fishSceneActor)
     }
 }

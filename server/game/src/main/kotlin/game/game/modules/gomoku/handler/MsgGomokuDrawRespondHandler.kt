@@ -13,7 +13,7 @@ class MsgGomokuDrawRespondHandler : AbsPlayerRequestHandler<Player, GomokuDrawRe
     private val gomokuService: GomokuService
         get() = SingletonFactory.getInst(GomokuService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: GomokuDrawRespondReq) {
-        gomokuService.handleGomokuDrawRespond(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, gomokuDrawRespondReq: GomokuDrawRespondReq) {
+        gomokuService.handleGomokuDrawRespond(player, gomokuDrawRespondReq)
     }
 }

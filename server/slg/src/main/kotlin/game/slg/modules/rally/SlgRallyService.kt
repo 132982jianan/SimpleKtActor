@@ -49,15 +49,15 @@ class SlgRallyService : IService {
     /*
      功能：发起一场联盟集结。
      */
-    suspend fun createRally(ask: SlgCreateRallyAsk): SlgCreateRallyAnswer {
-        return rallyManager.createRally(ask)
+    suspend fun createRally(slgCreateRallyAsk: SlgCreateRallyAsk): SlgCreateRallyAnswer {
+        return rallyManager.createRally(slgCreateRallyAsk)
     }
 
     /*
      功能：申请加入指定联盟集结。
      */
-    suspend fun joinRally(ask: SlgJoinRallyAsk): SlgJoinRallyAnswer {
-        return rallyManager.joinRally(ask)
+    suspend fun joinRally(slgJoinRallyAsk: SlgJoinRallyAsk): SlgJoinRallyAnswer {
+        return rallyManager.joinRally(slgJoinRallyAsk)
     }
 
     /*
@@ -77,29 +77,29 @@ class SlgRallyService : IService {
     /*
      功能：在 SlgRallyActor 邮箱内处理成员加入请求。
      */
-    suspend fun handleJoinRallyInActor(actor: SlgRallyActor, ask: SlgJoinRallyAsk): SlgJoinRallyAnswer {
-        return rallyManager.handleJoinRallyInActor(actor, ask)
+    suspend fun handleJoinRallyInActor(slgRallyActor: SlgRallyActor, slgJoinRallyAsk: SlgJoinRallyAsk): SlgJoinRallyAnswer {
+        return rallyManager.handleJoinRallyInActor(slgRallyActor, slgJoinRallyAsk)
     }
 
     /*
      功能：在 SlgRallyActor 邮箱内处理成员汇合抵达。
      */
-    suspend fun handleMemberArrived(actor: SlgRallyActor, ask: SlgRallyMemberArrivedAsk) {
-        rallyManager.handleMemberArrived(actor, ask)
+    suspend fun handleMemberArrived(slgRallyActor: SlgRallyActor, slgRallyMemberArrivedAsk: SlgRallyMemberArrivedAsk) {
+        rallyManager.handleMemberArrived(slgRallyActor, slgRallyMemberArrivedAsk)
     }
 
     /*
      功能：在 SlgRallyActor 邮箱内处理集结倒计时发车。
      */
-    suspend fun handleLaunchTick(actor: SlgRallyActor, ask: SlgRallyTickAsk) {
-        rallyManager.handleLaunchTick(actor, ask)
+    suspend fun handleLaunchTick(slgRallyActor: SlgRallyActor, slgRallyTickAsk: SlgRallyTickAsk) {
+        rallyManager.handleLaunchTick(slgRallyActor, slgRallyTickAsk)
     }
 
     /*
      功能：在 SlgRallyActor 邮箱内处理集结解散。
      */
-    suspend fun handleCancel(actor: SlgRallyActor, ask: SlgRallyCancelAsk) {
-        rallyManager.handleCancel(actor, ask)
+    suspend fun handleCancel(slgRallyActor: SlgRallyActor, slgRallyCancelAsk: SlgRallyCancelAsk) {
+        rallyManager.handleCancel(slgRallyActor, slgRallyCancelAsk)
     }
 
     /*

@@ -13,7 +13,7 @@ class MsgMobaFrameInputHandler : AbsPlayerRequestHandler<Player, MobaFrameInputR
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaFrameInputReq) {
-        mobaService.handleFrameInput(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaFrameInputReq: MobaFrameInputReq) {
+        mobaService.handleFrameInput(player, mobaFrameInputReq)
     }
 }

@@ -39,7 +39,7 @@ object SectorManager : IService {
         val lockToken = tryAcquireInitLock()
         try {
             // 2. 查询现有区服并按主键幂等补齐缺失的默认区服文档
-            val now = GameClock.now()
+            val nowInstant = GameClock.now()
             val existingSectorList = Db.dbSector.findAll()
             val existingIdSet = existingSectorList.map { it._id }.toHashSet()
             var createdCount = 0
@@ -53,7 +53,7 @@ object SectorManager : IService {
                     sectorName = sectorName,
                     crossBlockId = 1,
                     state = 1,
-                    firstOpenAt = now,
+                    firstOpenAt = nowInstant,
                     isNew = true,
                     isRecommend = sectorId == 1,
                     registerLimit = 50000,
@@ -78,8 +78,8 @@ object SectorManager : IService {
             if (lockToken != null) {
                 try {
                     redisManager.unlock(SECTOR_INIT_LOCK_NAME, lockToken)
-                } catch (ex: Exception) {
-                    logger.warn(ex) { "释放区服初始化分布式锁异常" }
+                } catch (exception: Exception) {
+                    logger.warn(exception) { "释放区服初始化分布式锁异常" }
                 }
             }
         }
@@ -89,11 +89,11 @@ object SectorManager : IService {
      功能：查询全部已开放区服，按 sectorId 升序返回。
      */
     suspend fun listAllSectors(): List<DbSector> {
-        val loaded = Db.dbSector.findAll().sortedBy { it._id }
-        if (loaded.size < maxOf(3, SlgConfigModule.defaultSectorCount)) {
+        val loadedSectors = Db.dbSector.findAll().sortedBy { it._id }
+        if (loadedSectors.size < maxOf(3, SlgConfigModule.defaultSectorCount)) {
             return ensureDefaultSectors()
         }
-        return loaded
+        return loadedSectors
     }
 
     /*
@@ -118,21 +118,21 @@ object SectorManager : IService {
      功能：更新区服注册人数统计（创角 +1，永久迁出 -1，迁入 +1）。
      */
     suspend fun incrementRegisteredCount(sectorId: Int, delta: Int) {
-        val existing = Db.dbSector.findOne(sectorId) ?: return
-        val nextCount = (existing.registeredCount + delta).coerceAtLeast(0)
-        Db.dbSector.replace(existing.copy(registeredCount = nextCount))
+        val existingSector = Db.dbSector.findOne(sectorId) ?: return
+        val nextCount = (existingSector.registeredCount + delta).coerceAtLeast(0)
+        Db.dbSector.replace(existingSector.copy(registeredCount = nextCount))
     }
 
     private suspend fun tryAcquireInitLock(): String? {
         // 1. 最多重试 6 次尝试抢占区服初始化分布式锁
         repeat(6) { attempt ->
-            val token = try {
+            val lockToken = try {
                 redisManager.tryLock(SECTOR_INIT_LOCK_NAME, SECTOR_INIT_LOCK_EXPIRE_SEC)
             } catch (_: Exception) {
                 return null
             }
-            if (token != null) {
-                return token
+            if (lockToken != null) {
+                return lockToken
             }
             // 2. 未抢到锁时短暂退避等待后再重试
             if (attempt < 5) {

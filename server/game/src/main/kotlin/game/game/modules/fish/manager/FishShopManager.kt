@@ -53,15 +53,15 @@ object FishShopManager : IService {
     /*
      功能：在 PlayerActor 邮箱内串行扣除大厅豆子购买子弹包，在座时直充当前炮台弹夹（RPC 失败自动退回主档库存）。
      */
-    suspend fun handleFishBuyBullet(player: Player, request: FishBuyBulletReq) {
+    suspend fun handleFishBuyBullet(player: Player, fishBuyBulletReq: FishBuyBulletReq) {
         // 1. 校验子弹包配置存在且玩家豆子余额充足
-        val packConfig = FishConfigModule.getEnabledShopPack(request.packId)
+        val packConfig = FishConfigModule.getEnabledShopPack(fishBuyBulletReq.packId)
         if (packConfig == null) {
             playerService.postToClient(
                 player,
                 FishBuyBulletResp.newBuilder()
                     .setCode(ErrorCode.FishShopPackNotFound)
-                    .setPackId(request.packId)
+                    .setPackId(fishBuyBulletReq.packId)
                     .setRemainBeans(player.dbPlayer.beans)
                     .build(),
             )
@@ -94,7 +94,7 @@ object FishShopManager : IService {
             activeRoomId != null &&
             activeRoomNodeId != null
         ) {
-            val addAnswer = Cluster.callFishScene(activeRoomNodeId) { stub ->
+            val fishRoomAddSeatBulletsAnswer = Cluster.callFishScene(activeRoomNodeId) { stub ->
                 stub.addSeatBullets(
                     FishRoomAddSeatBulletsAsk.newBuilder()
                         .setRoomId(activeRoomId)
@@ -104,10 +104,10 @@ object FishShopManager : IService {
                         .build(),
                 )
             }
-            if (addAnswer != null && addAnswer.ok) {
+            if (fishRoomAddSeatBulletsAnswer != null && fishRoomAddSeatBulletsAnswer.ok) {
                 creditedToSeat = true
-                player.fishEscrowBullets = addAnswer.totalBullets
-                totalBullets = addAnswer.totalBullets
+                player.fishEscrowBullets = fishRoomAddSeatBulletsAnswer.totalBullets
+                totalBullets = fishRoomAddSeatBulletsAnswer.totalBullets
             } else {
                 // 玩家恰在此时刚离开座位或节点抖动：自动安全存入主档，绝不丢弹
                 player.dbPlayer = player.dbPlayer.withFishBullets(player.dbPlayer.fishBullets + packConfig.bullets)

@@ -107,7 +107,7 @@ class SlgBattleTickManager : IService {
         // 2. 第 0 拍为各单位锁定初始目标并触发开场被动/光环技能
         // 第 0 拍触发全部 on_battle_start 开场被动/光环技能
         val initEvents = ArrayList<SlgBattleEventFrame>()
-        val rand = Random.Default
+        val random = Random.Default
         for (unit in state.unitId2UnitMap.values) {
             acquireTargetIfNeeded(state, unit)
             val target = state.unitId2UnitMap[unit.lockTargetId]
@@ -117,7 +117,7 @@ class SlgBattleTickManager : IService {
                 triggerTiming = ESlgSkillTrigger.on_battle_start,
                 primaryTarget = target,
                 events = initEvents,
-                random = rand,
+                random = random,
             )
         }
         // 3. 暂存初始状态、投递第 0 拍节拍驱动消息并登记活跃战斗索引
@@ -135,13 +135,13 @@ class SlgBattleTickManager : IService {
     /*
      功能：处理中途动态增援/多队围殴加入本场战斗。
      */
-    fun handleJoin(actor: SlgBattleActor, ask: SlgBattleJoinAsk) {
+    fun handleJoin(slgBattleActor: SlgBattleActor, slgBattleJoinAsk: SlgBattleJoinAsk) {
         // 1. 校验战斗未结束并反序列化入战单位数据
-        val state = actor.state
+        val state = slgBattleActor.state
         if (state.finished) {
             return
         }
-        val unit = runCatching { json.decodeFromString(SlgBattleUnit.serializer(), ask.unitJson) }.getOrNull() ?: return
+        val unit = runCatching { json.decodeFromString(SlgBattleUnit.serializer(), slgBattleJoinAsk.unitJson) }.getOrNull() ?: return
         // 2. 写入战场单位表、锁定敌方目标并触发入战开场技能
         state.unitId2UnitMap[unit.entityId] = unit
         acquireTargetIfNeeded(state, unit)
@@ -164,28 +164,28 @@ class SlgBattleTickManager : IService {
     /*
      功能：处理玩家战中实时操控指令（切换集火目标、走位拉扯风筝或主动撤离脱战）。
      */
-    fun handleCommand(actor: SlgBattleActor, ask: SlgBattleCommandAsk) {
+    fun handleCommand(slgBattleActor: SlgBattleActor, slgBattleCommandAsk: SlgBattleCommandAsk) {
         // 1. 校验战斗状态及被操控单位存活
-        val state = actor.state
+        val state = slgBattleActor.state
         if (state.finished) {
             return
         }
-        val unit = state.unitId2UnitMap[ask.unitEntityId] ?: return
+        val unit = state.unitId2UnitMap[slgBattleCommandAsk.unitEntityId] ?: return
         if (!unit.isAlive) {
             return
         }
         // 2. 按指令类型分发处理：1=切换集火目标，2=拉扯走位，3=主动撤军脱战
-        when (ask.commandType) {
+        when (slgBattleCommandAsk.commandType) {
             1 -> {
-                val target = state.unitId2UnitMap[ask.targetEntityId]
+                val target = state.unitId2UnitMap[slgBattleCommandAsk.targetEntityId]
                 if (target != null && target.isAlive && target.side != unit.side) {
                     unit.lockTargetId = target.entityId
                     unit.retreatRequested = false
                 }
             }
             2 -> {
-                unit.moveTargetX100 = ask.moveX100
-                unit.moveTargetY100 = ask.moveY100
+                unit.moveTargetX100 = slgBattleCommandAsk.moveX100
+                unit.moveTargetY100 = slgBattleCommandAsk.moveY100
                 unit.retreatRequested = false
             }
             3 -> {
@@ -199,14 +199,14 @@ class SlgBattleTickManager : IService {
     /*
      功能：处理 500ms 双频战斗节拍（奇数拍执行空间追击/拉扯/脱战，偶数拍额外执行 1Hz 技能/Buff/普攻/反击与帧广播）。
      */
-    suspend fun handleTick(actor: SlgBattleActor, ask: SlgBattleTickAsk) {
+    suspend fun handleTick(slgBattleActor: SlgBattleActor, slgBattleTickAsk: SlgBattleTickAsk) {
         // 1. 首次收到节拍时挂载预构建状态，并校验战斗未结束及节拍序号防重入
-        if (!actor.hasState()) {
-            val initState = pendingBattleId2StateMap.remove(actor.actorId) ?: return
-            actor.state = initState
+        if (!slgBattleActor.hasState()) {
+            val initState = pendingBattleId2StateMap.remove(slgBattleActor.actorId) ?: return
+            slgBattleActor.state = initState
         }
-        val state = actor.state
-        if (state.finished || ask.tickSeq != state.subTickCount) {
+        val state = slgBattleActor.state
+        if (state.finished || slgBattleTickAsk.tickSeq != state.subTickCount) {
             return
         }
         state.tickJob = null
@@ -224,7 +224,7 @@ class SlgBattleTickManager : IService {
             executeCombatRound(state, events, random)
             val finishedNow = checkBattleFinished(state)
             if (finishedNow) {
-                finalizeBattle(actor, events, shutdownCeasefire = false)
+                finalizeBattle(slgBattleActor, events, shutdownCeasefire = false)
                 return
             }
             pushBattleFrameToRegion(state, events, finished = false, settleSummary = null)
@@ -232,7 +232,7 @@ class SlgBattleTickManager : IService {
 
         // 4. 递增子拍计数并调度下一拍 500ms 定时任务
         state.subTickCount += 1L
-        scheduleNextTick(actor.actorId, state)
+        scheduleNextTick(slgBattleActor.actorId, state)
     }
 
     /*
@@ -251,8 +251,8 @@ class SlgBattleTickManager : IService {
             if (buffLifecycleManager.isStunned(unit)) {
                 continue
             }
-            val eff = buffLifecycleManager.computeEffectiveAttr(unit)
-            val stepDistX100 = ((unit.moveSpeedX10 * 5) * (10000 + eff.marchSpeedPct) / 10000.0)
+            val effectiveAttr = buffLifecycleManager.computeEffectiveAttr(unit)
+            val stepDistanceX100 = ((unit.moveSpeedX10 * 5) * (10000 + effectiveAttr.marchSpeedPct) / 10000.0)
                 .roundToInt()
                 .coerceAtLeast(30)
 
@@ -263,15 +263,15 @@ class SlgBattleTickManager : IService {
                     it.isAlive && it.side != unit.side && it.lockTargetId == unit.entityId
                 }
                 for (chaser in attackers) {
-                    val dist = distanceX100(chaser, unit)
-                    if (dist <= chaser.attackRangeX100 + 250) {
-                        val (dmg, crit) = effectExecutorManager.applyDamage(
+                    val distance = distanceX100(chaser, unit)
+                    if (distance <= chaser.attackRangeX100 + 250) {
+                        val (damage, isCrit) = effectExecutorManager.applyDamage(
                             state = state,
                             attacker = chaser,
                             defender = unit,
                             factorX100 = 60,
                             isTrueDamage = false,
-                            multiTargetIdx = 0,
+                            multiTargetIndex = 0,
                             random = random,
                         )
                         events.add(
@@ -279,14 +279,14 @@ class SlgBattleTickManager : IService {
                                 .setEventType(1)
                                 .setSourceId(chaser.entityId)
                                 .setTargetId(unit.entityId)
-                                .setValue(dmg)
-                                .setCrit(crit)
+                                .setValue(damage)
+                                .setCrit(isCrit)
                                 .setLabel("追击")
                                 .build(),
                         )
                     }
                 }
-                moveTowards(unit, unit.originX100, unit.originY100, stepDistX100)
+                moveTowards(unit, unit.originX100, unit.originY100, stepDistanceX100)
                 unit.detached = true
                 events.add(
                     SlgBattleEventFrame.newBuilder()
@@ -301,10 +301,10 @@ class SlgBattleTickManager : IService {
 
             // 3. 优先执行玩家手动风筝/拉扯走位指令
             // 2) 玩家手动拉扯/风筝走位点
-            val moveTx = unit.moveTargetX100
-            val moveTy = unit.moveTargetY100
-            if (moveTx != null && moveTy != null) {
-                val arrived = moveTowards(unit, moveTx, moveTy, stepDistX100)
+            val moveTargetX = unit.moveTargetX100
+            val moveTargetY = unit.moveTargetY100
+            if (moveTargetX != null && moveTargetY != null) {
+                val arrived = moveTowards(unit, moveTargetX, moveTargetY, stepDistanceX100)
                 if (arrived) {
                     unit.moveTargetX100 = null
                     unit.moveTargetY100 = null
@@ -315,27 +315,27 @@ class SlgBattleTickManager : IService {
             // 4. 自动锁定最近敌军并推进至攻击射程外缘
             // 3) 锁定最近敌军并自动追击至攻击射程外缘（绝不步入目标半径重合）
             val target = acquireTargetIfNeeded(state, unit) ?: continue
-            val dist = distanceX100(unit, target)
+            val distance = distanceX100(unit, target)
             val stopRadiusX100 = unit.attackRangeX100.coerceAtLeast(170).toDouble()
-            if (dist > stopRadiusX100 + 15.0) {
-                val moveDist = minOf(stepDistX100.toDouble(), (dist - stopRadiusX100).coerceAtLeast(1.0)).roundToInt()
-                if (moveDist > 0) {
-                    moveTowards(unit, target.x100, target.y100, moveDist)
+            if (distance > stopRadiusX100 + 15.0) {
+                val moveDistance = minOf(stepDistanceX100.toDouble(), (distance - stopRadiusX100).coerceAtLeast(1.0)).roundToInt()
+                if (moveDistance > 0) {
+                    moveTowards(unit, target.x100, target.y100, moveDistance)
                 }
             }
 
             // 5. 校验野外怪物脱战半径，越界后立即脱战归位并回满兵力
             // 4) 野怪脱战半径检测（超过 leashRadiusX100 时立刻脱战重置血量）
             if (!unit.isPlayerTroop && state.battleKind == 1) {
-                val distFromOrigin = hypot(
+                val distanceFromOrigin = hypot(
                     (unit.x100 - unit.originX100).toDouble(),
                     (unit.y100 - unit.originY100).toDouble(),
                 )
-                if (distFromOrigin > unit.leashRadiusX100) {
+                if (distanceFromOrigin > unit.leashRadiusX100) {
                     unit.x100 = unit.originX100
                     unit.y100 = unit.originY100
-                    val primaryUid = unit.unitId2CountMap.keys.firstOrNull() ?: 11
-                    unit.unitId2CountMap[primaryUid] = unit.initTroops
+                    val primaryUnitId = unit.unitId2CountMap.keys.firstOrNull() ?: 11
+                    unit.unitId2CountMap[primaryUnitId] = unit.initTroops
                     unit.detached = true
                     events.add(
                         SlgBattleEventFrame.newBuilder()
@@ -397,8 +397,8 @@ class SlgBattleTickManager : IService {
                 random = random,
             )
             if (unit.rage >= 1000 && !buffLifecycleManager.isSilenced(unit) && target != null) {
-                val dist = distanceX100(unit, target)
-                if (dist <= maxOf(unit.attackRangeX100, 350)) {
+                val distance = distanceX100(unit, target)
+                if (distance <= maxOf(unit.attackRangeX100, 350)) {
                     val casted = skillPipelineManager.triggerSkills(
                         state = state,
                         caster = unit,
@@ -424,17 +424,17 @@ class SlgBattleTickManager : IService {
                 continue
             }
             val target = acquireTargetIfNeeded(state, unit) ?: continue
-            val dist = distanceX100(unit, target)
-            if (dist > unit.attackRangeX100 + 110) {
+            val distance = distanceX100(unit, target)
+            if (distance > unit.attackRangeX100 + 110) {
                 continue
             }
-            val (dmg, crit) = effectExecutorManager.applyDamage(
+            val (damage, isCrit) = effectExecutorManager.applyDamage(
                 state = state,
                 attacker = unit,
                 defender = target,
                 factorX100 = 100,
                 isTrueDamage = false,
-                multiTargetIdx = 0,
+                multiTargetIndex = 0,
                 random = random,
             )
             val isRanged = unit.attackRangeX100 > 200
@@ -443,16 +443,16 @@ class SlgBattleTickManager : IService {
                     .setEventType(if (isRanged) 3 else 1)
                     .setSourceId(unit.entityId)
                     .setTargetId(target.entityId)
-                    .setValue(dmg)
-                    .setCrit(crit)
-                    .setLabel(if (crit) "暴击" else "")
+                    .setValue(damage)
+                    .setCrit(isCrit)
+                    .setLabel(if (isCrit) "暴击" else "")
                     .build(),
             )
             // 怒气获取：攻方 +100，受击方 +50（乘各自怒气获取万分比）
-            val atkEff = buffLifecycleManager.computeEffectiveAttr(unit)
-            val defEff = buffLifecycleManager.computeEffectiveAttr(target)
-            unit.rage = (unit.rage + (100 * (10000 + atkEff.rageGainPct) / 10000)).coerceAtMost(1000)
-            target.rage = (target.rage + (50 * (10000 + defEff.rageGainPct) / 10000)).coerceAtMost(1000)
+            val attackerEffectiveAttr = buffLifecycleManager.computeEffectiveAttr(unit)
+            val defenderEffectiveAttr = buffLifecycleManager.computeEffectiveAttr(target)
+            unit.rage = (unit.rage + (100 * (10000 + attackerEffectiveAttr.rageGainPct) / 10000)).coerceAtMost(1000)
+            target.rage = (target.rage + (50 * (10000 + defenderEffectiveAttr.rageGainPct) / 10000)).coerceAtMost(1000)
 
             // 触发普攻后被动与受击被动
             skillPipelineManager.triggerSkills(
@@ -475,14 +475,14 @@ class SlgBattleTickManager : IService {
             }
 
             // 仅近战（或射程足以够到攻击者）可触发反击：远程弓/法风筝打近战免受近战反击
-            if (target.isAlive && !buffLifecycleManager.isDisarmed(target) && dist <= target.attackRangeX100) {
-                val (counterDmg, counterCrit) = effectExecutorManager.applyDamage(
+            if (target.isAlive && !buffLifecycleManager.isDisarmed(target) && distance <= target.attackRangeX100) {
+                val (counterDamage, counterCrit) = effectExecutorManager.applyDamage(
                     state = state,
                     attacker = target,
                     defender = unit,
                     factorX100 = 65,
                     isTrueDamage = false,
-                    multiTargetIdx = 0,
+                    multiTargetIndex = 0,
                     random = random,
                 )
                 events.add(
@@ -490,7 +490,7 @@ class SlgBattleTickManager : IService {
                         .setEventType(2)
                         .setSourceId(target.entityId)
                         .setTargetId(unit.entityId)
-                        .setValue(counterDmg)
+                        .setValue(counterDamage)
                         .setCrit(counterCrit)
                         .setLabel("反击")
                         .build(),
@@ -502,13 +502,13 @@ class SlgBattleTickManager : IService {
     /*
      功能：停服安全休战处理：取消战斗节拍、无额外战损地汇总各队残兵并同步回写 Region，避免进程关闭时兵力丢失。
      */
-    suspend fun handleShutdown(actor: SlgBattleActor, ask: SlgBattleShutdownAsk) {
-        val state = actor.state
+    suspend fun handleShutdown(slgBattleActor: SlgBattleActor, slgBattleShutdownAsk: SlgBattleShutdownAsk) {
+        val state = slgBattleActor.state
         if (state.finished) {
             return
         }
-        logger.info { "SLG 战斗停服安全休战: battleId=${state.battleId}, reason=${ask.reason}" }
-        finalizeBattle(actor, emptyList(), shutdownCeasefire = true)
+        logger.info { "SLG 战斗停服安全休战: battleId=${state.battleId}, reason=${slgBattleShutdownAsk.reason}" }
+        finalizeBattle(slgBattleActor, emptyList(), shutdownCeasefire = true)
     }
 
     /*
@@ -533,12 +533,12 @@ class SlgBattleTickManager : IService {
     }
 
     private suspend fun finalizeBattle(
-        actor: SlgBattleActor,
+        slgBattleActor: SlgBattleActor,
         events: List<SlgBattleEventFrame>,
         shutdownCeasefire: Boolean,
     ) {
         // 1. 标记战斗结束、取消节拍定时任务、清理活跃索引并判定攻守胜负
-        val state = actor.state
+        val state = slgBattleActor.state
         state.finished = true
         state.tickJob?.cancel()
         state.tickJob = null
@@ -567,8 +567,8 @@ class SlgBattleTickManager : IService {
             }
             // 战后轻伤自动恢复归队，重伤兵通过 GameRpc 进医院
             if (unit.lightWounded > 0) {
-                val primaryUid = unit.unitId2CountMap.keys.firstOrNull() ?: 11
-                unit.unitId2CountMap[primaryUid] = (unit.unitId2CountMap[primaryUid] ?: 0) + unit.lightWounded
+                val primaryUnitId = unit.unitId2CountMap.keys.firstOrNull() ?: 11
+                unit.unitId2CountMap[primaryUnitId] = (unit.unitId2CountMap[primaryUnitId] ?: 0) + unit.lightWounded
             }
             val remainClean = unit.unitId2CountMap.filterValues { it > 0 }
             troopId2RemainUnitMap[unit.entityId] = remainClean
@@ -595,8 +595,8 @@ class SlgBattleTickManager : IService {
             if (!shutdownCeasefire && unit.ownerPlayerId > 0L) {
                 val woundedMap = LinkedHashMap<Int, Int>()
                 if (unit.heavyWounded > 0) {
-                    val primaryUid = unit.unitId2CountMap.keys.firstOrNull() ?: 11
-                    woundedMap[primaryUid] = unit.heavyWounded
+                    val primaryUnitId = unit.unitId2CountMap.keys.firstOrNull() ?: 11
+                    woundedMap[primaryUnitId] = unit.heavyWounded
                 }
                 Cluster.postGame(NodeId(unit.gameNodeId)) { gameStub ->
                     gameStub.notifySlgBattleSettle(
@@ -643,7 +643,7 @@ class SlgBattleTickManager : IService {
         }
         // 回写结算结果与最终帧到 RegionActor
         pushBattleFrameToRegion(state, events, finished = true, settleSummary = settleSummary)
-        actor.close()
+        slgBattleActor.close()
     }
 
     private suspend fun pushBattleFrameToRegion(
@@ -691,7 +691,7 @@ class SlgBattleTickManager : IService {
         }
 
         // 2. 封装 Region 战斗更新消息，终局同步 call 回写结算，进行中异步 post 广播
-        val ask = SlgRegionBattleUpdateAsk.newBuilder()
+        val slgRegionBattleUpdateAsk = SlgRegionBattleUpdateAsk.newBuilder()
             .setMapId(state.mapId)
             .setBattleId(state.battleId)
             .setFinished(finished)
@@ -706,17 +706,17 @@ class SlgBattleTickManager : IService {
             runCatching {
                 actorManagerService.callProto<SlgRegionActorId, SlgRegionBattleUpdateAsk, game.rpc.proto.SlgRegionBattleUpdateAnswer>(
                     regionActorId,
-                    ask,
+                    slgRegionBattleUpdateAsk,
                 )
             }
         } else {
-            actorManagerService.postProto(regionActorId, ask)
+            actorManagerService.postProto(regionActorId, slgRegionBattleUpdateAsk)
         }
     }
 
     private fun scheduleNextTick(actorId: SlgBattleActorId, state: SlgBattleActorState) {
         // 1. 取消旧节拍协程并启动延迟 500ms 的下一拍投递任务
-        val nextSeq = state.subTickCount
+        val nextTickSeq = state.subTickCount
         state.tickJob?.cancel()
         state.tickJob = tickScope.launch {
             delay(500L)
@@ -724,7 +724,7 @@ class SlgBattleTickManager : IService {
                 actorId,
                 SlgBattleTickAsk.newBuilder()
                     .setBattleId(state.battleId)
-                    .setTickSeq(nextSeq)
+                    .setTickSeq(nextTickSeq)
                     .build(),
             )
         }
@@ -742,21 +742,21 @@ class SlgBattleTickManager : IService {
         return nearest
     }
 
-    private fun distanceX100(a: SlgBattleUnit, b: SlgBattleUnit): Double {
-        return hypot((a.x100 - b.x100).toDouble(), (a.y100 - b.y100).toDouble())
+    private fun distanceX100(firstUnit: SlgBattleUnit, secondUnit: SlgBattleUnit): Double {
+        return hypot((firstUnit.x100 - secondUnit.x100).toDouble(), (firstUnit.y100 - secondUnit.y100).toDouble())
     }
 
-    private fun moveTowards(unit: SlgBattleUnit, tx: Int, ty: Int, maxStep: Int): Boolean {
-        val dx = (tx - unit.x100).toDouble()
-        val dy = (ty - unit.y100).toDouble()
-        val dist = hypot(dx, dy)
-        if (dist <= maxStep.toDouble() || dist < 1.0) {
-            unit.x100 = tx
-            unit.y100 = ty
+    private fun moveTowards(unit: SlgBattleUnit, targetX: Int, targetY: Int, maxStep: Int): Boolean {
+        val dx = (targetX - unit.x100).toDouble()
+        val dy = (targetY - unit.y100).toDouble()
+        val distance = hypot(dx, dy)
+        if (distance <= maxStep.toDouble() || distance < 1.0) {
+            unit.x100 = targetX
+            unit.y100 = targetY
             return true
         }
-        unit.x100 += ((dx / dist) * maxStep).roundToInt()
-        unit.y100 += ((dy / dist) * maxStep).roundToInt()
+        unit.x100 += ((dx / distance) * maxStep).roundToInt()
+        unit.y100 += ((dy / distance) * maxStep).roundToInt()
         return false
     }
 }

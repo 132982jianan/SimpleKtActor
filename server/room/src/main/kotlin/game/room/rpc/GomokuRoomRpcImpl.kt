@@ -33,63 +33,63 @@ class GomokuRoomRpcImpl : GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCorouti
     /*
      功能：受理 Center 建房请求，创建纯内存双人五子棋房间 Actor。
      */
-    override suspend fun createGomokuRoom(request: GomokuRoomCreateAsk): GomokuRoomCreateAnswer {
-        return gomokuRoomService.callGomokuRoomActorCreate(request)
+    override suspend fun createGomokuRoom(gomokuRoomCreateAsk: GomokuRoomCreateAsk): GomokuRoomCreateAnswer {
+        return gomokuRoomService.callGomokuRoomActorCreate(gomokuRoomCreateAsk)
     }
 
     /*
      功能：受理五子棋玩家断线重连请求，更新最新 Game 节点并下发全量房间快照。
      */
-    override suspend fun playerReconnect(request: GomokuRoomPlayerReconnectAsk): GomokuRoomPlayerReconnectAnswer {
-        return gomokuRoomService.callGomokuRoomActorPlayerReconnect(request)
+    override suspend fun playerReconnect(gomokuRoomPlayerReconnectAsk: GomokuRoomPlayerReconnectAsk): GomokuRoomPlayerReconnectAnswer {
+        return gomokuRoomService.callGomokuRoomActorPlayerReconnect(gomokuRoomPlayerReconnectAsk)
     }
 
     /*
      功能：受理五子棋玩家断线通知，标记离线并通知对手在线状态变更。
      */
-    override suspend fun playerOffline(request: GomokuRoomPlayerOfflineAsk): GomokuRoomPlayerOfflineAnswer {
-        return gomokuRoomService.callGomokuRoomActorPlayerOffline(request)
+    override suspend fun playerOffline(gomokuRoomPlayerOfflineAsk: GomokuRoomPlayerOfflineAsk): GomokuRoomPlayerOfflineAnswer {
+        return gomokuRoomService.callGomokuRoomActorPlayerOffline(gomokuRoomPlayerOfflineAsk)
     }
 
     /*
      功能：受理读取五子棋房间近期聊天历史请求。
      */
-    override suspend fun gomokuRoomChatHistory(request: GomokuRoomChatHistoryAsk): GomokuRoomChatHistoryAnswer {
-        return gomokuRoomService.callGomokuRoomActorChatHistory(request)
+    override suspend fun gomokuRoomChatHistory(gomokuRoomChatHistoryAsk: GomokuRoomChatHistoryAsk): GomokuRoomChatHistoryAnswer {
+        return gomokuRoomService.callGomokuRoomActorChatHistory(gomokuRoomChatHistoryAsk)
     }
 
     /*
      功能：受理发送五子棋房间聊天消息请求并广播双方。
      */
-    override suspend fun gomokuRoomChatSend(request: GomokuRoomChatSendAsk): GomokuRoomChatSendAnswer {
-        return gomokuRoomService.callGomokuRoomActorChatSend(request)
+    override suspend fun gomokuRoomChatSend(gomokuRoomChatSendAsk: GomokuRoomChatSendAsk): GomokuRoomChatSendAnswer {
+        return gomokuRoomService.callGomokuRoomActorChatSend(gomokuRoomChatSendAsk)
     }
 
     /*
      功能：受理五子棋玩家发起求和请求。
      */
-    override suspend fun gomokuDrawOffer(request: GomokuRoomDrawOfferAsk): GomokuRoomDrawOfferAnswer {
-        return gomokuRoomService.callGomokuRoomActorDrawOffer(request)
+    override suspend fun gomokuDrawOffer(gomokuRoomDrawOfferAsk: GomokuRoomDrawOfferAsk): GomokuRoomDrawOfferAnswer {
+        return gomokuRoomService.callGomokuRoomActorDrawOffer(gomokuRoomDrawOfferAsk)
     }
 
     /*
      功能：受理五子棋玩家同意或拒绝求和的回应请求。
      */
-    override suspend fun gomokuDrawRespond(request: GomokuRoomDrawRespondAsk): GomokuRoomDrawRespondAnswer {
-        return gomokuRoomService.callGomokuRoomActorDrawRespond(request)
+    override suspend fun gomokuDrawRespond(gomokuRoomDrawRespondAsk: GomokuRoomDrawRespondAsk): GomokuRoomDrawRespondAnswer {
+        return gomokuRoomService.callGomokuRoomActorDrawRespond(gomokuRoomDrawRespondAsk)
     }
 
     /*
      功能：受理五子棋玩家落子请求并推进棋局胜负判定。
      */
-    override suspend fun gomokuMove(request: GomokuRoomMoveAsk): GomokuRoomMoveAnswer {
-        return gomokuRoomService.callGomokuRoomActorMove(request)
+    override suspend fun gomokuMove(gomokuRoomMoveAsk: GomokuRoomMoveAsk): GomokuRoomMoveAnswer {
+        return gomokuRoomService.callGomokuRoomActorMove(gomokuRoomMoveAsk)
     }
 
     /*
      功能：受理五子棋玩家认输请求并触发终局结算。
      */
-    override suspend fun gomokuResign(request: GomokuRoomResignAsk): GomokuRoomResignAnswer {
-        return gomokuRoomService.callGomokuRoomActorResign(request)
+    override suspend fun gomokuResign(gomokuRoomResignAsk: GomokuRoomResignAsk): GomokuRoomResignAnswer {
+        return gomokuRoomService.callGomokuRoomActorResign(gomokuRoomResignAsk)
     }
 }

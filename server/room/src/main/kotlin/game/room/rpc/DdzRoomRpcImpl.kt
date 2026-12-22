@@ -33,63 +33,63 @@ class DdzRoomRpcImpl : DdzRoomRpcServiceGrpcKt.DdzRoomRpcServiceCoroutineImplBas
     /*
      功能：受理 Center 建房请求，创建纯内存三人斗地主房间 Actor。
      */
-    override suspend fun createDdzRoom(request: DdzRoomCreateAsk): DdzRoomCreateAnswer {
-        return ddzRoomService.callDdzRoomActorCreate(request)
+    override suspend fun createDdzRoom(ddzRoomCreateAsk: DdzRoomCreateAsk): DdzRoomCreateAnswer {
+        return ddzRoomService.callDdzRoomActorCreate(ddzRoomCreateAsk)
     }
 
     /*
      功能：受理玩家断线重连请求，更新最新 Game 节点并推送防透视快照。
      */
-    override suspend fun playerReconnect(request: DdzRoomPlayerReconnectAsk): DdzRoomPlayerReconnectAnswer {
-        return ddzRoomService.callDdzRoomActorPlayerReconnect(request)
+    override suspend fun playerReconnect(ddzRoomPlayerReconnectAsk: DdzRoomPlayerReconnectAsk): DdzRoomPlayerReconnectAnswer {
+        return ddzRoomService.callDdzRoomActorPlayerReconnect(ddzRoomPlayerReconnectAsk)
     }
 
     /*
      功能：受理玩家离线通知，标记离线并立即切入规则托管代打。
      */
-    override suspend fun playerOffline(request: DdzRoomPlayerOfflineAsk): DdzRoomPlayerOfflineAnswer {
-        return ddzRoomService.callDdzRoomActorPlayerOffline(request)
+    override suspend fun playerOffline(ddzRoomPlayerOfflineAsk: DdzRoomPlayerOfflineAsk): DdzRoomPlayerOfflineAnswer {
+        return ddzRoomService.callDdzRoomActorPlayerOffline(ddzRoomPlayerOfflineAsk)
     }
 
     /*
      功能：受理斗地主叫分请求（0=不叫 / 1 / 2 / 3）。
      */
-    override suspend fun ddzBid(request: DdzRoomBidAsk): DdzRoomBidAnswer {
-        return ddzRoomService.callDdzRoomActorBid(request)
+    override suspend fun ddzBid(ddzRoomBidAsk: DdzRoomBidAsk): DdzRoomBidAnswer {
+        return ddzRoomService.callDdzRoomActorBid(ddzRoomBidAsk)
     }
 
     /*
      功能：受理斗地主出牌请求。
      */
-    override suspend fun ddzPlay(request: DdzRoomPlayAsk): DdzRoomPlayAnswer {
-        return ddzRoomService.callDdzRoomActorPlay(request)
+    override suspend fun ddzPlay(ddzRoomPlayAsk: DdzRoomPlayAsk): DdzRoomPlayAnswer {
+        return ddzRoomService.callDdzRoomActorPlay(ddzRoomPlayAsk)
     }
 
     /*
      功能：受理斗地主不出/过牌请求。
      */
-    override suspend fun ddzPass(request: DdzRoomPassAsk): DdzRoomPassAnswer {
-        return ddzRoomService.callDdzRoomActorPass(request)
+    override suspend fun ddzPass(ddzRoomPassAsk: DdzRoomPassAsk): DdzRoomPassAnswer {
+        return ddzRoomService.callDdzRoomActorPass(ddzRoomPassAsk)
     }
 
     /*
      功能：受理斗地主手动开启或取消托管请求。
      */
-    override suspend fun ddzTrustee(request: DdzRoomTrusteeAsk): DdzRoomTrusteeAnswer {
-        return ddzRoomService.callDdzRoomActorTrustee(request)
+    override suspend fun ddzTrustee(ddzRoomTrusteeAsk: DdzRoomTrusteeAsk): DdzRoomTrusteeAnswer {
+        return ddzRoomService.callDdzRoomActorTrustee(ddzRoomTrusteeAsk)
     }
 
     /*
      功能：受理读取斗地主房间近期聊天历史请求。
      */
-    override suspend fun ddzRoomChatHistory(request: DdzRoomChatHistoryAsk): DdzRoomChatHistoryAnswer {
-        return ddzRoomService.callDdzRoomActorChatHistory(request)
+    override suspend fun ddzRoomChatHistory(ddzRoomChatHistoryAsk: DdzRoomChatHistoryAsk): DdzRoomChatHistoryAnswer {
+        return ddzRoomService.callDdzRoomActorChatHistory(ddzRoomChatHistoryAsk)
     }
 
     /*
      功能：受理发送斗地主房间聊天消息请求。
      */
-    override suspend fun ddzRoomChatSend(request: DdzRoomChatSendAsk): DdzRoomChatSendAnswer {
-        return ddzRoomService.callDdzRoomActorChatSend(request)
+    override suspend fun ddzRoomChatSend(ddzRoomChatSendAsk: DdzRoomChatSendAsk): DdzRoomChatSendAnswer {
+        return ddzRoomService.callDdzRoomActorChatSend(ddzRoomChatSendAsk)
     }
 }

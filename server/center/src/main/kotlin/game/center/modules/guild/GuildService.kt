@@ -115,225 +115,269 @@ object GuildService : IService {
     /*
      功能：返回当前公会的最近聊天记录。
      */
-    fun handleGuildChatHistory(actor: GuildActor): CenterGuildChatHistoryAnswer {
-        val response = guildActorManager.handleGuildChatHistory(actor.state)
-        return CenterGuildChatHistoryAnswer.newBuilder().setResponse(response).build()
+    fun handleGuildChatHistory(guildActor: GuildActor): CenterGuildChatHistoryAnswer {
+        val chatHistoryResp = guildActorManager.handleGuildChatHistory(guildActor.state)
+        return CenterGuildChatHistoryAnswer.newBuilder().setResponse(chatHistoryResp).build()
     }
 
     /*
      功能：校验公会聊天内容，保存记录并推送给公会成员。
      */
     suspend fun handleGuildChatSend(
-        actor: GuildActor,
-        ask: CenterGuildChatSendAsk,
+        guildActor: GuildActor,
+        centerGuildChatSendAsk: CenterGuildChatSendAsk,
     ): CenterGuildChatSendAnswer {
-        val response = guildActorManager.handleGuildChatSend(actor.state, ask.playerId, ask.request)
-        return CenterGuildChatSendAnswer.newBuilder().setResponse(response).build()
+        val chatSendResp = guildActorManager.handleGuildChatSend(
+            guildActor.state,
+            centerGuildChatSendAsk.playerId,
+            centerGuildChatSendAsk.request,
+        )
+        return CenterGuildChatSendAnswer.newBuilder().setResponse(chatSendResp).build()
     }
 
     /*
      功能：校验申请人和公会容量，按入会设置直接接纳或记录申请。
      */
-    suspend fun handleGuildApply(actor: GuildActor, ask: CenterGuildApplyAsk): CenterGuildApplyAnswer {
-        val response = guildActorManager.handleGuildApply(actor.state, ask.playerId)
-        return CenterGuildApplyAnswer.newBuilder().setResponse(response).build()
+    suspend fun handleGuildApply(
+        guildActor: GuildActor,
+        centerGuildApplyAsk: CenterGuildApplyAsk,
+    ): CenterGuildApplyAnswer {
+        val guildApplyResp = guildActorManager.handleGuildApply(guildActor.state, centerGuildApplyAsk.playerId)
+        return CenterGuildApplyAnswer.newBuilder().setResponse(guildApplyResp).build()
     }
 
     /*
      功能：校验会名和玩家归属，建立公会并将创建者登记为会长。
      */
     suspend fun handleGuildCreate(
-        actor: GuildManagerActor,
-        ask: CenterGuildCreateAsk,
+        guildManagerActor: GuildManagerActor,
+        centerGuildCreateAsk: CenterGuildCreateAsk,
     ): CenterGuildCreateAnswer {
-        val response = guildIndexManager.handleGuildCreate(actor, ask.playerId, ask.request)
-        return CenterGuildCreateAnswer.newBuilder().setResponse(response).build()
+        val guildCreateResp = guildIndexManager.handleGuildCreate(
+            guildManagerActor,
+            centerGuildCreateAsk.playerId,
+            centerGuildCreateAsk.request,
+        )
+        return CenterGuildCreateAnswer.newBuilder().setResponse(guildCreateResp).build()
     }
 
     /*
      功能：校验会长权限，解散公会并同步成员归属。
      */
     suspend fun handleGuildDisband(
-        actor: GuildActor,
-        ask: CenterGuildDisbandAsk,
+        guildActor: GuildActor,
+        centerGuildDisbandAsk: CenterGuildDisbandAsk,
     ): CenterGuildDisbandAnswer {
-        val response = guildActorManager.handleGuildDisband(actor, ask.playerId)
-        return CenterGuildDisbandAnswer.newBuilder().setResponse(response).build()
+        val guildDisbandResp = guildActorManager.handleGuildDisband(guildActor, centerGuildDisbandAsk.playerId)
+        return CenterGuildDisbandAnswer.newBuilder().setResponse(guildDisbandResp).build()
     }
 
     /*
      功能：校验管理权限并处理入会申请，通过时提交全局入会裁决。
      */
     suspend fun handleGuildApplyApproval(
-        actor: GuildActor,
-        ask: CenterGuildHandleApplyAsk,
+        guildActor: GuildActor,
+        centerGuildHandleApplyAsk: CenterGuildHandleApplyAsk,
     ): CenterGuildHandleApplyAnswer {
-        val response = guildActorManager.handleGuildApplyApproval(actor.state, ask.playerId, ask.request)
-        return CenterGuildHandleApplyAnswer.newBuilder().setResponse(response).build()
+        val guildHandleApplyResp = guildActorManager.handleGuildApplyApproval(
+            guildActor.state,
+            centerGuildHandleApplyAsk.playerId,
+            centerGuildHandleApplyAsk.request,
+        )
+        return CenterGuildHandleApplyAnswer.newBuilder().setResponse(guildHandleApplyResp).build()
     }
 
     /*
      功能：返回当前公会的成员、申请等详情。
      */
-    suspend fun handleGuildInfo(actor: GuildActor): CenterGuildInfoAnswer {
-        val response = guildActorManager.handleGuildInfo(actor.state)
-        return CenterGuildInfoAnswer.newBuilder().setResponse(response).build()
+    suspend fun handleGuildInfo(guildActor: GuildActor): CenterGuildInfoAnswer {
+        val guildInfoResp = guildActorManager.handleGuildInfo(guildActor.state)
+        return CenterGuildInfoAnswer.newBuilder().setResponse(guildInfoResp).build()
     }
 
     /*
      功能：校验操作者权限，移除目标成员并同步其公会归属。
      */
     suspend fun handleGuildKick(
-        actor: GuildActor,
-        ask: CenterGuildKickAsk,
+        guildActor: GuildActor,
+        centerGuildKickAsk: CenterGuildKickAsk,
     ): CenterGuildKickAnswer {
-        val response = guildActorManager.handleGuildKick(actor.state, ask.playerId, ask.request)
-        return CenterGuildKickAnswer.newBuilder().setResponse(response).build()
+        val guildKickResp = guildActorManager.handleGuildKick(
+            guildActor.state,
+            centerGuildKickAsk.playerId,
+            centerGuildKickAsk.request,
+        )
+        return CenterGuildKickAnswer.newBuilder().setResponse(guildKickResp).build()
     }
 
     /*
      功能：处理成员主动退会并更新公会归属。
      */
-    suspend fun handleGuildLeave(actor: GuildActor, ask: CenterGuildLeaveAsk): CenterGuildLeaveAnswer {
-        val response = guildActorManager.handleGuildLeave(actor.state, ask.playerId)
-        return CenterGuildLeaveAnswer.newBuilder().setResponse(response).build()
+    suspend fun handleGuildLeave(
+        guildActor: GuildActor,
+        centerGuildLeaveAsk: CenterGuildLeaveAsk,
+    ): CenterGuildLeaveAnswer {
+        val guildLeaveResp = guildActorManager.handleGuildLeave(guildActor.state, centerGuildLeaveAsk.playerId)
+        return CenterGuildLeaveAnswer.newBuilder().setResponse(guildLeaveResp).build()
     }
 
     /*
      功能：根据筛选条件查询同区服公会索引，返回本服公会列表。
      */
     suspend fun handleGuildList(
-        actor: GuildManagerActor,
-        ask: CenterGuildListAsk,
+        guildManagerActor: GuildManagerActor,
+        centerGuildListAsk: CenterGuildListAsk,
     ): CenterGuildListAnswer {
-        val response = guildIndexManager.handleGuildList(actor, ask.playerId, ask.request)
-        return CenterGuildListAnswer.newBuilder().setResponse(response).build()
+        val guildListResp = guildIndexManager.handleGuildList(
+            guildManagerActor,
+            centerGuildListAsk.playerId,
+            centerGuildListAsk.request,
+        )
+        return CenterGuildListAnswer.newBuilder().setResponse(guildListResp).build()
     }
 
     /*
      功能：校验操作者权限并更新成员职级。
      */
     suspend fun handleGuildSetRole(
-        actor: GuildActor,
-        ask: CenterGuildSetRoleAsk,
+        guildActor: GuildActor,
+        centerGuildSetRoleAsk: CenterGuildSetRoleAsk,
     ): CenterGuildSetRoleAnswer {
-        val response = guildActorManager.handleGuildSetRole(actor.state, ask.playerId, ask.request)
-        return CenterGuildSetRoleAnswer.newBuilder().setResponse(response).build()
+        val guildSetRoleResp = guildActorManager.handleGuildSetRole(
+            guildActor.state,
+            centerGuildSetRoleAsk.playerId,
+            centerGuildSetRoleAsk.request,
+        )
+        return CenterGuildSetRoleAnswer.newBuilder().setResponse(guildSetRoleResp).build()
     }
 
     /*
      功能：将会长职级转交给指定成员并刷新公会资料。
      */
     suspend fun handleGuildTransfer(
-        actor: GuildActor,
-        ask: CenterGuildTransferAsk,
+        guildActor: GuildActor,
+        centerGuildTransferAsk: CenterGuildTransferAsk,
     ): CenterGuildTransferAnswer {
-        val response = guildActorManager.handleGuildTransfer(actor.state, ask.playerId, ask.request)
-        return CenterGuildTransferAnswer.newBuilder().setResponse(response).build()
+        val guildTransferResp = guildActorManager.handleGuildTransfer(
+            guildActor.state,
+            centerGuildTransferAsk.playerId,
+            centerGuildTransferAsk.request,
+        )
+        return CenterGuildTransferAnswer.newBuilder().setResponse(guildTransferResp).build()
     }
 
     /*
      功能：校验管理权限并更新公会公告。
      */
     suspend fun handleGuildUpdateNotice(
-        actor: GuildActor,
-        ask: CenterGuildUpdateNoticeAsk,
+        guildActor: GuildActor,
+        centerGuildUpdateNoticeAsk: CenterGuildUpdateNoticeAsk,
     ): CenterGuildUpdateNoticeAnswer {
-        val response = guildActorManager.handleGuildUpdateNotice(actor.state, ask.playerId, ask.request)
-        return CenterGuildUpdateNoticeAnswer.newBuilder().setResponse(response).build()
+        val guildUpdateNoticeResp = guildActorManager.handleGuildUpdateNotice(
+            guildActor.state,
+            centerGuildUpdateNoticeAsk.playerId,
+            centerGuildUpdateNoticeAsk.request,
+        )
+        return CenterGuildUpdateNoticeAnswer.newBuilder().setResponse(guildUpdateNoticeResp).build()
     }
 
     /*
      功能：校验管理权限并更新公会入会设置。
      */
     suspend fun handleGuildUpdateSetting(
-        actor: GuildActor,
-        ask: CenterGuildUpdateSettingAsk,
+        guildActor: GuildActor,
+        centerGuildUpdateSettingAsk: CenterGuildUpdateSettingAsk,
     ): CenterGuildUpdateSettingAnswer {
-        val response = guildActorManager.handleGuildUpdateSetting(actor.state, ask.playerId, ask.request)
-        return CenterGuildUpdateSettingAnswer.newBuilder().setResponse(response).build()
+        val guildUpdateSettingResp = guildActorManager.handleGuildUpdateSetting(
+            guildActor.state,
+            centerGuildUpdateSettingAsk.playerId,
+            centerGuildUpdateSettingAsk.request,
+        )
+        return CenterGuildUpdateSettingAnswer.newBuilder().setResponse(guildUpdateSettingResp).build()
     }
 
     /*
      功能：移除已经失效的入会申请。
      */
     suspend fun handleGuildClearPendingApply(
-        actor: GuildActor,
-        request: GuildClearApplyAsk,
+        guildActor: GuildActor,
+        guildClearApplyAsk: GuildClearApplyAsk,
     ): GuildClearApplyAnswer {
-        return guildActorManager.handleGuildClearPendingApply(actor, request)
+        return guildActorManager.handleGuildClearPendingApply(guildActor, guildClearApplyAsk)
     }
 
     /*
      功能：从 MongoDB 加载目标公会文档并初始化公会 Actor。
      */
     suspend fun handleGuildInit(
-        actor: GuildActor,
-        request: GuildInitAsk,
+        guildActor: GuildActor,
+        guildInitAsk: GuildInitAsk,
     ): GuildInitAnswer {
-        return guildActorManager.handleGuildInit(actor, request)
+        return guildActorManager.handleGuildInit(guildActor, guildInitAsk)
     }
 
     /*
      功能：通过全局公会索引串行确认玩家归属，防止重复入会。
      */
     suspend fun handleGuildManagerCommitJoin(
-        actor: GuildManagerActor,
-        request: GuildCommitJoinAsk,
+        guildManagerActor: GuildManagerActor,
+        guildCommitJoinAsk: GuildCommitJoinAsk,
     ): GuildCommitJoinAnswer {
-        return guildIndexManager.handleGuildManagerCommitJoin(actor, request)
+        return guildIndexManager.handleGuildManagerCommitJoin(guildManagerActor, guildCommitJoinAsk)
     }
 
     /*
      功能：从数据库重建公会与成员的全局索引。
      */
     suspend fun handleGuildManagerInitIndex(
-        actor: GuildManagerActor,
+        guildManagerActor: GuildManagerActor,
     ): GuildManagerInitAnswer {
-        return guildIndexManager.handleGuildManagerInitIndex(actor)
+        return guildIndexManager.handleGuildManagerInitIndex(guildManagerActor)
     }
 
     /*
      功能：根据玩家 ID 查询所属公会的 ID 和名称。
      */
     fun handleGuildManagerLookupPlayerGuild(
-        actor: GuildManagerActor,
-        request: GuildPlayerLookupAsk,
+        guildManagerActor: GuildManagerActor,
+        guildPlayerLookupAsk: GuildPlayerLookupAsk,
     ): GuildPlayerLookupAnswer {
-        return guildIndexManager.handleGuildManagerLookupPlayerGuild(actor, request)
+        return guildIndexManager.handleGuildManagerLookupPlayerGuild(guildManagerActor, guildPlayerLookupAsk)
     }
 
     /*
      功能：在全局索引中登记玩家待处理的入会申请。
      */
     fun handleGuildManagerRecordApply(
-        actor: GuildManagerActor,
-        request: GuildRecordApplyAsk,
+        guildManagerActor: GuildManagerActor,
+        guildRecordApplyAsk: GuildRecordApplyAsk,
     ): GuildRecordApplyAnswer {
-        return guildIndexManager.handleGuildManagerRecordApply(actor, request)
+        return guildIndexManager.handleGuildManagerRecordApply(guildManagerActor, guildRecordApplyAsk)
     }
 
     /*
      功能：同步公会变更以更新全局公会索引。
      */
     suspend fun handleGuildManagerSyncIndex(
-        actor: GuildManagerActor,
-        request: GuildManagerSyncAsk,
+        guildManagerActor: GuildManagerActor,
+        guildManagerSyncAsk: GuildManagerSyncAsk,
     ): GuildManagerSyncAnswer {
-        return guildIndexManager.handleGuildManagerSyncIndex(actor, request)
+        return guildIndexManager.handleGuildManagerSyncIndex(guildManagerActor, guildManagerSyncAsk)
     }
 
     /*
      功能：将读取公会聊天历史交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorChatHistory(request: CenterGuildChatHistoryAsk): CenterGuildChatHistoryAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorChatHistory(
+        centerGuildChatHistoryAsk: CenterGuildChatHistoryAsk,
+    ): CenterGuildChatHistoryAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildChatHistoryAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildChatHistoryAnswer.newBuilder()
                 .setResponse(ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNoGuild).setChannel(ChatChannel.ChatGuild))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildChatHistoryAsk)
             ?: CenterGuildChatHistoryAnswer.newBuilder()
                 .setResponse(ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNoGuild).setChannel(ChatChannel.ChatGuild))
                 .build()
@@ -342,14 +386,14 @@ object GuildService : IService {
     /*
      功能：将发送公会聊天消息交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorChatSend(request: CenterGuildChatSendAsk): CenterGuildChatSendAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorChatSend(centerGuildChatSendAsk: CenterGuildChatSendAsk): CenterGuildChatSendAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildChatSendAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNoGuild))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildChatSendAsk)
             ?: CenterGuildChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNoGuild))
                 .build()
@@ -358,14 +402,14 @@ object GuildService : IService {
     /*
      功能：将申请加入公会交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorApply(request: CenterGuildApplyAsk): CenterGuildApplyAnswer {
-        val guildId = request.request.guildId
+    suspend fun callGuildActorApply(centerGuildApplyAsk: CenterGuildApplyAsk): CenterGuildApplyAnswer {
+        val guildId = centerGuildApplyAsk.request.guildId
         if (guildId == 0L) {
             return CenterGuildApplyAnswer.newBuilder()
                 .setResponse(GuildApplyResp.newBuilder().setCode(ErrorCode.GuildNotFound))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildApplyAsk)
             ?: CenterGuildApplyAnswer.newBuilder()
                 .setResponse(GuildApplyResp.newBuilder().setCode(ErrorCode.GuildNotFound))
                 .build()
@@ -374,8 +418,8 @@ object GuildService : IService {
     /*
      功能：将创建公会交给 GuildManagerActor 串行处理。
      */
-    suspend fun callGuildManagerActorCreate(request: CenterGuildCreateAsk): CenterGuildCreateAnswer {
-        return actorManagerService.callProto(GuildManagerActorId, request)
+    suspend fun callGuildManagerActorCreate(centerGuildCreateAsk: CenterGuildCreateAsk): CenterGuildCreateAnswer {
+        return actorManagerService.callProto(GuildManagerActorId, centerGuildCreateAsk)
             ?: CenterGuildCreateAnswer.newBuilder()
                 .setResponse(GuildCreateResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -384,14 +428,14 @@ object GuildService : IService {
     /*
      功能：将解散公会交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorDisband(request: CenterGuildDisbandAsk): CenterGuildDisbandAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorDisband(centerGuildDisbandAsk: CenterGuildDisbandAsk): CenterGuildDisbandAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildDisbandAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildDisbandAnswer.newBuilder()
                 .setResponse(GuildDisbandResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildDisbandAsk)
             ?: CenterGuildDisbandAnswer.newBuilder()
                 .setResponse(GuildDisbandResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -400,14 +444,16 @@ object GuildService : IService {
     /*
      功能：将审批入会申请交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorHandleApply(request: CenterGuildHandleApplyAsk): CenterGuildHandleApplyAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorHandleApply(
+        centerGuildHandleApplyAsk: CenterGuildHandleApplyAsk,
+    ): CenterGuildHandleApplyAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildHandleApplyAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildHandleApplyAnswer.newBuilder()
                 .setResponse(GuildHandleApplyResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildHandleApplyAsk)
             ?: CenterGuildHandleApplyAnswer.newBuilder()
                 .setResponse(GuildHandleApplyResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -416,14 +462,14 @@ object GuildService : IService {
     /*
      功能：将查询我的公会详情交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorInfo(request: CenterGuildInfoAsk): CenterGuildInfoAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorInfo(centerGuildInfoAsk: CenterGuildInfoAsk): CenterGuildInfoAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildInfoAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildInfoAnswer.newBuilder()
                 .setResponse(GuildInfoResp.newBuilder().setCode(ErrorCode.ErrOk))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildInfoAsk)
             ?: CenterGuildInfoAnswer.newBuilder()
                 .setResponse(GuildInfoResp.newBuilder().setCode(ErrorCode.ErrOk))
                 .build()
@@ -432,14 +478,14 @@ object GuildService : IService {
     /*
      功能：将踢出公会成员交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorKick(request: CenterGuildKickAsk): CenterGuildKickAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorKick(centerGuildKickAsk: CenterGuildKickAsk): CenterGuildKickAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildKickAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildKickAnswer.newBuilder()
                 .setResponse(GuildKickResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildKickAsk)
             ?: CenterGuildKickAnswer.newBuilder()
                 .setResponse(GuildKickResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -448,14 +494,14 @@ object GuildService : IService {
     /*
      功能：将主动退出公会交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorLeave(request: CenterGuildLeaveAsk): CenterGuildLeaveAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorLeave(centerGuildLeaveAsk: CenterGuildLeaveAsk): CenterGuildLeaveAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildLeaveAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildLeaveAnswer.newBuilder()
                 .setResponse(GuildLeaveResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildLeaveAsk)
             ?: CenterGuildLeaveAnswer.newBuilder()
                 .setResponse(GuildLeaveResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -464,8 +510,8 @@ object GuildService : IService {
     /*
      功能：将获取公会列表或搜索交给 GuildManagerActor 串行处理。
      */
-    suspend fun callGuildManagerActorList(request: CenterGuildListAsk): CenterGuildListAnswer {
-        return actorManagerService.callProto(GuildManagerActorId, request)
+    suspend fun callGuildManagerActorList(centerGuildListAsk: CenterGuildListAsk): CenterGuildListAnswer {
+        return actorManagerService.callProto(GuildManagerActorId, centerGuildListAsk)
             ?: CenterGuildListAnswer.newBuilder()
                 .setResponse(GuildListResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -474,14 +520,14 @@ object GuildService : IService {
     /*
      功能：将设置成员职级交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorSetRole(request: CenterGuildSetRoleAsk): CenterGuildSetRoleAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorSetRole(centerGuildSetRoleAsk: CenterGuildSetRoleAsk): CenterGuildSetRoleAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildSetRoleAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildSetRoleAnswer.newBuilder()
                 .setResponse(GuildSetRoleResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildSetRoleAsk)
             ?: CenterGuildSetRoleAnswer.newBuilder()
                 .setResponse(GuildSetRoleResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -490,14 +536,14 @@ object GuildService : IService {
     /*
      功能：将转让会长交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorTransfer(request: CenterGuildTransferAsk): CenterGuildTransferAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorTransfer(centerGuildTransferAsk: CenterGuildTransferAsk): CenterGuildTransferAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildTransferAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildTransferAnswer.newBuilder()
                 .setResponse(GuildTransferResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildTransferAsk)
             ?: CenterGuildTransferAnswer.newBuilder()
                 .setResponse(GuildTransferResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -506,14 +552,16 @@ object GuildService : IService {
     /*
      功能：将修改公会公告交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorUpdateNotice(request: CenterGuildUpdateNoticeAsk): CenterGuildUpdateNoticeAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorUpdateNotice(
+        centerGuildUpdateNoticeAsk: CenterGuildUpdateNoticeAsk,
+    ): CenterGuildUpdateNoticeAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildUpdateNoticeAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildUpdateNoticeAnswer.newBuilder()
                 .setResponse(GuildUpdateNoticeResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildUpdateNoticeAsk)
             ?: CenterGuildUpdateNoticeAnswer.newBuilder()
                 .setResponse(GuildUpdateNoticeResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -522,14 +570,16 @@ object GuildService : IService {
     /*
      功能：将修改公会设置交给 GuildActor 串行处理。
      */
-    suspend fun callGuildActorUpdateSetting(request: CenterGuildUpdateSettingAsk): CenterGuildUpdateSettingAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorUpdateSetting(
+        centerGuildUpdateSettingAsk: CenterGuildUpdateSettingAsk,
+    ): CenterGuildUpdateSettingAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerGuildUpdateSettingAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterGuildUpdateSettingAnswer.newBuilder()
                 .setResponse(GuildUpdateSettingResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerGuildUpdateSettingAsk)
             ?: CenterGuildUpdateSettingAnswer.newBuilder()
                 .setResponse(GuildUpdateSettingResp.newBuilder().setCode(ErrorCode.GuildNotIn))
                 .build()
@@ -539,43 +589,45 @@ object GuildService : IService {
      功能：在 GuildActor 邮箱内处理 SLG 联盟帮助队列操作。
      */
     suspend fun handleSlgGuildHelpOp(
-        actor: GuildActor,
-        request: CenterSlgGuildHelpOpAsk,
+        guildActor: GuildActor,
+        centerSlgGuildHelpOpAsk: CenterSlgGuildHelpOpAsk,
     ): CenterSlgGuildHelpOpAnswer {
-        return guildActorManager.handleSlgGuildHelpOp(actor.state, request)
+        return guildActorManager.handleSlgGuildHelpOp(guildActor.state, centerSlgGuildHelpOpAsk)
     }
 
     /*
      功能：在 GuildActor 邮箱内处理 SLG 联盟科技捐献。
      */
     suspend fun handleSlgGuildTechDonate(
-        actor: GuildActor,
-        request: CenterSlgGuildTechDonateAsk,
+        guildActor: GuildActor,
+        centerSlgGuildTechDonateAsk: CenterSlgGuildTechDonateAsk,
     ): CenterSlgGuildTechDonateAnswer {
-        return guildActorManager.handleSlgGuildTechDonate(actor.state, request)
+        return guildActorManager.handleSlgGuildTechDonate(guildActor.state, centerSlgGuildTechDonateAsk)
     }
 
     /*
      功能：将 SLG 联盟帮助操作路由至目标 GuildActor 串行处理。
      */
-    suspend fun callGuildActorSlgHelpOp(request: CenterSlgGuildHelpOpAsk): CenterSlgGuildHelpOpAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorSlgHelpOp(centerSlgGuildHelpOpAsk: CenterSlgGuildHelpOpAsk): CenterSlgGuildHelpOpAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerSlgGuildHelpOpAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterSlgGuildHelpOpAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerSlgGuildHelpOpAsk)
             ?: CenterSlgGuildHelpOpAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
     }
 
     /*
      功能：将 SLG 联盟科技捐献路由至目标 GuildActor 串行处理。
      */
-    suspend fun callGuildActorSlgTechDonate(request: CenterSlgGuildTechDonateAsk): CenterSlgGuildTechDonateAnswer {
-        val guildId = callGuildManagerActorLookupPlayerGuild(request.playerId).guildId
+    suspend fun callGuildActorSlgTechDonate(
+        centerSlgGuildTechDonateAsk: CenterSlgGuildTechDonateAsk,
+    ): CenterSlgGuildTechDonateAnswer {
+        val guildId = callGuildManagerActorLookupPlayerGuild(centerSlgGuildTechDonateAsk.playerId).guildId
         if (guildId == 0L) {
             return CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
         }
-        return actorManagerService.callProto(GuildActorId(guildId), request)
+        return actorManagerService.callProto(GuildActorId(guildId), centerSlgGuildTechDonateAsk)
             ?: CenterSlgGuildTechDonateAnswer.newBuilder().setCode(ErrorCode.GuildNotIn).build()
     }
 }

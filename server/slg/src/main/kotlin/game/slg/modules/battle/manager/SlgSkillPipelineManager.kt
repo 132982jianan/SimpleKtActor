@@ -70,26 +70,26 @@ class SlgSkillPipelineManager : IService {
         }
         // 2. 逐个校验触发条件、选取目标与效果配置，并写入冷却/触发标记
         var castedAny = false
-        for (skillCfg in skills) {
+        for (skillConfig in skills) {
             if (!caster.isAlive) {
                 break
             }
-            if (!checkTriggerCondition(state, caster, skillCfg, random)) {
+            if (!checkTriggerCondition(state, caster, skillConfig, random)) {
                 continue
             }
-            val targets = selectTargets(state, caster, primaryTarget, skillCfg)
+            val targets = selectTargets(state, caster, primaryTarget, skillConfig)
             if (targets.isEmpty()) {
                 continue
             }
-            val effects = SlgSkillConfigModule.getSkillEffects(skillCfg.skillId)
+            val effects = SlgSkillConfigModule.getSkillEffects(skillConfig.skillId)
             if (effects.isEmpty()) {
                 continue
             }
-            if (skillCfg.cooldownRounds > 0) {
-                caster.skillId2CooldownMap[skillCfg.skillId] = skillCfg.cooldownRounds
+            if (skillConfig.cooldownRounds > 0) {
+                caster.skillId2CooldownMap[skillConfig.skillId] = skillConfig.cooldownRounds
             }
-            if (skillCfg.triggerTiming == ESlgSkillTrigger.on_hp_below) {
-                caster.triggeredHpBelowSkillIds.add(skillCfg.skillId)
+            if (skillConfig.triggerTiming == ESlgSkillTrigger.on_hp_below) {
+                caster.triggeredHpBelowSkillIds.add(skillConfig.skillId)
             }
             // 3. 执行技能原子效果、追加战报日志，满怒主动大招每拍仅施放一次
             caster.skillCastCount += 1
@@ -98,13 +98,13 @@ class SlgSkillPipelineManager : IService {
                 caster = caster,
                 primaryTarget = primaryTarget,
                 selectedTargets = targets,
-                skillCfg = skillCfg,
+                skillConfig = skillConfig,
                 effects = effects,
                 events = events,
                 random = random,
             )
             if (state.battleLogs.size < 40) {
-                state.battleLogs.add("第${state.round}拍 ${caster.ownerName} 施放【${skillCfg.name}】命中 ${targets.size} 支目标")
+                state.battleLogs.add("第${state.round}拍 ${caster.ownerName} 施放【${skillConfig.name}】命中 ${targets.size} 支目标")
             }
             castedAny = true
             if (triggerTiming == ESlgSkillTrigger.on_rage_full) {
@@ -121,13 +121,13 @@ class SlgSkillPipelineManager : IService {
         state: SlgBattleActorState,
         caster: SlgBattleUnit,
         primaryTarget: SlgBattleUnit?,
-        skillCfg: SlgSkillConfig,
+        skillConfig: SlgSkillConfig,
     ): List<SlgBattleUnit> {
         // 1. 解析目标数量上限与空间覆盖半径
-        val limit = skillCfg.maxTargets.coerceAtLeast(1)
-        val radius = skillCfg.aoeRadiusX100.coerceAtLeast(200).toDouble()
+        val limit = skillConfig.maxTargets.coerceAtLeast(1)
+        val radius = skillConfig.aoeRadiusX100.coerceAtLeast(200).toDouble()
         // 2. 按目标选择器类型（自身/当前目标/圆形/扇形/友方 AOE）筛选并按距离截断
-        return when (skillCfg.targetType) {
+        return when (skillConfig.targetType) {
             ESlgSkillTarget.self -> listOf(caster)
             ESlgSkillTarget.current_target -> {
                 val target = primaryTarget?.takeIf { it.isAlive }
@@ -139,33 +139,33 @@ class SlgSkillPipelineManager : IService {
                 state.unitId2UnitMap.values
                     .filter { it.isAlive && it.side != caster.side }
                     .map { it to hypot((it.x100 - anchor.x100).toDouble(), (it.y100 - anchor.y100).toDouble()) }
-                    .filter { (_, dist) -> dist <= radius }
-                    .sortedBy { (_, dist) -> dist }
+                    .filter { (_, distance) -> distance <= radius }
+                    .sortedBy { (_, distance) -> distance }
                     .take(limit)
                     .map { (unit, _) -> unit }
             }
             ESlgSkillTarget.enemy_aoe_fan -> {
                 val anchor = primaryTarget?.takeIf { it.isAlive } ?: findNearestEnemy(state, caster) ?: return emptyList()
                 val baseAngle = atan2((anchor.y100 - caster.y100).toDouble(), (anchor.x100 - caster.x100).toDouble())
-                val maxHalfConeRad = Math.toRadians(60.0)
+                val maxHalfConeRadians = Math.toRadians(60.0)
                 state.unitId2UnitMap.values
                     .filter { it.isAlive && it.side != caster.side }
                     .map { it to hypot((it.x100 - caster.x100).toDouble(), (it.y100 - caster.y100).toDouble()) }
-                    .filter { (enemy, dist) ->
-                        if (dist > radius) {
+                    .filter { (enemy, distance) ->
+                        if (distance > radius) {
                             return@filter false
                         }
-                        if (enemy.entityId == anchor.entityId || dist < 1.0) {
+                        if (enemy.entityId == anchor.entityId || distance < 1.0) {
                             return@filter true
                         }
-                        val ang = atan2((enemy.y100 - caster.y100).toDouble(), (enemy.x100 - caster.x100).toDouble())
-                        var diff = kotlin.math.abs(ang - baseAngle)
-                        if (diff > Math.PI) {
-                            diff = 2.0 * Math.PI - diff
+                        val angle = atan2((enemy.y100 - caster.y100).toDouble(), (enemy.x100 - caster.x100).toDouble())
+                        var angleDiff = kotlin.math.abs(angle - baseAngle)
+                        if (angleDiff > Math.PI) {
+                            angleDiff = 2.0 * Math.PI - angleDiff
                         }
-                        diff <= maxHalfConeRad
+                        angleDiff <= maxHalfConeRadians
                     }
-                    .sortedBy { (_, dist) -> dist }
+                    .sortedBy { (_, distance) -> distance }
                     .take(limit)
                     .map { (unit, _) -> unit }
             }
@@ -173,8 +173,8 @@ class SlgSkillPipelineManager : IService {
                 state.unitId2UnitMap.values
                     .filter { it.isAlive && it.side == caster.side }
                     .map { it to hypot((it.x100 - caster.x100).toDouble(), (it.y100 - caster.y100).toDouble()) }
-                    .filter { (_, dist) -> dist <= radius }
-                    .sortedBy { (_, dist) -> dist }
+                    .filter { (_, distance) -> distance <= radius }
+                    .sortedBy { (_, distance) -> distance }
                     .take(limit)
                     .map { (unit, _) -> unit }
             }
@@ -192,13 +192,13 @@ class SlgSkillPipelineManager : IService {
         if (triggerTiming == ESlgSkillTrigger.on_rage_full) {
             val slotCount = unit.heroSnapshots.size
             for (offset in 0 until slotCount) {
-                val idx = (unit.nextActiveHeroSlot + offset) % slotCount
-                val hero = unit.heroSnapshots[idx]
-                val heroCfg = SlgHeroConfigModule.getConfig(hero.heroId) ?: continue
-                val skillCfg = SlgSkillConfigModule.getSkill(heroCfg.activeSkillId) ?: continue
-                if (skillCfg.triggerTiming == triggerTiming) {
-                    result.add(skillCfg)
-                    unit.nextActiveHeroSlot = (idx + 1) % slotCount
+                val slotIndex = (unit.nextActiveHeroSlot + offset) % slotCount
+                val hero = unit.heroSnapshots[slotIndex]
+                val heroConfig = SlgHeroConfigModule.getConfig(hero.heroId) ?: continue
+                val skillConfig = SlgSkillConfigModule.getSkill(heroConfig.activeSkillId) ?: continue
+                if (skillConfig.triggerTiming == triggerTiming) {
+                    result.add(skillConfig)
+                    unit.nextActiveHeroSlot = (slotIndex + 1) % slotCount
                     break
                 }
             }
@@ -206,12 +206,12 @@ class SlgSkillPipelineManager : IService {
         }
         // 3. 其余触发时机遍历全部英雄收集匹配的主动与被动技能
         for (hero in unit.heroSnapshots) {
-            val heroCfg = SlgHeroConfigModule.getConfig(hero.heroId) ?: continue
-            val active = SlgSkillConfigModule.getSkill(heroCfg.activeSkillId)
+            val heroConfig = SlgHeroConfigModule.getConfig(hero.heroId) ?: continue
+            val active = SlgSkillConfigModule.getSkill(heroConfig.activeSkillId)
             if (active != null && active.triggerTiming == triggerTiming) {
                 result.add(active)
             }
-            val passive = SlgSkillConfigModule.getSkill(heroCfg.passiveSkillId)
+            val passive = SlgSkillConfigModule.getSkill(heroConfig.passiveSkillId)
             if (passive != null && passive.triggerTiming == triggerTiming) {
                 result.add(passive)
             }
@@ -222,34 +222,34 @@ class SlgSkillPipelineManager : IService {
     private fun checkTriggerCondition(
         state: SlgBattleActorState,
         caster: SlgBattleUnit,
-        skillCfg: SlgSkillConfig,
+        skillConfig: SlgSkillConfig,
         random: Random,
     ): Boolean {
         // 1. 校验兵种限制与技能冷却状态
-        if (skillCfg.unitClassLimit != ESlgUnitClass.all && skillCfg.unitClassLimit != caster.unitClass) {
+        if (skillConfig.unitClassLimit != ESlgUnitClass.all && skillConfig.unitClassLimit != caster.unitClass) {
             return false
         }
-        if ((caster.skillId2CooldownMap[skillCfg.skillId] ?: 0) > 0) {
+        if ((caster.skillId2CooldownMap[skillConfig.skillId] ?: 0) > 0) {
             return false
         }
         // 2. 校验低血量一次性阈值与周期拍间隔条件
-        if (skillCfg.triggerTiming == ESlgSkillTrigger.on_hp_below) {
-            if (caster.triggeredHpBelowSkillIds.contains(skillCfg.skillId)) {
+        if (skillConfig.triggerTiming == ESlgSkillTrigger.on_hp_below) {
+            if (caster.triggeredHpBelowSkillIds.contains(skillConfig.skillId)) {
                 return false
             }
             val hpPct = if (caster.initTroops <= 0) 0 else (caster.currentTroops * 100) / caster.initTroops
-            if (hpPct > skillCfg.triggerParam) {
+            if (hpPct > skillConfig.triggerParam) {
                 return false
             }
         }
-        if (skillCfg.triggerTiming == ESlgSkillTrigger.on_round_tick) {
-            val interval = skillCfg.triggerParam.coerceAtLeast(1)
+        if (skillConfig.triggerTiming == ESlgSkillTrigger.on_round_tick) {
+            val interval = skillConfig.triggerParam.coerceAtLeast(1)
             if (state.round <= 0 || state.round % interval != 0) {
                 return false
             }
         }
         // 3. 判定技能概率触发检定
-        if (skillCfg.chancePct < 100 && random.nextInt(100) >= skillCfg.chancePct) {
+        if (skillConfig.chancePct < 100 && random.nextInt(100) >= skillConfig.chancePct) {
             return false
         }
         return true

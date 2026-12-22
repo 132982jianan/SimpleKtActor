@@ -141,11 +141,11 @@ object TaskService : IService {
     /*
      功能：离线五子棋对局结算复用同一套计数型与状态型任务推进链路，返回更新后的玩家主档。
      */
-    fun recordOfflineGomokuSettlement(profile: DbPlayer, settlement: GameGomokuSettleAsk): DbPlayer {
+    fun recordOfflineGomokuSettlement(profile: DbPlayer, gameGomokuSettleAsk: GameGomokuSettleAsk): DbPlayer {
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromGomoku(
             player = null,
-            settlement = settlement,
+            settlement = gameGomokuSettleAsk,
             nowMillis = nowMillis,
         )
         return applyOfflineSettledEvent(profile, settledEvent, nowMillis)
@@ -154,11 +154,11 @@ object TaskService : IService {
     /*
      功能：离线斗地主对局结算复用同一套计数型与状态型任务推进链路，返回更新后的玩家主档。
      */
-    fun recordOfflineDdzSettlement(profile: DbPlayer, settlement: GameDdzSettleAsk): DbPlayer {
+    fun recordOfflineDdzSettlement(profile: DbPlayer, gameDdzSettleAsk: GameDdzSettleAsk): DbPlayer {
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromDdz(
             player = null,
-            settlement = settlement,
+            settlement = gameDdzSettleAsk,
             nowMillis = nowMillis,
         )
         return applyOfflineSettledEvent(profile, settledEvent, nowMillis)
@@ -167,11 +167,11 @@ object TaskService : IService {
     /*
      功能：离线经典麻将对局结算复用同一套计数型与状态型任务推进链路，返回更新后的玩家主档。
      */
-    fun recordOfflineMjSettlement(profile: DbPlayer, settlement: GameMjSettleAsk): DbPlayer {
+    fun recordOfflineMjSettlement(profile: DbPlayer, gameMjSettleAsk: GameMjSettleAsk): DbPlayer {
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromMahjong(
             player = null,
-            settlement = settlement,
+            settlement = gameMjSettleAsk,
             nowMillis = nowMillis,
         )
         return applyOfflineSettledEvent(profile, settledEvent, nowMillis)
@@ -211,23 +211,23 @@ object TaskService : IService {
     /*
      功能：离线英雄峡谷终局结算复用同一套计数型与状态型任务推进链路（含对局数/胜场/击杀助攻/推塔），返回更新后的玩家主档。
      */
-    fun recordOfflineMobaSettlement(profile: DbPlayer, settlement: GameMobaSettleAsk): DbPlayer {
+    fun recordOfflineMobaSettlement(profile: DbPlayer, gameMobaSettleAsk: GameMobaSettleAsk): DbPlayer {
         // 1. 推进 MOBA 离线终局对局数与胜场等通用结算任务
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromMoba(
             player = null,
-            settlement = settlement,
+            settlement = gameMobaSettleAsk,
             nowMillis = nowMillis,
         )
         var currentProfile = applyOfflineSettledEvent(profile, settledEvent, nowMillis)
         // 2. 若本局包含击杀助攻或推塔统计，继续推进对应专项计数任务
-        val killAssist = settlement.kills + settlement.assists
-        if (killAssist > 0 || settlement.towersDestroyed > 0) {
+        val killAssistCount = gameMobaSettleAsk.kills + gameMobaSettleAsk.assists
+        if (killAssistCount > 0 || gameMobaSettleAsk.towersDestroyed > 0) {
             val mobaEvent = PlayerMobaStatsEventData(
                 player = null,
-                killAssistCount = killAssist,
-                towersDestroyed = settlement.towersDestroyed,
-                happenedAtMillis = if (settlement.endedAtMillis > 0L) settlement.endedAtMillis else nowMillis,
+                killAssistCount = killAssistCount,
+                towersDestroyed = gameMobaSettleAsk.towersDestroyed,
+                happenedAtMillis = if (gameMobaSettleAsk.endedAtMillis > 0L) gameMobaSettleAsk.endedAtMillis else nowMillis,
             )
             val taskEventList = taskCountManager.createTaskTypeCountEventDataList(mobaEvent)
             for (taskEvent in taskEventList) {
@@ -279,11 +279,11 @@ object TaskService : IService {
     /*
      功能：在玩家邮箱内校验周期、领取任务与活跃度档位奖励，并同步最新豆数与榜单。
      */
-    suspend fun handleTaskClaim(player: Player, request: TaskClaimReq) {
+    suspend fun handleTaskClaim(player: Player, taskClaimReq: TaskClaimReq) {
         // 1. 执行任务/活跃度领奖校验与发奖，并更新内存玩家档案
         val nowMillis = GameClock.nowMillis()
         val profileBeforeClaim = player.dbPlayer
-        val (errorCode, profileAfterClaim) = taskManager.claim(profileBeforeClaim, request, nowMillis)
+        val (errorCode, profileAfterClaim) = taskManager.claim(profileBeforeClaim, taskClaimReq, nowMillis)
         if (profileAfterClaim !== profileBeforeClaim) {
             player.dbPlayer = profileAfterClaim
         }

@@ -13,7 +13,7 @@ class MsgDdzMatchStartHandler : AbsPlayerRequestHandler<Player, DdzMatchStartReq
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: DdzMatchStartReq) {
-        ddzService.handleDdzMatchStart(player, request)
+    override suspend fun handlePlayerRequest(player: Player, ddzMatchStartReq: DdzMatchStartReq) {
+        ddzService.handleDdzMatchStart(player, ddzMatchStartReq)
     }
 }

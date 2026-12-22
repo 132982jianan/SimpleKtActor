@@ -27,7 +27,7 @@ object DeleteGlobalMailController : IResourceHandler<DeleteGlobalMailController.
     /*
      功能：处理撤回指定全服邮件模板的 HTTP 请求并返回操作结果。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): SendMailResponse {
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, requestBody: Unit): SendMailResponse {
         return insightMailService.deleteGlobalMail(path.globalMailId)
     }
 }

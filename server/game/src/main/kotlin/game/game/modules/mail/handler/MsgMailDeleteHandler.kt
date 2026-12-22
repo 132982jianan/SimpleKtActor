@@ -13,7 +13,7 @@ object MsgMailDeleteHandler : AbsPlayerRequestHandler<Player, MailDeleteReq>() {
     private val mailService: MailService
         get() = SingletonFactory.getInst(MailService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: MailDeleteReq) {
-        mailService.handleMailDelete(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, mailDeleteReq: MailDeleteReq) {
+        mailService.handleMailDelete(player, mailDeleteReq)
     }
 }

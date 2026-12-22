@@ -43,15 +43,15 @@ object FishService : IService {
     /*
      功能：查询指定捕鱼场次的活跃房间列表。
      */
-    suspend fun handleFishRoomList(player: Player, request: FishRoomListReq) {
-        fishRoomProxyManager.handleFishRoomList(player, request)
+    suspend fun handleFishRoomList(player: Player, fishRoomListReq: FishRoomListReq) {
+        fishRoomProxyManager.handleFishRoomList(player, fishRoomListReq)
     }
 
     /*
      功能：处理玩家快速进房或加入指定捕鱼房间请求（默认观战态）。
      */
-    suspend fun handleFishJoinRoom(player: Player, request: FishJoinRoomReq) {
-        fishRoomProxyManager.handleFishJoinRoom(player, request)
+    suspend fun handleFishJoinRoom(player: Player, fishJoinRoomReq: FishJoinRoomReq) {
+        fishRoomProxyManager.handleFishJoinRoom(player, fishJoinRoomReq)
     }
 
     /*
@@ -64,8 +64,8 @@ object FishService : IService {
     /*
      功能：处理玩家入座、一键入座或换座请求（含 Seat-Escrow 子弹托管与失败回滚）。
      */
-    suspend fun handleFishSitDown(player: Player, request: FishSitDownReq) {
-        fishRoomProxyManager.handleFishSitDown(player, request)
+    suspend fun handleFishSitDown(player: Player, fishSitDownReq: FishSitDownReq) {
+        fishRoomProxyManager.handleFishSitDown(player, fishSitDownReq)
     }
 
     /*
@@ -78,15 +78,15 @@ object FishService : IService {
     /*
      功能：处理在座玩家切换炮台倍率请求。
      */
-    suspend fun handleFishSwitchCannon(player: Player, request: FishSwitchCannonReq) {
-        fishRoomProxyManager.handleFishSwitchCannon(player, request)
+    suspend fun handleFishSwitchCannon(player: Player, fishSwitchCannonReq: FishSwitchCannonReq) {
+        fishRoomProxyManager.handleFishSwitchCannon(player, fishSwitchCannonReq)
     }
 
     /*
      功能：处理在座玩家发射炮弹请求。
      */
-    suspend fun handleFishFire(player: Player, request: FishFireReq) {
-        fishRoomProxyManager.handleFishFire(player, request)
+    suspend fun handleFishFire(player: Player, fishFireReq: FishFireReq) {
+        fishRoomProxyManager.handleFishFire(player, fishFireReq)
     }
 
     /*
@@ -99,8 +99,8 @@ object FishService : IService {
     /*
      功能：消耗大厅豆子购买炮塔子弹包。
      */
-    suspend fun handleFishBuyBullet(player: Player, request: FishBuyBulletReq) {
-        fishShopManager.handleFishBuyBullet(player, request)
+    suspend fun handleFishBuyBullet(player: Player, fishBuyBulletReq: FishBuyBulletReq) {
+        fishShopManager.handleFishBuyBullet(player, fishBuyBulletReq)
     }
 
     /*
@@ -113,41 +113,41 @@ object FishService : IService {
     /*
      功能：发送捕鱼房间聊天消息。
      */
-    suspend fun handleFishRoomChatSend(player: Player, request: ChatSendReq) {
-        fishRoomProxyManager.handleFishRoomChatSend(player, request)
+    suspend fun handleFishRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+        fishRoomProxyManager.handleFishRoomChatSend(player, chatSendReq)
     }
 
     /*
      功能：在在线玩家 PlayerActor 邮箱内串行入账捕鱼周期批量收益与任务进度。
      */
     suspend fun applyOnlineFishRewardBatch(
-        actor: PlayerActor,
-        ask: GameFishRewardBatchAsk,
+        playerActor: PlayerActor,
+        gameFishRewardBatchAsk: GameFishRewardBatchAsk,
     ): GameFishRewardBatchAnswer {
-        return fishSettleManager.applyOnlineRewardBatch(actor, ask)
+        return fishSettleManager.applyOnlineRewardBatch(playerActor, gameFishRewardBatchAsk)
     }
 
     /*
      功能：离线玩家捕鱼收益入账兜底落库。
      */
-    suspend fun applyOfflineFishRewardBatch(ask: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
-        return fishSettleManager.applyOfflineRewardBatch(ask)
+    suspend fun applyOfflineFishRewardBatch(gameFishRewardBatchAsk: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
+        return fishSettleManager.applyOfflineRewardBatch(gameFishRewardBatchAsk)
     }
 
     /*
      功能：在在线玩家 PlayerActor 邮箱内执行挂机/断线超时/停服离座退弹结清。
      */
     suspend fun applyOnlineFishSeatLeaveSettle(
-        actor: PlayerActor,
-        ask: GameFishSeatLeaveSettleAsk,
+        playerActor: PlayerActor,
+        gameFishSeatLeaveSettleAsk: GameFishSeatLeaveSettleAsk,
     ): GameFishSeatLeaveSettleAnswer {
-        return fishSettleManager.applyOnlineSeatLeaveSettle(actor, ask)
+        return fishSettleManager.applyOnlineSeatLeaveSettle(playerActor, gameFishSeatLeaveSettleAsk)
     }
 
     /*
      功能：离线玩家捕鱼离座退弹与未结清收益兜底落库。
      */
-    suspend fun applyOfflineFishSeatLeaveSettle(ask: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer {
-        return fishSettleManager.applyOfflineSeatLeaveSettle(ask)
+    suspend fun applyOfflineFishSeatLeaveSettle(gameFishSeatLeaveSettleAsk: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer {
+        return fishSettleManager.applyOfflineSeatLeaveSettle(gameFishSeatLeaveSettleAsk)
     }
 }

@@ -13,7 +13,7 @@ object MsgBallSplitHandler : AbsPlayerRequestHandler<Player, BallSplitReq>() {
     private val ballService: BallService
         get() = SingletonFactory.getInst(BallService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: BallSplitReq) {
-        ballService.handleSplit(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, ballSplitReq: BallSplitReq) {
+        ballService.handleSplit(player, ballSplitReq)
     }
 }

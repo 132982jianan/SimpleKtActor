@@ -139,11 +139,11 @@ class SlgBattleEngineTest {
         // 测试护盾优先吸收普通伤害，而真实伤害穿透护盾直接扣兵
         target.shieldPool = 5000
         val beforeTroops = target.currentTroops
-        effectManager.applyDamage(state, caster, target, factorX100 = 100, isTrueDamage = false, multiTargetIdx = 0, random = Random(7))
+        effectManager.applyDamage(state, caster, target, factorX100 = 100, isTrueDamage = false, multiTargetIndex = 0, random = Random(7))
         assertTrue(target.shieldPool < 5000, "普通伤害应优先消耗护盾池")
         assertEquals(beforeTroops, target.currentTroops, "护盾充足时兵力不应受损")
 
-        effectManager.applyDamage(state, caster, target, factorX100 = 100, isTrueDamage = true, multiTargetIdx = 0, random = Random(7))
+        effectManager.applyDamage(state, caster, target, factorX100 = 100, isTrueDamage = true, multiTargetIndex = 0, random = Random(7))
         assertTrue(target.currentTroops < beforeTroops, "真实伤害应无视护盾直接扣除兵力")
     }
 

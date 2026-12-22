@@ -13,7 +13,7 @@ class MsgMjHuHandler : AbsPlayerRequestHandler<Player, MjHuReq>() {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjHuReq) {
+    override suspend fun handlePlayerRequest(player: Player, mjHuReq: MjHuReq) {
         mjService.handleMjHu(player)
     }
 }

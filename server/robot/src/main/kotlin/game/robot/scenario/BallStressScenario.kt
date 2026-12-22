@@ -54,7 +54,7 @@ class BallStressScenario(
      * 功能：运行单个机器人的全生命周期压测，直到到达目标持续时长或协程取消。
      */
     suspend fun runRobot(robotIndex: Int, prefix: String, durationSec: Int) {
-        val state = RobotSessionState(robotIndex = robotIndex, loginName = "${prefix}_${robotIndex}")
+        val sessionState = RobotSessionState(robotIndex = robotIndex, loginName = "${prefix}_${robotIndex}")
         val disconnected = AtomicBoolean(false)
         val loginStartMs = System.currentTimeMillis()
         lateinit var client: RobotWsClient
@@ -62,14 +62,14 @@ class BallStressScenario(
         client = RobotWsClient(
             eventLoopGroup = eventLoopGroup,
             scope = scope,
-            onMessage = { msg ->
-                handleIncomingMessage(msg, state, client, loginStartMs)
+            onMessage = { clientMsg ->
+                handleIncomingMessage(clientMsg, sessionState, client, loginStartMs)
             },
             onDisconnect = { cause ->
                 if (disconnected.compareAndSet(false, true)) {
-                    metrics.onDisconnected(state.loggedIn, state.inBallRoom)
+                    metrics.onDisconnected(sessionState.loggedIn, sessionState.inBallRoom)
                     if (cause != null) {
-                        logger.debug { "机器人 ${state.loginName} 连接异常断开: ${cause.message}" }
+                        logger.debug { "机器人 ${sessionState.loginName} 连接异常断开: ${cause.message}" }
                     }
                 }
             },
@@ -83,9 +83,9 @@ class BallStressScenario(
             }
             client.connect(wsUrl)
             metrics.onConnected()
-        } catch (ex: Exception) {
+        } catch (exception: Exception) {
             metrics.onConnectFailure()
-            logger.warn { "机器人 ${state.loginName} 连接失败: ${ex.message}" }
+            logger.warn { "机器人 ${sessionState.loginName} 连接失败: ${exception.message}" }
             client.close()
             return
         }
@@ -95,7 +95,7 @@ class BallStressScenario(
             MsgId.MsgAccountLoginReq,
             AccountLoginReq.newBuilder()
                 .setLoginType(LoginType.LoginDebug)
-                .setLoginName(state.loginName)
+                .setLoginName(sessionState.loginName)
                 .setToken("")
                 .build(),
         )
@@ -105,34 +105,34 @@ class BallStressScenario(
         while (scope.isActive && System.currentTimeMillis() < endAtMs && client.isConnected()) {
             delay(250L)
             stepCounter++
-            if (state.inBallRoom && state.ballRoomId > 0L) {
-                driveBallActions(state, client, stepCounter)
-            } else if (state.loggedIn && !state.matchingBall && stepCounter % 16 == 0) {
-                requestBallMatch(state, client)
+            if (sessionState.inBallRoom && sessionState.ballRoomId > 0L) {
+                driveBallActions(sessionState, client, stepCounter)
+            } else if (sessionState.loggedIn && !sessionState.matchingBall && stepCounter % 16 == 0) {
+                requestBallMatch(sessionState, client)
             }
         }
 
         if (disconnected.compareAndSet(false, true)) {
-            metrics.onDisconnected(state.loggedIn, state.inBallRoom)
+            metrics.onDisconnected(sessionState.loggedIn, sessionState.inBallRoom)
         }
         client.close()
     }
 
     private fun handleIncomingMessage(
-        msg: ClientMsg,
-        state: RobotSessionState,
+        clientMsg: ClientMsg,
+        sessionState: RobotSessionState,
         client: RobotWsClient,
         loginStartMs: Long,
     ) {
-        when (msg.msgId) {
+        when (clientMsg.msgId) {
             MsgId.MsgAccountLoginResp -> {
-                val resp = AccountLoginResp.parseFrom(msg.body)
-                state.accountId = resp.accountId
+                val accountLoginResp = AccountLoginResp.parseFrom(clientMsg.body)
+                sessionState.accountId = accountLoginResp.accountId
                 client.sendProto(MsgId.MsgSectorListReq, SectorListReq.getDefaultInstance())
             }
             MsgId.MsgAccountFailPush -> {
-                val push = AccountFailPush.parseFrom(msg.body)
-                metrics.recordError(push.code)
+                val accountFailPush = AccountFailPush.parseFrom(clientMsg.body)
+                metrics.recordError(accountFailPush.code)
             }
             MsgId.MsgSectorListResp -> {
                 client.sendProto(
@@ -141,58 +141,58 @@ class BallStressScenario(
                 )
             }
             MsgId.MsgPlayerLoginResp -> {
-                val resp = PlayerLoginResp.parseFrom(msg.body)
-                if (resp.code != ErrorCode.ErrOk) {
-                    metrics.recordError(resp.code)
+                val playerLoginResp = PlayerLoginResp.parseFrom(clientMsg.body)
+                if (playerLoginResp.code != ErrorCode.ErrOk) {
+                    metrics.recordError(playerLoginResp.code)
                     return
                 }
-                if (!state.loggedIn) {
-                    state.loggedIn = true
-                    state.playerId = resp.player.playerId
+                if (!sessionState.loggedIn) {
+                    sessionState.loggedIn = true
+                    sessionState.playerId = playerLoginResp.player.playerId
                     metrics.onLoginSuccess(System.currentTimeMillis() - loginStartMs)
                 }
-                if (!state.mailChecked) {
-                    state.mailChecked = true
+                if (!sessionState.mailChecked) {
+                    sessionState.mailChecked = true
                     client.sendProto(MsgId.MsgMailListReq, MailListReq.getDefaultInstance())
                 }
                 client.sendProto(MsgId.MsgBallTierListReq, BallTierListReq.getDefaultInstance())
-                requestBallMatch(state, client)
+                requestBallMatch(sessionState, client)
             }
             MsgId.MsgMailListResp -> {
-                val resp = MailListResp.parseFrom(msg.body)
-                if (resp.code != ErrorCode.ErrOk) {
-                    metrics.recordError(resp.code)
+                val mailListResp = MailListResp.parseFrom(clientMsg.body)
+                if (mailListResp.code != ErrorCode.ErrOk) {
+                    metrics.recordError(mailListResp.code)
                     return
                 }
-                if (resp.unclaimedCount > 0) {
+                if (mailListResp.unclaimedCount > 0) {
                     client.sendProto(MsgId.MsgMailClaimReq, MailClaimReq.getDefaultInstance())
                 }
             }
             MsgId.MsgMailClaimResp -> {
-                val resp = MailClaimResp.parseFrom(msg.body)
-                if (resp.code == ErrorCode.ErrOk) {
-                    metrics.onMailClaimed(resp.updatedMailsCount)
+                val mailClaimResp = MailClaimResp.parseFrom(clientMsg.body)
+                if (mailClaimResp.code == ErrorCode.ErrOk) {
+                    metrics.onMailClaimed(mailClaimResp.updatedMailsCount)
                     client.sendProto(MsgId.MsgMailDeleteReq, MailDeleteReq.getDefaultInstance())
                 } else {
-                    metrics.recordError(resp.code)
+                    metrics.recordError(mailClaimResp.code)
                 }
             }
             MsgId.MsgBallMatchStartResp -> {
-                val resp = BallMatchStartResp.parseFrom(msg.body)
-                if (resp.code == ErrorCode.ErrOk) {
-                    state.matchingBall = true
+                val ballMatchStartResp = BallMatchStartResp.parseFrom(clientMsg.body)
+                if (ballMatchStartResp.code == ErrorCode.ErrOk) {
+                    sessionState.matchingBall = true
                 } else {
-                    state.matchingBall = false
-                    metrics.recordError(resp.code)
+                    sessionState.matchingBall = false
+                    metrics.recordError(ballMatchStartResp.code)
                 }
             }
             MsgId.MsgBallMatchSuccessPush -> {
-                val push = BallMatchSuccessPush.parseFrom(msg.body)
-                enterBallRoom(state, push.roomId)
+                val ballMatchSuccessPush = BallMatchSuccessPush.parseFrom(clientMsg.body)
+                enterBallRoom(sessionState, ballMatchSuccessPush.roomId)
             }
             MsgId.MsgBallRoomSnapshotPush -> {
-                val snap = BallRoomSnapshotPush.parseFrom(msg.body)
-                enterBallRoom(state, snap.roomId)
+                val ballRoomSnapshotPush = BallRoomSnapshotPush.parseFrom(clientMsg.body)
+                enterBallRoom(sessionState, ballRoomSnapshotPush.roomId)
             }
             MsgId.MsgBallAoiSyncPush -> {
                 metrics.onAoiFrame()
@@ -201,15 +201,15 @@ class BallStressScenario(
                 metrics.onRankSync()
             }
             MsgId.MsgBallGameOverPush -> {
-                BallGameOverPush.parseFrom(msg.body)
-                if (state.inBallRoom) {
-                    state.inBallRoom = false
-                    state.ballRoomId = 0L
+                BallGameOverPush.parseFrom(clientMsg.body)
+                if (sessionState.inBallRoom) {
+                    sessionState.inBallRoom = false
+                    sessionState.ballRoomId = 0L
                     metrics.onLeaveRoom()
                 }
                 metrics.onGameFinished()
-                state.matchingBall = false
-                requestBallMatch(state, client)
+                sessionState.matchingBall = false
+                requestBallMatch(sessionState, client)
             }
             else -> {
                 // 其余常规推送无需压测脚本额外响应
@@ -217,18 +217,18 @@ class BallStressScenario(
         }
     }
 
-    private fun enterBallRoom(state: RobotSessionState, roomId: Long) {
-        state.matchingBall = false
-        state.ballRoomId = roomId
-        if (!state.inBallRoom) {
-            state.inBallRoom = true
-            state.dirAngleRad = Random.nextDouble(0.0, Math.PI * 2.0)
+    private fun enterBallRoom(sessionState: RobotSessionState, roomId: Long) {
+        sessionState.matchingBall = false
+        sessionState.ballRoomId = roomId
+        if (!sessionState.inBallRoom) {
+            sessionState.inBallRoom = true
+            sessionState.dirAngleRad = Random.nextDouble(0.0, Math.PI * 2.0)
             metrics.onEnterRoom()
         }
     }
 
-    private fun requestBallMatch(state: RobotSessionState, client: RobotWsClient) {
-        state.matchingBall = true
+    private fun requestBallMatch(sessionState: RobotSessionState, client: RobotWsClient) {
+        sessionState.matchingBall = true
         client.sendProto(
             MsgId.MsgBallMatchStartReq,
             BallMatchStartReq.newBuilder()
@@ -238,17 +238,17 @@ class BallStressScenario(
         )
     }
 
-    private fun driveBallActions(state: RobotSessionState, client: RobotWsClient, stepCounter: Int) {
+    private fun driveBallActions(sessionState: RobotSessionState, client: RobotWsClient, stepCounter: Int) {
         // 每 0.75 秒随机微调方向角，模拟玩家平滑游走
         if (stepCounter % 3 == 0) {
-            state.dirAngleRad += Random.nextDouble(-0.9, 0.9)
+            sessionState.dirAngleRad += Random.nextDouble(-0.9, 0.9)
         }
-        val dx = cos(state.dirAngleRad).toFloat()
-        val dy = sin(state.dirAngleRad).toFloat()
+        val dx = cos(sessionState.dirAngleRad).toFloat()
+        val dy = sin(sessionState.dirAngleRad).toFloat()
         client.sendProto(
             MsgId.MsgBallMoveDirReq,
             BallMoveDirReq.newBuilder()
-                .setRoomId(state.ballRoomId)
+                .setRoomId(sessionState.ballRoomId)
                 .setDirX(dx)
                 .setDirY(dy)
                 .setSpeedRatio(1.0f)
@@ -260,7 +260,7 @@ class BallStressScenario(
         if (stepCounter % 24 == 0 && Random.nextInt(100) < 40) {
             client.sendProto(
                 MsgId.MsgBallSplitReq,
-                BallSplitReq.newBuilder().setRoomId(state.ballRoomId).build(),
+                BallSplitReq.newBuilder().setRoomId(sessionState.ballRoomId).build(),
             )
             metrics.onSplitSent()
         }
@@ -269,7 +269,7 @@ class BallStressScenario(
         if (stepCounter % 16 == 8 && Random.nextInt(100) < 35) {
             client.sendProto(
                 MsgId.MsgBallEjectReq,
-                BallEjectReq.newBuilder().setRoomId(state.ballRoomId).build(),
+                BallEjectReq.newBuilder().setRoomId(sessionState.ballRoomId).build(),
             )
             metrics.onEjectSent()
         }

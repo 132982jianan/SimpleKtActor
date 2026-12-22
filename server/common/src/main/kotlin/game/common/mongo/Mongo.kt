@@ -29,17 +29,17 @@ object Mongo {
                 ),
             )
             .applyConnectionString(ConnectionString(mongoConfig.uri))
-            .applyToConnectionPoolSettings { pool ->
-                pool.maxSize(100)
-                pool.minSize(5)
-                pool.maxConnecting(10)
-                pool.maxWaitTime(5, TimeUnit.SECONDS)
-                pool.maxConnectionIdleTime(30, TimeUnit.SECONDS)
-                pool.maxConnectionLifeTime(1800, TimeUnit.SECONDS)
+            .applyToConnectionPoolSettings { connectionPoolBuilder ->
+                connectionPoolBuilder.maxSize(100)
+                connectionPoolBuilder.minSize(5)
+                connectionPoolBuilder.maxConnecting(10)
+                connectionPoolBuilder.maxWaitTime(5, TimeUnit.SECONDS)
+                connectionPoolBuilder.maxConnectionIdleTime(30, TimeUnit.SECONDS)
+                connectionPoolBuilder.maxConnectionLifeTime(1800, TimeUnit.SECONDS)
             }
-            .applyToSocketSettings { socket ->
-                socket.connectTimeout(10, TimeUnit.SECONDS)
-                socket.readTimeout(30, TimeUnit.SECONDS)
+            .applyToSocketSettings { socketSettingsBuilder ->
+                socketSettingsBuilder.connectTimeout(10, TimeUnit.SECONDS)
+                socketSettingsBuilder.readTimeout(30, TimeUnit.SECONDS)
             }
             .build()
 
@@ -57,8 +57,8 @@ object Mongo {
         try {
             mongoClient?.close()
             logger.info { "MongoDB 连接已关闭" }
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 MongoDB 连接异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 MongoDB 连接异常" }
         }
     }
 }

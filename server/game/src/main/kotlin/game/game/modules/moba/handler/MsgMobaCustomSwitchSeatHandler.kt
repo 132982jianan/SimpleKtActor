@@ -13,7 +13,7 @@ class MsgMobaCustomSwitchSeatHandler : AbsPlayerRequestHandler<Player, MobaCusto
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaCustomSwitchSeatReq) {
-        mobaService.handleCustomSwitchSeat(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaCustomSwitchSeatReq: MobaCustomSwitchSeatReq) {
+        mobaService.handleCustomSwitchSeat(player, mobaCustomSwitchSeatReq)
     }
 }

@@ -286,23 +286,23 @@ object TaskManager : IService {
     /**
      * 领取单条任务、单个活跃度档位或当前页全部可领取奖励。
      */
-    fun claim(profile: DbPlayer, request: TaskClaimReq, nowMillis: Long): Pair<ErrorCode, DbPlayer> {
+    fun claim(profile: DbPlayer, taskClaimReq: TaskClaimReq, nowMillis: Long): Pair<ErrorCode, DbPlayer> {
         // 1. 刷新周期并校验请求的周期归属、周期起点与领取类型合法性
-        val taskOwnerEnum = EnumTaskOwner.fromPeriod(request.period)
+        val taskOwnerEnum = EnumTaskOwner.fromPeriod(taskClaimReq.period)
             ?: return ErrorCode.ErrInvalidParam to profile
         val taskOwner = taskOwnerEnum.owner
         val refreshedProfile = refreshPlayerAllTask(profile, nowMillis)
         val currentCycle = cycleAt(taskOwner, nowMillis)
         val expectedPeriodStart = currentCycle.periodStart?.toString() ?: ""
 
-        if (request.periodStart != expectedPeriodStart) {
+        if (taskClaimReq.periodStart != expectedPeriodStart) {
             return ErrorCode.TaskPeriodExpired to refreshedProfile
         }
-        val claimAll = request.kind == TaskClaimKind.TaskClaimAll
+        val claimAll = taskClaimReq.kind == TaskClaimKind.TaskClaimAll
         val validKind = claimAll ||
-            request.kind == TaskClaimKind.TaskClaimItem ||
-            request.kind == TaskClaimKind.TaskClaimTier
-        if (!validKind || (claimAll && request.rewardId != 0)) {
+            taskClaimReq.kind == TaskClaimKind.TaskClaimItem ||
+            taskClaimReq.kind == TaskClaimKind.TaskClaimTier
+        if (!validKind || (claimAll && taskClaimReq.rewardId != 0)) {
             return ErrorCode.ErrInvalidParam to refreshedProfile
         }
 
@@ -314,7 +314,7 @@ object TaskManager : IService {
 
         val claimableTasks = enabledTasks.filter { taskConfig ->
             val matchRequest = claimAll ||
-                (request.kind == TaskClaimKind.TaskClaimItem && taskConfig.taskId == request.rewardId)
+                (taskClaimReq.kind == TaskClaimKind.TaskClaimItem && taskConfig.taskId == taskClaimReq.rewardId)
             val taskInfo = ownerProgress.tasks[taskConfig.taskId]
             matchRequest && taskInfo != null && taskInfo.status == EnumTaskStatus.CLAIMABLE.value
         }
@@ -327,7 +327,7 @@ object TaskManager : IService {
 
         val claimableTiers = activityTiers.filter { tierConfig ->
             val matchRequest = claimAll ||
-                (request.kind == TaskClaimKind.TaskClaimTier && tierConfig.tierId == request.rewardId)
+                (taskClaimReq.kind == TaskClaimKind.TaskClaimTier && tierConfig.tierId == taskClaimReq.rewardId)
             matchRequest &&
                 tierConfig.tierId !in ownerProgress.claimedTiers &&
                 nextActivity >= tierConfig.threshold

@@ -73,14 +73,14 @@ object DdzRoomTimerManager : IService {
      功能：处理 DdzRoomTurnTimeoutAsk；严格校验 turnSeq 防止与玩家压哨操作竞态。
      */
     suspend fun handleTurnTimeout(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         expectedTurnSeq: Int,
     ) {
         // 1. 校验房间状态与 turnSeq 序号，过滤过期超时事件
-        if (!actor.hasState()) {
+        if (!ddzRoomActor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = ddzRoomActor.state
         if (state.finished || state.turnState.phase == DdzPhase.DdzPhaseFinished) {
             return
         }
@@ -93,7 +93,7 @@ object DdzRoomTimerManager : IService {
         if (!currentPlayer.trustee) {
             setPlayerTrustee(state, currentPlayer, enabled = true)
         }
-        executeAutoAction(actor, currentPlayer)
+        executeAutoAction(ddzRoomActor, currentPlayer)
     }
 
     /*
@@ -122,11 +122,11 @@ object DdzRoomTimerManager : IService {
      功能：执行当前行动座位的智能托管代打动作（结合牌力叫分、胜率最优首出/跟牌、队友配合与炸弹时机）。
      */
     private suspend fun executeAutoAction(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         currentPlayer: DdzRoomPlayerState,
     ) {
         // 1. 根据当前牌局阶段分流托管决策逻辑
-        val state = actor.state
+        val state = ddzRoomActor.state
         val turnState = state.turnState
         when (turnState.phase) {
             DdzPhase.DdzPhaseBidding -> {
@@ -136,7 +136,7 @@ object DdzRoomTimerManager : IService {
                     currentHighestBid = turnState.highestBid,
                     bidTurnsCompleted = turnState.bidTurnsCompleted,
                 )
-                ddzRoomPlayManager.executeBid(actor, currentPlayer, bidScore = smartBid, autoTrustee = true)
+                ddzRoomPlayManager.executeBid(ddzRoomActor, currentPlayer, bidScore = smartBid, autoTrustee = true)
             }
             DdzPhase.DdzPhasePlaying -> {
                 // 2. 出牌阶段区分自由首出与跟牌压制，分别调用托管出牌或过牌
@@ -144,7 +144,7 @@ object DdzRoomTimerManager : IService {
                 if (mustLead) {
                     val chosenLead = ddzAutoPlayManager.chooseLeadPlay(state, currentPlayer)
                     if (chosenLead.isNotEmpty()) {
-                        ddzRoomPlayManager.executePlay(actor, currentPlayer, chosenLead, autoTrustee = true)
+                        ddzRoomPlayManager.executePlay(ddzRoomActor, currentPlayer, chosenLead, autoTrustee = true)
                     }
                 } else {
                     val lastPattern = turnState.lastPattern
@@ -154,9 +154,9 @@ object DdzRoomTimerManager : IService {
                         null
                     }
                     if (chosenFollow != null && chosenFollow.isNotEmpty()) {
-                        ddzRoomPlayManager.executePlay(actor, currentPlayer, chosenFollow, autoTrustee = true)
+                        ddzRoomPlayManager.executePlay(ddzRoomActor, currentPlayer, chosenFollow, autoTrustee = true)
                     } else {
-                        ddzRoomPlayManager.executePass(actor, currentPlayer, autoTrustee = true)
+                        ddzRoomPlayManager.executePass(ddzRoomActor, currentPlayer, autoTrustee = true)
                     }
                 }
             }

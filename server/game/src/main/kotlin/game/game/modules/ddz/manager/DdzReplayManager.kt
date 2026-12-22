@@ -37,30 +37,30 @@ object DdzReplayManager : IService {
      */
     suspend fun handleDdzReplayList(player: Player) {
         // 1. 从归档服务查询该玩家近 72 小时内的斗地主回放并转换为摘要协议
-        val response = try {
+        val ddzReplayListResp = try {
             val replays = ddzReplayArchiveService.listForPlayer(player.playerId)
-            val builder = DdzReplayListResp.newBuilder().setCode(ErrorCode.ErrOk)
+            val ddzReplayListRespBuilder = DdzReplayListResp.newBuilder().setCode(ErrorCode.ErrOk)
             for (replay in replays) {
-                builder.addGames(toSummaryProto(replay))
+                ddzReplayListRespBuilder.addGames(toSummaryProto(replay))
             }
-            builder.build()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            logger.error(failure) { "查询斗地主历史回放列表失败: playerId=${player.playerId}" }
+            ddzReplayListRespBuilder.build()
+        } catch (cancellationException: CancellationException) {
+            throw cancellationException
+        } catch (exception: Exception) {
+            logger.error(exception) { "查询斗地主历史回放列表失败: playerId=${player.playerId}" }
             DdzReplayListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
         // 2. 向客户端推送历史回放列表响应
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, ddzReplayListResp)
     }
 
     /*
      功能：按回放 ID 校验玩家参与身份与 72 小时有效期，组装完整明牌回放并推送给客户端。
      */
-    suspend fun handleDdzReplayPlay(player: Player, request: DdzReplayPlayReq) {
+    suspend fun handleDdzReplayPlay(player: Player, ddzReplayPlayReq: DdzReplayPlayReq) {
         // 1. 按回放 ID 查询并校验归属与有效期，存在时组装完整明牌回放协议
-        val replayId = request.replayId
-        val response = try {
+        val replayId = ddzReplayPlayReq.replayId
+        val ddzReplayPlayResp = try {
             val replay = ddzReplayArchiveService.findForPlayer(player.playerId, replayId)
             if (replay == null) {
                 DdzReplayPlayResp.newBuilder()
@@ -70,24 +70,24 @@ object DdzReplayManager : IService {
             } else {
                 toPlayResponseProto(replay)
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            logger.error(failure) { "查询斗地主单局回放失败: replayId=$replayId, playerId=${player.playerId}" }
+        } catch (cancellationException: CancellationException) {
+            throw cancellationException
+        } catch (exception: Exception) {
+            logger.error(exception) { "查询斗地主单局回放失败: replayId=$replayId, playerId=${player.playerId}" }
             DdzReplayPlayResp.newBuilder()
                 .setCode(ErrorCode.ErrServerBusy)
                 .setReplayId(replayId)
                 .build()
         }
         // 2. 向客户端推送单局回放响应
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, ddzReplayPlayResp)
     }
 
     private fun toSummaryProto(replay: DbDdzReplay): DdzReplaySummary {
         // 1. 计算回放过期时间戳并填充牌局基础结算元数据
         val endedAtMillis = replay.endedAt.toEpochMilliseconds()
         val expiresAtMillis = endedAtMillis + DdzReplayArchiveService.retention.inWholeMilliseconds
-        val builder = DdzReplaySummary.newBuilder()
+        val ddzReplaySummaryBuilder = DdzReplaySummary.newBuilder()
             .setReplayId(replay._id)
             .setTierId(replay.tierId)
             .setTierName(replay.tierName)
@@ -100,7 +100,7 @@ object DdzReplayManager : IService {
             .setSpringType(DdzSpringType.forNumber(replay.springType) ?: DdzSpringType.DdzSpringNone)
         // 2. 逐座位填充三方玩家的身份与豆子/积分盈亏摘要
         for (seat in replay.players) {
-            builder.addSeats(
+            ddzReplaySummaryBuilder.addSeats(
                 DdzReplaySeat.newBuilder()
                     .setSeat(seat.seat)
                     .setPlayerId(seat.playerId)
@@ -111,12 +111,12 @@ object DdzReplayManager : IService {
                     .build(),
             )
         }
-        return builder.build()
+        return ddzReplaySummaryBuilder.build()
     }
 
     private fun toPlayResponseProto(replay: DbDdzReplay): DdzReplayPlayResp {
         // 1. 填充牌局摘要、底牌与首叫座位基础信息
-        val builder = DdzReplayPlayResp.newBuilder()
+        val ddzReplayPlayRespBuilder = DdzReplayPlayResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setReplayId(replay._id)
             .setSummary(toSummaryProto(replay))
@@ -124,7 +124,7 @@ object DdzReplayManager : IService {
             .setFirstBidSeat(replay.firstBidSeat)
         // 2. 填充三方初始明牌手牌列表
         for (hand in replay.initialHands) {
-            builder.addInitialHands(
+            ddzReplayPlayRespBuilder.addInitialHands(
                 DdzReplayInitialHand.newBuilder()
                     .setSeat(hand.seat)
                     .addAllCards(hand.cards)
@@ -133,7 +133,7 @@ object DdzReplayManager : IService {
         }
         // 3. 按出牌顺序填充完整叫分与出牌动作流水
         for (action in replay.actions) {
-            builder.addActions(
+            ddzReplayPlayRespBuilder.addActions(
                 DdzReplayAction.newBuilder()
                     .setKind(DdzReplayActionKind.forNumber(action.kind) ?: DdzReplayActionKind.DdzReplayUnknown)
                     .setSeat(action.seat)
@@ -145,6 +145,6 @@ object DdzReplayManager : IService {
                     .build(),
             )
         }
-        return builder.build()
+        return ddzReplayPlayRespBuilder.build()
     }
 }

@@ -13,7 +13,7 @@ class MsgMjChiHandler : AbsPlayerRequestHandler<Player, MjChiReq>() {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjChiReq) {
-        mjService.handleMjChi(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mjChiReq: MjChiReq) {
+        mjService.handleMjChi(player, mjChiReq)
     }
 }

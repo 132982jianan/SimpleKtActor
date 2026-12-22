@@ -33,22 +33,22 @@ object AccountService : IService {
     /*
      功能：受理账号登录占位与跨服互踢。
      */
-    suspend fun callAccountActorLogin(request: GameAccountLoginAsk): GameAccountLoginAnswer {
-        return accountActorManager.callAccountActorLogin(request)
+    suspend fun callAccountActorLogin(gameAccountLoginAsk: GameAccountLoginAsk): GameAccountLoginAnswer {
+        return accountActorManager.callAccountActorLogin(gameAccountLoginAsk)
     }
 
     /*
      功能：受理账号断线或正常登出。
      */
-    suspend fun callAccountActorLogout(request: GameAccountLogoutAsk): GameAccountLogoutAnswer {
-        return accountActorManager.callAccountActorLogout(request)
+    suspend fun callAccountActorLogout(gameAccountLogoutAsk: GameAccountLogoutAsk): GameAccountLogoutAnswer {
+        return accountActorManager.callAccountActorLogout(gameAccountLogoutAsk)
     }
 
     /*
      功能：受理客户端上行消息并路由至选服或 PlayerService。
      */
-    fun postAccountActorClientMsg(request: GameClientMsgAsk): GameClientMsgAnswer {
-        return accountActorManager.postAccountActorClientMsg(request)
+    fun postAccountActorClientMsg(gameClientMsgAsk: GameClientMsgAsk): GameClientMsgAnswer {
+        return accountActorManager.postAccountActorClientMsg(gameClientMsgAsk)
     }
 
     /*
@@ -62,17 +62,17 @@ object AccountService : IService {
      功能：在 AccountActor 邮箱内校验会话并将心跳转发给已登录的 PlayerActor。
      */
     fun handleAccountHeartbeat(
-        actor: AccountActor,
-        req: AccountHeartbeatAsk,
+        accountActor: AccountActor,
+        accountHeartbeatAsk: AccountHeartbeatAsk,
     ) {
-        accountActorManager.handleHeartbeat(actor, req)
+        accountActorManager.handleHeartbeat(accountActor, accountHeartbeatAsk)
     }
 
     /*
      功能：跨 Game 互踢旧在线账号。
      */
-    suspend fun callAccountActorKick(request: GameKickAccountAsk): GameKickAccountAnswer {
-        return accountActorManager.callAccountActorKick(request)
+    suspend fun callAccountActorKick(gameKickAccountAsk: GameKickAccountAsk): GameKickAccountAnswer {
+        return accountActorManager.callAccountActorKick(gameKickAccountAsk)
     }
 
     /*
@@ -86,17 +86,17 @@ object AccountService : IService {
      功能：校验所选区服并通过玩家 Actor 登录角色。
      */
     suspend fun handlePlayerLogin(
-        actor: AccountActor,
-        request: PlayerLoginReq,
+        accountActor: AccountActor,
+        playerLoginReq: PlayerLoginReq,
     ) {
-        accountActorManager.handlePlayerLogin(actor, request)
+        accountActorManager.handlePlayerLogin(accountActor, playerLoginReq)
     }
 
     /*
      功能：返回可进入的多区服列表（含本账号唯一角色的当前归属区服摘要）。
      */
-    suspend fun handleSectorList(state: AccountActorState) {
-        accountActorManager.handleSectorList(state)
+    suspend fun handleSectorList(accountActorState: AccountActorState) {
+        accountActorManager.handleSectorList(accountActorState)
     }
 
     /*
@@ -104,61 +104,61 @@ object AccountService : IService {
      */
     suspend fun callAccountCommitMigrate(
         accountId: String,
-        request: AccountCommitMigrateAsk,
+        accountCommitMigrateAsk: AccountCommitMigrateAsk,
     ): AccountCommitMigrateAnswer {
-        return accountActorManager.callAccountCommitMigrate(accountId, request)
+        return accountActorManager.callAccountCommitMigrate(accountId, accountCommitMigrateAsk)
     }
 
     /*
      功能：在 AccountActor 邮箱内执行永久迁服的账号区服字段改写。
      */
     suspend fun handleAccountCommitMigrate(
-        actor: AccountActor,
-        request: AccountCommitMigrateAsk,
+        accountActor: AccountActor,
+        accountCommitMigrateAsk: AccountCommitMigrateAsk,
     ): AccountCommitMigrateAnswer {
-        return accountActorManager.handleCommitMigrate(actor, request)
+        return accountActorManager.handleCommitMigrate(accountActor, accountCommitMigrateAsk)
     }
 
     /*
      功能：在账号 Actor 邮箱内分发当前会话的玩家请求。
      */
     suspend fun dispatchAccountRequest(
-        actor: AccountActor,
-        req: GameClientMsgAsk,
+        accountActor: AccountActor,
+        gameClientMsgAsk: GameClientMsgAsk,
     ) {
-        accountActorManager.handleClientMsg(actor, req)
+        accountActorManager.handleClientMsg(accountActor, gameClientMsgAsk)
     }
 
     /*
      功能：校验账号登录并建立当前 Game 会话的账号绑定。
      */
     suspend fun handleAccountLogin(
-        actor: AccountActor,
-        req: GameAccountLoginAsk,
+        accountActor: AccountActor,
+        gameAccountLoginAsk: GameAccountLoginAsk,
         spawning: Boolean,
     ): GameAccountLoginAnswer {
-        return accountActorManager.handleLogin(actor, req, spawning)
+        return accountActorManager.handleLogin(accountActor, gameAccountLoginAsk, spawning)
     }
 
     /*
      功能：校验断开连接的会话，释放它持有的账号占位。
      */
     suspend fun releaseAccountSession(
-        actor: AccountActor,
-        req: GameAccountLogoutAsk,
+        accountActor: AccountActor,
+        gameAccountLogoutAsk: GameAccountLogoutAsk,
     ) {
-        accountActorManager.handleLogout(actor, req)
+        accountActorManager.handleLogout(accountActor, gameAccountLogoutAsk)
     }
 
     /*
      功能：等待玩家下线保存，释放账号占位并按退出原因处理连接。
      */
     suspend fun performAccountLogout(
-        actor: AccountActor,
+        accountActor: AccountActor,
         reason: LogoutReason,
         message: String,
         kickClient: Boolean,
     ) {
-        accountActorManager.performAccountLogout(actor, reason, message, kickClient)
+        accountActorManager.performAccountLogout(accountActor, reason, message, kickClient)
     }
 }

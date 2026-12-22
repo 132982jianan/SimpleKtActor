@@ -11,12 +11,12 @@ object PlayerOfflineManager : IService {
     /*
      功能：离线玩家公会归属变更落库同步。
      */
-    suspend fun updateOfflineGuild(request: GameGuildChangedAsk) {
-        val offlinePlayer = Db.dbPlayer.findOne(request.playerId) ?: return
+    suspend fun updateOfflineGuild(gameGuildChangedAsk: GameGuildChangedAsk) {
+        val offlinePlayer = Db.dbPlayer.findOne(gameGuildChangedAsk.playerId) ?: return
         Db.dbPlayer.replace(
             offlinePlayer.copy(
-                guildId = request.guildId,
-                guildName = request.guildName,
+                guildId = gameGuildChangedAsk.guildId,
+                guildName = gameGuildChangedAsk.guildName,
             ),
         )
     }

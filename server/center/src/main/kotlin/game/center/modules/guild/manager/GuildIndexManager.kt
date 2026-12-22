@@ -66,36 +66,36 @@ object GuildIndexManager : IService {
      功能：从数据库重建公会与成员的全局索引。
      */
     suspend fun handleGuildManagerInitIndex(
-        actor: GuildManagerActor,
+        guildManagerActor: GuildManagerActor,
     ): GuildManagerInitAnswer {
-        val state = GuildManagerActorState()
-        actor.state = state
-        loadAllFromDb(state)
+        val guildManagerActorState = GuildManagerActorState()
+        guildManagerActor.state = guildManagerActorState
+        loadAllFromDb(guildManagerActorState)
         return GuildManagerInitAnswer.newBuilder().setOk(true).build()
     }
 
     /*
      功能：确保 GuildManagerActor 状态已初始化。
      */
-    private fun ensureState(actor: GuildManagerActor): GuildManagerActorState {
-        if (!actor.hasState()) {
-            actor.state = GuildManagerActorState()
+    private fun ensureState(guildManagerActor: GuildManagerActor): GuildManagerActorState {
+        if (!guildManagerActor.hasState()) {
+            guildManagerActor.state = GuildManagerActorState()
         }
-        return actor.state
+        return guildManagerActor.state
     }
 
     /*
      功能：根据玩家 ID 查询所属公会的 ID 和名称。
      */
     fun handleGuildManagerLookupPlayerGuild(
-        actor: GuildManagerActor,
-        request: GuildPlayerLookupAsk,
+        guildManagerActor: GuildManagerActor,
+        guildPlayerLookupAsk: GuildPlayerLookupAsk,
     ): GuildPlayerLookupAnswer {
         // 1. 从全局归属表查询玩家所在公会 ID 及其名称
-        val state = ensureState(actor)
-        val guildId = state.playerId2GuildIdMap[request.playerId] ?: 0L
+        val guildManagerActorState = ensureState(guildManagerActor)
+        val guildId = guildManagerActorState.playerId2GuildIdMap[guildPlayerLookupAsk.playerId] ?: 0L
         val guildName = if (guildId != 0L) {
-            state.guildId2GuildBriefIndexMap[guildId]?.name ?: ""
+            guildManagerActorState.guildId2GuildBriefIndexMap[guildId]?.name ?: ""
         } else {
             ""
         }
@@ -110,41 +110,43 @@ object GuildIndexManager : IService {
      功能：在全局索引中登记玩家待处理的入会申请。
      */
     fun handleGuildManagerRecordApply(
-        actor: GuildManagerActor,
-        request: GuildRecordApplyAsk,
+        guildManagerActor: GuildManagerActor,
+        guildRecordApplyAsk: GuildRecordApplyAsk,
     ): GuildRecordApplyAnswer {
         // 1. 校验玩家尚未入会且目标公会存在，通过则登记待审申请集合
-        val state = ensureState(actor)
-        val code = if (request.playerId in state.playerId2GuildIdMap) {
+        val guildManagerActorState = ensureState(guildManagerActor)
+        val errorCode = if (guildRecordApplyAsk.playerId in guildManagerActorState.playerId2GuildIdMap) {
             ErrorCode.GuildAlreadyIn
-        } else if (request.guildId !in state.guildId2GuildBriefIndexMap) {
+        } else if (guildRecordApplyAsk.guildId !in guildManagerActorState.guildId2GuildBriefIndexMap) {
             ErrorCode.GuildNotFound
         } else {
-            state.playerId2PendingApplyGuildIdSetMap.computeIfAbsent(request.playerId) { mutableSetOf() }.add(request.guildId)
+            guildManagerActorState.playerId2PendingApplyGuildIdSetMap
+                .computeIfAbsent(guildRecordApplyAsk.playerId) { mutableSetOf() }
+                .add(guildRecordApplyAsk.guildId)
             ErrorCode.ErrOk
         }
         // 2. 返回申请登记结果码
-        return GuildRecordApplyAnswer.newBuilder().setCode(code).build()
+        return GuildRecordApplyAnswer.newBuilder().setCode(errorCode).build()
     }
 
     /*
      功能：通过全局公会索引串行确认玩家归属，防止重复入会。
      */
     suspend fun handleGuildManagerCommitJoin(
-        actor: GuildManagerActor,
-        request: GuildCommitJoinAsk,
+        guildManagerActor: GuildManagerActor,
+        guildCommitJoinAsk: GuildCommitJoinAsk,
     ): GuildCommitJoinAnswer {
-        return handleCommitJoin(ensureState(actor), request.playerId, request.guildId)
+        return handleCommitJoin(ensureState(guildManagerActor), guildCommitJoinAsk.playerId, guildCommitJoinAsk.guildId)
     }
 
     /*
      功能：同步公会变更以更新全局公会索引。
      */
     suspend fun handleGuildManagerSyncIndex(
-        actor: GuildManagerActor,
-        request: GuildManagerSyncAsk,
+        guildManagerActor: GuildManagerActor,
+        guildManagerSyncAsk: GuildManagerSyncAsk,
     ): GuildManagerSyncAnswer {
-        handleSync(ensureState(actor), request)
+        handleSync(ensureState(guildManagerActor), guildManagerSyncAsk)
         return GuildManagerSyncAnswer.newBuilder().setOk(true).build()
     }
 
@@ -171,44 +173,46 @@ object GuildIndexManager : IService {
     /*
      功能：加载公会文档，重建会名、成员和待审批索引并启动公会 Actor。
      */
-    private suspend fun loadAllFromDb(state: GuildManagerActorState) {
+    private suspend fun loadAllFromDb(guildManagerActorState: GuildManagerActorState) {
         // 1. 全量读取持久化公会文档并逐个重建简要索引、会名索引、成员与待审索引
         val guilds = Db.dbGuild.findAll()
         for (dbGuild in guilds) {
             val briefIndex = guildDetailManager.buildBriefIndex(dbGuild)
-            state.guildId2GuildBriefIndexMap[dbGuild._id] = briefIndex
-            state.guildName2GuildIdMap[guildDetailManager.normalizeName(dbGuild.name)] = dbGuild._id
+            guildManagerActorState.guildId2GuildBriefIndexMap[dbGuild._id] = briefIndex
+            guildManagerActorState.guildName2GuildIdMap[guildDetailManager.normalizeName(dbGuild.name)] = dbGuild._id
             for (memberId in dbGuild.members.keys) {
-                state.playerId2GuildIdMap[memberId] = dbGuild._id
+                guildManagerActorState.playerId2GuildIdMap[memberId] = dbGuild._id
             }
             for (applicantId in dbGuild.applies.keys) {
-                state.playerId2PendingApplyGuildIdSetMap.computeIfAbsent(applicantId) { mutableSetOf() }.add(dbGuild._id)
+                guildManagerActorState.playerId2PendingApplyGuildIdSetMap.computeIfAbsent(applicantId) { mutableSetOf() }.add(dbGuild._id)
             }
             // 2. 异步拉起对应的 GuildActor 预热内存状态
             guildActorManager.postGuildActorInit(dbGuild._id)
         }
-        logger.info { "GuildManagerActor 启动加载完成: guilds=${guilds.size}, members=${state.playerId2GuildIdMap.size}" }
+        logger.info {
+            "GuildManagerActor 启动加载完成: guilds=${guilds.size}, members=${guildManagerActorState.playerId2GuildIdMap.size}"
+        }
     }
 
     /*
      功能：确认玩家尚未入会，写入归属并清理其他公会的待审批申请。
      */
     private suspend fun handleCommitJoin(
-        state: GuildManagerActorState,
+        guildManagerActorState: GuildManagerActorState,
         playerId: Long,
         guildId: Long,
     ): GuildCommitJoinAnswer {
         // 1. 串行校验玩家未加入任何公会且目标公会存在，并锁定全局归属
-        if (playerId in state.playerId2GuildIdMap) {
+        if (playerId in guildManagerActorState.playerId2GuildIdMap) {
             return GuildCommitJoinAnswer.newBuilder().setCode(ErrorCode.GuildAlreadyIn).build()
         }
-        val guildBriefIndex = state.guildId2GuildBriefIndexMap[guildId]
+        val guildBriefIndex = guildManagerActorState.guildId2GuildBriefIndexMap[guildId]
             ?: return GuildCommitJoinAnswer.newBuilder().setCode(ErrorCode.GuildNotFound).build()
 
-        state.playerId2GuildIdMap[playerId] = guildId
+        guildManagerActorState.playerId2GuildIdMap[playerId] = guildId
 
         // 2. 异步清理该玩家在其他公会的残留入会申请
-        val residualApplyGuildIds = state.playerId2PendingApplyGuildIdSetMap.remove(playerId)
+        val residualApplyGuildIds = guildManagerActorState.playerId2PendingApplyGuildIdSetMap.remove(playerId)
         if (residualApplyGuildIds != null) {
             for (otherGuildId in residualApplyGuildIds) {
                 if (otherGuildId != guildId) {
@@ -225,51 +229,55 @@ object GuildIndexManager : IService {
     /*
      功能：根据公会变更事件维护全局索引。
      */
-    private suspend fun handleSync(state: GuildManagerActorState, req: GuildManagerSyncAsk) {
+    private suspend fun handleSync(
+        guildManagerActorState: GuildManagerActorState,
+        guildManagerSyncAsk: GuildManagerSyncAsk,
+    ) {
         // 1. 按同步事件类型分流更新全局公会简要索引、成员归属或待审申请映射
-        when (req.event) {
+        when (guildManagerSyncAsk.event) {
             GuildSyncEventType.GuildSyncIndexUpdated -> {
-                if (req.hasBrief()) {
-                    state.guildId2GuildBriefIndexMap[req.guildId] = req.brief
-                    state.guildName2GuildIdMap[guildDetailManager.normalizeName(req.brief.name)] = req.guildId
+                if (guildManagerSyncAsk.hasBrief()) {
+                    guildManagerActorState.guildId2GuildBriefIndexMap[guildManagerSyncAsk.guildId] = guildManagerSyncAsk.brief
+                    guildManagerActorState.guildName2GuildIdMap[guildDetailManager.normalizeName(guildManagerSyncAsk.brief.name)] =
+                        guildManagerSyncAsk.guildId
                 }
             }
 
             GuildSyncEventType.GuildSyncMemberRemoved -> {
                 // 2. 成员离会/被踢：清理归属映射、通知 Game 置空公会并刷新公会人数摘要
-                val memberPlayerId = req.playerId
+                val memberPlayerId = guildManagerSyncAsk.playerId
                 if (memberPlayerId != 0L) {
-                    if (state.playerId2GuildIdMap[memberPlayerId] == req.guildId) {
-                        state.playerId2GuildIdMap.remove(memberPlayerId)
+                    if (guildManagerActorState.playerId2GuildIdMap[memberPlayerId] == guildManagerSyncAsk.guildId) {
+                        guildManagerActorState.playerId2GuildIdMap.remove(memberPlayerId)
                     }
                     centerPlayerService.postGameGuildChanged(memberPlayerId, 0L, "")
                 }
-                if (req.hasBrief()) {
-                    state.guildId2GuildBriefIndexMap[req.guildId] = req.brief
+                if (guildManagerSyncAsk.hasBrief()) {
+                    guildManagerActorState.guildId2GuildBriefIndexMap[guildManagerSyncAsk.guildId] = guildManagerSyncAsk.brief
                 }
             }
 
             GuildSyncEventType.GuildSyncApplyRemoved -> {
-                val applicantPlayerId = req.playerId
+                val applicantPlayerId = guildManagerSyncAsk.playerId
                 if (applicantPlayerId != 0L) {
-                    state.playerId2PendingApplyGuildIdSetMap[applicantPlayerId]?.remove(req.guildId)
+                    guildManagerActorState.playerId2PendingApplyGuildIdSetMap[applicantPlayerId]?.remove(guildManagerSyncAsk.guildId)
                 }
             }
 
             GuildSyncEventType.GuildSyncDisbanded -> {
                 // 2. 公会解散：移除公会与会名索引，批量清空所有原成员归属与待审申请
-                val removedGuildBriefIndex = state.guildId2GuildBriefIndexMap.remove(req.guildId)
+                val removedGuildBriefIndex = guildManagerActorState.guildId2GuildBriefIndexMap.remove(guildManagerSyncAsk.guildId)
                 if (removedGuildBriefIndex != null) {
-                    state.guildName2GuildIdMap.remove(guildDetailManager.normalizeName(removedGuildBriefIndex.name))
+                    guildManagerActorState.guildName2GuildIdMap.remove(guildDetailManager.normalizeName(removedGuildBriefIndex.name))
                 }
-                for (memberPlayerId in req.allMemberIdsList) {
-                    if (state.playerId2GuildIdMap[memberPlayerId] == req.guildId) {
-                        state.playerId2GuildIdMap.remove(memberPlayerId)
+                for (memberPlayerId in guildManagerSyncAsk.allMemberIdsList) {
+                    if (guildManagerActorState.playerId2GuildIdMap[memberPlayerId] == guildManagerSyncAsk.guildId) {
+                        guildManagerActorState.playerId2GuildIdMap.remove(memberPlayerId)
                     }
                     centerPlayerService.postGameGuildChanged(memberPlayerId, 0L, "")
                 }
-                for (applicantPlayerId in req.allApplicantIdsList) {
-                    state.playerId2PendingApplyGuildIdSetMap[applicantPlayerId]?.remove(req.guildId)
+                for (applicantPlayerId in guildManagerSyncAsk.allApplicantIdsList) {
+                    guildManagerActorState.playerId2PendingApplyGuildIdSetMap[applicantPlayerId]?.remove(guildManagerSyncAsk.guildId)
                 }
             }
 
@@ -281,14 +289,14 @@ object GuildIndexManager : IService {
      功能：根据筛选条件查询同区服公会索引，返回本服隔离后的公会列表。
      */
     suspend fun handleGuildList(
-        actor: GuildManagerActor,
+        guildManagerActor: GuildManagerActor,
         playerId: Long,
-        request: GuildListReq,
+        guildListReq: GuildListReq,
     ): GuildListResp {
         // 1. 准备检索关键词、玩家已申请集合以及玩家所属区服 ID
-        val state = ensureState(actor)
-        val keyword = request.keyword.trim().lowercase()
-        val myPendingApplyGuildIds = state.playerId2PendingApplyGuildIdSetMap[playerId] ?: emptySet()
+        val guildManagerActorState = ensureState(guildManagerActor)
+        val keyword = guildListReq.keyword.trim().lowercase()
+        val myPendingApplyGuildIds = guildManagerActorState.playerId2PendingApplyGuildIdSetMap[playerId] ?: emptySet()
         val playerBrief = try {
             centerPlayerService.getOrLoadBrief(playerId)
         } catch (_: Exception) {
@@ -297,10 +305,10 @@ object GuildIndexManager : IService {
         val playerSectorId = if (playerBrief != null && playerBrief.sectorId > 0) playerBrief.sectorId else 1
 
         // 2. 按同区服隔离与关键词条件过滤公会，并按成员人数降序排列
-        val filteredGuildBriefs = state.guildId2GuildBriefIndexMap.values.filter { brief ->
-            val guildSector = if (brief.sectorId > 0) brief.sectorId else 1
+        val filteredGuildBriefs = guildManagerActorState.guildId2GuildBriefIndexMap.values.filter { guildBriefIndex ->
+            val guildSector = if (guildBriefIndex.sectorId > 0) guildBriefIndex.sectorId else 1
             guildSector == playerSectorId &&
-                (keyword.isEmpty() || brief.name.lowercase().contains(keyword) || brief.guildId.toString().contains(keyword))
+                (keyword.isEmpty() || guildBriefIndex.name.lowercase().contains(keyword) || guildBriefIndex.guildId.toString().contains(keyword))
         }.sortedByDescending { it.memberCount }
 
         // 3. 组装公会列表协议并标记当前玩家的申请状态
@@ -328,23 +336,23 @@ object GuildIndexManager : IService {
      功能：校验会名和玩家归属，建立公会并将创建者登记为会长。
      */
     suspend fun handleGuildCreate(
-        actor: GuildManagerActor,
+        guildManagerActor: GuildManagerActor,
         playerId: Long,
-        request: GuildCreateReq,
+        guildCreateReq: GuildCreateReq,
     ): GuildCreateResp {
         // 1. 校验玩家尚未入会、会名长度合法且未重名
-        val state = ensureState(actor)
-        if (playerId in state.playerId2GuildIdMap) {
+        val guildManagerActorState = ensureState(guildManagerActor)
+        if (playerId in guildManagerActorState.playerId2GuildIdMap) {
             return GuildCreateResp.newBuilder().setCode(ErrorCode.GuildAlreadyIn).build()
         }
 
-        val name = request.name.trim()
+        val name = guildCreateReq.name.trim()
         if (name.length !in GuildConfigModule.nameLength) {
             return GuildCreateResp.newBuilder().setCode(ErrorCode.GuildNameInvalid).build()
         }
 
         val normalizedGuildName = guildDetailManager.normalizeName(name)
-        if (normalizedGuildName in state.guildName2GuildIdMap) {
+        if (normalizedGuildName in guildManagerActorState.guildName2GuildIdMap) {
             return GuildCreateResp.newBuilder().setCode(ErrorCode.GuildNameExists).build()
         }
 
@@ -358,8 +366,8 @@ object GuildIndexManager : IService {
             return GuildCreateResp.newBuilder().setCode(ErrorCode.GuildNameExists).build()
         }
 
-        val now = GameClock.now()
-        val notice = request.notice.trim().take(200)
+        val nowInstant = GameClock.now()
+        val notice = guildCreateReq.notice.trim().take(200)
         val creatorBrief = centerPlayerService.getOrLoadBrief(playerId)
         val creatorSectorId = if (creatorBrief != null && creatorBrief.sectorId > 0) creatorBrief.sectorId else 1
 
@@ -370,13 +378,13 @@ object GuildIndexManager : IService {
             sectorId = creatorSectorId,
             notice = notice,
             maxMembers = GuildConfigModule.maxMembers,
-            autoJoin = request.autoJoin,
-            createdAt = now,
+            autoJoin = guildCreateReq.autoJoin,
+            createdAt = nowInstant,
             members = mapOf(
                 playerId to GuildMember(
                     playerId = playerId,
                     role = GuildRole.GuildRoleLeader.number,
-                    joinedAt = now,
+                    joinedAt = nowInstant,
                 ),
             ),
             applies = emptyMap(),
@@ -392,12 +400,12 @@ object GuildIndexManager : IService {
 
         // 3. 更新全局内存索引并清理创建者在其他公会的待审申请
         val briefIndex = guildDetailManager.buildBriefIndex(dbGuild)
-        state.guildId2GuildBriefIndexMap[guildId] = briefIndex
-        state.guildName2GuildIdMap[normalizedGuildName] = guildId
-        state.playerId2GuildIdMap[playerId] = guildId
+        guildManagerActorState.guildId2GuildBriefIndexMap[guildId] = briefIndex
+        guildManagerActorState.guildName2GuildIdMap[normalizedGuildName] = guildId
+        guildManagerActorState.playerId2GuildIdMap[playerId] = guildId
 
         //移除下这个玩家申请记录
-        val residualApplyGuildIds = state.playerId2PendingApplyGuildIdSetMap.remove(playerId)
+        val residualApplyGuildIds = guildManagerActorState.playerId2PendingApplyGuildIdSetMap.remove(playerId)
         if (residualApplyGuildIds != null) {
             for (otherGuildId in residualApplyGuildIds) {
                 guildActorManager.postGuildActorClearPendingApply(otherGuildId, playerId)

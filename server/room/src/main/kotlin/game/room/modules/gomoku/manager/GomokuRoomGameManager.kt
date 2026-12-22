@@ -72,18 +72,18 @@ object GomokuRoomGameManager : IService {
      功能：初始化新建五子棋对局房间并向双方下发首帧全量棋盘快照。
      */
     suspend fun handleCreate(
-        actor: GomokuRoomActor,
-        req: GomokuRoomCreateAsk,
+        gomokuRoomActor: GomokuRoomActor,
+        gomokuRoomCreateAsk: GomokuRoomCreateAsk,
     ): GomokuRoomCreateAnswer {
         // 1. 校验参战人数恰好为 2 人，不合法时直接关闭房间 Actor
-        if (req.playersList.size != 2) {
-            actor.close()
+        if (gomokuRoomCreateAsk.playersList.size != 2) {
+            gomokuRoomActor.close()
             return GomokuRoomCreateAnswer.newBuilder().setOk(false).setMessage("房间必须恰好包含 2 名玩家").build()
         }
 
         // 2. 初始化五子棋房间状态并登记黑白双方玩家路由与执子颜色
-        val state = GomokuRoomActorState(roomId = actor.actorId.roomId, replayId = idService.newGomokuReplayId())
-        for (initPlayer in req.playersList) {
+        val state = GomokuRoomActorState(roomId = gomokuRoomActor.actorId.roomId, replayId = idService.newGomokuReplayId())
+        for (initPlayer in gomokuRoomCreateAsk.playersList) {
             val color = GomokuPieceColor.forNumber(initPlayer.color) ?: GomokuPieceColor.GomokuPieceBlack
             val roomPlayerState = GomokuRoomPlayerState(
                 brief = initPlayer.brief,
@@ -93,7 +93,7 @@ object GomokuRoomGameManager : IService {
             )
             state.playerId2RoomPlayerStateMap[roomPlayerState.playerId] = roomPlayerState
         }
-        actor.state = state
+        gomokuRoomActor.state = state
 
         // 3. 构建首帧全量棋盘快照并推送给双方玩家
         val roomSnapshot = buildSnapshot(state)
@@ -108,36 +108,36 @@ object GomokuRoomGameManager : IService {
      功能：处理五子棋房间内玩家重连，刷新新 Game 节点并推送全量快照与对手在线状态。
      */
     fun handleReconnect(
-        actor: GomokuRoomActor,
-        req: GomokuRoomPlayerReconnectAsk,
+        gomokuRoomActor: GomokuRoomActor,
+        gomokuRoomPlayerReconnectAsk: GomokuRoomPlayerReconnectAsk,
     ): GomokuRoomPlayerReconnectAnswer {
         // 1. 校验房间未结束并定位重连玩家，刷新其 Game 节点与在线状态
-        if (!actor.hasState() || actor.state.finished) {
+        if (!gomokuRoomActor.hasState() || gomokuRoomActor.state.finished) {
             return GomokuRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.GomokuRoomNotFound).build()
         }
-        val state = actor.state
-        val player = state.playerId2RoomPlayerStateMap[req.playerId]
+        val state = gomokuRoomActor.state
+        val player = state.playerId2RoomPlayerStateMap[gomokuRoomPlayerReconnectAsk.playerId]
             ?: return GomokuRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.GomokuRoomNotFound).build()
 
-        player.gameNodeId = NodeId(req.newGameNodeId)
-        player.brief = req.latestBrief
+        player.gameNodeId = NodeId(gomokuRoomPlayerReconnectAsk.newGameNodeId)
+        player.brief = gomokuRoomPlayerReconnectAsk.latestBrief
         player.online = true
 
         // 2. 通知在线对手该玩家已重连，并向本人补发全量棋盘快照
-        val opponent = state.opponentOf(req.playerId)
+        val opponent = state.opponentOf(gomokuRoomPlayerReconnectAsk.playerId)
         if (opponent != null && opponent.online) {
             postGamePushToPlayer(
                 opponent,
                 GomokuPlayerStatusPush.newBuilder()
                     .setRoomId(state.roomId)
-                    .setPlayerId(req.playerId)
+                    .setPlayerId(gomokuRoomPlayerReconnectAsk.playerId)
                     .setOnline(true)
                     .build(),
             )
         }
 
         postGamePushToPlayer(player, buildSnapshot(state))
-        logger.info { "玩家重连恢复五子棋房间成功: roomId=${state.roomId}, playerId=${req.playerId}, newGame=${req.newGameNodeId}" }
+        logger.info { "玩家重连恢复五子棋房间成功: roomId=${state.roomId}, playerId=${gomokuRoomPlayerReconnectAsk.playerId}, newGame=${gomokuRoomPlayerReconnectAsk.newGameNodeId}" }
         return GomokuRoomPlayerReconnectAnswer.newBuilder().setOk(true).setCode(ErrorCode.ErrOk).build()
     }
 
@@ -145,31 +145,31 @@ object GomokuRoomGameManager : IService {
      功能：处理五子棋房间内玩家离线（不判负、保留纯内存房间并通知对手状态）。
      */
     fun handleOffline(
-        actor: GomokuRoomActor,
-        req: GomokuRoomPlayerOfflineAsk,
+        gomokuRoomActor: GomokuRoomActor,
+        gomokuRoomPlayerOfflineAsk: GomokuRoomPlayerOfflineAsk,
     ): GomokuRoomPlayerOfflineAnswer {
         // 1. 校验房间状态并定位离线玩家，将其标记为离线
-        if (!actor.hasState() || actor.state.finished) {
+        if (!gomokuRoomActor.hasState() || gomokuRoomActor.state.finished) {
             return GomokuRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.GomokuRoomNotFound).build()
         }
-        val state = actor.state
-        val player = state.playerId2RoomPlayerStateMap[req.playerId]
+        val state = gomokuRoomActor.state
+        val player = state.playerId2RoomPlayerStateMap[gomokuRoomPlayerOfflineAsk.playerId]
             ?: return GomokuRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.GomokuRoomNotFound).build()
 
         player.online = false
         // 2. 若对手在线则推送离线状态通知，保留对局等待重连
-        val opponent = state.opponentOf(req.playerId)
+        val opponent = state.opponentOf(gomokuRoomPlayerOfflineAsk.playerId)
         if (opponent != null && opponent.online) {
             postGamePushToPlayer(
                 opponent,
                 GomokuPlayerStatusPush.newBuilder()
                     .setRoomId(state.roomId)
-                    .setPlayerId(req.playerId)
+                    .setPlayerId(gomokuRoomPlayerOfflineAsk.playerId)
                     .setOnline(false)
                     .build(),
             )
         }
-        logger.info { "五子棋房间内玩家离线（不判负、保留纯内存房间）: roomId=${state.roomId}, playerId=${req.playerId}" }
+        logger.info { "五子棋房间内玩家离线（不判负、保留纯内存房间）: roomId=${state.roomId}, playerId=${gomokuRoomPlayerOfflineAsk.playerId}" }
         return GomokuRoomPlayerOfflineAnswer.newBuilder().setOk(true).setCode(ErrorCode.ErrOk).build()
     }
 
@@ -177,12 +177,12 @@ object GomokuRoomGameManager : IService {
      功能：校验轮次和落子位置，更新棋盘并检查终局。
      */
     suspend fun handleGomokuMove(
-        actor: GomokuRoomActor,
+        gomokuRoomActor: GomokuRoomActor,
         playerId: Long,
-        request: GomokuMoveReq,
+        gomokuMoveReq: GomokuMoveReq,
     ): GomokuMoveResp {
         // 1. 校验对局未结束、落子方轮次及目标格在棋盘内且为空
-        val state = actor.state
+        val state = gomokuRoomActor.state
         if (state.finished) {
             return GomokuMoveResp.newBuilder().setCode(ErrorCode.GomokuAlreadyFinished).build()
         }
@@ -192,23 +192,23 @@ object GomokuRoomGameManager : IService {
             return GomokuMoveResp.newBuilder().setCode(ErrorCode.GomokuNotYourTurn).build()
         }
 
-        if (!state.board.isInBounds(request.x, request.y)) {
+        if (!state.board.isInBounds(gomokuMoveReq.x, gomokuMoveReq.y)) {
             return GomokuMoveResp.newBuilder().setCode(ErrorCode.GomokuOutOfBounds).build()
         }
-        if (!state.board.isEmpty(request.x, request.y)) {
+        if (!state.board.isEmpty(gomokuMoveReq.x, gomokuMoveReq.y)) {
             return GomokuMoveResp.newBuilder().setCode(ErrorCode.GomokuCellOccupied).build()
         }
 
         // 2. 落子更新棋盘、清除待处理求和、记录棋谱动作并判定五连胜或满盘和棋
         val now = GameClock.nowMillis()
-        val moveRecord = state.board.place(request.x, request.y, player.color, playerId, now)
+        val moveRecord = state.board.place(gomokuMoveReq.x, gomokuMoveReq.y, player.color, playerId, now)
         state.pendingDrawOfferBy = null
 
         state.replayActions.add(
-            GomokuRecordedAction(GomokuReplayActionKind.GomokuReplayMove.number, player.color.number, request.x, request.y),
+            GomokuRecordedAction(GomokuReplayActionKind.GomokuReplayMove.number, player.color.number, gomokuMoveReq.x, gomokuMoveReq.y),
         )
 
-        val won = state.board.checkWinAt(request.x, request.y, player.color)
+        val won = state.board.checkWinAt(gomokuMoveReq.x, gomokuMoveReq.y, player.color)
         val full = !won && state.board.isFull()
         val nextTurn = if (won || full) {
             GomokuPieceColor.GomokuPieceNone
@@ -232,9 +232,9 @@ object GomokuRoomGameManager : IService {
         }
 
         if (won) {
-            finishGame(actor, winner = player, reason = GomokuGameOverReason.GomokuGameOverFiveInRow)
+            finishGame(gomokuRoomActor, winner = player, reason = GomokuGameOverReason.GomokuGameOverFiveInRow)
         } else if (full) {
-            finishGame(actor, winner = null, reason = GomokuGameOverReason.GomokuGameOverBoardFull)
+            finishGame(gomokuRoomActor, winner = null, reason = GomokuGameOverReason.GomokuGameOverBoardFull)
         }
 
         return GomokuMoveResp.newBuilder().setCode(ErrorCode.ErrOk).build()
@@ -244,11 +244,11 @@ object GomokuRoomGameManager : IService {
      功能：处理认输并按对手获胜结算对局。
      */
     suspend fun handleGomokuResign(
-        actor: GomokuRoomActor,
+        gomokuRoomActor: GomokuRoomActor,
         playerId: Long,
     ): GomokuResignResp {
         // 1. 校验房间未结束且认输玩家在房内
-        val state = actor.state
+        val state = gomokuRoomActor.state
         if (state.finished) {
             return GomokuResignResp.newBuilder().setCode(ErrorCode.GomokuAlreadyFinished).build()
         }
@@ -259,7 +259,7 @@ object GomokuRoomGameManager : IService {
             GomokuRecordedAction(GomokuReplayActionKind.GomokuReplayResign.number, resigningPlayer.color.number),
         )
         val winner = state.opponentOf(playerId)
-        finishGame(actor, winner = winner, reason = GomokuGameOverReason.GomokuGameOverResign)
+        finishGame(gomokuRoomActor, winner = winner, reason = GomokuGameOverReason.GomokuGameOverResign)
         return GomokuResignResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
 
@@ -300,12 +300,12 @@ object GomokuRoomGameManager : IService {
      功能：处理对手的求和答复，同意时按和棋结算。
      */
     suspend fun handleGomokuDrawRespond(
-        actor: GomokuRoomActor,
+        gomokuRoomActor: GomokuRoomActor,
         playerId: Long,
-        request: GomokuDrawRespondReq,
+        gomokuDrawRespondReq: GomokuDrawRespondReq,
     ): GomokuDrawRespondResp {
         // 1. 校验对局状态、应答玩家归属以及存在对方发起的待决求和
-        val state = actor.state
+        val state = gomokuRoomActor.state
         if (state.finished) {
             return GomokuDrawRespondResp.newBuilder().setCode(ErrorCode.GomokuAlreadyFinished).build()
         }
@@ -318,7 +318,7 @@ object GomokuRoomGameManager : IService {
 
         // 2. 清除待决求和、写入棋谱记录并向双方广播求和答复结果
         state.pendingDrawOfferBy = null
-        val drawAction = if (request.accept) {
+        val drawAction = if (gomokuDrawRespondReq.accept) {
             GomokuReplayActionKind.GomokuReplayAcceptDraw
         } else {
             GomokuReplayActionKind.GomokuReplayRejectDraw
@@ -326,7 +326,7 @@ object GomokuRoomGameManager : IService {
         state.replayActions.add(GomokuRecordedAction(drawAction.number, respondingPlayer.color.number))
         val resultPush = GomokuDrawResultPush.newBuilder()
             .setRoomId(state.roomId)
-            .setAccepted(request.accept)
+            .setAccepted(gomokuDrawRespondReq.accept)
             .setResponderId(playerId)
             .build()
         for (roomPlayer in state.playerId2RoomPlayerStateMap.values) {
@@ -336,8 +336,8 @@ object GomokuRoomGameManager : IService {
         }
 
         // 3. 若同意求和则立即按协议和棋结束对局
-        if (request.accept) {
-            finishGame(actor, winner = null, reason = GomokuGameOverReason.GomokuGameOverDrawAgree)
+        if (gomokuDrawRespondReq.accept) {
+            finishGame(gomokuRoomActor, winner = null, reason = GomokuGameOverReason.GomokuGameOverDrawAgree)
         }
         return GomokuDrawRespondResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -348,13 +348,13 @@ object GomokuRoomGameManager : IService {
     fun handleGomokuRoomChatSend(
         state: GomokuRoomActorState,
         playerId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
         // 1. 校验发言玩家是否在房内以及内容非空与长度限制
         val player = state.playerId2RoomPlayerStateMap[playerId]
             ?: return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
 
-        val content = request.content.trim()
+        val content = chatSendReq.content.trim()
         if (content.isEmpty()) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
         }
@@ -363,7 +363,7 @@ object GomokuRoomGameManager : IService {
         }
 
         // 2. 构建聊天消息并追加至房间定长历史队列
-        val chatMsg = ChatMessage.newBuilder()
+        val chatMessage = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
             .setSenderId(playerId)
@@ -373,13 +373,13 @@ object GomokuRoomGameManager : IService {
             .setTimestamp(GameClock.nowMillis())
             .build()
 
-        state.recentChats.addLast(chatMsg)
+        state.recentChats.addLast(chatMessage)
         while (state.recentChats.size > ChatConfigModule.chatHistoryLimit) {
             state.recentChats.removeFirst()
         }
 
         // 3. 向在线双方广播房间聊天消息并返回成功
-        val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
+        val push = ChatMessagePush.newBuilder().setMessage(chatMessage).build()
         for (roomPlayer in state.playerId2RoomPlayerStateMap.values) {
             if (roomPlayer.online) {
                 postGamePushToPlayer(roomPlayer, push)
@@ -404,12 +404,12 @@ object GomokuRoomGameManager : IService {
      功能：结束五子棋对局，通知双方结算并清理房间路由。
      */
     private suspend fun finishGame(
-        actor: GomokuRoomActor,
+        gomokuRoomActor: GomokuRoomActor,
         winner: GomokuRoomPlayerState?,
         reason: GomokuGameOverReason,
     ) {
         // 1. 幂等标记对局结束并清空待决求和，构造终局棋谱归档文档
-        val state = actor.state
+        val state = gomokuRoomActor.state
         if (state.finished) {
             return
         }
@@ -431,14 +431,14 @@ object GomokuRoomGameManager : IService {
         )
         // 2. 注册 onClose 归档与双方结算钩子，随后关闭房间 Actor
         val taskMinMovesPerPlayer = GomokuConfigModule.taskMinMovesPerPlayer
-        actor.onClose {
+        gomokuRoomActor.onClose {
             try {
                 archiveWithRetry(finishedReplay)
             } finally {
                 settleFinishedRoom(state, winner, reason, finishedReplay, taskMinMovesPerPlayer)
             }
         }
-        actor.close()
+        gomokuRoomActor.close()
     }
 
     /*
@@ -450,11 +450,11 @@ object GomokuRoomGameManager : IService {
             try {
                 gomokuReplayArchiveService.archiveFinishedGame(finishedReplay)
                 return
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (exception: Exception) {
                 // 2. 记录异常日志并在剩余重试次数内按线性退避等待后重试
-                logger.error(failure) { "五子棋终局棋谱写入失败: replayId=${finishedReplay._id}, attempt=$attempt" }
+                logger.error(exception) { "五子棋终局棋谱写入失败: replayId=${finishedReplay._id}, attempt=$attempt" }
                 if (attempt < 3) {
                     delay(250L * attempt)
                 }
@@ -508,7 +508,7 @@ object GomokuRoomGameManager : IService {
             var newBeans = (roomPlayer.brief.beans + beansDelta).coerceAtLeast(0L)
             var newScore = (roomPlayer.brief.score + scoreDelta).coerceAtLeast(0)
 
-            val settleResp = Cluster.callGame(roomPlayer.gameNodeId) { stub ->
+            val settleAnswer = Cluster.callGame(roomPlayer.gameNodeId) { stub ->
                 stub.notifyGomokuGameSettle(
                     GameGomokuSettleAsk.newBuilder()
                         .setPlayerId(roomPlayer.playerId)
@@ -526,9 +526,9 @@ object GomokuRoomGameManager : IService {
                         .build(),
                 )
             }
-            if (settleResp != null && settleResp.ok) {
-                newBeans = settleResp.newBeans
-                newScore = settleResp.newScore
+            if (settleAnswer != null && settleAnswer.ok) {
+                newBeans = settleAnswer.newBeans
+                newScore = settleAnswer.newScore
             }
 
             details.add(

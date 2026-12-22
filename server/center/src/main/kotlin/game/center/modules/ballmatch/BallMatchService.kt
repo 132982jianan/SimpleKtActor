@@ -28,53 +28,64 @@ object BallMatchService : IService {
     /*
      功能：查询球球各场次实时排队与在玩人数。
      */
-    suspend fun callBallMatchActorTierStats(ask: CenterBallTierStatsAsk): CenterBallTierStatsAnswer {
-        return actorManagerService.callProto(BallMatchActorId, ask)
+    suspend fun callBallMatchActorTierStats(centerBallTierStatsAsk: CenterBallTierStatsAsk): CenterBallTierStatsAnswer {
+        return actorManagerService.callProto(BallMatchActorId, centerBallTierStatsAsk)
             ?: CenterBallTierStatsAnswer.getDefaultInstance()
     }
 
     /*
      功能：加入球球指定场次匹配队列。
      */
-    suspend fun callBallMatchActorJoinMatch(ask: CenterBallMatchStartAsk): CenterBallMatchStartAnswer {
-        return actorManagerService.callProto(BallMatchActorId, ask)
+    suspend fun callBallMatchActorJoinMatch(centerBallMatchStartAsk: CenterBallMatchStartAsk): CenterBallMatchStartAnswer {
+        return actorManagerService.callProto(BallMatchActorId, centerBallMatchStartAsk)
             ?: CenterBallMatchStartAnswer.getDefaultInstance()
     }
 
     /*
      功能：取消球球匹配并确认是否移出队列。
      */
-    suspend fun callBallMatchActorCancelMatch(ask: CenterBallMatchCancelAsk): CenterBallMatchCancelAnswer {
-        return actorManagerService.callProto(BallMatchActorId, ask)
+    suspend fun callBallMatchActorCancelMatch(
+        centerBallMatchCancelAsk: CenterBallMatchCancelAsk,
+    ): CenterBallMatchCancelAnswer {
+        return actorManagerService.callProto(BallMatchActorId, centerBallMatchCancelAsk)
             ?: CenterBallMatchCancelAnswer.newBuilder().setRemoved(false).build()
     }
 
     /*
      功能：在 BallMatchActor 邮箱内查询各场次排队与在玩人数。
      */
-    suspend fun handleBallMatchTierStats(actor: BallMatchActor): CenterBallTierStatsAnswer {
-        return manager.handleTierStats(actor)
+    suspend fun handleBallMatchTierStats(ballMatchActor: BallMatchActor): CenterBallTierStatsAnswer {
+        return manager.handleTierStats(ballMatchActor)
     }
 
     /*
      功能：在 BallMatchActor 邮箱内处理玩家加入球球匹配队列。
      */
-    suspend fun handleBallMatchJoin(actor: BallMatchActor, ask: CenterBallMatchStartAsk): CenterBallMatchStartAnswer {
-        return manager.handleJoinMatch(actor, ask)
+    suspend fun handleBallMatchJoin(
+        ballMatchActor: BallMatchActor,
+        centerBallMatchStartAsk: CenterBallMatchStartAsk,
+    ): CenterBallMatchStartAnswer {
+        return manager.handleJoinMatch(ballMatchActor, centerBallMatchStartAsk)
     }
 
     /*
      功能：在 BallMatchActor 邮箱内处理玩家取消球球匹配。
      */
-    fun handleBallMatchCancel(actor: BallMatchActor, ask: CenterBallMatchCancelAsk): CenterBallMatchCancelAnswer {
-        return manager.handleCancelMatch(actor, ask)
+    fun handleBallMatchCancel(
+        ballMatchActor: BallMatchActor,
+        centerBallMatchCancelAsk: CenterBallMatchCancelAsk,
+    ): CenterBallMatchCancelAnswer {
+        return manager.handleCancelMatch(ballMatchActor, centerBallMatchCancelAsk)
     }
 
     /*
      功能：在 BallMatchActor 邮箱内处理开房短倒计时触发事件。
      */
-    suspend fun handleBallMatchCountdown(actor: BallMatchActor, ask: BallMatchCountdownAsk): BallMatchCountdownAnswer {
-        manager.handleCountdownFire(actor, ask)
+    suspend fun handleBallMatchCountdown(
+        ballMatchActor: BallMatchActor,
+        ballMatchCountdownAsk: BallMatchCountdownAsk,
+    ): BallMatchCountdownAnswer {
+        manager.handleCountdownFire(ballMatchActor, ballMatchCountdownAsk)
         return BallMatchCountdownAnswer.newBuilder().setOk(true).build()
     }
 }

@@ -13,7 +13,7 @@ class MsgMjTierListHandler : AbsPlayerRequestHandler<Player, MjTierListReq>() {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjTierListReq) {
+    override suspend fun handlePlayerRequest(player: Player, mjTierListReq: MjTierListReq) {
         mjService.handleMjTierList(player)
     }
 }

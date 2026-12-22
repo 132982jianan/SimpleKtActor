@@ -51,15 +51,15 @@ class SlgShutdownRecoveryManager : IService {
     ): SlgRecoveryReport {
         // 1. 建立静态实体索引并初始化恢复结果与补偿统计容器
         val objId2ObjMap = LinkedHashMap<Long, DbSlgMapObj>(loadedObjs.size)
-        for (obj in loadedObjs) {
-            objId2ObjMap[obj._id] = obj
+        for (mapObj in loadedObjs) {
+            objId2ObjMap[mapObj._id] = mapObj
         }
         val deletedObjIds = ArrayList<Long>()
         val activeTroops = ArrayList<DbSlgTroop>()
         val instantReturned = ArrayList<DbSlgTroop>()
         var crashFightingCount = 0
-        var gatherCompCount = 0
-        var marchCompCount = 0
+        var gatherCompensatedCount = 0
+        var marchCompensatedCount = 0
 
         // 2. 逐队按停服前状态与离线耗时执行分类补偿（崩溃战斗/返城/出征/采矿/驻防）
         for (rawTroop in loadedTroops) {
@@ -76,13 +76,13 @@ class SlgShutdownRecoveryManager : IService {
                     if (nowMs >= rawTroop.arriveTimeMs) {
                         instantReturned.add(rawTroop)
                     } else {
-                        marchCompCount += 1
+                        marchCompensatedCount += 1
                         activeTroops.add(interpolateTroopAlongWaypoints(rawTroop, elapsedMs, nowMs, terrain))
                     }
                 }
                 SlgTroopState.SlgTroopMarching_VALUE -> {
                     // 场景三：停服前正在出征行军
-                    marchCompCount += 1
+                    marchCompensatedCount += 1
                     if (nowMs >= rawTroop.arriveTimeMs) {
                         // 已在停服期间到达目标点：校验目标是否仍存在（若野怪/矿点已消失则直接安全掉头返城）
                         val targetMissing = rawTroop.targetObjId > 0L && !objId2ObjMap.containsKey(rawTroop.targetObjId)
@@ -95,14 +95,14 @@ class SlgShutdownRecoveryManager : IService {
                             activeTroops.add(returning)
                         } else {
                             // 快进到终点位置并保留 arriveTimeMs <= nowMs，首拍 2Hz Tick 即无缝触发到达逻辑
-                            val endPt = rawTroop.waypoints.lastOrNull()
-                            val endX = endPt?.x ?: rawTroop.targetX
-                            val endY = endPt?.y ?: rawTroop.targetY
-                            val (rx, ry) = resolveRegionCoord(endX, endY)
+                            val endPoint = rawTroop.waypoints.lastOrNull()
+                            val endX = endPoint?.x ?: rawTroop.targetX
+                            val endY = endPoint?.y ?: rawTroop.targetY
+                            val (regionX, regionY) = resolveRegionCoord(endX, endY)
                             activeTroops.add(
                                 rawTroop.copy(
-                                    regionX = rx,
-                                    regionY = ry,
+                                    regionX = regionX,
+                                    regionY = regionY,
                                     curX100 = endX * 100,
                                     curY100 = endY * 100,
                                     waypointIndex = rawTroop.waypoints.size,
@@ -116,24 +116,24 @@ class SlgShutdownRecoveryManager : IService {
                 }
                 SlgTroopState.SlgTroopGathering_VALUE -> {
                     // 场景四：停服前正在采矿；按停服总时长补算离线采集量，若装满或矿点采空则自动转返城（超时则一步结算回城）
-                    gatherCompCount += 1
+                    gatherCompensatedCount += 1
                     val node = objId2ObjMap[rawTroop.targetObjId]
                     if (node == null || node.remainResource <= 0L) {
                         val returning = buildSafeReturnTroop(rawTroop, terrain, nowMs)
                         activeTroops.add(returning)
                         continue
                     }
-                    val cfg = SlgMapConfigModule.getConfig(node.configId)
-                    val ratePerSec = ((cfg?.gatherRatePerMin ?: 300).toDouble() *
+                    val mapConfig = SlgMapConfigModule.getConfig(node.configId)
+                    val ratePerSec = ((mapConfig?.gatherRatePerMin ?: 300).toDouble() *
                         (10000 + rawTroop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0) / 60.0
                     val alreadyCarried = rawTroop.carriedItems.values.sum()
-                    val remainCap = (rawTroop.loadCap - alreadyCarried).coerceAtLeast(0L)
+                    val remainingCapacity = (rawTroop.loadCap - alreadyCarried).coerceAtLeast(0L)
                     val maxOfflineGain = (ratePerSec * (elapsedMs / 1000.0)).toLong().coerceAtLeast(0L)
-                    val actualTaken = minOf(maxOfflineGain, remainCap, node.remainResource)
-                    val resItemId = cfg?.resourceItemId ?: 50001
+                    val actualTaken = minOf(maxOfflineGain, remainingCapacity, node.remainResource)
+                    val resourceItemId = mapConfig?.resourceItemId ?: 50001
                     val newCarried = LinkedHashMap<Int, Long>(rawTroop.carriedItems)
                     if (actualTaken > 0L) {
-                        newCarried[resItemId] = (newCarried[resItemId] ?: 0L) + actualTaken
+                        newCarried[resourceItemId] = (newCarried[resourceItemId] ?: 0L) + actualTaken
                     }
                     val newNodeRemain = (node.remainResource - actualTaken).coerceAtLeast(0L)
                     val updatedTroop = rawTroop.copy(carriedItems = newCarried, lastTickAtMs = nowMs)
@@ -172,8 +172,8 @@ class SlgShutdownRecoveryManager : IService {
             instantReturnedTroops = instantReturned,
             deletedObjIds = deletedObjIds,
             crashRecoveredFightingCount = crashFightingCount,
-            offlineGatherCompensatedCount = gatherCompCount,
-            offlineMarchCompensatedCount = marchCompCount,
+            offlineGatherCompensatedCount = gatherCompensatedCount,
+            offlineMarchCompensatedCount = marchCompensatedCount,
         )
     }
 
@@ -188,8 +188,8 @@ class SlgShutdownRecoveryManager : IService {
         val report = recoverEntitiesForStartup(loadedObjs, loadedTroops, terrain, nowMs)
 
         // 2. 持久化清理耗尽矿点、投递即时归城部队并回写补偿后的活跃部队状态
-        for (delObjId in report.deletedObjIds) {
-            runCatching { Db.dbSlgMapObj.delete(delObjId) }
+        for (deletedObjId in report.deletedObjIds) {
+            runCatching { Db.dbSlgMapObj.delete(deletedObjId) }
         }
         for (returnedTroop in report.instantReturnedTroops) {
             deliverTroopReturnWithOfflineFallback(returnedTroop)
@@ -229,7 +229,7 @@ class SlgShutdownRecoveryManager : IService {
      */
     suspend fun deliverTroopReturnWithOfflineFallback(troop: DbSlgTroop) {
         // 1. 构造部队归城结算 RPC 请求并解析玩家当前实时在线 Game 节点
-        val ask = GameSlgTroopReturnAsk.newBuilder()
+        val gameSlgTroopReturnAsk = GameSlgTroopReturnAsk.newBuilder()
             .setPlayerId(troop.ownerPlayerId)
             .setTroopId(troop._id)
             .addAllHeroIds(troop.heroSnapshots.map { it.heroId })
@@ -241,49 +241,49 @@ class SlgShutdownRecoveryManager : IService {
         val liveGameNodeId = runCatching { PlayerOnlineService.getOnlineGameNodeId(troop.ownerPlayerId) }.getOrNull()
             ?: troop.gameNodeId
         // 2. 优先 RPC 通知在线 Game 节点即时入账，成功则直接返回
-        val resp = if (liveGameNodeId > 0) {
+        val troopReturnAnswer = if (liveGameNodeId > 0) {
             runCatching {
                 Cluster.callGame(NodeId(liveGameNodeId)) { gameStub ->
-                    gameStub.notifySlgTroopReturn(ask)
+                    gameStub.notifySlgTroopReturn(gameSlgTroopReturnAsk)
                 }
             }.getOrNull()
         } else {
             null
         }
-        if (resp != null && resp.ok) {
+        if (troopReturnAnswer != null && troopReturnAnswer.ok) {
             return
         }
         // 3. 在线投递失败或玩家离线时，直写 MongoDB DbPlayer 兜底归还兵力、英雄与资源
         // 离线兜底：直接在 MongoDB 幂等归还兵力、英雄状态与战利品资源
         val dbPlayer = runCatching { Db.dbPlayer.findOne(troop.ownerPlayerId) }.getOrNull() ?: return
-        val slg = dbPlayer.slgData
-        val updatedTroops = LinkedHashMap<Int, Int>(slg.idleTroops)
-        for ((uid, cnt) in troop.unitId2CountMap) {
-            if (cnt > 0) {
-                updatedTroops[uid] = (updatedTroops[uid] ?: 0) + cnt
+        val slgData = dbPlayer.slgData
+        val updatedTroops = LinkedHashMap<Int, Int>(slgData.idleTroops)
+        for ((unitId, unitCount) in troop.unitId2CountMap) {
+            if (unitCount > 0) {
+                updatedTroops[unitId] = (updatedTroops[unitId] ?: 0) + unitCount
             }
         }
-        val updatedHeroes = LinkedHashMap(slg.heroes)
-        for (h in troop.heroSnapshots) {
-            val cur = updatedHeroes[h.heroId]
-            if (cur != null) {
-                updatedHeroes[h.heroId] = cur.copy(
-                    exp = cur.exp + troop.heroExpPending,
+        val updatedHeroes = LinkedHashMap(slgData.heroes)
+        for (heroSnapshot in troop.heroSnapshots) {
+            val currentHero = updatedHeroes[heroSnapshot.heroId]
+            if (currentHero != null) {
+                updatedHeroes[heroSnapshot.heroId] = currentHero.copy(
+                    exp = currentHero.exp + troop.heroExpPending,
                     deployedTroopId = 0L,
                 )
             }
         }
         var updatedPlayer = dbPlayer.copy(
-            slgData = slg.copy(
+            slgData = slgData.copy(
                 idleTroops = updatedTroops,
                 heroes = updatedHeroes,
-                activeTroopIds = slg.activeTroopIds.filterNot { it == troop._id },
+                activeTroopIds = slgData.activeTroopIds.filterNot { it == troop._id },
             ),
         )
         for ((itemId, count) in troop.carriedItems) {
             if (count > 0L) {
-                val cur = updatedPlayer.items[itemId] ?: 0L
-                updatedPlayer = updatedPlayer.withItemCount(itemId, cur + count)
+                val currentCount = updatedPlayer.items[itemId] ?: 0L
+                updatedPlayer = updatedPlayer.withItemCount(itemId, currentCount + count)
             }
         }
         runCatching { Db.dbPlayer.replace(updatedPlayer) }
@@ -303,48 +303,48 @@ class SlgShutdownRecoveryManager : IService {
         val speedTilesPerSec = (troop.moveSpeedX10 / 10.0) *
             (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
         var stepX100 = speedTilesPerSec * (elapsedMs / 1000.0) * 100.0
-        var cx = troop.curX100.toDouble()
-        var cy = troop.curY100.toDouble()
-        var wpIdx = troop.waypointIndex.coerceIn(0, troop.waypoints.size)
+        var currentX = troop.curX100.toDouble()
+        var currentY = troop.curY100.toDouble()
+        var waypointIndex = troop.waypointIndex.coerceIn(0, troop.waypoints.size)
         // 2. 沿 A* 航点折线分段推进坐标并更新当前航点游标
-        while (stepX100 > 0.0 && wpIdx < troop.waypoints.size) {
-            val wp = troop.waypoints[wpIdx]
-            val tx = wp.x * 100.0
-            val ty = wp.y * 100.0
-            val dist = hypot(tx - cx, ty - cy)
-            if (dist <= stepX100) {
-                cx = tx
-                cy = ty
-                stepX100 -= dist
-                wpIdx += 1
+        while (stepX100 > 0.0 && waypointIndex < troop.waypoints.size) {
+            val waypoint = troop.waypoints[waypointIndex]
+            val targetX = waypoint.x * 100.0
+            val targetY = waypoint.y * 100.0
+            val distance = hypot(targetX - currentX, targetY - currentY)
+            if (distance <= stepX100) {
+                currentX = targetX
+                currentY = targetY
+                stepX100 -= distance
+                waypointIndex += 1
             } else {
-                cx += (tx - cx) / dist * stepX100
-                cy += (ty - cy) / dist * stepX100
+                currentX += (targetX - currentX) / distance * stepX100
+                currentY += (targetY - currentY) / distance * stepX100
                 stepX100 = 0.0
             }
         }
         // 3. 钳制新坐标至地图边界、换算所属分块并返回更新后的部队快照
-        val newX100 = cx.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
-        val newY100 = cy.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
-        val (rx, ry) = resolveRegionCoord(newX100 / 100, newY100 / 100)
+        val newX100 = currentX.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
+        val newY100 = currentY.roundToInt().coerceIn(0, (terrain.mapSize - 1) * 100)
+        val (regionX, regionY) = resolveRegionCoord(newX100 / 100, newY100 / 100)
         return troop.copy(
-            regionX = rx,
-            regionY = ry,
+            regionX = regionX,
+            regionY = regionY,
             curX100 = newX100,
             curY100 = newY100,
-            waypointIndex = wpIdx,
+            waypointIndex = waypointIndex,
             lastTickAtMs = nowMs,
         )
     }
 
     private fun buildSafeReturnTroop(troop: DbSlgTroop, terrain: SlgTerrainMap, departMs: Long): DbSlgTroop {
         // 1. 规划当前位置到主城出发点的安全返城 A* 航点路径
-        val curX = (troop.curX100 / 100).coerceIn(0, terrain.mapSize - 1)
-        val curY = (troop.curY100 / 100).coerceIn(0, terrain.mapSize - 1)
+        val currentTileX = (troop.curX100 / 100).coerceIn(0, terrain.mapSize - 1)
+        val currentTileY = (troop.curY100 / 100).coerceIn(0, terrain.mapSize - 1)
         val waypoints = SlgAStarPathfinder.findPath(
             terrain = terrain,
-            startX = curX,
-            startY = curY,
+            startX = currentTileX,
+            startY = currentTileY,
             goalX = troop.originX,
             goalY = troop.originY,
             ignoreTerrain = troop.marchType == SlgMarchType.SlgMarchScout_VALUE,
@@ -354,11 +354,11 @@ class SlgShutdownRecoveryManager : IService {
         val speedTilesPerSec = (troop.moveSpeedX10 / 10.0) *
             (10000 + troop.attrSnapshot.marchSpeedPct).coerceAtLeast(5000) / 10000.0
         val travelMs = ((distance / speedTilesPerSec.coerceAtLeast(1.0)) * 1000.0).toLong().coerceAtLeast(1000L)
-        val (rx, ry) = resolveRegionCoord(curX, curY)
+        val (regionX, regionY) = resolveRegionCoord(currentTileX, currentTileY)
         // 3. 清除战斗/目标绑定并返回返城态部队文档
         return troop.copy(
-            regionX = rx,
-            regionY = ry,
+            regionX = regionX,
+            regionY = regionY,
             state = SlgTroopState.SlgTroopReturning_VALUE,
             targetX = troop.originX,
             targetY = troop.originY,
@@ -374,9 +374,9 @@ class SlgShutdownRecoveryManager : IService {
 
     private fun resolveRegionCoord(worldX: Int, worldY: Int): Pair<Int, Int> {
         val regionSize = SlgConfigModule.regionSize
-        val grid = SlgConfigModule.regionGridCount
-        val rx = (worldX / regionSize).coerceIn(0, grid - 1)
-        val ry = (worldY / regionSize).coerceIn(0, grid - 1)
-        return rx to ry
+        val regionGridCount = SlgConfigModule.regionGridCount
+        val regionX = (worldX / regionSize).coerceIn(0, regionGridCount - 1)
+        val regionY = (worldY / regionSize).coerceIn(0, regionGridCount - 1)
+        return regionX to regionY
     }
 }

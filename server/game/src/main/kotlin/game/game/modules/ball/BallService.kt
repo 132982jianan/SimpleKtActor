@@ -40,8 +40,8 @@ object BallService : IService {
     /*
      功能：处理客户端加入球球大作战匹配队列请求。
      */
-    suspend fun handleMatchStart(player: Player, request: BallMatchStartReq) {
-        ballMatchManager.handleMatchStart(player, request)
+    suspend fun handleMatchStart(player: Player, ballMatchStartReq: BallMatchStartReq) {
+        ballMatchManager.handleMatchStart(player, ballMatchStartReq)
     }
 
     /*
@@ -54,29 +54,29 @@ object BallService : IService {
     /*
      功能：处理客户端高频球球移动方向向量上报请求。
      */
-    fun handleMoveDir(player: Player, request: BallMoveDirReq) {
-        ballPlayManager.handleMoveDir(player, request)
+    fun handleMoveDir(player: Player, ballMoveDirReq: BallMoveDirReq) {
+        ballPlayManager.handleMoveDir(player, ballMoveDirReq)
     }
 
     /*
      功能：处理客户端触发 Space 分身弹射请求。
      */
-    suspend fun handleSplit(player: Player, request: BallSplitReq) {
-        ballPlayManager.handleSplit(player, request)
+    suspend fun handleSplit(player: Player, ballSplitReq: BallSplitReq) {
+        ballPlayManager.handleSplit(player, ballSplitReq)
     }
 
     /*
      功能：处理客户端触发 W 吐孢子请求。
      */
-    suspend fun handleEject(player: Player, request: BallEjectReq) {
-        ballPlayManager.handleEject(player, request)
+    suspend fun handleEject(player: Player, ballEjectReq: BallEjectReq) {
+        ballPlayManager.handleEject(player, ballEjectReq)
     }
 
     /*
      功能：处理客户端主动退出球球房间请求。
      */
-    suspend fun handleLeaveRoom(player: Player, request: BallLeaveRoomReq) {
-        ballPlayManager.handleLeaveRoom(player, request)
+    suspend fun handleLeaveRoom(player: Player, ballLeaveRoomReq: BallLeaveRoomReq) {
+        ballPlayManager.handleLeaveRoom(player, ballLeaveRoomReq)
     }
 
     /*
@@ -89,21 +89,21 @@ object BallService : IService {
     /*
      功能：处理发送球球房间聊天消息请求。
      */
-    suspend fun handleBallRoomChatSend(player: Player, request: ChatSendReq) {
-        ballPlayManager.handleRoomChatSend(player, request)
+    suspend fun handleBallRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+        ballPlayManager.handleRoomChatSend(player, chatSendReq)
     }
 
     /*
      功能：在 PlayerActor 邮箱内绑定球球匹配成功的房间并推送通知。
      */
-    fun applyBallMatchAssignment(actor: PlayerActor, ask: GameBallMatchSuccessAsk) {
-        ballMatchManager.applyMatchAssignment(actor, ask)
+    fun applyBallMatchAssignment(playerActor: PlayerActor, gameBallMatchSuccessAsk: GameBallMatchSuccessAsk) {
+        ballMatchManager.applyMatchAssignment(playerActor, gameBallMatchSuccessAsk)
     }
 
     /*
      功能：在 PlayerActor 邮箱内执行球球在线终局结算或停服退费。
      */
-    suspend fun applyOnlineBallSettlement(actor: PlayerActor, ask: GameBallSettleAsk): GameBallSettleAnswer {
-        return ballSettleManager.applyOnlineSettlement(actor, ask)
+    suspend fun applyOnlineBallSettlement(playerActor: PlayerActor, gameBallSettleAsk: GameBallSettleAsk): GameBallSettleAnswer {
+        return ballSettleManager.applyOnlineSettlement(playerActor, gameBallSettleAsk)
     }
 }

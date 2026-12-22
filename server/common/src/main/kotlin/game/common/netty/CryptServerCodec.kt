@@ -33,61 +33,61 @@ class CryptServerCodec : MessageToMessageCodec<ByteBuf, ByteBuf>() {
     private val aesEncryptor: Cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
     private val aesDecryptor: Cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
 
-    override fun channelActive(ctx: ChannelHandlerContext) {
+    override fun channelActive(channelHandlerContext: ChannelHandlerContext) {
         // 握手完成前抑制 channelActive，避免尚未完成密钥交换就创建 SessionActor
     }
 
-    override fun channelInactive(ctx: ChannelHandlerContext) {
+    override fun channelInactive(channelHandlerContext: ChannelHandlerContext) {
         // [BUGFIX] 与 channelActive 对称：若连接在完成 RSA/AES 握手前即断开（尚未创建 SessionActor），
         // 抑制向 GameClientHandler 传播无意义的 channelInactive 事件。
         if (aesKey == null) {
             return
         }
-        super.channelInactive(ctx)
+        super.channelInactive(channelHandlerContext)
     }
 
-    override fun decode(ctx: ChannelHandlerContext, msg: ByteBuf, out: MutableList<Any>) {
-        val bytes = ByteArray(msg.readableBytes())
-        msg.readBytes(bytes)
+    override fun decode(channelHandlerContext: ChannelHandlerContext, message: ByteBuf, outputList: MutableList<Any>) {
+        val bytes = ByteArray(message.readableBytes())
+        message.readBytes(bytes)
         if (bytes.isEmpty()) {
             return
         }
 
         if (aesKey == null) {
-            handleHandshake(ctx, bytes)
+            handleHandshake(channelHandlerContext, bytes)
             return
         }
 
-        val decrypted = aesDecryptor.doFinal(bytes)
-        out.add(Unpooled.wrappedBuffer(decrypted))
+        val decryptedBytes = aesDecryptor.doFinal(bytes)
+        outputList.add(Unpooled.wrappedBuffer(decryptedBytes))
     }
 
-    override fun encode(ctx: ChannelHandlerContext, msg: ByteBuf, out: MutableList<Any>) {
-        val key = aesKey
-        if (key == null) {
-            logger.error { "AES 密钥尚未初始化，丢弃下行帧: channel=${ctx.channel().id().asShortText()}" }
+    override fun encode(channelHandlerContext: ChannelHandlerContext, message: ByteBuf, outputList: MutableList<Any>) {
+        val currentAesKey = aesKey
+        if (currentAesKey == null) {
+            logger.error { "AES 密钥尚未初始化，丢弃下行帧: channel=${channelHandlerContext.channel().id().asShortText()}" }
             return
         }
-        val plain = ByteArray(msg.readableBytes())
-        msg.readBytes(plain)
-        val encrypted = aesEncryptor.doFinal(plain)
-        out.add(Unpooled.wrappedBuffer(encrypted))
+        val plainBytes = ByteArray(message.readableBytes())
+        message.readBytes(plainBytes)
+        val encryptedBytes = aesEncryptor.doFinal(plainBytes)
+        outputList.add(Unpooled.wrappedBuffer(encryptedBytes))
     }
 
-    private fun handleHandshake(ctx: ChannelHandlerContext, rsaPubKeyBytes: ByteArray) {
+    private fun handleHandshake(channelHandlerContext: ChannelHandlerContext, rsaPublicKeyBytes: ByteArray) {
         try {
             val keyGenerator = KeyGenerator.getInstance("AES")
             val secureRandom = SecureRandom.getInstance("SHA1PRNG")
             keyGenerator.init(128, secureRandom)
-            val generated = keyGenerator.generateKey()
-            val rawAesKey = generated.encoded
+            val generatedKey = keyGenerator.generateKey()
+            val rawAesKey = generatedKey.encoded
             val secretKey = SecretKeySpec(rawAesKey, "AES")
 
             aesDecryptor.init(Cipher.DECRYPT_MODE, secretKey)
             aesEncryptor.init(Cipher.ENCRYPT_MODE, secretKey)
 
             val keyFactory = KeyFactory.getInstance("RSA")
-            val rsaPublicKey = keyFactory.generatePublic(X509EncodedKeySpec(rsaPubKeyBytes)) as RSAPublicKey
+            val rsaPublicKey = keyFactory.generatePublic(X509EncodedKeySpec(rsaPublicKeyBytes)) as RSAPublicKey
             val keyBits = rsaPublicKey.modulus.bitLength()
             // [BUGFIX] 校验客户端 RSA 公钥长度合法性，拒绝过小或超大密钥。
             require(keyBits in MIN_RSA_KEY_BITS..MAX_RSA_KEY_BITS) {
@@ -98,12 +98,12 @@ class CryptServerCodec : MessageToMessageCodec<ByteBuf, ByteBuf>() {
             val encryptedAesKey = rsaCipher.doFinal(rawAesKey)
 
             aesKey = secretKey
-            ctx.writeAndFlush(Unpooled.wrappedBuffer(encryptedAesKey))
-            ctx.fireChannelActive()
-            logger.debug { "RSA/AES 密钥交换完成: channel=${ctx.channel().id().asShortText()}" }
-        } catch (ex: Exception) {
-            logger.warn(ex) { "RSA/AES 握手失败，关闭连接: channel=${ctx.channel().id().asShortText()}" }
-            ctx.close()
+            channelHandlerContext.writeAndFlush(Unpooled.wrappedBuffer(encryptedAesKey))
+            channelHandlerContext.fireChannelActive()
+            logger.debug { "RSA/AES 密钥交换完成: channel=${channelHandlerContext.channel().id().asShortText()}" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "RSA/AES 握手失败，关闭连接: channel=${channelHandlerContext.channel().id().asShortText()}" }
+            channelHandlerContext.close()
         }
     }
 }

@@ -13,7 +13,7 @@ class MsgMjMatchStartHandler : AbsPlayerRequestHandler<Player, MjMatchStartReq>(
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjMatchStartReq) {
-        mjService.handleMjMatchStart(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mjMatchStartReq: MjMatchStartReq) {
+        mjService.handleMjMatchStart(player, mjMatchStartReq)
     }
 }

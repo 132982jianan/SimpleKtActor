@@ -101,14 +101,14 @@ object Cluster {
         stubFactory: (RpcClient) -> S,
         block: suspend (S) -> R,
     ): R? {
-        val client = getNodeSubscriber(kind).getRpcClient(nodeId) ?: return null
+        val rpcClient = getNodeSubscriber(kind).getRpcClient(nodeId) ?: return null
         return try {
-            block(stubFactory(client))
-        } catch (ex: CancellationException) {
+            block(stubFactory(rpcClient))
+        } catch (cancellationException: CancellationException) {
             // [BUGFIX] 修复 catch(Exception) 吞掉 CancellationException 导致协程取消被误判为 RPC 返回 null 的 Bug。
-            throw ex
-        } catch (ex: Exception) {
-            logger.warn(ex) { "Cluster.call 失败: kind=$kind, nodeId=$nodeId" }
+            throw cancellationException
+        } catch (exception: Exception) {
+            logger.warn(exception) { "Cluster.call 失败: kind=$kind, nodeId=$nodeId" }
             null
         }
     }
@@ -122,15 +122,15 @@ object Cluster {
         stubFactory: (RpcClient) -> S,
         block: suspend (S) -> Unit,
     ) {
-        val client = getNodeSubscriber(kind).getRpcClient(nodeId) ?: return
+        val rpcClient = getNodeSubscriber(kind).getRpcClient(nodeId) ?: return
         val callerOrigin = CallOrigin.currentOrInfer()
         enqueuePost(callerOrigin, kind, nodeId) {
             try {
-                block(stubFactory(client))
-            } catch (ex: CancellationException) {
-                throw ex
-            } catch (ex: Exception) {
-                logger.warn(ex) { "Cluster.post 失败: kind=$kind, nodeId=$nodeId" }
+                block(stubFactory(rpcClient))
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (exception: Exception) {
+                logger.warn(exception) { "Cluster.post 失败: kind=$kind, nodeId=$nodeId" }
             }
         }
     }
@@ -144,15 +144,15 @@ object Cluster {
         block: suspend (S) -> R,
     ): Map<NodeId, Result<R>> = coroutineScope {
         val nodeId2RpcClientMap = getNodeSubscriber(kind).getAllClients()
-        nodeId2RpcClientMap.entries.map { (nodeId, client) ->
+        nodeId2RpcClientMap.entries.map { (nodeId, rpcClient) ->
             async {
                 val rpcResult = try {
-                    Result.success(block(stubFactory(client)))
-                } catch (ex: CancellationException) {
+                    Result.success(block(stubFactory(rpcClient)))
+                } catch (cancellationException: CancellationException) {
                     // [BUGFIX] 修复并发 RPC 汇总吞掉 CancellationException 破坏结构化取消的 Bug。
-                    throw ex
-                } catch (ex: Exception) {
-                    Result.failure(ex)
+                    throw cancellationException
+                } catch (exception: Exception) {
+                    Result.failure(exception)
                 }
                 nodeId to rpcResult
             }
@@ -169,14 +169,14 @@ object Cluster {
     ) {
         val nodeId2RpcClientMap = getNodeSubscriber(kind).getAllClients()
         val callerOrigin = CallOrigin.currentOrInfer()
-        for ((nodeId, client) in nodeId2RpcClientMap) {
+        for ((nodeId, rpcClient) in nodeId2RpcClientMap) {
             enqueuePost(callerOrigin, kind, nodeId) {
                 try {
-                    block(stubFactory(client))
-                } catch (ex: CancellationException) {
-                    throw ex
-                } catch (ex: Exception) {
-                    logger.warn(ex) { "Cluster.postAllByNodeKind 失败: kind=$kind, nodeId=$nodeId" }
+                    block(stubFactory(rpcClient))
+                } catch (cancellationException: CancellationException) {
+                    throw cancellationException
+                } catch (exception: Exception) {
+                    logger.warn(exception) { "Cluster.postAllByNodeKind 失败: kind=$kind, nodeId=$nodeId" }
                 }
             }
         }
@@ -184,53 +184,53 @@ object Cluster {
 
     // ==================== 强类型便捷 call / post API（对齐 SLM Cluster 风格） ====================
 
-    private fun gameStub(client: RpcClient): GameRpcServiceGrpcKt.GameRpcServiceCoroutineStub {
-        return GameRpcServiceGrpcKt.GameRpcServiceCoroutineStub(client.channel)
+    private fun gameStub(rpcClient: RpcClient): GameRpcServiceGrpcKt.GameRpcServiceCoroutineStub {
+        return GameRpcServiceGrpcKt.GameRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun centerStub(client: RpcClient): CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineStub {
-        return CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineStub(client.channel)
+    private fun centerStub(rpcClient: RpcClient): CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineStub {
+        return CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun gomokuRoomStub(client: RpcClient): GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub {
-        return GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub(client.channel)
+    private fun gomokuRoomStub(rpcClient: RpcClient): GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub {
+        return GomokuRoomRpcServiceGrpcKt.GomokuRoomRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun ddzRoomStub(client: RpcClient): DdzRoomRpcServiceGrpcKt.DdzRoomRpcServiceCoroutineStub {
-        return DdzRoomRpcServiceGrpcKt.DdzRoomRpcServiceCoroutineStub(client.channel)
+    private fun ddzRoomStub(rpcClient: RpcClient): DdzRoomRpcServiceGrpcKt.DdzRoomRpcServiceCoroutineStub {
+        return DdzRoomRpcServiceGrpcKt.DdzRoomRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun mjRoomStub(client: RpcClient): MjRoomRpcServiceGrpcKt.MjRoomRpcServiceCoroutineStub {
-        return MjRoomRpcServiceGrpcKt.MjRoomRpcServiceCoroutineStub(client.channel)
+    private fun mjRoomStub(rpcClient: RpcClient): MjRoomRpcServiceGrpcKt.MjRoomRpcServiceCoroutineStub {
+        return MjRoomRpcServiceGrpcKt.MjRoomRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun fishSceneStub(client: RpcClient): FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub {
-        return FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub(client.channel)
+    private fun fishSceneStub(rpcClient: RpcClient): FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub {
+        return FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun mobaRoomStub(client: RpcClient): MobaRoomRpcServiceGrpcKt.MobaRoomRpcServiceCoroutineStub {
-        return MobaRoomRpcServiceGrpcKt.MobaRoomRpcServiceCoroutineStub(client.channel)
+    private fun mobaRoomStub(rpcClient: RpcClient): MobaRoomRpcServiceGrpcKt.MobaRoomRpcServiceCoroutineStub {
+        return MobaRoomRpcServiceGrpcKt.MobaRoomRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun ballRoomStub(client: RpcClient): BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub {
-        return BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub(client.channel)
+    private fun ballRoomStub(rpcClient: RpcClient): BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub {
+        return BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun slgMapStub(client: RpcClient): SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub {
-        return SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub(client.channel)
+    private fun slgMapStub(rpcClient: RpcClient): SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub {
+        return SlgMapRpcServiceGrpcKt.SlgMapRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 
-    private fun daemonStub(client: RpcClient): DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub {
-        return DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub(client.channel)
+    private fun daemonStub(rpcClient: RpcClient): DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub {
+        return DaemonRpcServiceGrpcKt.DaemonRpcServiceCoroutineStub(rpcClient.channel)
             .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS)
     }
 

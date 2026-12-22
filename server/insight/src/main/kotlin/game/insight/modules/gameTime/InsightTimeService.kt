@@ -25,7 +25,7 @@ object InsightTimeService : IService {
     /*
      功能：执行集群逻辑时间推进或重置。
      */
-    suspend fun updateGameTime(req: UpdateGameTimeRequest): UpdateGameTimeResponse {
-        return insightTimeManager.updateGameTime(req)
+    suspend fun updateGameTime(updateGameTimeRequest: UpdateGameTimeRequest): UpdateGameTimeResponse {
+        return insightTimeManager.updateGameTime(updateGameTimeRequest)
     }
 }

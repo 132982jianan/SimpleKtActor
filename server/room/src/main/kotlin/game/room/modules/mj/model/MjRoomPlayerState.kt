@@ -39,13 +39,13 @@ data class MjRoomPlayerState(
     fun removeTiles(tilesToRemove: List<Int>): Boolean {
         val backup = handCards.toList()
         for (tile in tilesToRemove) {
-            val idx = handCards.indexOf(tile)
-            if (idx < 0) {
+            val tileIndex = handCards.indexOf(tile)
+            if (tileIndex < 0) {
                 handCards.clear()
                 handCards.addAll(backup)
                 return false
             }
-            handCards.removeAt(idx)
+            handCards.removeAt(tileIndex)
         }
         handCards.sort()
         return true

@@ -87,7 +87,7 @@ object DdzCardRuleManager : IService {
             rank2CardsMap.computeIfAbsent(rank) { mutableListOf() }.add(cardId)
         }
         val rankCountMap = rank2CardsMap.mapValues { it.value.size }
-        val distinctRanksAsc = rankCountMap.keys.sorted()
+        val distinctRanksAscending = rankCountMap.keys.sorted()
         val results = mutableListOf<DdzPlayPattern>()
 
         // 1. 火箭（王炸）
@@ -98,31 +98,31 @@ object DdzCardRuleManager : IService {
 
         // 2. 单张
         if (size == 1) {
-            results.add(DdzPlayPattern(DdzPatternType.DdzPatternSingle, distinctRanksAsc[0], 1, sortedCards))
+            results.add(DdzPlayPattern(DdzPatternType.DdzPatternSingle, distinctRanksAscending[0], 1, sortedCards))
             return results
         }
 
         // 3. 对子
         if (size == 2 && rankCountMap.size == 1) {
-            results.add(DdzPlayPattern(DdzPatternType.DdzPatternPair, distinctRanksAsc[0], 1, sortedCards))
+            results.add(DdzPlayPattern(DdzPatternType.DdzPatternPair, distinctRanksAscending[0], 1, sortedCards))
             return results
         }
 
         // 4. 三不带
         if (size == 3 && rankCountMap.size == 1) {
-            results.add(DdzPlayPattern(DdzPatternType.DdzPatternTriple, distinctRanksAsc[0], 1, sortedCards))
+            results.add(DdzPlayPattern(DdzPatternType.DdzPatternTriple, distinctRanksAscending[0], 1, sortedCards))
             return results
         }
 
         // 5. 炸弹
         if (size == 4 && rankCountMap.size == 1) {
-            results.add(DdzPlayPattern(DdzPatternType.DdzPatternBomb, distinctRanksAsc[0], 1, sortedCards))
+            results.add(DdzPlayPattern(DdzPatternType.DdzPatternBomb, distinctRanksAscending[0], 1, sortedCards))
             return results
         }
 
         // 6. 三带一
         if (size == 4 && rankCountMap.size == 2) {
-            val tripleRank = distinctRanksAsc.firstOrNull { rankCountMap[it] == 3 }
+            val tripleRank = distinctRanksAscending.firstOrNull { rankCountMap[it] == 3 }
             if (tripleRank != null) {
                 results.add(DdzPlayPattern(DdzPatternType.DdzPatternTripleWithOne, tripleRank, 1, orderByCore(sortedCards, setOf(tripleRank))))
             }
@@ -130,17 +130,17 @@ object DdzCardRuleManager : IService {
 
         // 7. 三带二
         if (size == 5 && rankCountMap.size == 2) {
-            val tripleRank = distinctRanksAsc.firstOrNull { rankCountMap[it] == 3 }
-            val pairRank = distinctRanksAsc.firstOrNull { rankCountMap[it] == 2 }
+            val tripleRank = distinctRanksAscending.firstOrNull { rankCountMap[it] == 3 }
+            val pairRank = distinctRanksAscending.firstOrNull { rankCountMap[it] == 2 }
             if (tripleRank != null && pairRank != null) {
                 results.add(DdzPlayPattern(DdzPatternType.DdzPatternTripleWithPair, tripleRank, 1, orderByCore(sortedCards, setOf(tripleRank))))
             }
         }
 
         // 8. 单顺（>= 5 张连续单牌，最高到 A）
-        if (size >= 5 && rankCountMap.size == size && distinctRanksAsc.last() <= MAX_CHAIN_RANK) {
-            if (isConsecutive(distinctRanksAsc)) {
-                results.add(DdzPlayPattern(DdzPatternType.DdzPatternStraight, distinctRanksAsc.first(), size, sortedCards))
+        if (size >= 5 && rankCountMap.size == size && distinctRanksAscending.last() <= MAX_CHAIN_RANK) {
+            if (isConsecutive(distinctRanksAscending)) {
+                results.add(DdzPlayPattern(DdzPatternType.DdzPatternStraight, distinctRanksAscending.first(), size, sortedCards))
             }
         }
 
@@ -148,11 +148,11 @@ object DdzCardRuleManager : IService {
         if (size >= 6 && size % 2 == 0) {
             val pairGroups = size / 2
             if (rankCountMap.size == pairGroups &&
-                distinctRanksAsc.last() <= MAX_CHAIN_RANK &&
+                distinctRanksAscending.last() <= MAX_CHAIN_RANK &&
                 rankCountMap.values.all { it == 2 } &&
-                isConsecutive(distinctRanksAsc)
+                isConsecutive(distinctRanksAscending)
             ) {
-                results.add(DdzPlayPattern(DdzPatternType.DdzPatternDoubleStraight, distinctRanksAsc.first(), pairGroups, sortedCards))
+                results.add(DdzPlayPattern(DdzPatternType.DdzPatternDoubleStraight, distinctRanksAscending.first(), pairGroups, sortedCards))
             }
         }
 
@@ -160,25 +160,25 @@ object DdzCardRuleManager : IService {
         if (size >= 6 && size % 3 == 0) {
             val tripleGroups = size / 3
             if (rankCountMap.size == tripleGroups &&
-                distinctRanksAsc.last() <= MAX_CHAIN_RANK &&
+                distinctRanksAscending.last() <= MAX_CHAIN_RANK &&
                 rankCountMap.values.all { it == 3 } &&
-                isConsecutive(distinctRanksAsc)
+                isConsecutive(distinctRanksAscending)
             ) {
-                results.add(DdzPlayPattern(DdzPatternType.DdzPatternAirplane, distinctRanksAsc.first(), tripleGroups, sortedCards))
+                results.add(DdzPlayPattern(DdzPatternType.DdzPatternAirplane, distinctRanksAscending.first(), tripleGroups, sortedCards))
             }
         }
 
         // 11. 飞机带对（总张数 5 * k, k >= 2）
         if (size >= 10 && size % 5 == 0) {
-            val k = size / 5
-            val bestPairPlaneStart = findHighestValidChainStart(rankCountMap, k, requirePairsLeft = true)
+            val chainLength = size / 5
+            val bestPairPlaneStart = findHighestValidChainStart(rankCountMap, chainLength, requirePairsLeft = true)
             if (bestPairPlaneStart != null) {
-                val coreRanks = (bestPairPlaneStart until bestPairPlaneStart + k).toSet()
+                val coreRanks = (bestPairPlaneStart until bestPairPlaneStart + chainLength).toSet()
                 results.add(
                     DdzPlayPattern(
                         DdzPatternType.DdzPatternAirplaneWithPair,
                         bestPairPlaneStart,
-                        k,
+                        chainLength,
                         orderByCore(sortedCards, coreRanks),
                     ),
                 )
@@ -195,15 +195,15 @@ object DdzCardRuleManager : IService {
 
         // 13. 飞机带单（总张数 4 * k, k >= 2）
         if (size >= 8 && size % 4 == 0) {
-            val k = size / 4
-            val bestSinglePlaneStart = findHighestValidChainStart(rankCountMap, k, requirePairsLeft = false)
+            val chainLength = size / 4
+            val bestSinglePlaneStart = findHighestValidChainStart(rankCountMap, chainLength, requirePairsLeft = false)
             if (bestSinglePlaneStart != null) {
-                val coreRanks = (bestSinglePlaneStart until bestSinglePlaneStart + k).toSet()
+                val coreRanks = (bestSinglePlaneStart until bestSinglePlaneStart + chainLength).toSet()
                 results.add(
                     DdzPlayPattern(
                         DdzPatternType.DdzPatternAirplaneWithSingle,
                         bestSinglePlaneStart,
-                        k,
+                        chainLength,
                         orderByCore(sortedCards, coreRanks),
                     ),
                 )
@@ -212,7 +212,7 @@ object DdzCardRuleManager : IService {
 
         // 14. 四带二单（总张数 6）
         if (size == 6) {
-            val fourRank = distinctRanksAsc.lastOrNull { rankCountMap[it] == 4 }
+            val fourRank = distinctRanksAscending.lastOrNull { rankCountMap[it] == 4 }
             if (fourRank != null) {
                 results.add(DdzPlayPattern(DdzPatternType.DdzPatternFourWithTwoSingle, fourRank, 1, orderByCore(sortedCards, setOf(fourRank))))
             }
@@ -281,7 +281,7 @@ object DdzCardRuleManager : IService {
         if (handCards.isEmpty()) {
             return emptyList()
         }
-        val rank2CardsAsc = buildRankMapAscending(handCards)
+        val rank2CardsAscending = buildRankMapAscending(handCards)
         if (lastPattern == null) {
             val minCard = handCards.minOrNull() ?: return emptyList()
             return listOf(listOf(minCard))
@@ -294,43 +294,43 @@ object DdzCardRuleManager : IService {
         val candidates = mutableListOf<List<Int>>()
         when (lastPattern.patternType) {
             DdzPatternType.DdzPatternSingle -> {
-                collectSingles(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectSingles(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             DdzPatternType.DdzPatternPair -> {
-                collectPairs(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectPairs(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             DdzPatternType.DdzPatternTriple -> {
-                collectTriples(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectTriples(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             DdzPatternType.DdzPatternTripleWithOne -> {
-                collectTripleWithOne(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectTripleWithOne(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             DdzPatternType.DdzPatternTripleWithPair -> {
-                collectTripleWithPair(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectTripleWithPair(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             DdzPatternType.DdzPatternStraight -> {
-                collectChains(rank2CardsAsc, lastPattern.mainRank, lastPattern.chainLength, 1, candidates)
+                collectChains(rank2CardsAscending, lastPattern.mainRank, lastPattern.chainLength, 1, candidates)
             }
             DdzPatternType.DdzPatternDoubleStraight -> {
-                collectChains(rank2CardsAsc, lastPattern.mainRank, lastPattern.chainLength, 2, candidates)
+                collectChains(rank2CardsAscending, lastPattern.mainRank, lastPattern.chainLength, 2, candidates)
             }
             DdzPatternType.DdzPatternAirplane -> {
-                collectChains(rank2CardsAsc, lastPattern.mainRank, lastPattern.chainLength, 3, candidates)
+                collectChains(rank2CardsAscending, lastPattern.mainRank, lastPattern.chainLength, 3, candidates)
             }
             DdzPatternType.DdzPatternAirplaneWithSingle -> {
-                collectAirplaneWithSingle(rank2CardsAsc, lastPattern.mainRank, lastPattern.chainLength, candidates)
+                collectAirplaneWithSingle(rank2CardsAscending, lastPattern.mainRank, lastPattern.chainLength, candidates)
             }
             DdzPatternType.DdzPatternAirplaneWithPair -> {
-                collectAirplaneWithPair(rank2CardsAsc, lastPattern.mainRank, lastPattern.chainLength, candidates)
+                collectAirplaneWithPair(rank2CardsAscending, lastPattern.mainRank, lastPattern.chainLength, candidates)
             }
             DdzPatternType.DdzPatternFourWithTwoSingle -> {
-                collectFourWithTwoSingle(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectFourWithTwoSingle(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             DdzPatternType.DdzPatternFourWithTwoPair -> {
-                collectFourWithTwoPair(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectFourWithTwoPair(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             DdzPatternType.DdzPatternBomb -> {
-                collectBombs(rank2CardsAsc, lastPattern.mainRank, candidates)
+                collectBombs(rank2CardsAscending, lastPattern.mainRank, candidates)
             }
             else -> {
                 // 不处理非法牌型
@@ -339,17 +339,17 @@ object DdzCardRuleManager : IService {
 
         // 3. 补充可跨牌型压制的炸弹与火箭候选
         if (lastPattern.patternType != DdzPatternType.DdzPatternBomb) {
-            collectBombs(rank2CardsAsc, -1, candidates)
+            collectBombs(rank2CardsAscending, -1, candidates)
         }
-        if (rank2CardsAsc.containsKey(RANK_SMALL_JOKER) && rank2CardsAsc.containsKey(RANK_BIG_JOKER)) {
+        if (rank2CardsAscending.containsKey(RANK_SMALL_JOKER) && rank2CardsAscending.containsKey(RANK_BIG_JOKER)) {
             candidates.add(listOf(BIG_JOKER, SMALL_JOKER))
         }
         return candidates
     }
 
-    private fun isConsecutive(sortedRanksAsc: List<Int>): Boolean {
-        for (index in 1 until sortedRanksAsc.size) {
-            if (sortedRanksAsc[index] != sortedRanksAsc[index - 1] + 1) {
+    private fun isConsecutive(sortedRanksAscending: List<Int>): Boolean {
+        for (index in 1 until sortedRanksAscending.size) {
+            if (sortedRanksAscending[index] != sortedRanksAscending[index - 1] + 1) {
                 return false
             }
         }
@@ -358,14 +358,14 @@ object DdzCardRuleManager : IService {
 
     private fun findHighestValidChainStart(
         rankCountMap: Map<Int, Int>,
-        chainLen: Int,
+        chainLength: Int,
         requirePairsLeft: Boolean,
     ): Int? {
-        // 1. 枚举所有合法起始点数，检查连续 chainLen 个点数是否均至少有 3 张
+        // 1. 枚举所有合法起始点数，检查连续 chainLength 个点数是否均至少有 3 张
         var bestStart: Int? = null
-        for (start in 0..(MAX_CHAIN_RANK - chainLen + 1)) {
+        for (start in 0..(MAX_CHAIN_RANK - chainLength + 1)) {
             var allHaveTriple = true
-            for (rank in start until start + chainLen) {
+            for (rank in start until start + chainLength) {
                 if ((rankCountMap[rank] ?: 0) < 3) {
                     allHaveTriple = false
                     break
@@ -378,7 +378,7 @@ object DdzCardRuleManager : IService {
             if (requirePairsLeft) {
                 var allLeftEven = true
                 for ((rank, count) in rankCountMap) {
-                    val leftCount = if (rank in start until start + chainLen) {
+                    val leftCount = if (rank in start until start + chainLength) {
                         count - 3
                     } else {
                         count
@@ -422,10 +422,10 @@ object DdzCardRuleManager : IService {
         return bestRank
     }
 
-    private fun orderByCore(sortedCardsDesc: List<Int>, coreRanks: Set<Int>): List<Int> {
+    private fun orderByCore(sortedCardsDescending: List<Int>, coreRanks: Set<Int>): List<Int> {
         val coreCards = mutableListOf<Int>()
         val wingCards = mutableListOf<Int>()
-        for (cardId in sortedCardsDesc) {
+        for (cardId in sortedCardsDescending) {
             if (cardRank(cardId) in coreRanks) {
                 coreCards.add(cardId)
             } else {
@@ -436,65 +436,65 @@ object DdzCardRuleManager : IService {
     }
 
     private fun buildRankMapAscending(handCards: List<Int>): LinkedHashMap<Int, List<Int>> {
-        val tempMap = HashMap<Int, MutableList<Int>>()
+        val groupedRankMap = HashMap<Int, MutableList<Int>>()
         for (cardId in handCards) {
-            tempMap.computeIfAbsent(cardRank(cardId)) { mutableListOf() }.add(cardId)
+            groupedRankMap.computeIfAbsent(cardRank(cardId)) { mutableListOf() }.add(cardId)
         }
         val orderedMap = LinkedHashMap<Int, List<Int>>()
-        for (rank in tempMap.keys.sorted()) {
-            orderedMap[rank] = tempMap.getValue(rank).sortedDescending()
+        for (rank in groupedRankMap.keys.sorted()) {
+            orderedMap[rank] = groupedRankMap.getValue(rank).sortedDescending()
         }
         return orderedMap
     }
 
-    private fun collectSingles(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectSingles(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for (preferredCount in listOf(1, 2, 3)) {
             for ((rank, cards) in rankMap) {
                 if (rank > minRank && cards.size == preferredCount) {
-                    out.add(listOf(cards.last()))
+                    candidates.add(listOf(cards.last()))
                 }
             }
         }
     }
 
-    private fun collectPairs(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectPairs(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for (preferredCount in listOf(2, 3)) {
             for ((rank, cards) in rankMap) {
                 if (rank > minRank && cards.size == preferredCount) {
-                    out.add(cards.take(2))
+                    candidates.add(cards.take(2))
                 }
             }
         }
     }
 
-    private fun collectTriples(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectTriples(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for ((rank, cards) in rankMap) {
             if (rank > minRank && cards.size == 3) {
-                out.add(cards.take(3))
+                candidates.add(cards.take(3))
             }
         }
     }
 
-    private fun collectTripleWithOne(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectTripleWithOne(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for ((rank, cards) in rankMap) {
             if (rank <= minRank || cards.size < 3) {
                 continue
             }
             val wing = pickSmallestSingles(rankMap, setOf(rank), 1)
             if (wing.size == 1) {
-                out.add(cards.take(3) + wing)
+                candidates.add(cards.take(3) + wing)
             }
         }
     }
 
-    private fun collectTripleWithPair(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectTripleWithPair(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for ((rank, cards) in rankMap) {
             if (rank <= minRank || cards.size < 3) {
                 continue
             }
             val wing = pickSmallestPairs(rankMap, setOf(rank), 1)
             if (wing.size == 2) {
-                out.add(cards.take(3) + wing)
+                candidates.add(cards.take(3) + wing)
             }
         }
     }
@@ -502,25 +502,25 @@ object DdzCardRuleManager : IService {
     private fun collectChains(
         rankMap: Map<Int, List<Int>>,
         minStartRank: Int,
-        chainLen: Int,
+        chainLength: Int,
         unitCount: Int,
-        out: MutableList<List<Int>>,
+        candidates: MutableList<List<Int>>,
     ) {
         // 1. 遍历高于上家起点的所有连续区间，逐点数检查张数是否充足
-        for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLen + 1)) {
-            var ok = true
+        for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLength + 1)) {
+            var isValidChain = true
             val selected = mutableListOf<Int>()
-            for (rank in start until start + chainLen) {
+            for (rank in start until start + chainLength) {
                 val cards = rankMap[rank]
                 if (cards == null || cards.size < unitCount) {
-                    ok = false
+                    isValidChain = false
                     break
                 }
                 selected.addAll(cards.take(unitCount))
             }
             // 2. 满足完整连段时按降序整理并加入候选集
-            if (ok) {
-                out.add(sortCardsDescending(selected))
+            if (isValidChain) {
+                candidates.add(sortCardsDescending(selected))
             }
         }
     }
@@ -528,29 +528,29 @@ object DdzCardRuleManager : IService {
     private fun collectAirplaneWithSingle(
         rankMap: Map<Int, List<Int>>,
         minStartRank: Int,
-        chainLen: Int,
-        out: MutableList<List<Int>>,
+        chainLength: Int,
+        candidates: MutableList<List<Int>>,
     ) {
         // 1. 枚举高于上家起点的连续三张主体区间
-        for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLen + 1)) {
-            val coreRanks = (start until start + chainLen).toSet()
-            var ok = true
+        for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLength + 1)) {
+            val coreRanks = (start until start + chainLength).toSet()
+            var isValidChain = true
             val coreCards = mutableListOf<Int>()
-            for (rank in start until start + chainLen) {
+            for (rank in start until start + chainLength) {
                 val cards = rankMap[rank]
                 if (cards == null || cards.size < 3) {
-                    ok = false
+                    isValidChain = false
                     break
                 }
                 coreCards.addAll(cards.take(3))
             }
-            if (!ok) {
+            if (!isValidChain) {
                 continue
             }
             // 2. 从非主体点数中挑选最小单牌翅膀并拼装完整候选
-            val wings = pickSmallestSingles(rankMap, coreRanks, chainLen)
-            if (wings.size == chainLen) {
-                out.add(sortCardsDescending(coreCards) + wings)
+            val wings = pickSmallestSingles(rankMap, coreRanks, chainLength)
+            if (wings.size == chainLength) {
+                candidates.add(sortCardsDescending(coreCards) + wings)
             }
         }
     }
@@ -558,61 +558,61 @@ object DdzCardRuleManager : IService {
     private fun collectAirplaneWithPair(
         rankMap: Map<Int, List<Int>>,
         minStartRank: Int,
-        chainLen: Int,
-        out: MutableList<List<Int>>,
+        chainLength: Int,
+        candidates: MutableList<List<Int>>,
     ) {
         // 1. 枚举高于上家起点的连续三张主体区间
-        for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLen + 1)) {
-            val coreRanks = (start until start + chainLen).toSet()
-            var ok = true
+        for (start in (minStartRank + 1)..(MAX_CHAIN_RANK - chainLength + 1)) {
+            val coreRanks = (start until start + chainLength).toSet()
+            var isValidChain = true
             val coreCards = mutableListOf<Int>()
-            for (rank in start until start + chainLen) {
+            for (rank in start until start + chainLength) {
                 val cards = rankMap[rank]
                 if (cards == null || cards.size < 3) {
-                    ok = false
+                    isValidChain = false
                     break
                 }
                 coreCards.addAll(cards.take(3))
             }
-            if (!ok) {
+            if (!isValidChain) {
                 continue
             }
             // 2. 从非主体点数中挑选最小对子翅膀并拼装完整候选
-            val wings = pickSmallestPairs(rankMap, coreRanks, chainLen)
-            if (wings.size == chainLen * 2) {
-                out.add(sortCardsDescending(coreCards) + wings)
+            val wings = pickSmallestPairs(rankMap, coreRanks, chainLength)
+            if (wings.size == chainLength * 2) {
+                candidates.add(sortCardsDescending(coreCards) + wings)
             }
         }
     }
 
-    private fun collectFourWithTwoSingle(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectFourWithTwoSingle(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for ((rank, cards) in rankMap) {
             if (rank <= minRank || cards.size < 4) {
                 continue
             }
             val wings = pickSmallestSingles(rankMap, setOf(rank), 2)
             if (wings.size == 2) {
-                out.add(cards.take(4) + wings)
+                candidates.add(cards.take(4) + wings)
             }
         }
     }
 
-    private fun collectFourWithTwoPair(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectFourWithTwoPair(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for ((rank, cards) in rankMap) {
             if (rank <= minRank || cards.size < 4) {
                 continue
             }
             val wings = pickSmallestPairs(rankMap, setOf(rank), 2)
             if (wings.size == 4) {
-                out.add(cards.take(4) + wings)
+                candidates.add(cards.take(4) + wings)
             }
         }
     }
 
-    private fun collectBombs(rankMap: Map<Int, List<Int>>, minRank: Int, out: MutableList<List<Int>>) {
+    private fun collectBombs(rankMap: Map<Int, List<Int>>, minRank: Int, candidates: MutableList<List<Int>>) {
         for ((rank, cards) in rankMap) {
             if (rank > minRank && cards.size == 4) {
-                out.add(cards.take(4))
+                candidates.add(cards.take(4))
             }
         }
     }

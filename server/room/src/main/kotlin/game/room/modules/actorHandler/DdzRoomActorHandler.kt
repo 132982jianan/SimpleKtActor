@@ -47,67 +47,67 @@ class DdzRoomActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）执行斗地主叫分。
-            protoRequest<DdzRoomBidAsk, DdzRoomBidAnswer> { actor ->
-                val response = ddzRoomService.handleDdzRoomBid(actor, playerId, request)
+            protoRequest<DdzRoomBidAsk, DdzRoomBidAnswer> { ddzRoomActor ->
+                val response = ddzRoomService.handleDdzRoomBid(ddzRoomActor, playerId, request)
                 DdzRoomBidAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）执行斗地主出牌。
-            protoRequest<DdzRoomPlayAsk, DdzRoomPlayAnswer> { actor ->
-                val response = ddzRoomService.handleDdzRoomPlay(actor, playerId, request)
+            protoRequest<DdzRoomPlayAsk, DdzRoomPlayAnswer> { ddzRoomActor ->
+                val response = ddzRoomService.handleDdzRoomPlay(ddzRoomActor, playerId, request)
                 DdzRoomPlayAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）执行斗地主不出/过牌。
-            protoRequest<DdzRoomPassAsk, DdzRoomPassAnswer> { actor ->
-                val response = ddzRoomService.handleDdzRoomPass(actor, playerId)
+            protoRequest<DdzRoomPassAsk, DdzRoomPassAnswer> { ddzRoomActor ->
+                val response = ddzRoomService.handleDdzRoomPass(ddzRoomActor, playerId)
                 DdzRoomPassAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）切换玩家托管状态。
-            protoRequest<DdzRoomTrusteeAsk, DdzRoomTrusteeAnswer> { actor ->
-                val response = ddzRoomService.handleDdzRoomTrustee(actor.state, playerId, request)
+            protoRequest<DdzRoomTrusteeAsk, DdzRoomTrusteeAnswer> { ddzRoomActor ->
+                val response = ddzRoomService.handleDdzRoomTrustee(ddzRoomActor.state, playerId, request)
                 DdzRoomTrusteeAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）读取斗地主房间聊天历史。
-            protoRequest<DdzRoomChatHistoryAsk, DdzRoomChatHistoryAnswer> { actor ->
-                val response = ddzRoomService.handleDdzRoomChatHistory(actor.state)
+            protoRequest<DdzRoomChatHistoryAsk, DdzRoomChatHistoryAnswer> { ddzRoomActor ->
+                val response = ddzRoomService.handleDdzRoomChatHistory(ddzRoomActor.state)
                 DdzRoomChatHistoryAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）发送斗地主房间聊天消息。
-            protoRequest<DdzRoomChatSendAsk, DdzRoomChatSendAnswer> { actor ->
-                val response = ddzRoomService.handleDdzRoomChatSend(actor.state, playerId, request)
+            protoRequest<DdzRoomChatSendAsk, DdzRoomChatSendAnswer> { ddzRoomActor ->
+                val response = ddzRoomService.handleDdzRoomChatSend(ddzRoomActor.state, playerId, request)
                 DdzRoomChatSendAnswer.newBuilder().setResponse(response).build()
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.DdzMatchActor -> Room.DdzRoomActor）创建斗地主房间，初始化三家座位、洗牌发牌并开启叫分倒计时。
-            protoSpawn<DdzRoomCreateAsk, DdzRoomCreateAnswer> { actor ->
-                ddzRoomService.handleDdzRoomCreate(actor, this)
+            protoSpawn<DdzRoomCreateAsk, DdzRoomCreateAnswer> { ddzRoomActor ->
+                ddzRoomService.handleDdzRoomCreate(ddzRoomActor, this)
             }
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）恢复重连玩家的 Game 路由、取消托管并私发防透视快照。
-            protoRequest<DdzRoomPlayerReconnectAsk, DdzRoomPlayerReconnectAnswer> { actor ->
-                ddzRoomService.handleDdzRoomPlayerReconnect(actor, this)
+            protoRequest<DdzRoomPlayerReconnectAsk, DdzRoomPlayerReconnectAnswer> { ddzRoomActor ->
+                ddzRoomService.handleDdzRoomPlayerReconnect(ddzRoomActor, this)
             }
 
             //功能：（Game.PlayerActor -> Room.DdzRoomActor）标记玩家离线并立即切入规则托管代打。
-            protoRequest<DdzRoomPlayerOfflineAsk, DdzRoomPlayerOfflineAnswer> { actor ->
-                ddzRoomService.handleDdzRoomPlayerOffline(actor, this)
+            protoRequest<DdzRoomPlayerOfflineAsk, DdzRoomPlayerOfflineAnswer> { ddzRoomActor ->
+                ddzRoomService.handleDdzRoomPlayerOffline(ddzRoomActor, this)
             }
 
             //功能：（Room.DdzRoomTimerManager -> Room.DdzRoomActor）处理轮次倒计时超时或托管自动代打。
-            protoRequest<DdzRoomTurnTimeoutAsk, DdzRoomTurnTimeoutAnswer> { actor ->
-                ddzRoomService.handleDdzRoomTurnTimeout(actor, turnSeq)
+            protoRequest<DdzRoomTurnTimeoutAsk, DdzRoomTurnTimeoutAnswer> { ddzRoomActor ->
+                ddzRoomService.handleDdzRoomTurnTimeout(ddzRoomActor, turnSeq)
                 DdzRoomTurnTimeoutAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Room.RoomStart.stop -> Room.DdzRoomActor）取消倒计时并关闭本斗地主房间 Actor。
-            protoRequest<DdzRoomShutdownAsk, DdzRoomShutdownAnswer> { actor ->
-                ddzRoomService.handleDdzRoomShutdown(actor)
+            protoRequest<DdzRoomShutdownAsk, DdzRoomShutdownAnswer> { ddzRoomActor ->
+                ddzRoomService.handleDdzRoomShutdown(ddzRoomActor)
                 DdzRoomShutdownAnswer.newBuilder().setOk(true).build()
             }
         }

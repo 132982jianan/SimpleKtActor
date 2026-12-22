@@ -59,30 +59,30 @@ object SlgAStarPathfinder {
         x1: Int,
         y1: Int,
     ): Boolean {
-        var cx = x0
-        var cy = y0
+        var currentX = x0
+        var currentY = y0
         val dx = abs(x1 - x0)
         val dy = abs(y1 - y0)
-        val sx = if (x0 < x1) 1 else -1
-        val sy = if (y0 < y1) 1 else -1
-        var err = dx - dy
+        val stepX = if (x0 < x1) 1 else -1
+        val stepY = if (y0 < y1) 1 else -1
+        var error = dx - dy
         while (true) {
-            if ((cx != x0 || cy != y0) && (cx != x1 || cy != y1)) {
-                if (!terrain.isWalkable(cx, cy)) {
+            if ((currentX != x0 || currentY != y0) && (currentX != x1 || currentY != y1)) {
+                if (!terrain.isWalkable(currentX, currentY)) {
                     return false
                 }
             }
-            if (cx == x1 && cy == y1) {
+            if (currentX == x1 && currentY == y1) {
                 return true
             }
-            val e2 = err * 2
-            if (e2 > -dy) {
-                err -= dy
-                cx += sx
+            val doubleError = error * 2
+            if (doubleError > -dy) {
+                error -= dy
+                currentX += stepX
             }
-            if (e2 < dx) {
-                err += dx
-                cy += sy
+            if (doubleError < dx) {
+                error += dx
+                currentY += stepY
             }
         }
     }
@@ -123,51 +123,51 @@ object SlgAStarPathfinder {
         openHeap.add(longArrayOf(octileHeuristic(startX, startY, goalX, goalY).toLong(), startKey.toLong()))
 
         var bestKey = startKey
-        var bestH = octileHeuristic(startX, startY, goalX, goalY)
+        var bestHeuristic = octileHeuristic(startX, startY, goalX, goalY)
         var expanded = 0
 
         while (openHeap.isNotEmpty() && expanded < MAX_ASTAR_EXPAND) {
             val current = openHeap.poll()
-            val curKey = current[1].toInt()
-            if (!closedSet.add(curKey)) {
+            val currentKey = current[1].toInt()
+            if (!closedSet.add(currentKey)) {
                 continue
             }
-            if (curKey == goalKey) {
+            if (currentKey == goalKey) {
                 return reconstruct(key2ParentMap, goalKey, mapSize)
             }
             expanded++
-            val cx = curKey % mapSize
-            val cy = curKey / mapSize
-            val curG = key2GScoreMap[curKey] ?: continue
+            val currentX = currentKey % mapSize
+            val currentY = currentKey / mapSize
+            val currentGScore = key2GScoreMap[currentKey] ?: continue
 
-            for (d in 0 until 8) {
-                val nx = cx + dirX[d]
-                val ny = cy + dirY[d]
-                if (!terrain.isInBounds(nx, ny)) {
+            for (directionIndex in 0 until 8) {
+                val nextX = currentX + dirX[directionIndex]
+                val nextY = currentY + dirY[directionIndex]
+                if (!terrain.isInBounds(nextX, nextY)) {
                     continue
                 }
-                val nKey = ny * mapSize + nx
-                if (nKey in closedSet) {
+                val nextKey = nextY * mapSize + nextX
+                if (nextKey in closedSet) {
                     continue
                 }
-                if (nKey != goalKey && !terrain.isWalkable(nx, ny)) {
+                if (nextKey != goalKey && !terrain.isWalkable(nextX, nextY)) {
                     continue
                 }
                 // 防止斜向穿山角
-                if (d >= 4 && (!terrain.isWalkable(cx + dirX[d], cy) || !terrain.isWalkable(cx, cy + dirY[d]))) {
+                if (directionIndex >= 4 && (!terrain.isWalkable(currentX + dirX[directionIndex], currentY) || !terrain.isWalkable(currentX, currentY + dirY[directionIndex]))) {
                     continue
                 }
-                val tentativeG = curG + dirCost[d]
-                val prevG = key2GScoreMap[nKey]
-                if (prevG == null || tentativeG < prevG) {
-                    key2GScoreMap[nKey] = tentativeG
-                    key2ParentMap[nKey] = curKey
-                    val h = octileHeuristic(nx, ny, goalX, goalY)
-                    if (h < bestH) {
-                        bestH = h
-                        bestKey = nKey
+                val tentativeGScore = currentGScore + dirCost[directionIndex]
+                val previousGScore = key2GScoreMap[nextKey]
+                if (previousGScore == null || tentativeGScore < previousGScore) {
+                    key2GScoreMap[nextKey] = tentativeGScore
+                    key2ParentMap[nextKey] = currentKey
+                    val heuristic = octileHeuristic(nextX, nextY, goalX, goalY)
+                    if (heuristic < bestHeuristic) {
+                        bestHeuristic = heuristic
+                        bestKey = nextKey
                     }
-                    openHeap.add(longArrayOf((tentativeG + h).toLong(), nKey.toLong()))
+                    openHeap.add(longArrayOf((tentativeGScore + heuristic).toLong(), nextKey.toLong()))
                 }
             }
         }
@@ -184,28 +184,28 @@ object SlgAStarPathfinder {
         rawPath: List<SlgTilePoint>,
     ): List<SlgTilePoint> {
         val result = ArrayList<SlgTilePoint>()
-        var anchorIdx = 0
+        var anchorIndex = 0
         result.add(rawPath[0])
-        while (anchorIdx < rawPath.size - 1) {
-            var farthest = anchorIdx + 1
-            for (probe in rawPath.size - 1 downTo anchorIdx + 2) {
-                if (hasLineOfSight(terrain, rawPath[anchorIdx].x, rawPath[anchorIdx].y, rawPath[probe].x, rawPath[probe].y)) {
+        while (anchorIndex < rawPath.size - 1) {
+            var farthest = anchorIndex + 1
+            for (probe in rawPath.size - 1 downTo anchorIndex + 2) {
+                if (hasLineOfSight(terrain, rawPath[anchorIndex].x, rawPath[anchorIndex].y, rawPath[probe].x, rawPath[probe].y)) {
                     farthest = probe
                     break
                 }
             }
             result.add(rawPath[farthest])
-            anchorIdx = farthest
+            anchorIndex = farthest
         }
         return result
     }
 
     private fun reconstruct(parentMap: Map<Int, Int>, endKey: Int, mapSize: Int): List<SlgTilePoint> {
         val reversed = ArrayList<SlgTilePoint>()
-        var cur: Int? = endKey
-        while (cur != null) {
-            reversed.add(SlgTilePoint(cur % mapSize, cur / mapSize))
-            cur = parentMap[cur]
+        var currentKey: Int? = endKey
+        while (currentKey != null) {
+            reversed.add(SlgTilePoint(currentKey % mapSize, currentKey / mapSize))
+            currentKey = parentMap[currentKey]
         }
         reversed.reverse()
         return reversed

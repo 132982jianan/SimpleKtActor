@@ -13,7 +13,7 @@ class MsgSlgCityRelocateHandler : AbsPlayerRequestHandler<Player, SlgCityRelocat
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgCityRelocateReq) {
-        slgService.handleCityRelocate(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgCityRelocateReq: SlgCityRelocateReq) {
+        slgService.handleCityRelocate(player, slgCityRelocateReq)
     }
 }

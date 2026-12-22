@@ -24,24 +24,24 @@ object MjRoomActorManager : IService {
     /*
      功能：透传 MjRoomCreateAsk 创建纯内存四人麻将房间。
      */
-    suspend fun callMjRoomActorCreate(request: MjRoomCreateAsk): MjRoomCreateAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorCreate(mjRoomCreateAsk: MjRoomCreateAsk): MjRoomCreateAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomCreateAsk.roomId), mjRoomCreateAsk)
             ?: MjRoomCreateAnswer.newBuilder().setOk(false).setMessage("创建麻将房间失败").build()
     }
 
     /*
      功能：透传 MjRoomPlayerReconnectAsk 恢复麻将房间连接。
      */
-    suspend fun callMjRoomActorPlayerReconnect(request: MjRoomPlayerReconnectAsk): MjRoomPlayerReconnectAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorPlayerReconnect(mjRoomPlayerReconnectAsk: MjRoomPlayerReconnectAsk): MjRoomPlayerReconnectAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomPlayerReconnectAsk.roomId), mjRoomPlayerReconnectAsk)
             ?: MjRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
     }
 
     /*
      功能：透传 MjRoomPlayerOfflineAsk 标记玩家离线并触发托管。
      */
-    suspend fun callMjRoomActorPlayerOffline(request: MjRoomPlayerOfflineAsk): MjRoomPlayerOfflineAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorPlayerOffline(mjRoomPlayerOfflineAsk: MjRoomPlayerOfflineAsk): MjRoomPlayerOfflineAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomPlayerOfflineAsk.roomId), mjRoomPlayerOfflineAsk)
             ?: MjRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
     }
 

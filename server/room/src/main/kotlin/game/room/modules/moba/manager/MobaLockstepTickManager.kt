@@ -52,7 +52,7 @@ object MobaLockstepTickManager : IService {
     fun handleSubmitFrameInput(
         state: MobaRoomActorState,
         playerId: Long,
-        request: MobaFrameInputReq,
+        mobaFrameInputReq: MobaFrameInputReq,
     ): MobaFrameInputResp {
         // 1. 校验对局运行状态、玩家席位归属与单帧提交指令频次上限
         if (state.phase != MobaRoomPhase.RUNNING) {
@@ -61,7 +61,7 @@ object MobaLockstepTickManager : IService {
         val seatState = state.findSeatByPlayerId(playerId)
             ?: return MobaFrameInputResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
 
-        val incomingList = request.cmdsList
+        val incomingList = mobaFrameInputReq.cmdsList
         if (incomingList.isEmpty()) {
             return MobaFrameInputResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
@@ -73,19 +73,19 @@ object MobaLockstepTickManager : IService {
 
         // 2. 过滤服务端保留权威指令、强制覆写 seat 防冒充后写入本帧指令缓冲
         var accepted = 0
-        for (rawCmd in incomingList) {
+        for (rawCommand in incomingList) {
             // 禁止客户端伪造服务端权威指令
             if (
-                rawCmd.cmdType == MobaCmdType.CmdUnknown ||
-                rawCmd.cmdType == MobaCmdType.CmdAiTakeover ||
-                rawCmd.cmdType == MobaCmdType.CmdTeamSurrender
+                rawCommand.cmdType == MobaCmdType.CmdUnknown ||
+                rawCommand.cmdType == MobaCmdType.CmdAiTakeover ||
+                rawCommand.cmdType == MobaCmdType.CmdTeamSurrender
             ) {
                 continue
             }
-            val sanitizedCmd = rawCmd.toBuilder()
+            val sanitizedCommand = rawCommand.toBuilder()
                 .setSeat(seatState.seat)
                 .build()
-            state.pendingCmdList.add(sanitizedCmd)
+            state.pendingCmdList.add(sanitizedCommand)
             accepted++
         }
         if (accepted > 0) {
@@ -97,9 +97,9 @@ object MobaLockstepTickManager : IService {
     /*
      功能：由服务端权威向当前待封帧缓冲注入系统指令（如断线 5s AI 托管或投降通告）。
      */
-    fun injectAuthorityCmd(state: MobaRoomActorState, authorityCmd: MobaFrameCmd) {
+    fun injectAuthorityCmd(state: MobaRoomActorState, authorityCommand: MobaFrameCmd) {
         if (state.phase == MobaRoomPhase.RUNNING || state.phase == MobaRoomPhase.SETTLING) {
-            state.pendingCmdList.add(authorityCmd)
+            state.pendingCmdList.add(authorityCommand)
         }
     }
 
@@ -107,19 +107,19 @@ object MobaLockstepTickManager : IService {
      功能：安排下一拍防积压 50ms 逻辑帧 Tick。
      */
     fun scheduleNextTick(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         delayMs: Long,
     ) {
         // 1. 校验房间处于运行或结算阶段并取消旧定时任务，递增防积压帧序号
-        if (!actor.hasState()) {
+        if (!mobaRoomActor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = mobaRoomActor.state
         if (state.closed || (state.phase != MobaRoomPhase.RUNNING && state.phase != MobaRoomPhase.SETTLING)) {
             return
         }
         state.tickJob?.cancel()
-        val nextSeq = ++state.tickSeq
+        val nextTickSeq = ++state.tickSeq
         val roomId = state.roomId
         val clampedDelay = delayMs.coerceIn(1L, TICK_INTERVAL_MS)
         // 2. 启动单次延迟协程，到期后向房间 Actor 投递下一拍锁步 Tick
@@ -129,7 +129,7 @@ object MobaLockstepTickManager : IService {
                 MobaRoomActorId(roomId),
                 MobaLockstepTickAsk.newBuilder()
                     .setRoomId(roomId)
-                    .setTickSeq(nextSeq)
+                    .setTickSeq(nextTickSeq)
                     .build(),
             )
         }
@@ -139,13 +139,13 @@ object MobaLockstepTickManager : IService {
      功能：在 MobaRoomActor 邮箱内执行单拍 50ms 封帧、断线托管注入、全员离线超时检测与聚包广播。
      */
     suspend fun handleTick(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         tickSeq: Long,
     ) {
-        if (!actor.hasState()) {
+        if (!mobaRoomActor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = mobaRoomActor.state
         if (state.closed || tickSeq != state.tickSeq) {
             return
         }
@@ -161,7 +161,7 @@ object MobaLockstepTickManager : IService {
             if (state.allHumansOfflineSinceMs <= 0L) {
                 state.allHumansOfflineSinceMs = nowPhysicalMs
             } else if (nowPhysicalMs - state.allHumansOfflineSinceMs >= MobaConfigModule.allOfflineDestroySec * 1000L) {
-                mobaReplayArchiveManager.abortAllOffline(actor, state)
+                mobaReplayArchiveManager.abortAllOffline(mobaRoomActor, state)
                 return
             }
         } else {
@@ -226,17 +226,17 @@ object MobaLockstepTickManager : IService {
         // 4. 推进帧号、按 seat 升序封帧并稀疏归档
         state.currentFrame += 1
         val frameIndex = state.currentFrame
-        val frameCmds = if (state.pendingCmdList.isEmpty()) {
+        val frameCommands = if (state.pendingCmdList.isEmpty()) {
             emptyList()
         } else {
-            val sortedCmds = state.pendingCmdList.sortedBy { it.seat }
+            val sortedCommands = state.pendingCmdList.sortedBy { it.seat }
             state.pendingCmdList.clear()
             state.playerId2FrameCmdCountMap.clear()
-            sortedCmds
+            sortedCommands
         }
 
-        if (frameCmds.isNotEmpty()) {
-            state.sparseRecordedFrameList.add(MobaRecordedFrame(frameIndex, frameCmds))
+        if (frameCommands.isNotEmpty()) {
+            state.sparseRecordedFrameList.add(MobaRecordedFrame(frameIndex, frameCommands))
         }
 
         val framePush = MobaFramePush.newBuilder()
@@ -244,7 +244,7 @@ object MobaLockstepTickManager : IService {
             .setFrame(
                 MobaFrameData.newBuilder()
                     .setFrameIndex(frameIndex)
-                    .addAllCmds(frameCmds)
+                    .addAllCmds(frameCommands)
                     .build(),
             )
             .build()
@@ -253,7 +253,7 @@ object MobaLockstepTickManager : IService {
         // 5. 防僵局终极兜底（满 25min + 15s 仍未收到终局上报时强制收口）
         val hardMaxFrames = (MobaConfigModule.maxDurationSec + 15) * 20
         if (state.phase == MobaRoomPhase.RUNNING && frameIndex >= hardMaxFrames) {
-            mobaConsensusManager.forceFallbackSettlement(actor, state)
+            mobaConsensusManager.forceFallbackSettlement(mobaRoomActor, state)
             return
         }
 
@@ -262,6 +262,6 @@ object MobaLockstepTickManager : IService {
         }
         val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
         val nextDelayMs = (TICK_INTERVAL_MS - elapsedMs).coerceAtLeast(1L)
-        scheduleNextTick(actor, nextDelayMs)
+        scheduleNextTick(mobaRoomActor, nextDelayMs)
     }
 }

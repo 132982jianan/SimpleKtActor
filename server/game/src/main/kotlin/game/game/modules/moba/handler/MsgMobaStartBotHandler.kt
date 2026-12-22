@@ -13,7 +13,7 @@ class MsgMobaStartBotHandler : AbsPlayerRequestHandler<Player, MobaStartBotReq>(
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaStartBotReq) {
-        mobaService.handleStartBot(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaStartBotReq: MobaStartBotReq) {
+        mobaService.handleStartBot(player, mobaStartBotReq)
     }
 }

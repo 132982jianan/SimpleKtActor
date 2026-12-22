@@ -147,8 +147,8 @@ object CommonStart {
     private suspend fun runStopStep(stepName: String, action: suspend () -> Unit) {
         try {
             action()
-        } catch (ex: Throwable) {
-            logger.error(ex) { "停机步骤执行异常（已隔离以继续后续资源释放）: $stepName" }
+        } catch (exception: Throwable) {
+            logger.error(exception) { "停机步骤执行异常（已隔离以继续后续资源释放）: $stepName" }
         }
     }
 }

@@ -24,48 +24,50 @@ object DdzMatchService : IService {
     /*
      功能：向 DdzMatchActor 投递查询各斗地主场次排队人数的请求。
      */
-    suspend fun callDdzMatchActorQueueStats(request: CenterDdzQueueStatsAsk): CenterDdzQueueStatsAnswer {
-        return ddzMatchActorManager.callDdzMatchActorQueueStats(request)
+    suspend fun callDdzMatchActorQueueStats(centerDdzQueueStatsAsk: CenterDdzQueueStatsAsk): CenterDdzQueueStatsAnswer {
+        return ddzMatchActorManager.callDdzMatchActorQueueStats(centerDdzQueueStatsAsk)
     }
 
     /*
      功能：向 DdzMatchActor 投递加入指定斗地主场次 3 人队列的请求。
      */
-    suspend fun callDdzMatchActorJoinMatch(request: CenterJoinDdzMatchAsk): CenterJoinDdzMatchAnswer {
-        return ddzMatchActorManager.callDdzMatchActorJoinMatch(request)
+    suspend fun callDdzMatchActorJoinMatch(centerJoinDdzMatchAsk: CenterJoinDdzMatchAsk): CenterJoinDdzMatchAnswer {
+        return ddzMatchActorManager.callDdzMatchActorJoinMatch(centerJoinDdzMatchAsk)
     }
 
     /*
      功能：向 DdzMatchActor 投递取消斗地主匹配的请求。
      */
-    suspend fun callDdzMatchActorCancelMatch(request: CenterCancelDdzMatchAsk): CenterCancelDdzMatchAnswer {
-        return ddzMatchActorManager.callDdzMatchActorCancelMatch(request)
+    suspend fun callDdzMatchActorCancelMatch(
+        centerCancelDdzMatchAsk: CenterCancelDdzMatchAsk,
+    ): CenterCancelDdzMatchAnswer {
+        return ddzMatchActorManager.callDdzMatchActorCancelMatch(centerCancelDdzMatchAsk)
     }
 
     /*
      功能：在 DdzMatchActor 邮箱内统计并返回各斗地主场次当前排队人数。
      */
-    fun handleDdzQueueStats(actor: DdzMatchActor): CenterDdzQueueStatsAnswer {
-        return ddzMatchActorManager.handleDdzQueueStats(actor)
+    fun handleDdzQueueStats(ddzMatchActor: DdzMatchActor): CenterDdzQueueStatsAnswer {
+        return ddzMatchActorManager.handleDdzQueueStats(ddzMatchActor)
     }
 
     /*
      功能：在 DdzMatchActor 邮箱内处理玩家入队并在满 3 人时触发建房。
      */
     suspend fun handleDdzMatchJoinQueue(
-        actor: DdzMatchActor,
-        request: CenterJoinDdzMatchAsk,
+        ddzMatchActor: DdzMatchActor,
+        centerJoinDdzMatchAsk: CenterJoinDdzMatchAsk,
     ): CenterJoinDdzMatchAnswer {
-        return ddzMatchActorManager.handleDdzMatchJoinQueue(actor, request)
+        return ddzMatchActorManager.handleDdzMatchJoinQueue(ddzMatchActor, centerJoinDdzMatchAsk)
     }
 
     /*
      功能：在 DdzMatchActor 邮箱内处理玩家移出斗地主匹配队列。
      */
     fun handleDdzMatchCancelQueue(
-        actor: DdzMatchActor,
-        request: CenterCancelDdzMatchAsk,
+        ddzMatchActor: DdzMatchActor,
+        centerCancelDdzMatchAsk: CenterCancelDdzMatchAsk,
     ): CenterCancelDdzMatchAnswer {
-        return ddzMatchActorManager.handleDdzMatchCancelQueue(actor, request)
+        return ddzMatchActorManager.handleDdzMatchCancelQueue(ddzMatchActor, centerCancelDdzMatchAsk)
     }
 }

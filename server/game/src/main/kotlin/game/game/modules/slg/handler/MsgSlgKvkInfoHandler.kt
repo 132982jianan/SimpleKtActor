@@ -13,7 +13,7 @@ class MsgSlgKvkInfoHandler : AbsPlayerRequestHandler<Player, SlgKvkInfoReq>() {
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgKvkInfoReq) {
-        slgService.handleKvkInfo(owner)
+    override suspend fun handlePlayerRequest(player: Player, slgKvkInfoReq: SlgKvkInfoReq) {
+        slgService.handleKvkInfo(player)
     }
 }

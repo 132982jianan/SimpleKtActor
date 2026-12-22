@@ -48,92 +48,108 @@ object MobaRoomRouteService : IService {
     /*
      功能：向 MobaRoomMgrActor 登记新建对局路由索引。
      */
-    suspend fun callMobaRoomMgrActorRegisterRoom(request: MobaRoomMgrRegisterAsk): MobaRoomMgrRegisterAnswer {
-        return mobaRoomMgrActorManager.callRegisterRoom(request)
+    suspend fun callMobaRoomMgrActorRegisterRoom(
+        mobaRoomMgrRegisterAsk: MobaRoomMgrRegisterAsk,
+    ): MobaRoomMgrRegisterAnswer {
+        return mobaRoomMgrActorManager.callRegisterRoom(mobaRoomMgrRegisterAsk)
     }
 
     /*
      功能：查询玩家是否处于英雄峡谷对局房间或约战备战厅。
      */
-    suspend fun callMobaRoomMgrActorQueryPlayerRoom(request: MobaRoomMgrQueryPlayerAsk): MobaRoomMgrQueryPlayerAnswer {
-        return mobaRoomMgrActorManager.callQueryPlayerRoom(request)
+    suspend fun callMobaRoomMgrActorQueryPlayerRoom(
+        mobaRoomMgrQueryPlayerAsk: MobaRoomMgrQueryPlayerAsk,
+    ): MobaRoomMgrQueryPlayerAnswer {
+        return mobaRoomMgrActorManager.callQueryPlayerRoom(mobaRoomMgrQueryPlayerAsk)
     }
 
     /*
      功能：注销已结束英雄峡谷房间的路由索引。
      */
-    suspend fun callMobaRoomMgrActorRoomFinished(request: CenterMobaRoomFinishedAsk): CenterMobaRoomFinishedAnswer {
-        return mobaRoomMgrActorManager.callRoomFinished(request)
+    suspend fun callMobaRoomMgrActorRoomFinished(
+        centerMobaRoomFinishedAsk: CenterMobaRoomFinishedAsk,
+    ): CenterMobaRoomFinishedAnswer {
+        return mobaRoomMgrActorManager.callRoomFinished(centerMobaRoomFinishedAsk)
     }
 
     /*
      功能：开启快速人机 1v9 对局。
      */
-    suspend fun callMobaRoomMgrActorStartBotGame(request: CenterMobaStartBotAsk): CenterMobaStartBotAnswer {
-        return mobaRoomMgrActorManager.callStartBotGame(request)
+    suspend fun callMobaRoomMgrActorStartBotGame(
+        centerMobaStartBotAsk: CenterMobaStartBotAsk,
+    ): CenterMobaStartBotAnswer {
+        return mobaRoomMgrActorManager.callStartBotGame(centerMobaStartBotAsk)
     }
 
     /*
      功能：创建好友约战备战厅。
      */
-    suspend fun callCustomCreate(request: CenterMobaCustomCreateAsk): CenterMobaCustomCreateAnswer {
-        return mobaCustomLobbyManager.callCustomCreate(request)
+    suspend fun callCustomCreate(centerMobaCustomCreateAsk: CenterMobaCustomCreateAsk): CenterMobaCustomCreateAnswer {
+        return mobaCustomLobbyManager.callCustomCreate(centerMobaCustomCreateAsk)
     }
 
     /*
      功能：邀请在线好友加入约战房。
      */
-    suspend fun callCustomInvite(request: CenterMobaCustomInviteAsk): CenterMobaCustomInviteAnswer {
-        return mobaCustomLobbyManager.callCustomInvite(request)
+    suspend fun callCustomInvite(centerMobaCustomInviteAsk: CenterMobaCustomInviteAsk): CenterMobaCustomInviteAnswer {
+        return mobaCustomLobbyManager.callCustomInvite(centerMobaCustomInviteAsk)
     }
 
     /*
      功能：加入好友约战房。
      */
-    suspend fun callCustomJoin(request: CenterMobaCustomJoinAsk): CenterMobaCustomJoinAnswer {
-        return mobaCustomLobbyManager.callCustomJoin(request)
+    suspend fun callCustomJoin(centerMobaCustomJoinAsk: CenterMobaCustomJoinAsk): CenterMobaCustomJoinAnswer {
+        return mobaCustomLobbyManager.callCustomJoin(centerMobaCustomJoinAsk)
     }
 
     /*
      功能：退出好友约战房。
      */
-    suspend fun callCustomLeave(request: CenterMobaCustomLeaveAsk): CenterMobaCustomLeaveAnswer {
-        return mobaCustomLobbyManager.callCustomLeave(request)
+    suspend fun callCustomLeave(centerMobaCustomLeaveAsk: CenterMobaCustomLeaveAsk): CenterMobaCustomLeaveAnswer {
+        return mobaCustomLobbyManager.callCustomLeave(centerMobaCustomLeaveAsk)
     }
 
     /*
      功能：约战房内自由换座换阵营。
      */
-    suspend fun callCustomSwitchSeat(request: CenterMobaCustomSwitchSeatAsk): CenterMobaCustomSwitchSeatAnswer {
-        return mobaCustomLobbyManager.callCustomSwitchSeat(request)
+    suspend fun callCustomSwitchSeat(
+        centerMobaCustomSwitchSeatAsk: CenterMobaCustomSwitchSeatAsk,
+    ): CenterMobaCustomSwitchSeatAnswer {
+        return mobaCustomLobbyManager.callCustomSwitchSeat(centerMobaCustomSwitchSeatAsk)
     }
 
     /*
      功能：房主调整约战房设置（AI 难度/踢人/移交房主）。
      */
-    suspend fun callCustomSetting(request: CenterMobaCustomSettingAsk): CenterMobaCustomSettingAnswer {
-        return mobaCustomLobbyManager.callCustomSetting(request)
+    suspend fun callCustomSetting(
+        centerMobaCustomSettingAsk: CenterMobaCustomSettingAsk,
+    ): CenterMobaCustomSettingAnswer {
+        return mobaCustomLobbyManager.callCustomSetting(centerMobaCustomSettingAsk)
     }
 
     /*
      功能：房主启动好友约战进入盲选。
      */
-    suspend fun callCustomStart(request: CenterMobaCustomStartAsk): CenterMobaCustomStartAnswer {
-        return mobaCustomLobbyManager.callCustomStart(request)
+    suspend fun callCustomStart(centerMobaCustomStartAsk: CenterMobaCustomStartAsk): CenterMobaCustomStartAnswer {
+        return mobaCustomLobbyManager.callCustomStart(centerMobaCustomStartAsk)
     }
 
     /*
      功能：读取约战备战厅聊天历史。
      */
-    suspend fun callCustomChatHistory(request: CenterMobaCustomChatHistoryAsk): CenterMobaCustomChatHistoryAnswer {
-        return mobaCustomLobbyManager.callCustomChatHistory(request)
+    suspend fun callCustomChatHistory(
+        centerMobaCustomChatHistoryAsk: CenterMobaCustomChatHistoryAsk,
+    ): CenterMobaCustomChatHistoryAnswer {
+        return mobaCustomLobbyManager.callCustomChatHistory(centerMobaCustomChatHistoryAsk)
     }
 
     /*
      功能：发送约战备战厅全员聊天。
      */
-    suspend fun callCustomChatSend(request: CenterMobaCustomChatSendAsk): CenterMobaCustomChatSendAnswer {
-        return mobaCustomLobbyManager.callCustomChatSend(request)
+    suspend fun callCustomChatSend(
+        centerMobaCustomChatSendAsk: CenterMobaCustomChatSendAsk,
+    ): CenterMobaCustomChatSendAnswer {
+        return mobaCustomLobbyManager.callCustomChatSend(centerMobaCustomChatSendAsk)
     }
 
     // ==================== Actor 邮箱内部执行方法 ====================
@@ -142,129 +158,129 @@ object MobaRoomRouteService : IService {
      功能：在 MobaRoomMgrActor 邮箱内登记新建对局路由。
      */
     fun handleMobaRoomMgrRegister(
-        actor: MobaRoomMgrActor,
-        request: MobaRoomMgrRegisterAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        mobaRoomMgrRegisterAsk: MobaRoomMgrRegisterAsk,
     ): MobaRoomMgrRegisterAnswer {
-        return mobaRoomMgrActorManager.handleRegisterRoom(actor, request)
+        return mobaRoomMgrActorManager.handleRegisterRoom(mobaRoomMgrActor, mobaRoomMgrRegisterAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内查询玩家路由。
      */
     fun handleMobaRoomMgrQueryPlayer(
-        actor: MobaRoomMgrActor,
-        request: MobaRoomMgrQueryPlayerAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        mobaRoomMgrQueryPlayerAsk: MobaRoomMgrQueryPlayerAsk,
     ): MobaRoomMgrQueryPlayerAnswer {
-        return mobaRoomMgrActorManager.handleQueryPlayerRoom(actor, request)
+        return mobaRoomMgrActorManager.handleQueryPlayerRoom(mobaRoomMgrActor, mobaRoomMgrQueryPlayerAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内清理已结束对局路由。
      */
     fun handleMobaRoomMgrRoomFinished(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaRoomFinishedAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaRoomFinishedAsk: CenterMobaRoomFinishedAsk,
     ): CenterMobaRoomFinishedAnswer {
-        return mobaRoomMgrActorManager.handleRoomFinished(actor, request)
+        return mobaRoomMgrActorManager.handleRoomFinished(mobaRoomMgrActor, centerMobaRoomFinishedAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内处理快速人机秒开。
      */
     suspend fun handleMobaRoomMgrStartBotGame(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaStartBotAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaStartBotAsk: CenterMobaStartBotAsk,
     ): CenterMobaStartBotAnswer {
-        return mobaRoomMgrActorManager.handleStartBotGame(actor, request)
+        return mobaRoomMgrActorManager.handleStartBotGame(mobaRoomMgrActor, centerMobaStartBotAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内创建约战备战厅。
      */
     suspend fun handleCustomCreate(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomCreateAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomCreateAsk: CenterMobaCustomCreateAsk,
     ): CenterMobaCustomCreateAnswer {
-        return mobaCustomLobbyManager.handleCustomCreate(actor, request)
+        return mobaCustomLobbyManager.handleCustomCreate(mobaRoomMgrActor, centerMobaCustomCreateAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内邀请在线好友。
      */
     suspend fun handleCustomInvite(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomInviteAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomInviteAsk: CenterMobaCustomInviteAsk,
     ): CenterMobaCustomInviteAnswer {
-        return mobaCustomLobbyManager.handleCustomInvite(actor, request)
+        return mobaCustomLobbyManager.handleCustomInvite(mobaRoomMgrActor, centerMobaCustomInviteAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内加入约战备战厅。
      */
     suspend fun handleCustomJoin(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomJoinAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomJoinAsk: CenterMobaCustomJoinAsk,
     ): CenterMobaCustomJoinAnswer {
-        return mobaCustomLobbyManager.handleCustomJoin(actor, request)
+        return mobaCustomLobbyManager.handleCustomJoin(mobaRoomMgrActor, centerMobaCustomJoinAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内退出约战备战厅。
      */
     fun handleCustomLeave(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomLeaveAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomLeaveAsk: CenterMobaCustomLeaveAsk,
     ): CenterMobaCustomLeaveAnswer {
-        return mobaCustomLobbyManager.handleCustomLeave(actor, request)
+        return mobaCustomLobbyManager.handleCustomLeave(mobaRoomMgrActor, centerMobaCustomLeaveAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内切换蓝红阵营席位。
      */
     fun handleCustomSwitchSeat(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomSwitchSeatAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomSwitchSeatAsk: CenterMobaCustomSwitchSeatAsk,
     ): CenterMobaCustomSwitchSeatAnswer {
-        return mobaCustomLobbyManager.handleCustomSwitchSeat(actor, request)
+        return mobaCustomLobbyManager.handleCustomSwitchSeat(mobaRoomMgrActor, centerMobaCustomSwitchSeatAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内调整约战设置。
      */
     fun handleCustomSetting(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomSettingAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomSettingAsk: CenterMobaCustomSettingAsk,
     ): CenterMobaCustomSettingAnswer {
-        return mobaCustomLobbyManager.handleCustomSetting(actor, request)
+        return mobaCustomLobbyManager.handleCustomSetting(mobaRoomMgrActor, centerMobaCustomSettingAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内启动好友约战对局。
      */
     suspend fun handleCustomStart(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomStartAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomStartAsk: CenterMobaCustomStartAsk,
     ): CenterMobaCustomStartAnswer {
-        return mobaCustomLobbyManager.handleCustomStart(actor, request)
+        return mobaCustomLobbyManager.handleCustomStart(mobaRoomMgrActor, centerMobaCustomStartAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内读取约战厅聊天历史。
      */
     fun handleCustomChatHistory(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomChatHistoryAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomChatHistoryAsk: CenterMobaCustomChatHistoryAsk,
     ): CenterMobaCustomChatHistoryAnswer {
-        return mobaCustomLobbyManager.handleCustomChatHistory(actor, request)
+        return mobaCustomLobbyManager.handleCustomChatHistory(mobaRoomMgrActor, centerMobaCustomChatHistoryAsk)
     }
 
     /*
      功能：在 MobaRoomMgrActor 邮箱内发送约战厅全员聊天。
      */
     fun handleCustomChatSend(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaCustomChatSendAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaCustomChatSendAsk: CenterMobaCustomChatSendAsk,
     ): CenterMobaCustomChatSendAnswer {
-        return mobaCustomLobbyManager.handleCustomChatSend(actor, request)
+        return mobaCustomLobbyManager.handleCustomChatSend(mobaRoomMgrActor, centerMobaCustomChatSendAsk)
     }
 }

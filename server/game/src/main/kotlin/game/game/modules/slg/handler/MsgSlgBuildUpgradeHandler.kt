@@ -13,7 +13,7 @@ class MsgSlgBuildUpgradeHandler : AbsPlayerRequestHandler<Player, SlgBuildUpgrad
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgBuildUpgradeReq) {
-        slgService.handleBuildUpgrade(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgBuildUpgradeReq: SlgBuildUpgradeReq) {
+        slgService.handleBuildUpgrade(player, slgBuildUpgradeReq)
     }
 }

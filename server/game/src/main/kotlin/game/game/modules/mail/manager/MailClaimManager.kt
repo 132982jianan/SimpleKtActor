@@ -34,28 +34,28 @@ object MailClaimManager : IService {
     /*
      功能：执行两阶段无锁领奖：阶段一 Center 串行标领并返回合并附件 -> 阶段二 PlayerActor 按 mailId 幂等入账。
      */
-    suspend fun handleMailClaim(player: Player, request: MailClaimReq) {
+    suspend fun handleMailClaim(player: Player, mailClaimReq: MailClaimReq) {
         // 1. 阶段一：请求 Center 串行标记邮件已领取并返回合并附件列表
-        val centerAnswer = Cluster.callCenter { stub ->
-            stub.mailClaim(
+        val centerMailClaimAnswer = Cluster.callCenter { centerStub ->
+            centerStub.mailClaim(
                 CenterMailClaimAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mailClaimReq)
                     .build(),
             )
         }
-        if (centerAnswer == null || !centerAnswer.hasResponse()) {
+        if (centerMailClaimAnswer == null || !centerMailClaimAnswer.hasResponse()) {
             playerService.postToClient(player, MailClaimResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
-        val response = centerAnswer.response
-        if (response.code != ErrorCode.ErrOk) {
-            playerService.postToClient(player, response)
+        val mailClaimResp = centerMailClaimAnswer.response
+        if (mailClaimResp.code != ErrorCode.ErrOk) {
+            playerService.postToClient(player, mailClaimResp)
             return
         }
 
         // 2. 阶段二：在 PlayerActor 内按 mailId 幂等入账道具并立即存盘同步资产与排行榜
-        val credited = applyClaimedRewardsIdempotently(player, response)
+        val credited = applyClaimedRewardsIdempotently(player, mailClaimResp)
         if (credited) {
             playerService.saveChangedProfile(player)
             playerService.postPlayerInfoSync(player)
@@ -63,7 +63,7 @@ object MailClaimManager : IService {
             rankService.syncPlayerRank(player.dbPlayer)
         }
         // 3. 向客户端返回邮件领奖响应
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mailClaimResp)
     }
 
     /*
@@ -71,18 +71,18 @@ object MailClaimManager : IService {
      */
     fun applyClaimedRewardsIdempotently(
         player: Player,
-        response: MailClaimResp,
+        mailClaimResp: MailClaimResp,
         pushClient: Boolean = true,
     ): Boolean {
         // 1. 过滤已入账的 mailId，全部重复时幂等拦截直接返回
-        if (response.claimedMailIdsCount == 0) {
+        if (mailClaimResp.claimedMailIdsCount == 0) {
             return false
         }
         val existingClaimedSet = player.dbPlayer.claimedMailIds.toHashSet()
-        val freshMailIds = response.claimedMailIdsList.filter { it !in existingClaimedSet }
+        val freshMailIds = mailClaimResp.claimedMailIdsList.filter { mailId -> mailId !in existingClaimedSet }
         if (freshMailIds.isEmpty()) {
             logger.warn {
-                "检测到重复邮件领奖回包，已按 mailId 幂等拦截: playerId=${player.playerId}, mailIds=${response.claimedMailIdsList}"
+                "检测到重复邮件领奖回包，已按 mailId 幂等拦截: playerId=${player.playerId}, mailIds=${mailClaimResp.claimedMailIdsList}"
             }
             return false
         }
@@ -93,7 +93,7 @@ object MailClaimManager : IService {
 
         // 3. 合并校验有效配置道具并通过统一道具系统入账背包
         val itemId2CountMap = LinkedHashMap<Int, Long>()
-        for (rewardItem in response.rewardsList) {
+        for (rewardItem in mailClaimResp.rewardsList) {
             if (rewardItem.itemId <= 0 || rewardItem.count <= 0L) {
                 continue
             }

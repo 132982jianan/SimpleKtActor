@@ -42,22 +42,22 @@ object MobaMatchProxyManager : IService {
      功能：查询 3 种英雄峡谷模式配置、今日人机奖豆余次与 5v5 真人当前排队人数。
      */
     suspend fun handleModeInfo(player: Player) {
-        val statsAnswer = Cluster.callCenter { stub ->
+        val centerMobaModeStatsAnswer = Cluster.callCenter { stub ->
             stub.mobaModeStats(CenterMobaModeStatsAsk.getDefaultInstance())
         }
-        val resp = MobaModeInfoResp.newBuilder()
+        val mobaModeInfoResp = MobaModeInfoResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .addAllModes(mobaProtoManager.buildModeItems())
             .setBotRewardRemaining(mobaProtoManager.computeBotRewardRemaining(player.dbPlayer.mobaStats))
-            .setPvpQueueSize(statsAnswer?.pvpQueueSize ?: 0)
+            .setPvpQueueSize(centerMobaModeStatsAnswer?.pvpQueueSize ?: 0)
             .build()
-        playerService.postToClient(player, resp)
+        playerService.postToClient(player, mobaModeInfoResp)
     }
 
     /*
      功能：校验五玩法互斥后，通过 Center 开启快速人机 1v9 对局并绑定 Room。
      */
-    suspend fun handleStartBot(player: Player, request: MobaStartBotReq) {
+    suspend fun handleStartBot(player: Player, mobaStartBotReq: MobaStartBotReq) {
         // 1. 校验玩家当前未处于任何匹配队列或房间中
         if (player.isInAnyMatchQueue) {
             playerService.postToClient(player, MobaStartBotResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
@@ -69,30 +69,30 @@ object MobaMatchProxyManager : IService {
         }
 
         // 2. 请求 Center 开启快速人机对局并分配 MOBA 房间
-        val answer = Cluster.callCenter { stub ->
+        val centerMobaStartBotAnswer = Cluster.callCenter { stub ->
             stub.mobaStartBotGame(
                 CenterMobaStartBotAsk.newBuilder()
                     .setBrief(player.dbPlayer.toBrief(online = true))
                     .setGameNodeId(NodeContext.selfNodeIdValue)
-                    .setAiDifficulty(request.aiDifficulty)
+                    .setAiDifficulty(mobaStartBotReq.aiDifficulty)
                     .build(),
             )
         }
-        if (answer == null) {
+        if (centerMobaStartBotAnswer == null) {
             playerService.postToClient(player, MobaStartBotResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
         // 3. 绑定本地对局房间信息并回传开局响应
-        if (answer.code == ErrorCode.ErrOk && answer.roomId > 0L && answer.roomNodeId > 0) {
+        if (centerMobaStartBotAnswer.code == ErrorCode.ErrOk && centerMobaStartBotAnswer.roomId > 0L && centerMobaStartBotAnswer.roomNodeId > 0) {
             player.activeGameType = GameType.GameMoba
-            player.roomId = answer.roomId
-            player.roomNodeId = NodeId(answer.roomNodeId)
+            player.roomId = centerMobaStartBotAnswer.roomId
+            player.roomNodeId = NodeId(centerMobaStartBotAnswer.roomNodeId)
         }
         playerService.postToClient(
             player,
             MobaStartBotResp.newBuilder()
-                .setCode(answer.code)
-                .setRoomId(answer.roomId)
+                .setCode(centerMobaStartBotAnswer.code)
+                .setRoomId(centerMobaStartBotAnswer.roomId)
                 .build(),
         )
     }
@@ -130,7 +130,7 @@ object MobaMatchProxyManager : IService {
         player.matchingGameType = GameType.GameMoba
 
         // 3. 请求 Center 加入 5v5 真人匹配队列，失败时立即全额回滚入场豆
-        val answer = Cluster.callCenter { stub ->
+        val centerMobaMatchStartAnswer = Cluster.callCenter { stub ->
             stub.mobaMatchStart(
                 CenterMobaMatchStartAsk.newBuilder()
                     .setBrief(player.dbPlayer.toBrief(online = true))
@@ -139,7 +139,7 @@ object MobaMatchProxyManager : IService {
                     .build(),
             )
         }
-        if (answer == null || answer.code != ErrorCode.ErrOk) {
+        if (centerMobaMatchStartAnswer == null || centerMobaMatchStartAnswer.code != ErrorCode.ErrOk) {
             // 远端校验失败或网络异常，立即全额回滚入场豆
             if (entryFee > 0L) {
                 player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + entryFee)
@@ -148,8 +148,8 @@ object MobaMatchProxyManager : IService {
             playerService.postToClient(
                 player,
                 MobaMatchStartResp.newBuilder()
-                    .setCode(answer?.code ?: ErrorCode.ErrServerBusy)
-                    .setQueueSize(answer?.queueSize ?: 0)
+                    .setCode(centerMobaMatchStartAnswer?.code ?: ErrorCode.ErrServerBusy)
+                    .setQueueSize(centerMobaMatchStartAnswer?.queueSize ?: 0)
                     .build(),
             )
             return
@@ -164,7 +164,7 @@ object MobaMatchProxyManager : IService {
             player,
             MobaMatchStartResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setQueueSize(answer.queueSize)
+                .setQueueSize(centerMobaMatchStartAnswer.queueSize)
                 .build(),
         )
     }
@@ -179,55 +179,55 @@ object MobaMatchProxyManager : IService {
             return
         }
         // 2. 请求 Center 移出匹配队列
-        val answer = Cluster.callCenter { stub ->
+        val centerMobaMatchCancelAnswer = Cluster.callCenter { stub ->
             stub.mobaMatchCancel(
                 CenterMobaMatchCancelAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }
-        if (answer == null) {
+        if (centerMobaMatchCancelAnswer == null) {
             playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
         // 3. 确认移出后清理排队态、退还预扣入场豆并同步客户端与榜单
-        if (answer.removed) {
+        if (centerMobaMatchCancelAnswer.removed) {
             player.matchingGameType = GameType.GameUnknown
-            if (answer.refundBeans > 0L) {
-                player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + answer.refundBeans)
+            if (centerMobaMatchCancelAnswer.refundBeans > 0L) {
+                player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + centerMobaMatchCancelAnswer.refundBeans)
                 rankService.syncPlayerRank(player.dbPlayer)
                 playerService.postPlayerInfoSync(player)
             }
         }
-        playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(answer.code).build())
+        playerService.postToClient(player, MobaMatchCancelResp.newBuilder().setCode(centerMobaMatchCancelAnswer.code).build())
     }
 
     /*
      功能：在 PlayerActor 邮箱内受理 Center 的英雄峡谷匹配/人机/约战开局通知，绑定房间并推送给客户端。
      */
     fun applyMobaMatchAssignment(
-        actor: PlayerActor,
-        ask: GameMobaMatchSuccessAsk,
+        playerActor: PlayerActor,
+        gameMobaMatchSuccessAsk: GameMobaMatchSuccessAsk,
     ) {
         // 1. 校验 Actor 状态并清理排队态、绑定 MOBA 对局房间
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return
         }
-        val state = actor.state.player
-        state.matchingGameType = GameType.GameUnknown
-        state.matchingTierId = 0
-        state.activeGameType = GameType.GameMoba
-        state.roomId = ask.roomId
-        state.roomNodeId = NodeId(ask.roomNodeId)
+        val player = playerActor.state.player
+        player.matchingGameType = GameType.GameUnknown
+        player.matchingTierId = 0
+        player.activeGameType = GameType.GameMoba
+        player.roomId = gameMobaMatchSuccessAsk.roomId
+        player.roomNodeId = NodeId(gameMobaMatchSuccessAsk.roomNodeId)
 
         // 2. 下发开局通知推送给客户端
         playerService.postToClient(
-            state,
+            player,
             MobaMatchSuccessPush.newBuilder()
-                .setRoomId(ask.roomId)
-                .setModeType(ask.modeType)
-                .setMySeat(ask.mySeat)
-                .setMyTeam(ask.myTeam)
+                .setRoomId(gameMobaMatchSuccessAsk.roomId)
+                .setModeType(gameMobaMatchSuccessAsk.modeType)
+                .setMySeat(gameMobaMatchSuccessAsk.mySeat)
+                .setMyTeam(gameMobaMatchSuccessAsk.myTeam)
                 .build(),
         )
     }

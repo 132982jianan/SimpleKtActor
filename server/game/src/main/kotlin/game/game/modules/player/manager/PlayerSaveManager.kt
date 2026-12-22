@@ -34,17 +34,17 @@ class PlayerSaveManager : IService {
     /*
      功能：从玩家上线开始每五分钟投递一次存盘检查，Actor 关闭时取消定时任务。
      */
-    fun scheduleProfileSave(actor: PlayerActor) {
-        val playerId = actor.actorId
+    fun scheduleProfileSave(playerActor: PlayerActor) {
+        val playerActorId = playerActor.actorId
         val timer = CoroutineScope(Dispatcher.Scheduler).launch(
             CallOriginContext(CallOrigin.formatComponent("PlayerSaveManager")),
         ) {
             while (isActive) {
                 delay(saveInterval)
-                actorManagerService.postProto(playerId, PlayerSaveProfileAsk.getDefaultInstance())
+                actorManagerService.postProto(playerActorId, PlayerSaveProfileAsk.getDefaultInstance())
             }
         }
-        actor.onClose { timer.cancel() }
+        playerActor.onClose { timer.cancel() }
     }
 
     /*
@@ -69,16 +69,16 @@ class PlayerSaveManager : IService {
                 return true
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (failure: Exception) {
+            } catch (exception: Exception) {
                 // 2. 发生异常时在未达上限前延时重试，耗尽后记录错误并放弃
                 if (retry < maxLogoutSaveRetries) {
                     val nextRetry = retry + 1
-                    logger.warn(failure) {
+                    logger.warn(exception) {
                         "下线存盘失败，${retryDelay.inWholeSeconds} 秒后进行第 $nextRetry/$maxLogoutSaveRetries 次重试：playerId=${player.playerId}"
                     }
                     delay(retryDelay)
                 } else {
-                    logger.error(failure) {
+                    logger.error(exception) {
                         "下线存盘重试 $maxLogoutSaveRetries 次后仍失败，放弃保存：playerId=${player.playerId}"
                     }
                 }

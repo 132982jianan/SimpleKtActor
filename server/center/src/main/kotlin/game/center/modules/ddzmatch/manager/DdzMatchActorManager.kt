@@ -71,38 +71,38 @@ object DdzMatchActorManager : IService {
 
     private val logger = KotlinLogging.logger {}
 
-    private fun ensureState(actor: DdzMatchActor): DdzMatchActorState {
-        if (!actor.hasState()) {
-            actor.state = DdzMatchActorState()
+    private fun ensureState(ddzMatchActor: DdzMatchActor): DdzMatchActorState {
+        if (!ddzMatchActor.hasState()) {
+            ddzMatchActor.state = DdzMatchActorState()
         }
-        return actor.state
+        return ddzMatchActor.state
     }
 
     /*
      功能：返回当前各场次正在排队人数快照。
      */
-    fun handleDdzQueueStats(actor: DdzMatchActor): CenterDdzQueueStatsAnswer {
-        val state = ensureState(actor)
-        val builder = CenterDdzQueueStatsAnswer.newBuilder()
-        for ((tierId, queue) in state.tierId2MatchQueueMap) {
+    fun handleDdzQueueStats(ddzMatchActor: DdzMatchActor): CenterDdzQueueStatsAnswer {
+        val ddzMatchActorState = ensureState(ddzMatchActor)
+        val answerBuilder = CenterDdzQueueStatsAnswer.newBuilder()
+        for ((tierId, queue) in ddzMatchActorState.tierId2MatchQueueMap) {
             if (queue.isNotEmpty()) {
-                builder.putTierId2QueueSizeMap(tierId, queue.size)
+                answerBuilder.putTierId2QueueSizeMap(tierId, queue.size)
             }
         }
-        return builder.build()
+        return answerBuilder.build()
     }
 
     /*
      功能：校验跨玩法房间互斥后加入指定场次 3 人队列，满 3 人即轮询选 Room 节点创建斗地主对局。
      */
     suspend fun handleDdzMatchJoinQueue(
-        actor: DdzMatchActor,
-        request: CenterJoinDdzMatchAsk,
+        ddzMatchActor: DdzMatchActor,
+        centerJoinDdzMatchAsk: CenterJoinDdzMatchAsk,
     ): CenterJoinDdzMatchAnswer {
         // 1. 校验目标斗地主场次配置有效性
-        val state = ensureState(actor)
-        val playerId = request.brief.playerId
-        val tierId = request.tierId
+        val ddzMatchActorState = ensureState(ddzMatchActor)
+        val playerId = centerJoinDdzMatchAsk.brief.playerId
+        val tierId = centerJoinDdzMatchAsk.tierId
         val tierConfig = DdzConfigModule.getEnabledTier(tierId)
             ?: return CenterJoinDdzMatchAnswer.newBuilder()
                 .setCode(ErrorCode.DdzTierNotFound)
@@ -167,9 +167,9 @@ object DdzMatchActorManager : IService {
         }
 
         // 3. 校验未重复排队后将玩家写入对应场次队列
-        if (state.playerId2TierIdMap.containsKey(playerId)) {
-            val currentTierId = state.playerId2TierIdMap.getValue(playerId)
-            val currentSize = state.tierId2MatchQueueMap[currentTierId]?.size ?: 0
+        if (ddzMatchActorState.playerId2TierIdMap.containsKey(playerId)) {
+            val currentTierId = ddzMatchActorState.playerId2TierIdMap.getValue(playerId)
+            val currentSize = ddzMatchActorState.tierId2MatchQueueMap[currentTierId]?.size ?: 0
             return CenterJoinDdzMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInQueue)
                 .setTierId(currentTierId)
@@ -177,19 +177,19 @@ object DdzMatchActorManager : IService {
                 .build()
         }
 
-        val queue = state.tierId2MatchQueueMap.computeIfAbsent(tierId) { LinkedHashMap() }
+        val queue = ddzMatchActorState.tierId2MatchQueueMap.computeIfAbsent(tierId) { LinkedHashMap() }
         queue[playerId] = DdzMatchEntry(
-            brief = request.brief,
-            gameNodeId = NodeId(request.gameNodeId),
+            brief = centerJoinDdzMatchAsk.brief,
+            gameNodeId = NodeId(centerJoinDdzMatchAsk.gameNodeId),
             tierId = tierId,
             joinAt = GameClock.nowMillis(),
         )
-        state.playerId2TierIdMap[playerId] = tierId
+        ddzMatchActorState.playerId2TierIdMap[playerId] = tierId
         logger.info { "玩家进入斗地主匹配队列: playerId=$playerId, tierId=$tierId, queueSize=${queue.size}" }
 
         // 4. 队列满 3 人时立即触发配对建房并返回最新排队规模
         if (queue.size >= 3) {
-            tryPairTopThree(state, tierId, tierConfig.name, queue)
+            tryPairTopThree(ddzMatchActorState, tierId, tierConfig.name, queue)
         }
         return CenterJoinDdzMatchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -202,14 +202,14 @@ object DdzMatchActorManager : IService {
      功能：将玩家移出斗地主匹配队列。
      */
     fun handleDdzMatchCancelQueue(
-        actor: DdzMatchActor,
-        request: CenterCancelDdzMatchAsk,
+        ddzMatchActor: DdzMatchActor,
+        centerCancelDdzMatchAsk: CenterCancelDdzMatchAsk,
     ): CenterCancelDdzMatchAnswer {
         // 1. 移除玩家排队索引并从对应场次队列中摘除
-        val state = ensureState(actor)
-        val tierId = state.playerId2TierIdMap.remove(request.playerId)
+        val ddzMatchActorState = ensureState(ddzMatchActor)
+        val tierId = ddzMatchActorState.playerId2TierIdMap.remove(centerCancelDdzMatchAsk.playerId)
         val removed = if (tierId != null) {
-            state.tierId2MatchQueueMap[tierId]?.remove(request.playerId) != null
+            ddzMatchActorState.tierId2MatchQueueMap[tierId]?.remove(centerCancelDdzMatchAsk.playerId) != null
         } else {
             false
         }
@@ -223,29 +223,31 @@ object DdzMatchActorManager : IService {
     /*
      功能：向 DdzMatchActor 投递查询各场次排队人数的 Protobuf 请求。
      */
-    suspend fun callDdzMatchActorQueueStats(request: CenterDdzQueueStatsAsk): CenterDdzQueueStatsAnswer {
-        return actorManagerService.callProto(DdzMatchActorId, request)
+    suspend fun callDdzMatchActorQueueStats(centerDdzQueueStatsAsk: CenterDdzQueueStatsAsk): CenterDdzQueueStatsAnswer {
+        return actorManagerService.callProto(DdzMatchActorId, centerDdzQueueStatsAsk)
             ?: CenterDdzQueueStatsAnswer.getDefaultInstance()
     }
 
     /*
      功能：向 DdzMatchActor 投递加入斗地主匹配队列的 Protobuf 请求。
      */
-    suspend fun callDdzMatchActorJoinMatch(request: CenterJoinDdzMatchAsk): CenterJoinDdzMatchAnswer {
-        return actorManagerService.callProto(DdzMatchActorId, request)
-            ?: CenterJoinDdzMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setTierId(request.tierId).build()
+    suspend fun callDdzMatchActorJoinMatch(centerJoinDdzMatchAsk: CenterJoinDdzMatchAsk): CenterJoinDdzMatchAnswer {
+        return actorManagerService.callProto(DdzMatchActorId, centerJoinDdzMatchAsk)
+            ?: CenterJoinDdzMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setTierId(centerJoinDdzMatchAsk.tierId).build()
     }
 
     /*
      功能：向 DdzMatchActor 投递取消斗地主匹配的 Protobuf 请求。
      */
-    suspend fun callDdzMatchActorCancelMatch(request: CenterCancelDdzMatchAsk): CenterCancelDdzMatchAnswer {
-        return actorManagerService.callProto(DdzMatchActorId, request)
+    suspend fun callDdzMatchActorCancelMatch(
+        centerCancelDdzMatchAsk: CenterCancelDdzMatchAsk,
+    ): CenterCancelDdzMatchAnswer {
+        return actorManagerService.callProto(DdzMatchActorId, centerCancelDdzMatchAsk)
             ?: CenterCancelDdzMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setRemoved(false).build()
     }
 
     private suspend fun tryPairTopThree(
-        state: DdzMatchActorState,
+        ddzMatchActorState: DdzMatchActorState,
         tierId: Int,
         tierName: String,
         queue: LinkedHashMap<Long, DdzMatchEntry>,
@@ -262,7 +264,7 @@ object DdzMatchActorManager : IService {
         repeat(3) {
             val entry = iterator.next().value
             iterator.remove()
-            state.playerId2TierIdMap.remove(entry.brief.playerId)
+            ddzMatchActorState.playerId2TierIdMap.remove(entry.brief.playerId)
             picked.add(entry)
         }
 
@@ -270,11 +272,11 @@ object DdzMatchActorManager : IService {
         // 随机分配座位 0/1/2
         val seatedEntries = picked.shuffled(Random)
         val roomId = idService.newDdzRoomId()
-        val createAskBuilder = DdzRoomCreateAsk.newBuilder()
+        val ddzRoomCreateAskBuilder = DdzRoomCreateAsk.newBuilder()
             .setRoomId(roomId)
             .setTierId(tierId)
         for ((seat, entry) in seatedEntries.withIndex()) {
-            createAskBuilder.addPlayers(
+            ddzRoomCreateAskBuilder.addPlayers(
                 DdzRoomPlayerInit.newBuilder()
                     .setBrief(entry.brief)
                     .setGameNodeId(entry.gameNodeId.id)
@@ -283,14 +285,14 @@ object DdzMatchActorManager : IService {
             )
         }
 
-        val createResp = Cluster.callDdzRoom(roomNode.nodeId) { stub ->
-            stub.createDdzRoom(createAskBuilder.build())
+        val ddzRoomCreateAnswer = Cluster.callDdzRoom(roomNode.nodeId) { stub ->
+            stub.createDdzRoom(ddzRoomCreateAskBuilder.build())
         }
-        if (createResp == null || !createResp.ok) {
-            logger.error { "DdzRoom.CreateDdzRoom 失败，放回斗地主匹配队列: roomId=$roomId, msg=${createResp?.message}" }
+        if (ddzRoomCreateAnswer == null || !ddzRoomCreateAnswer.ok) {
+            logger.error { "DdzRoom.CreateDdzRoom 失败，放回斗地主匹配队列: roomId=$roomId, msg=${ddzRoomCreateAnswer?.message}" }
             for (entry in picked) {
                 queue[entry.brief.playerId] = entry
-                state.playerId2TierIdMap[entry.brief.playerId] = tierId
+                ddzMatchActorState.playerId2TierIdMap[entry.brief.playerId] = tierId
             }
             return
         }

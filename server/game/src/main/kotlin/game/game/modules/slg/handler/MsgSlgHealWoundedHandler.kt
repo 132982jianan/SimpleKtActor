@@ -13,7 +13,7 @@ class MsgSlgHealWoundedHandler : AbsPlayerRequestHandler<Player, SlgHealWoundedR
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgHealWoundedReq) {
-        slgService.handleHealWounded(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgHealWoundedReq: SlgHealWoundedReq) {
+        slgService.handleHealWounded(player, slgHealWoundedReq)
     }
 }

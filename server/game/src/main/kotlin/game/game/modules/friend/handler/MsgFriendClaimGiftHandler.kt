@@ -13,7 +13,7 @@ class MsgFriendClaimGiftHandler : AbsPlayerRequestHandler<Player, FriendClaimGif
     private val friendService: FriendService
         get() = SingletonFactory.getInst(FriendService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: FriendClaimGiftReq) {
-        friendService.handleFriendClaimGift(player, request)
+    override suspend fun handlePlayerRequest(player: Player, friendClaimGiftReq: FriendClaimGiftReq) {
+        friendService.handleFriendClaimGift(player, friendClaimGiftReq)
     }
 }

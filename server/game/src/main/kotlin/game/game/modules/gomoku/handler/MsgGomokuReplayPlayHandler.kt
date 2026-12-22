@@ -13,7 +13,7 @@ class MsgGomokuReplayPlayHandler : AbsPlayerRequestHandler<Player, GomokuReplayP
     private val gomokuService: GomokuService
         get() = SingletonFactory.getInst(GomokuService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: GomokuReplayPlayReq) {
-        gomokuService.handleGomokuReplayPlay(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, gomokuReplayPlayReq: GomokuReplayPlayReq) {
+        gomokuService.handleGomokuReplayPlay(player, gomokuReplayPlayReq)
     }
 }

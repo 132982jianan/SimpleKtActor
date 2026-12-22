@@ -134,22 +134,22 @@ object PlayerService : IService {
     /*
      功能：受理玩家上线登录请求。
      */
-    suspend fun callPlayerActorLogin(playerId: Long, request: PlayerLoginAsk): PlayerLoginAnswer {
-        return playerActorManager.callPlayerActorLogin(playerId, request)
+    suspend fun callPlayerActorLogin(playerId: Long, playerLoginAsk: PlayerLoginAsk): PlayerLoginAnswer {
+        return playerActorManager.callPlayerActorLogin(playerId, playerLoginAsk)
     }
 
     /*
      功能：受理玩家登出下线请求。
      */
-    suspend fun callPlayerActorLogout(playerId: Long, request: PlayerLogoutAsk): PlayerLogoutAnswer {
-        return playerActorManager.callPlayerActorLogout(playerId, request)
+    suspend fun callPlayerActorLogout(playerId: Long, playerLogoutAsk: PlayerLogoutAsk): PlayerLogoutAnswer {
+        return playerActorManager.callPlayerActorLogout(playerId, playerLogoutAsk)
     }
 
     /*
      功能：受理玩家客户端上行业务消息。
      */
-    fun postPlayerActorClientMsg(playerId: Long, request: PlayerClientMsgAsk): Boolean {
-        return playerActorManager.postPlayerActorClientMsg(playerId, request)
+    fun postPlayerActorClientMsg(playerId: Long, playerClientMsgAsk: PlayerClientMsgAsk): Boolean {
+        return playerActorManager.postPlayerActorClientMsg(playerId, playerClientMsgAsk)
     }
 
     /*
@@ -162,49 +162,49 @@ object PlayerService : IService {
     /*
      功能：向指定在线玩家推送下行消息。
      */
-    fun postPlayerActorPush(request: GamePushPlayerAsk): GamePushPlayerAnswer {
-        return playerActorManager.postPlayerActorPush(request)
+    fun postPlayerActorPush(gamePushPlayerAsk: GamePushPlayerAsk): GamePushPlayerAnswer {
+        return playerActorManager.postPlayerActorPush(gamePushPlayerAsk)
     }
 
     /*
      功能：向本 Game 全部在线玩家广播消息。
      */
-    fun postAllPlayerActorBroadcast(request: GameBroadcastAsk): GameBroadcastAnswer {
-        return playerActorManager.postAllPlayerActorBroadcast(request)
+    fun postAllPlayerActorBroadcast(gameBroadcastAsk: GameBroadcastAsk): GameBroadcastAnswer {
+        return playerActorManager.postAllPlayerActorBroadcast(gameBroadcastAsk)
     }
 
     /*
      功能：向本 Game 多名指定在线玩家批量推送同一客户端下行消息（捕鱼 20Hz 场景广播）。
      */
-    fun postPlayerActorBatchPush(request: GameBatchPushAsk): GameBatchPushAnswer {
-        return playerActorManager.postPlayerActorBatchPush(request)
+    fun postPlayerActorBatchPush(gameBatchPushAsk: GameBatchPushAsk): GameBatchPushAnswer {
+        return playerActorManager.postPlayerActorBatchPush(gameBatchPushAsk)
     }
 
     /*
      功能：通知玩家五子棋匹配成功并绑定五子棋房间。
      */
-    suspend fun callPlayerActorGomokuMatchSuccess(request: GameGomokuMatchSuccessAsk): GameGomokuMatchSuccessAnswer {
-        return playerActorManager.callPlayerActorGomokuMatchSuccess(request)
+    suspend fun callPlayerActorGomokuMatchSuccess(gameGomokuMatchSuccessAsk: GameGomokuMatchSuccessAsk): GameGomokuMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorGomokuMatchSuccess(gameGomokuMatchSuccessAsk)
     }
 
     /*
      功能：处理玩家五子棋对局结算（在线走 PlayerActor 串行处理，离线走 GomokuService 兜底落库）。
      */
-    suspend fun callPlayerActorOrOfflineGomokuGameSettle(request: GameGomokuSettleAsk): GameGomokuSettleAnswer {
-        val onlineResp = playerActorManager.callPlayerActorGomokuGameSettle(request)
-        if (onlineResp != null) {
-            return onlineResp
+    suspend fun callPlayerActorOrOfflineGomokuGameSettle(gameGomokuSettleAsk: GameGomokuSettleAsk): GameGomokuSettleAnswer {
+        val onlineAnswer = playerActorManager.callPlayerActorGomokuGameSettle(gameGomokuSettleAsk)
+        if (onlineAnswer != null) {
+            return onlineAnswer
         }
-        return gomokuService.applyOfflineGomokuSettlement(request)
+        return gomokuService.applyOfflineGomokuSettlement(gameGomokuSettleAsk)
     }
 
     /*
      功能：通知玩家公会归属变更（不在线时同步更新持久化文档）。
      */
-    suspend fun postPlayerActorOrOfflineGuildChanged(request: GameGuildChangedAsk): GameGuildChangedAnswer {
-        val delivered = playerActorManager.postPlayerActorGuildChanged(request)
+    suspend fun postPlayerActorOrOfflineGuildChanged(gameGuildChangedAsk: GameGuildChangedAsk): GameGuildChangedAnswer {
+        val delivered = playerActorManager.postPlayerActorGuildChanged(gameGuildChangedAsk)
         if (!delivered) {
-            playerOfflineManager.updateOfflineGuild(request)
+            playerOfflineManager.updateOfflineGuild(gameGuildChangedAsk)
         }
         return GameGuildChangedAnswer.newBuilder().setOk(true).build()
     }
@@ -212,114 +212,114 @@ object PlayerService : IService {
     /*
      功能：通知在线卖家拍卖成交并自动发放豆子收益（不在线时返回 ok=false，由 Center 保留待下次登录自动补偿）。
      */
-    suspend fun callPlayerActorAuctionSellerPayout(request: GameAuctionSellerPayoutAsk): GameAuctionSellerPayoutAnswer {
-        return playerActorManager.callPlayerActorAuctionSellerPayout(request)
+    suspend fun callPlayerActorAuctionSellerPayout(gameAuctionSellerPayoutAsk: GameAuctionSellerPayoutAsk): GameAuctionSellerPayoutAnswer {
+        return playerActorManager.callPlayerActorAuctionSellerPayout(gameAuctionSellerPayoutAsk)
     }
 
     /*
      功能：通知玩家斗地主匹配成功并绑定斗地主房间。
      */
-    suspend fun callPlayerActorDdzMatchSuccess(request: GameDdzMatchSuccessAsk): GameDdzMatchSuccessAnswer {
-        return playerActorManager.callPlayerActorDdzMatchSuccess(request)
+    suspend fun callPlayerActorDdzMatchSuccess(gameDdzMatchSuccessAsk: GameDdzMatchSuccessAsk): GameDdzMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorDdzMatchSuccess(gameDdzMatchSuccessAsk)
     }
 
     /*
      功能：处理玩家斗地主终局两阶段结算（在线走 PlayerActor 串行处理，离线走 DdzService 兜底落库）。
      */
-    suspend fun callPlayerActorOrOfflineDdzGameSettle(request: GameDdzSettleAsk): GameDdzSettleAnswer {
-        val onlineResp = playerActorManager.callPlayerActorDdzGameSettle(request)
-        if (onlineResp != null) {
-            return onlineResp
+    suspend fun callPlayerActorOrOfflineDdzGameSettle(gameDdzSettleAsk: GameDdzSettleAsk): GameDdzSettleAnswer {
+        val onlineAnswer = playerActorManager.callPlayerActorDdzGameSettle(gameDdzSettleAsk)
+        if (onlineAnswer != null) {
+            return onlineAnswer
         }
-        return ddzService.applyOfflineDdzSettlement(request)
+        return ddzService.applyOfflineDdzSettlement(gameDdzSettleAsk)
     }
 
     /*
      功能：通知玩家麻将匹配成功并绑定麻将房间。
      */
-    suspend fun callPlayerActorMjMatchSuccess(request: GameMjMatchSuccessAsk): GameMjMatchSuccessAnswer {
-        return playerActorManager.callPlayerActorMjMatchSuccess(request)
+    suspend fun callPlayerActorMjMatchSuccess(gameMjMatchSuccessAsk: GameMjMatchSuccessAsk): GameMjMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorMjMatchSuccess(gameMjMatchSuccessAsk)
     }
 
     /*
      功能：处理玩家麻将终局两阶段结算（在线走 PlayerActor 串行处理，离线走 MjService 兜底落库）。
      */
-    suspend fun callPlayerActorOrOfflineMjGameSettle(request: GameMjSettleAsk): GameMjSettleAnswer {
-        val onlineResp = playerActorManager.callPlayerActorMjGameSettle(request)
-        if (onlineResp != null) {
-            return onlineResp
+    suspend fun callPlayerActorOrOfflineMjGameSettle(gameMjSettleAsk: GameMjSettleAsk): GameMjSettleAnswer {
+        val onlineAnswer = playerActorManager.callPlayerActorMjGameSettle(gameMjSettleAsk)
+        if (onlineAnswer != null) {
+            return onlineAnswer
         }
-        return mjService.applyOfflineMjSettlement(request)
+        return mjService.applyOfflineMjSettlement(gameMjSettleAsk)
     }
 
     /*
      功能：处理捕鱼周期批量捕获收益入账（在线走 PlayerActor 串行处理，离线走 FishService 兜底落库）。
      */
-    suspend fun callPlayerActorOrOfflineFishRewardBatch(request: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
-        val onlineResp = playerActorManager.callPlayerActorFishRewardBatch(request)
-        if (onlineResp != null) {
-            return onlineResp
+    suspend fun callPlayerActorOrOfflineFishRewardBatch(gameFishRewardBatchAsk: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
+        val onlineAnswer = playerActorManager.callPlayerActorFishRewardBatch(gameFishRewardBatchAsk)
+        if (onlineAnswer != null) {
+            return onlineAnswer
         }
-        return fishService.applyOfflineFishRewardBatch(request)
+        return fishService.applyOfflineFishRewardBatch(gameFishRewardBatchAsk)
     }
 
     /*
      功能：处理捕鱼挂机、断线超时或停服离座退弹与收益结清（在线走 PlayerActor，离线走 FishService 兜底落库）。
      */
     suspend fun callPlayerActorOrOfflineFishSeatLeaveSettle(
-        request: GameFishSeatLeaveSettleAsk,
+        gameFishSeatLeaveSettleAsk: GameFishSeatLeaveSettleAsk,
     ): GameFishSeatLeaveSettleAnswer {
-        val onlineResp = playerActorManager.callPlayerActorFishSeatLeaveSettle(request)
-        if (onlineResp != null) {
-            return onlineResp
+        val onlineAnswer = playerActorManager.callPlayerActorFishSeatLeaveSettle(gameFishSeatLeaveSettleAsk)
+        if (onlineAnswer != null) {
+            return onlineAnswer
         }
-        return fishService.applyOfflineFishSeatLeaveSettle(request)
+        return fishService.applyOfflineFishSeatLeaveSettle(gameFishSeatLeaveSettleAsk)
     }
 
     /*
      功能：通知玩家英雄峡谷匹配/人机/约战开局成功并绑定房间。
      */
-    suspend fun callPlayerActorMobaMatchSuccess(request: GameMobaMatchSuccessAsk): GameMobaMatchSuccessAnswer {
-        return playerActorManager.callPlayerActorMobaMatchSuccess(request)
+    suspend fun callPlayerActorMobaMatchSuccess(gameMobaMatchSuccessAsk: GameMobaMatchSuccessAsk): GameMobaMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorMobaMatchSuccess(gameMobaMatchSuccessAsk)
     }
 
     /*
      功能：处理英雄峡谷终局结算（在线走 PlayerActor 串行处理，离线走 MobaService 兜底落库）。
      */
-    suspend fun callPlayerActorOrOfflineMobaGameSettle(request: GameMobaSettleAsk): GameMobaSettleAnswer {
-        val onlineResp = playerActorManager.callPlayerActorMobaGameSettle(request)
-        if (onlineResp != null) {
-            return onlineResp
+    suspend fun callPlayerActorOrOfflineMobaGameSettle(gameMobaSettleAsk: GameMobaSettleAsk): GameMobaSettleAnswer {
+        val onlineAnswer = playerActorManager.callPlayerActorMobaGameSettle(gameMobaSettleAsk)
+        if (onlineAnswer != null) {
+            return onlineAnswer
         }
-        return mobaService.applyOfflineMobaSettlement(request)
+        return mobaService.applyOfflineMobaSettlement(gameMobaSettleAsk)
     }
 
     /*
      功能：向在线好友投递 5v5 约战邀请弹窗推送。
      */
-    fun postPlayerActorMobaCustomInvite(request: GameMobaInvitePushAsk): GameMobaInvitePushAnswer {
-        return playerActorManager.postPlayerActorMobaCustomInvite(request)
+    fun postPlayerActorMobaCustomInvite(gameMobaInvitePushAsk: GameMobaInvitePushAsk): GameMobaInvitePushAnswer {
+        return playerActorManager.postPlayerActorMobaCustomInvite(gameMobaInvitePushAsk)
     }
 
     /*
      功能：通知在线玩家已离开或被请出好友约战备战厅。
      */
-    fun postPlayerActorMobaCustomLobbyLeft(request: GameMobaCustomLobbyLeftAsk): GameMobaCustomLobbyLeftAnswer {
-        return playerActorManager.postPlayerActorMobaCustomLobbyLeft(request)
+    fun postPlayerActorMobaCustomLobbyLeft(gameMobaCustomLobbyLeftAsk: GameMobaCustomLobbyLeftAsk): GameMobaCustomLobbyLeftAnswer {
+        return playerActorManager.postPlayerActorMobaCustomLobbyLeft(gameMobaCustomLobbyLeftAsk)
     }
 
     /*
      功能：通知玩家球球大作战匹配成功并绑定房间。
      */
-    suspend fun callPlayerActorBallMatchSuccess(request: GameBallMatchSuccessAsk): GameBallMatchSuccessAnswer {
-        return playerActorManager.callPlayerActorBallMatchSuccess(request)
+    suspend fun callPlayerActorBallMatchSuccess(gameBallMatchSuccessAsk: GameBallMatchSuccessAsk): GameBallMatchSuccessAnswer {
+        return playerActorManager.callPlayerActorBallMatchSuccess(gameBallMatchSuccessAsk)
     }
 
     /*
      功能：尝试在在线 PlayerActor 中执行球球终局结算；若玩家已不在线返回 online=false 由 Room 走邮件补发。
      */
-    suspend fun callPlayerActorBallGameSettle(request: GameBallSettleAsk): GameBallSettleAnswer {
-        return playerActorManager.callPlayerActorBallGameSettle(request)
+    suspend fun callPlayerActorBallGameSettle(gameBallSettleAsk: GameBallSettleAsk): GameBallSettleAnswer {
+        return playerActorManager.callPlayerActorBallGameSettle(gameBallSettleAsk)
             ?: GameBallSettleAnswer.newBuilder().setOnline(false).setOk(false).build()
     }
 
@@ -355,18 +355,18 @@ object PlayerService : IService {
      功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
      */
     suspend fun handlePlayerLogin(
-        actor: PlayerActor,
-        req: PlayerLoginAsk,
+        playerActor: PlayerActor,
+        playerLoginAsk: PlayerLoginAsk,
         spawning: Boolean,
     ) {
-        playerActorManager.handleLogin(actor, req, spawning)
+        playerActorManager.handleLogin(playerActor, playerLoginAsk, spawning)
     }
 
     /*
      功能：处理玩家下线，等待最终主档写入后关闭玩家 Actor。
      */
-    suspend fun saveAndLogoutPlayer(actor: PlayerActor) {
-        playerActorManager.handleLogout(actor)
+    suspend fun saveAndLogoutPlayer(playerActor: PlayerActor) {
+        playerActorManager.handleLogout(playerActor)
     }
 
     /*
@@ -387,28 +387,32 @@ object PlayerService : IService {
             return
         }
         player.nextMinuteHeartbeatMillis = nowMillis + MINUTE_HEARTBEAT_INTERVAL_MILLIS
-        eventService.sendEventData(PlayerMinuteHeartbeatEventData(player, nowMillis)) { listenerClass, ex ->
-            logger.error(ex) { "玩家分钟级心跳监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+        eventService.sendEventData(PlayerMinuteHeartbeatEventData(player, nowMillis)) { listenerClass, exception ->
+            logger.error(exception) { "玩家分钟级心跳监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
         }
     }
 
     /*
      功能：按协议找到 Game 领域 Handler，在当前玩家邮箱内执行。
      */
-    suspend fun dispatchPlayerRequest(actor: PlayerActor, req: PlayerClientMsgAsk) {
-        // 1. 校验玩家 Actor 状态有效并按 msgId 查找业务处理器
-        if (!actor.hasState()) {
+    suspend fun dispatchPlayerRequest(playerActor: PlayerActor, playerClientMsgAsk: PlayerClientMsgAsk) {
+        // 1. 校验玩家 Actor 状态与当前绑定会话一致性，并按 msgId 查找业务处理器
+        if (!playerActor.hasState()) {
             return
         }
-        val player = actor.state.player
-        val handler = playerRequestRegistry.find<Player>(req.msgId)
+        val player = playerActor.state.player
+        if (player.sessionId != playerClientMsgAsk.sessionId) {
+            return
+        }
+        val handler = playerRequestRegistry.find<Player>(playerClientMsgAsk.msgId)
         if (handler == null) {
-            logger.warn { "未注册的玩家请求：playerId=${player.playerId}, msgId=${req.msgIdValue}" }
+            logger.warn { "未注册的玩家请求：playerId=${player.playerId}, msgId=${playerClientMsgAsk.msgIdValue}" }
             return
         }
+
         // 2. 分发执行请求，若反序列化失败则回发非法请求错误响应
-        if (!handler.dispatchPlayerRequest(player, req.body, player.dbPlayer.accountId, player.playerId)) {
-            val reply = ClientMsgProtocol.buildInvalidRequestReply(req.msgId, remainBeans = player.dbPlayer.beans)
+        if (!handler.dispatchPlayerRequest(player, playerClientMsgAsk.body, player.dbPlayer.accountId, player.playerId)) {
+            val reply = ClientMsgProtocol.buildInvalidRequestReply(playerClientMsgAsk.msgId, remainBeans = player.dbPlayer.beans)
             postBytesToClient(player, reply.msgId, reply.body)
         }
     }
@@ -422,48 +426,48 @@ object PlayerService : IService {
     /*
      功能：受理 SLG 部队归城回写（在线走 PlayerActor，离线直接安全落库兜底）。
      */
-    suspend fun callPlayerActorOrOfflineSlgTroopReturn(request: GameSlgTroopReturnAsk): GameSlgTroopReturnAnswer {
-        return playerActorManager.callPlayerActorSlgTroopReturn(request)
-            ?: slgService.applyOfflineTroopReturn(request)
+    suspend fun callPlayerActorOrOfflineSlgTroopReturn(gameSlgTroopReturnAsk: GameSlgTroopReturnAsk): GameSlgTroopReturnAnswer {
+        return playerActorManager.callPlayerActorSlgTroopReturn(gameSlgTroopReturnAsk)
+            ?: slgService.applyOfflineTroopReturn(gameSlgTroopReturnAsk)
     }
 
     /*
      功能：受理 SLG 实时战斗结算（在线走 PlayerActor，离线直接安全落库兜底）。
      */
-    suspend fun callPlayerActorOrOfflineSlgBattleSettle(request: GameSlgBattleSettleAsk): GameSlgBattleSettleAnswer {
-        return playerActorManager.callPlayerActorSlgBattleSettle(request)
-            ?: slgService.applyOfflineBattleSettle(request)
+    suspend fun callPlayerActorOrOfflineSlgBattleSettle(gameSlgBattleSettleAsk: GameSlgBattleSettleAsk): GameSlgBattleSettleAnswer {
+        return playerActorManager.callPlayerActorSlgBattleSettle(gameSlgBattleSettleAsk)
+            ?: slgService.applyOfflineBattleSettle(gameSlgBattleSettleAsk)
     }
 
     /*
      功能：受理 SLG 主城被攻破掠夺与城破飞城通知（在线走 PlayerActor，离线直接安全落库兜底）。
      */
-    suspend fun callPlayerActorSlgCityPlundered(request: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
-        return playerActorManager.callPlayerActorSlgCityPlundered(request)
-            ?: slgService.applyOfflineCityPlundered(request)
+    suspend fun callPlayerActorSlgCityPlundered(gameSlgCityPlunderedAsk: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
+        return playerActorManager.callPlayerActorSlgCityPlundered(gameSlgCityPlunderedAsk)
+            ?: slgService.applyOfflineCityPlundered(gameSlgCityPlunderedAsk)
     }
 
     /*
      功能：受理 SLG 盟友帮助减时通知。
      */
-    suspend fun callPlayerActorSlgGuildHelpApplied(request: GameSlgGuildHelpAppliedAsk): GameSlgGuildHelpAppliedAnswer {
-        return playerActorManager.callPlayerActorSlgGuildHelpApplied(request)
+    suspend fun callPlayerActorSlgGuildHelpApplied(gameSlgGuildHelpAppliedAsk: GameSlgGuildHelpAppliedAsk): GameSlgGuildHelpAppliedAnswer {
+        return playerActorManager.callPlayerActorSlgGuildHelpApplied(gameSlgGuildHelpAppliedAsk)
             ?: GameSlgGuildHelpAppliedAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：受理 SLG 跨服 KvK 结算强制返乡通知。
      */
-    suspend fun callPlayerActorSlgKvkForceReturn(request: GameSlgKvkForceReturnAsk): GameSlgKvkForceReturnAnswer {
-        return playerActorManager.callPlayerActorSlgKvkForceReturn(request)
+    suspend fun callPlayerActorSlgKvkForceReturn(gameSlgKvkForceReturnAsk: GameSlgKvkForceReturnAsk): GameSlgKvkForceReturnAnswer {
+        return playerActorManager.callPlayerActorSlgKvkForceReturn(gameSlgKvkForceReturnAsk)
             ?: GameSlgKvkForceReturnAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：受理 Insight 运维发放 SLG 资源/道具请求。
      */
-    suspend fun callPlayerActorAdminGrantSlgItems(request: GameAdminGrantSlgItemsAsk): GameAdminGrantSlgItemsAnswer {
-        return playerActorManager.callPlayerActorAdminGrantSlgItems(request)
+    suspend fun callPlayerActorAdminGrantSlgItems(gameAdminGrantSlgItemsAsk: GameAdminGrantSlgItemsAsk): GameAdminGrantSlgItemsAnswer {
+        return playerActorManager.callPlayerActorAdminGrantSlgItems(gameAdminGrantSlgItemsAsk)
             ?: GameAdminGrantSlgItemsAnswer.newBuilder().setOk(false).setMessage("玩家当前未在本节点在线").build()
     }
 }

@@ -13,7 +13,7 @@ class MsgSlgKvkEnterHandler : AbsPlayerRequestHandler<Player, SlgKvkEnterReq>() 
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgKvkEnterReq) {
-        slgService.handleKvkEnter(owner)
+    override suspend fun handlePlayerRequest(player: Player, slgKvkEnterReq: SlgKvkEnterReq) {
+        slgService.handleKvkEnter(player)
     }
 }

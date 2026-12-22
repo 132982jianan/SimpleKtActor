@@ -50,15 +50,15 @@ object GomokuService : IService {
     /*
      功能：绑定五子棋匹配成功的房间并推送对局信息。
      */
-    fun applyGomokuMatchAssignment(actor: PlayerActor, req: GameGomokuMatchSuccessAsk) {
-        gomokuMatchManager.applyGomokuMatchAssignment(actor, req)
+    fun applyGomokuMatchAssignment(playerActor: PlayerActor, gameGomokuMatchSuccessAsk: GameGomokuMatchSuccessAsk) {
+        gomokuMatchManager.applyGomokuMatchAssignment(playerActor, gameGomokuMatchSuccessAsk)
     }
 
     /*
      功能：处理五子棋落子请求。
      */
-    suspend fun handleGomokuMove(player: Player, request: GomokuMoveReq) {
-        gomokuRoomProxyManager.handleGomokuMove(player, request)
+    suspend fun handleGomokuMove(player: Player, gomokuMoveReq: GomokuMoveReq) {
+        gomokuRoomProxyManager.handleGomokuMove(player, gomokuMoveReq)
     }
 
     /*
@@ -78,8 +78,8 @@ object GomokuService : IService {
     /*
      功能：处理五子棋回应求和请求。
      */
-    suspend fun handleGomokuDrawRespond(player: Player, request: GomokuDrawRespondReq) {
-        gomokuRoomProxyManager.handleGomokuDrawRespond(player, request)
+    suspend fun handleGomokuDrawRespond(player: Player, gomokuDrawRespondReq: GomokuDrawRespondReq) {
+        gomokuRoomProxyManager.handleGomokuDrawRespond(player, gomokuDrawRespondReq)
     }
 
     /*
@@ -92,25 +92,25 @@ object GomokuService : IService {
     /*
      功能：处理发送五子棋房间聊天消息请求。
      */
-    suspend fun handleGomokuRoomChatSend(player: Player, request: ChatSendReq) {
-        gomokuRoomProxyManager.handleGomokuRoomChatSend(player, request)
+    suspend fun handleGomokuRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+        gomokuRoomProxyManager.handleGomokuRoomChatSend(player, chatSendReq)
     }
 
     /*
      功能：将在线五子棋对局终局结算计入玩家主档并同步榜单与任务。
      */
     suspend fun applyOnlineGomokuSettlement(
-        actor: PlayerActor,
-        req: GameGomokuSettleAsk,
+        playerActor: PlayerActor,
+        gameGomokuSettleAsk: GameGomokuSettleAsk,
     ): GameGomokuSettleAnswer {
-        return gomokuSettleManager.applyGomokuSettlement(actor, req)
+        return gomokuSettleManager.applyGomokuSettlement(playerActor, gameGomokuSettleAsk)
     }
 
     /*
      功能：处理离线玩家五子棋对局终局结算兜底落库。
      */
-    suspend fun applyOfflineGomokuSettlement(req: GameGomokuSettleAsk): GameGomokuSettleAnswer {
-        return gomokuSettleManager.applyOfflineGomokuSettlement(req)
+    suspend fun applyOfflineGomokuSettlement(gameGomokuSettleAsk: GameGomokuSettleAsk): GameGomokuSettleAnswer {
+        return gomokuSettleManager.applyOfflineGomokuSettlement(gameGomokuSettleAsk)
     }
 
     /*
@@ -123,7 +123,7 @@ object GomokuService : IService {
     /*
      功能：处理拉取单局五子棋完整棋谱动作请求。
      */
-    suspend fun handleGomokuReplayPlay(player: Player, request: GomokuReplayPlayReq) {
-        gomokuReplayManager.handleGomokuReplayPlay(player, request)
+    suspend fun handleGomokuReplayPlay(player: Player, gomokuReplayPlayReq: GomokuReplayPlayReq) {
+        gomokuReplayManager.handleGomokuReplayPlay(player, gomokuReplayPlayReq)
     }
 }

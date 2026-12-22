@@ -38,12 +38,12 @@ object MjMatchManager : IService {
         val queueStatsAnswer = Cluster.callCenter { stub ->
             stub.mjQueueStats(CenterMjQueueStatsAsk.getDefaultInstance())
         }
-        val tierId2QueueSizeMap = queueStatsAnswer?.tierId2QueueSizeMapMap ?: emptyMap()
+        val tierIdToQueueSizeMap = queueStatsAnswer?.tierId2QueueSizeMapMap ?: emptyMap()
 
         // 2. 遍历启用的场次配置并组装场次列表响应
-        val respBuilder = MjTierListResp.newBuilder().setCode(ErrorCode.ErrOk)
+        val responseBuilder = MjTierListResp.newBuilder().setCode(ErrorCode.ErrOk)
         for (tierConfig in MjConfigModule.enabledTierList) {
-            respBuilder.addTiers(
+            responseBuilder.addTiers(
                 MjTierInfo.newBuilder()
                     .setTierId(tierConfig.tierId)
                     .setName(tierConfig.name)
@@ -53,20 +53,20 @@ object MjMatchManager : IService {
                     .setMaxMultiplier(tierConfig.maxMultiplier)
                     .setScoreWinDelta(tierConfig.scoreWinDelta)
                     .setScoreLoseDelta(tierConfig.scoreLoseDelta)
-                    .setQueueSize(tierId2QueueSizeMap[tierConfig.tierId] ?: 0)
+                    .setQueueSize(tierIdToQueueSizeMap[tierConfig.tierId] ?: 0)
                     .build(),
             )
         }
         // 3. 推送场次列表给客户端
-        playerService.postToClient(player, respBuilder.build())
+        playerService.postToClient(player, responseBuilder.build())
     }
 
     /*
      功能：在 PlayerActor 邮箱内校验跨玩法互斥与场次豆子门槛（不预扣豆），并请求 Center 加入 4 人队列。
      */
-    suspend fun handleMjMatchStart(player: Player, request: MjMatchStartReq) {
+    suspend fun handleMjMatchStart(player: Player, mjMatchStartReq: MjMatchStartReq) {
         // 1. 校验玩家当前未处于房间内或跨玩法匹配队列中
-        val tierId = request.tierId
+        val tierId = mjMatchStartReq.tierId
         if (player.roomId != null) {
             playerService.postToClient(
                 player,
@@ -200,28 +200,28 @@ object MjMatchManager : IService {
      功能：匹配成功时在 PlayerActor 邮箱内绑定麻将房间并下发 MjMatchSuccessPush。
      */
     fun applyMjMatchAssignment(
-        actor: PlayerActor,
-        req: GameMjMatchSuccessAsk,
+        playerActor: PlayerActor,
+        gameMjMatchSuccessAsk: GameMjMatchSuccessAsk,
     ) {
         // 1. 校验 Actor 状态有效并重置排队态、绑定麻将房间信息
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return
         }
-        val state = actor.state.player
-        state.matchingGameType = GameType.GameUnknown
-        state.matchingTierId = 0
-        state.activeGameType = GameType.GameMahjong
-        state.roomId = req.roomId
-        state.roomNodeId = NodeId(req.roomNodeId)
+        val player = playerActor.state.player
+        player.matchingGameType = GameType.GameUnknown
+        player.matchingTierId = 0
+        player.activeGameType = GameType.GameMahjong
+        player.roomId = gameMjMatchSuccessAsk.roomId
+        player.roomNodeId = NodeId(gameMjMatchSuccessAsk.roomNodeId)
 
         // 2. 下发匹配成功推送通知客户端进入牌局
         playerService.postToClient(
-            state,
+            player,
             MjMatchSuccessPush.newBuilder()
-                .setRoomId(req.roomId)
-                .setTierId(req.tierId)
-                .setTierName(req.tierName)
-                .setMySeat(req.mySeat)
+                .setRoomId(gameMjMatchSuccessAsk.roomId)
+                .setTierId(gameMjMatchSuccessAsk.tierId)
+                .setTierName(gameMjMatchSuccessAsk.tierName)
+                .setMySeat(gameMjMatchSuccessAsk.mySeat)
                 .build(),
         )
     }

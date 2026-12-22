@@ -76,8 +76,8 @@ class SlgRallyManager : IService {
         }
         // 2. 遍历联盟集结索引收集归属该联盟的全部活跃集结快照
         val result = ArrayList<SlgRallyInfo>()
-        for ((rallyId, gId) in rallyId2GuildIdMap) {
-            if (gId == guildId) {
+        for ((rallyId, entryGuildId) in rallyId2GuildIdMap) {
+            if (entryGuildId == guildId) {
                 val info = rallyId2StateSnapshotMap[rallyId]
                 if (info != null) {
                     result.add(info)
@@ -103,66 +103,66 @@ class SlgRallyManager : IService {
     /*
      功能：发起一场新的联盟集结并调度倒计时发车任务。
      */
-    suspend fun createRally(ask: SlgCreateRallyAsk): SlgCreateRallyAnswer {
+    suspend fun createRally(slgCreateRallyAsk: SlgCreateRallyAsk): SlgCreateRallyAnswer {
         // 1. 校验联盟归属、生成集结 ID 并计算发车倒计时时间点
-        if (ask.guildId <= 0L) {
+        if (slgCreateRallyAsk.guildId <= 0L) {
             return SlgCreateRallyAnswer.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
         val rallyId = idService.newSlgRallyId()
-        val waitSec = ask.request.prepareSec.coerceIn(10, 1800)
+        val waitSec = slgCreateRallyAsk.request.prepareSec.coerceIn(10, 1800)
         val now = GameClock.nowMillis()
         val launchTimeMs = now + waitSec * 1000L
 
         // 2. 组装队长成员快照与集结 Actor 初始状态
         val leaderEntry = SlgRallyMemberEntry(
-            playerId = ask.playerId,
-            nickname = ask.nickname,
-            gameNodeId = ask.gameNodeId,
-            homeSectorId = ask.homeSectorId,
+            playerId = slgCreateRallyAsk.playerId,
+            nickname = slgCreateRallyAsk.nickname,
+            gameNodeId = slgCreateRallyAsk.gameNodeId,
+            homeSectorId = slgCreateRallyAsk.homeSectorId,
             troopId = 0L,
-            heroSnapshots = ask.heroesList.map { h ->
+            heroSnapshots = slgCreateRallyAsk.heroesList.map { hero ->
                 SlgHeroData(
-                    heroId = h.heroId,
-                    level = h.level,
-                    star = h.star,
-                    activeSkillLv = h.activeSkillLv,
-                    passiveSkillLv = h.passiveSkillLv,
+                    heroId = hero.heroId,
+                    level = hero.level,
+                    star = hero.star,
+                    activeSkillLv = hero.activeSkillLv,
+                    passiveSkillLv = hero.passiveSkillLv,
                 )
             },
-            unitId2CountMap = ask.request.unitId2CountMapMap.toMutableMap(),
+            unitId2CountMap = slgCreateRallyAsk.request.unitId2CountMapMap.toMutableMap(),
             attrSnapshot = SlgBattleAttrSnapshot(
-                atk = ask.attrSnapshot.atk,
-                def = ask.attrSnapshot.def,
-                hp = ask.attrSnapshot.hp,
-                marchSpeedPct = ask.attrSnapshot.marchSpeedPct,
-                gatherSpeedPct = ask.attrSnapshot.gatherSpeedPct,
-                loadCapPct = ask.attrSnapshot.loadCapPct,
-                dmgUpPct = ask.attrSnapshot.dmgUpPct,
-                dmgDownPct = ask.attrSnapshot.dmgDownPct,
-                rageGainPct = ask.attrSnapshot.rageGainPct,
-                critRatePct = ask.attrSnapshot.critRatePct,
-                critDmgPct = ask.attrSnapshot.critDmgPct,
+                atk = slgCreateRallyAsk.attrSnapshot.atk,
+                def = slgCreateRallyAsk.attrSnapshot.def,
+                hp = slgCreateRallyAsk.attrSnapshot.hp,
+                marchSpeedPct = slgCreateRallyAsk.attrSnapshot.marchSpeedPct,
+                gatherSpeedPct = slgCreateRallyAsk.attrSnapshot.gatherSpeedPct,
+                loadCapPct = slgCreateRallyAsk.attrSnapshot.loadCapPct,
+                dmgUpPct = slgCreateRallyAsk.attrSnapshot.dmgUpPct,
+                dmgDownPct = slgCreateRallyAsk.attrSnapshot.dmgDownPct,
+                rageGainPct = slgCreateRallyAsk.attrSnapshot.rageGainPct,
+                critRatePct = slgCreateRallyAsk.attrSnapshot.critRatePct,
+                critDmgPct = slgCreateRallyAsk.attrSnapshot.critDmgPct,
             ),
             arrived = true,
         )
         val state = SlgRallyActorState(
             rallyId = rallyId,
-            mapId = ask.mapId,
-            guildId = ask.guildId,
-            guildName = ask.guildName,
-            leaderPlayerId = ask.playerId,
-            leaderName = ask.nickname,
-            originX = ask.fromX,
-            originY = ask.fromY,
-            targetObjId = ask.request.targetObjId,
-            targetTroopId = ask.request.targetTroopId,
-            targetName = "坐标(${ask.request.targetX},${ask.request.targetY})",
-            targetX = ask.request.targetX,
-            targetY = ask.request.targetY,
-            maxTroops = ask.maxTroops.coerceAtLeast(10000),
+            mapId = slgCreateRallyAsk.mapId,
+            guildId = slgCreateRallyAsk.guildId,
+            guildName = slgCreateRallyAsk.guildName,
+            leaderPlayerId = slgCreateRallyAsk.playerId,
+            leaderName = slgCreateRallyAsk.nickname,
+            originX = slgCreateRallyAsk.fromX,
+            originY = slgCreateRallyAsk.fromY,
+            targetObjId = slgCreateRallyAsk.request.targetObjId,
+            targetTroopId = slgCreateRallyAsk.request.targetTroopId,
+            targetName = "坐标(${slgCreateRallyAsk.request.targetX},${slgCreateRallyAsk.request.targetY})",
+            targetX = slgCreateRallyAsk.request.targetX,
+            targetY = slgCreateRallyAsk.request.targetY,
+            maxTroops = slgCreateRallyAsk.maxTroops.coerceAtLeast(10000),
             launchTimeMs = launchTimeMs,
             state = 1,
-            playerId2MemberMap = linkedMapOf(ask.playerId to leaderEntry),
+            playerId2MemberMap = linkedMapOf(slgCreateRallyAsk.playerId to leaderEntry),
         )
         // 3. 预注册 Actor 状态、写入联盟索引缓存并调度到点发车定时任务
         val actorId = SlgRallyActorId(rallyId)
@@ -172,7 +172,7 @@ class SlgRallyManager : IService {
             SlgRallyTickAsk.newBuilder().setRallyId(0L).build(),
         )
         val info = buildRallyInfo(state)
-        rallyId2GuildIdMap[rallyId] = ask.guildId
+        rallyId2GuildIdMap[rallyId] = slgCreateRallyAsk.guildId
         rallyId2StateSnapshotMap[rallyId] = info
 
         state.launchJob = timerScope.launch {
@@ -191,14 +191,14 @@ class SlgRallyManager : IService {
     /*
      功能：处理盟友申请加入指定集结（校验状态与容量后返回最新集结详情）。
      */
-    suspend fun joinRally(ask: SlgJoinRallyAsk): SlgJoinRallyAnswer {
-        val rallyId = ask.request.rallyId
+    suspend fun joinRally(slgJoinRallyAsk: SlgJoinRallyAsk): SlgJoinRallyAnswer {
+        val rallyId = slgJoinRallyAsk.request.rallyId
         if (!rallyId2GuildIdMap.containsKey(rallyId)) {
             return SlgJoinRallyAnswer.newBuilder().setCode(ErrorCode.SlgRallyNotFound).build()
         }
         val answer = actorManagerService.callProto<SlgRallyActorId, SlgJoinRallyAsk, SlgJoinRallyAnswer>(
             SlgRallyActorId(rallyId),
-            ask,
+            slgJoinRallyAsk,
         )
         return answer ?: SlgJoinRallyAnswer.newBuilder().setCode(ErrorCode.SlgRallyNotFound).build()
     }
@@ -206,78 +206,78 @@ class SlgRallyManager : IService {
     /*
      功能：在 SlgRallyActor 邮箱内串行处理成员加入集结请求。
      */
-    suspend fun handleJoinRallyInActor(actor: SlgRallyActor, ask: SlgJoinRallyAsk): SlgJoinRallyAnswer {
+    suspend fun handleJoinRallyInActor(slgRallyActor: SlgRallyActor, slgJoinRallyAsk: SlgJoinRallyAsk): SlgJoinRallyAnswer {
         // 1. 校验集结准备状态、同联盟归属与兵力容量上限
-        val state = actor.state
+        val state = slgRallyActor.state
         if (state.state != 1) {
             return SlgJoinRallyAnswer.newBuilder().setCode(ErrorCode.SlgRallyNotFound).build()
         }
-        if (ask.guildId != state.guildId) {
+        if (slgJoinRallyAsk.guildId != state.guildId) {
             return SlgJoinRallyAnswer.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
-        val curTotal = state.playerId2MemberMap.values.sumOf { it.totalTroops }
-        val addTotal = ask.request.unitId2CountMapMap.values.sum()
-        if (curTotal + addTotal > state.maxTroops) {
+        val currentTotal = state.playerId2MemberMap.values.sumOf { it.totalTroops }
+        val addTotal = slgJoinRallyAsk.request.unitId2CountMapMap.values.sum()
+        if (currentTotal + addTotal > state.maxTroops) {
             return SlgJoinRallyAnswer.newBuilder().setCode(ErrorCode.SlgRallyFull).build()
         }
         // 2. 登记成员参战快照数据（初始未抵达状态）
         val entry = SlgRallyMemberEntry(
-            playerId = ask.playerId,
-            nickname = ask.nickname,
-            gameNodeId = ask.gameNodeId,
-            homeSectorId = ask.homeSectorId,
+            playerId = slgJoinRallyAsk.playerId,
+            nickname = slgJoinRallyAsk.nickname,
+            gameNodeId = slgJoinRallyAsk.gameNodeId,
+            homeSectorId = slgJoinRallyAsk.homeSectorId,
             troopId = 0L,
-            heroSnapshots = ask.heroesList.map { h ->
+            heroSnapshots = slgJoinRallyAsk.heroesList.map { hero ->
                 SlgHeroData(
-                    heroId = h.heroId,
-                    level = h.level,
-                    star = h.star,
-                    activeSkillLv = h.activeSkillLv,
-                    passiveSkillLv = h.passiveSkillLv,
+                    heroId = hero.heroId,
+                    level = hero.level,
+                    star = hero.star,
+                    activeSkillLv = hero.activeSkillLv,
+                    passiveSkillLv = hero.passiveSkillLv,
                 )
             },
-            unitId2CountMap = ask.request.unitId2CountMapMap.toMutableMap(),
+            unitId2CountMap = slgJoinRallyAsk.request.unitId2CountMapMap.toMutableMap(),
             attrSnapshot = SlgBattleAttrSnapshot(
-                atk = ask.attrSnapshot.atk,
-                def = ask.attrSnapshot.def,
-                hp = ask.attrSnapshot.hp,
-                marchSpeedPct = ask.attrSnapshot.marchSpeedPct,
-                gatherSpeedPct = ask.attrSnapshot.gatherSpeedPct,
-                loadCapPct = ask.attrSnapshot.loadCapPct,
-                dmgUpPct = ask.attrSnapshot.dmgUpPct,
-                dmgDownPct = ask.attrSnapshot.dmgDownPct,
-                rageGainPct = ask.attrSnapshot.rageGainPct,
-                critRatePct = ask.attrSnapshot.critRatePct,
-                critDmgPct = ask.attrSnapshot.critDmgPct,
+                atk = slgJoinRallyAsk.attrSnapshot.atk,
+                def = slgJoinRallyAsk.attrSnapshot.def,
+                hp = slgJoinRallyAsk.attrSnapshot.hp,
+                marchSpeedPct = slgJoinRallyAsk.attrSnapshot.marchSpeedPct,
+                gatherSpeedPct = slgJoinRallyAsk.attrSnapshot.gatherSpeedPct,
+                loadCapPct = slgJoinRallyAsk.attrSnapshot.loadCapPct,
+                dmgUpPct = slgJoinRallyAsk.attrSnapshot.dmgUpPct,
+                dmgDownPct = slgJoinRallyAsk.attrSnapshot.dmgDownPct,
+                rageGainPct = slgJoinRallyAsk.attrSnapshot.rageGainPct,
+                critRatePct = slgJoinRallyAsk.attrSnapshot.critRatePct,
+                critDmgPct = slgJoinRallyAsk.attrSnapshot.critDmgPct,
             ),
             arrived = false,
         )
-        state.playerId2MemberMap[ask.playerId] = entry
+        state.playerId2MemberMap[slgJoinRallyAsk.playerId] = entry
 
         // 3. 派发成员主城到队长主城的集结汇合行军并刷新集结快照缓存
         // 派出一条汇合行军线从成员主城开赴队长主城
-        val marchReq = SlgMarchCreateReq.newBuilder()
+        val slgMarchCreateReq = SlgMarchCreateReq.newBuilder()
             .setMarchType(SlgMarchType.SlgMarchRallyJoin)
             .setTargetX(state.originX)
             .setTargetY(state.originY)
             .setRallyId(state.rallyId)
-            .addAllHeroIds(ask.request.heroIdsList)
-            .putAllUnitId2CountMap(ask.request.unitId2CountMapMap)
+            .addAllHeroIds(slgJoinRallyAsk.request.heroIdsList)
+            .putAllUnitId2CountMap(slgJoinRallyAsk.request.unitId2CountMapMap)
             .build()
         slgRegionService.dispatchRallyJoinMarch(
             SlgCreateMarchAsk.newBuilder()
                 .setMapId(state.mapId)
-                .setPlayerId(ask.playerId)
-                .setNickname(ask.nickname)
-                .setGameNodeId(ask.gameNodeId)
-                .setGuildId(ask.guildId)
+                .setPlayerId(slgJoinRallyAsk.playerId)
+                .setNickname(slgJoinRallyAsk.nickname)
+                .setGameNodeId(slgJoinRallyAsk.gameNodeId)
+                .setGuildId(slgJoinRallyAsk.guildId)
                 .setGuildName(state.guildName)
-                .setHomeSectorId(ask.homeSectorId)
-                .setFromX(ask.fromX)
-                .setFromY(ask.fromY)
-                .setRequest(marchReq)
-                .setAttrSnapshot(ask.attrSnapshot)
-                .addAllHeroes(ask.heroesList)
+                .setHomeSectorId(slgJoinRallyAsk.homeSectorId)
+                .setFromX(slgJoinRallyAsk.fromX)
+                .setFromY(slgJoinRallyAsk.fromY)
+                .setRequest(slgMarchCreateReq)
+                .setAttrSnapshot(slgJoinRallyAsk.attrSnapshot)
+                .addAllHeroes(slgJoinRallyAsk.heroesList)
                 .build(),
         )
 
@@ -292,16 +292,16 @@ class SlgRallyManager : IService {
     /*
      功能：处理成员汇合部队抵达队长主城；若集结已发车则迟到部队自动掉头返城。
      */
-    suspend fun handleMemberArrived(actor: SlgRallyActor, ask: SlgRallyMemberArrivedAsk) {
-        val state = actor.state
+    suspend fun handleMemberArrived(slgRallyActor: SlgRallyActor, slgRallyMemberArrivedAsk: SlgRallyMemberArrivedAsk) {
+        val state = slgRallyActor.state
         if (state.state != 1) {
             // 迟到：通知 Region 立即掉头返城
-            slgRegionService.forceRecallTroop(state.mapId, ask.playerId, ask.troopId)
+            slgRegionService.forceRecallTroop(state.mapId, slgRallyMemberArrivedAsk.playerId, slgRallyMemberArrivedAsk.troopId)
             return
         }
-        val member = state.playerId2MemberMap[ask.playerId]
+        val member = state.playerId2MemberMap[slgRallyMemberArrivedAsk.playerId]
         if (member != null) {
-            state.playerId2MemberMap[ask.playerId] = member.copy(arrived = true)
+            state.playerId2MemberMap[slgRallyMemberArrivedAsk.playerId] = member.copy(arrived = true)
             val info = buildRallyInfo(state)
             rallyId2StateSnapshotMap[state.rallyId] = info
         }
@@ -310,16 +310,16 @@ class SlgRallyManager : IService {
     /*
      功能：集结倒计时到点，合军编成一支高容联合集结大军向目标发车。
      */
-    suspend fun handleLaunchTick(actor: SlgRallyActor, ask: SlgRallyTickAsk) {
+    suspend fun handleLaunchTick(slgRallyActor: SlgRallyActor, slgRallyTickAsk: SlgRallyTickAsk) {
         // 1. 首次收到消息时挂载初始状态，并忽略预热空消息或非准备态集结
-        if (!actor.hasState()) {
-            val initState = pendingRallyId2StateMap.remove(actor.actorId) ?: return
-            actor.state = initState
+        if (!slgRallyActor.hasState()) {
+            val initState = pendingRallyId2StateMap.remove(slgRallyActor.actorId) ?: return
+            slgRallyActor.state = initState
         }
-        if (ask.rallyId == 0L) {
+        if (slgRallyTickAsk.rallyId == 0L) {
             return
         }
-        val state = actor.state
+        val state = slgRallyActor.state
         if (state.state != 1) {
             return
         }
@@ -333,13 +333,13 @@ class SlgRallyManager : IService {
             if (!member.arrived) {
                 continue
             }
-            for ((uid, cnt) in member.unitId2CountMap) {
-                mergedUnits[uid] = (mergedUnits[uid] ?: 0) + cnt
+            for ((unitId, count) in member.unitId2CountMap) {
+                mergedUnits[unitId] = (mergedUnits[unitId] ?: 0) + count
             }
         }
         // 3. 向出发分块派发集结主大军行军，随后清理索引并关闭集结 Actor
         if (leader != null && mergedUnits.isNotEmpty()) {
-            val marchReq = SlgMarchCreateReq.newBuilder()
+            val slgMarchCreateReq = SlgMarchCreateReq.newBuilder()
                 .setMarchType(SlgMarchType.SlgMarchRallyStart)
                 .setTargetX(state.targetX)
                 .setTargetY(state.targetY)
@@ -362,13 +362,13 @@ class SlgRallyManager : IService {
                 .setCritRatePct(leader.attrSnapshot.critRatePct)
                 .setCritDmgPct(leader.attrSnapshot.critDmgPct)
                 .build()
-            val heroProtos = leader.heroSnapshots.map { h ->
+            val heroProtos = leader.heroSnapshots.map { hero ->
                 game.rpc.proto.SlgHeroBattleProto.newBuilder()
-                    .setHeroId(h.heroId)
-                    .setLevel(h.level)
-                    .setStar(h.star)
-                    .setActiveSkillLv(h.activeSkillLv)
-                    .setPassiveSkillLv(h.passiveSkillLv)
+                    .setHeroId(hero.heroId)
+                    .setLevel(hero.level)
+                    .setStar(hero.star)
+                    .setActiveSkillLv(hero.activeSkillLv)
+                    .setPassiveSkillLv(hero.passiveSkillLv)
                     .build()
             }
             slgRegionService.dispatchRallyMainArmy(
@@ -382,7 +382,7 @@ class SlgRallyManager : IService {
                     .setHomeSectorId(leader.homeSectorId)
                     .setFromX(state.originX)
                     .setFromY(state.originY)
-                    .setRequest(marchReq)
+                    .setRequest(slgMarchCreateReq)
                     .setAttrSnapshot(attrProto)
                     .addAllHeroes(heroProtos)
                     .build(),
@@ -390,29 +390,29 @@ class SlgRallyManager : IService {
         }
         rallyId2GuildIdMap.remove(state.rallyId)
         rallyId2StateSnapshotMap.remove(state.rallyId)
-        actor.close()
+        slgRallyActor.close()
     }
 
     /*
      功能：处理集结取消或停服安全解散，停止倒计时并清理内存索引。
      */
-    suspend fun handleCancel(actor: SlgRallyActor, ask: SlgRallyCancelAsk) {
-        val state = actor.state
+    suspend fun handleCancel(slgRallyActor: SlgRallyActor, slgRallyCancelAsk: SlgRallyCancelAsk) {
+        val state = slgRallyActor.state
         state.state = 3
         state.launchJob?.cancel()
         state.launchJob = null
         rallyId2GuildIdMap.remove(state.rallyId)
         rallyId2StateSnapshotMap.remove(state.rallyId)
-        logger.info { "SLG 集结已解散: rallyId=${state.rallyId}, reason=${ask.reason}" }
-        actor.close()
+        logger.info { "SLG 集结已解散: rallyId=${state.rallyId}, reason=${slgRallyCancelAsk.reason}" }
+        slgRallyActor.close()
     }
 
     /*
      功能：停服时优雅解散所有待发集结。
      */
     suspend fun cancelAllRalliesForShutdown(reason: String) {
-        val ids = rallyId2GuildIdMap.keys.toList()
-        for (rallyId in ids) {
+        val rallyIds = rallyId2GuildIdMap.keys.toList()
+        for (rallyId in rallyIds) {
             runCatching {
                 actorManagerService.callProto<SlgRallyActorId, SlgRallyCancelAsk, game.rpc.proto.SlgRallyCancelAnswer>(
                     SlgRallyActorId(rallyId),

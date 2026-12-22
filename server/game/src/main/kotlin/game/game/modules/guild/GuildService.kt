@@ -64,9 +64,12 @@ object GuildService : IService {
         eventService.register(PlayerSyncModuleDataEventData::class.java, this, ::onPlayerSyncModuleData)
     }
 
-    private suspend fun onPlayerSyncModuleData(event: PlayerSyncModuleDataEventData) {
-        if (event.login) {
-            playerService.postToClient(event.player, GuildInfoPush.newBuilder().setInfo(queryGuildInfo(event.player)).build())
+    private suspend fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
+        if (playerSyncModuleDataEventData.login) {
+            playerService.postToClient(
+                playerSyncModuleDataEventData.player,
+                GuildInfoPush.newBuilder().setInfo(queryGuildInfo(playerSyncModuleDataEventData.player)).build(),
+            )
         }
     }
 
@@ -80,110 +83,110 @@ object GuildService : IService {
      功能：将公会变更写入在线玩家主档、推送最新资料并立即同步 SLG 大地图主城联盟归属。
      */
     suspend fun syncPlayerGuild(
-        actor: PlayerActor,
-        req: GameGuildChangedAsk,
+        playerActor: PlayerActor,
+        gameGuildChangedAsk: GameGuildChangedAsk,
     ) {
         // 1. 校验玩家 Actor 在线态并更新主档中的公会 ID 与名称
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return
         }
-        val state = actor.state.player
-        state.dbPlayer = state.dbPlayer.copy(
-            guildId = req.guildId,
-            guildName = req.guildName,
+        val player = playerActor.state.player
+        player.dbPlayer = player.dbPlayer.copy(
+            guildId = gameGuildChangedAsk.guildId,
+            guildName = gameGuildChangedAsk.guildName,
         )
 
         // 2. 同步最新玩家资料到客户端并刷新 SLG 大地图主城联盟归属
-        playerService.postPlayerInfoSync(state)
-        slgService.syncCityStateToSlg(state)
+        playerService.postPlayerInfoSync(player)
+        slgService.syncCityStateToSlg(player)
     }
 
     /*
      功能：通过 Center 的 GuildChatHistory RPC 处理读取公会聊天历史，将结果返回当前玩家。
      */
     suspend fun handleGuildChatHistory(player: Player) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildChatHistory(
+        val chatHistoryResp = Cluster.callCenter { centerStub ->
+            centerStub.guildChatHistory(
                 CenterGuildChatHistoryAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrServerBusy).setChannel(ChatChannel.ChatGuild).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, chatHistoryResp)
     }
 
     /*
      功能：通过 Center 的 GuildChatSend RPC 处理发送公会聊天消息，将结果返回当前玩家。
      */
-    suspend fun handleGuildChatSend(player: Player, request: ChatSendReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildChatSend(
+    suspend fun handleGuildChatSend(player: Player, chatSendReq: ChatSendReq) {
+        val chatSendResp = Cluster.callCenter { centerStub ->
+            centerStub.guildChatSend(
                 CenterGuildChatSendAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(chatSendReq)
                     .build(),
             )
         }?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, chatSendResp)
     }
 
     /*
      功能：通过 Center 的 GuildApply RPC 处理申请加入公会，将结果返回当前玩家。
      */
-    suspend fun handleGuildApply(player: Player, request: GuildApplyReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildApply(
+    suspend fun handleGuildApply(player: Player, guildApplyReq: GuildApplyReq) {
+        val guildApplyResp = Cluster.callCenter { centerStub ->
+            centerStub.guildApply(
                 CenterGuildApplyAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildApplyReq)
                     .build(),
             )
         }?.response ?: GuildApplyResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildApplyResp)
     }
 
     /*
      功能：通过 Center 的 GuildCreate RPC 处理创建公会，将结果返回当前玩家。
      */
-    suspend fun handleGuildCreate(player: Player, request: GuildCreateReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildCreate(
+    suspend fun handleGuildCreate(player: Player, guildCreateReq: GuildCreateReq) {
+        val guildCreateResp = Cluster.callCenter { centerStub ->
+            centerStub.guildCreate(
                 CenterGuildCreateAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildCreateReq)
                     .build(),
             )
         }?.response ?: GuildCreateResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildCreateResp)
     }
 
     /*
      功能：通过 Center 的 GuildDisband RPC 处理解散公会，将结果返回当前玩家。
      */
     suspend fun handleGuildDisband(player: Player) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildDisband(
+        val guildDisbandResp = Cluster.callCenter { centerStub ->
+            centerStub.guildDisband(
                 CenterGuildDisbandAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }?.response ?: GuildDisbandResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildDisbandResp)
     }
 
     /*
      功能：通过 Center 的 GuildHandleApply RPC 处理审批入会申请，将结果返回当前玩家。
      */
-    suspend fun handleGuildHandleApply(player: Player, request: GuildHandleApplyReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildHandleApply(
+    suspend fun handleGuildHandleApply(player: Player, guildHandleApplyReq: GuildHandleApplyReq) {
+        val guildHandleApplyResp = Cluster.callCenter { centerStub ->
+            centerStub.guildHandleApply(
                 CenterGuildHandleApplyAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildHandleApplyReq)
                     .build(),
             )
         }?.response ?: GuildHandleApplyResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildHandleApplyResp)
     }
 
     /*
@@ -194,8 +197,8 @@ object GuildService : IService {
     }
 
     private suspend fun queryGuildInfo(player: Player): GuildInfoResp {
-        return Cluster.callCenter { stub ->
-            stub.guildInfo(
+        return Cluster.callCenter { centerStub ->
+            centerStub.guildInfo(
                 CenterGuildInfoAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
@@ -206,104 +209,104 @@ object GuildService : IService {
     /*
      功能：通过 Center 的 GuildKick RPC 处理踢出公会成员，将结果返回当前玩家。
      */
-    suspend fun handleGuildKick(player: Player, request: GuildKickReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildKick(
+    suspend fun handleGuildKick(player: Player, guildKickReq: GuildKickReq) {
+        val guildKickResp = Cluster.callCenter { centerStub ->
+            centerStub.guildKick(
                 CenterGuildKickAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildKickReq)
                     .build(),
             )
         }?.response ?: GuildKickResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildKickResp)
     }
 
     /*
      功能：通过 Center 的 GuildLeave RPC 处理主动退出公会，将结果返回当前玩家。
      */
     suspend fun handleGuildLeave(player: Player) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildLeave(
+        val guildLeaveResp = Cluster.callCenter { centerStub ->
+            centerStub.guildLeave(
                 CenterGuildLeaveAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }?.response ?: GuildLeaveResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildLeaveResp)
     }
 
     /*
      功能：通过 Center 的 GuildList RPC 处理获取公会列表或搜索，将结果返回当前玩家。
      */
-    suspend fun handleGuildList(player: Player, request: GuildListReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildList(
+    suspend fun handleGuildList(player: Player, guildListReq: GuildListReq) {
+        val guildListResp = Cluster.callCenter { centerStub ->
+            centerStub.guildList(
                 CenterGuildListAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildListReq)
                     .build(),
             )
         }?.response ?: GuildListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildListResp)
     }
 
     /*
      功能：通过 Center 的 GuildSetRole RPC 处理设置成员职级，将结果返回当前玩家。
      */
-    suspend fun handleGuildSetRole(player: Player, request: GuildSetRoleReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildSetRole(
+    suspend fun handleGuildSetRole(player: Player, guildSetRoleReq: GuildSetRoleReq) {
+        val guildSetRoleResp = Cluster.callCenter { centerStub ->
+            centerStub.guildSetRole(
                 CenterGuildSetRoleAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildSetRoleReq)
                     .build(),
             )
         }?.response ?: GuildSetRoleResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildSetRoleResp)
     }
 
     /*
      功能：通过 Center 的 GuildTransfer RPC 处理转让会长，将结果返回当前玩家。
      */
-    suspend fun handleGuildTransfer(player: Player, request: GuildTransferReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildTransfer(
+    suspend fun handleGuildTransfer(player: Player, guildTransferReq: GuildTransferReq) {
+        val guildTransferResp = Cluster.callCenter { centerStub ->
+            centerStub.guildTransfer(
                 CenterGuildTransferAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildTransferReq)
                     .build(),
             )
         }?.response ?: GuildTransferResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildTransferResp)
     }
 
     /*
      功能：通过 Center 的 GuildUpdateNotice RPC 处理修改公会公告，将结果返回当前玩家。
      */
-    suspend fun handleGuildUpdateNotice(player: Player, request: GuildUpdateNoticeReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildUpdateNotice(
+    suspend fun handleGuildUpdateNotice(player: Player, guildUpdateNoticeReq: GuildUpdateNoticeReq) {
+        val guildUpdateNoticeResp = Cluster.callCenter { centerStub ->
+            centerStub.guildUpdateNotice(
                 CenterGuildUpdateNoticeAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildUpdateNoticeReq)
                     .build(),
             )
         }?.response ?: GuildUpdateNoticeResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildUpdateNoticeResp)
     }
 
     /*
      功能：通过 Center 的 GuildUpdateSetting RPC 处理修改公会设置，将结果返回当前玩家。
      */
-    suspend fun handleGuildUpdateSetting(player: Player, request: GuildUpdateSettingReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.guildUpdateSetting(
+    suspend fun handleGuildUpdateSetting(player: Player, guildUpdateSettingReq: GuildUpdateSettingReq) {
+        val guildUpdateSettingResp = Cluster.callCenter { centerStub ->
+            centerStub.guildUpdateSetting(
                 CenterGuildUpdateSettingAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(guildUpdateSettingReq)
                     .build(),
             )
         }?.response ?: GuildUpdateSettingResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, guildUpdateSettingResp)
     }
 }

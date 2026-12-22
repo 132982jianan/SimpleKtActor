@@ -362,7 +362,7 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
     override suspend fun playerOffline(request: CenterPlayerOfflineAsk): CenterPlayerOfflineAnswer {
         // 1. 注销玩家在线会话并依次将其从各玩法匹配队列与约战备战厅中移出
         centerPlayerService.onOffline(request.playerId, NodeId(request.gameNodeId))
-        val cancelResp = gomokuMatchService.callGomokuMatchActorCancelMatch(
+        val centerCancelGomokuMatchAnswer = gomokuMatchService.callGomokuMatchActorCancelMatch(
             CenterCancelGomokuMatchAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
         ddzMatchService.callDdzMatchActorCancelMatch(
@@ -371,24 +371,24 @@ class CenterRpcImpl : CenterRpcServiceGrpcKt.CenterRpcServiceCoroutineImplBase()
         mjMatchService.callMjMatchActorCancelMatch(
             CenterCancelMjMatchAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
-        val mobaCancelResp = mobaMatchService.callMobaMatchActorCancelMatch(
+        val centerMobaMatchCancelAnswer = mobaMatchService.callMobaMatchActorCancelMatch(
             CenterMobaMatchCancelAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
         mobaRoomRouteService.callCustomLeave(
             CenterMobaCustomLeaveAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
-        val ballCancelResp = ballMatchService.callBallMatchActorCancelMatch(
+        val centerBallMatchCancelAnswer = ballMatchService.callBallMatchActorCancelMatch(
             CenterBallMatchCancelAsk.newBuilder().setPlayerId(request.playerId).build(),
         )
         // 2. 汇总各玩法退队与应退资产信息返回给 Game 节点执行退豆补偿
         return CenterPlayerOfflineAnswer.newBuilder()
             .setOk(true)
-            .setRemovedFromGomokuMatch(cancelResp.removed)
-            .setRemovedFromMobaMatch(mobaCancelResp.removed)
-            .setMobaMatchRefundBeans(mobaCancelResp.refundBeans)
-            .setRemovedFromBallMatch(ballCancelResp.removed)
-            .setBallMatchRefundBeans(ballCancelResp.refundBeans)
-            .setBallMatchRefundBoost(ballCancelResp.refundBoost)
+            .setRemovedFromGomokuMatch(centerCancelGomokuMatchAnswer.removed)
+            .setRemovedFromMobaMatch(centerMobaMatchCancelAnswer.removed)
+            .setMobaMatchRefundBeans(centerMobaMatchCancelAnswer.refundBeans)
+            .setRemovedFromBallMatch(centerBallMatchCancelAnswer.removed)
+            .setBallMatchRefundBeans(centerBallMatchCancelAnswer.refundBeans)
+            .setBallMatchRefundBoost(centerBallMatchCancelAnswer.refundBoost)
             .build()
     }
 

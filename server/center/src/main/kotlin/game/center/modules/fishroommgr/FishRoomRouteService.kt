@@ -30,43 +30,49 @@ object FishRoomRouteService : IService {
     /*
      功能：查询各捕鱼场次当前活跃房间数与总人数。
      */
-    suspend fun callFishRoomMgrActorTierStats(request: CenterFishTierStatsAsk): CenterFishTierStatsAnswer {
-        return fishRoomMgrActorManager.callFishRoomMgrActorTierStats(request)
+    suspend fun callFishRoomMgrActorTierStats(centerFishTierStatsAsk: CenterFishTierStatsAsk): CenterFishTierStatsAnswer {
+        return fishRoomMgrActorManager.callFishRoomMgrActorTierStats(centerFishTierStatsAsk)
     }
 
     /*
      功能：查询指定场次的活跃捕鱼房间列表。
      */
-    suspend fun callFishRoomMgrActorRoomList(request: CenterFishRoomListAsk): CenterFishRoomListAnswer {
-        return fishRoomMgrActorManager.callFishRoomMgrActorRoomList(request)
+    suspend fun callFishRoomMgrActorRoomList(centerFishRoomListAsk: CenterFishRoomListAsk): CenterFishRoomListAnswer {
+        return fishRoomMgrActorManager.callFishRoomMgrActorRoomList(centerFishRoomListAsk)
     }
 
     /*
      功能：为玩家快速分配或校验指定捕鱼房间并登记路由。
      */
-    suspend fun callFishRoomMgrActorEnterRoom(request: CenterEnterFishRoomAsk): CenterEnterFishRoomAnswer {
-        return fishRoomMgrActorManager.callFishRoomMgrActorEnterRoom(request)
+    suspend fun callFishRoomMgrActorEnterRoom(centerEnterFishRoomAsk: CenterEnterFishRoomAsk): CenterEnterFishRoomAnswer {
+        return fishRoomMgrActorManager.callFishRoomMgrActorEnterRoom(centerEnterFishRoomAsk)
     }
 
     /*
      功能：同步 Room 上报的捕鱼房间在座/观战人数及玩家离房路由移除。
      */
-    suspend fun callFishRoomMgrActorSyncStats(request: CenterSyncFishRoomStatsAsk): CenterSyncFishRoomStatsAnswer {
-        return fishRoomMgrActorManager.callFishRoomMgrActorSyncStats(request)
+    suspend fun callFishRoomMgrActorSyncStats(
+        centerSyncFishRoomStatsAsk: CenterSyncFishRoomStatsAsk,
+    ): CenterSyncFishRoomStatsAnswer {
+        return fishRoomMgrActorManager.callFishRoomMgrActorSyncStats(centerSyncFishRoomStatsAsk)
     }
 
     /*
      功能：注销空房回收或停服的捕鱼房间路由。
      */
-    suspend fun callFishRoomMgrActorRoomClosed(request: CenterFishRoomClosedAsk): CenterFishRoomClosedAnswer {
-        return fishRoomMgrActorManager.callFishRoomMgrActorRoomClosed(request)
+    suspend fun callFishRoomMgrActorRoomClosed(
+        centerFishRoomClosedAsk: CenterFishRoomClosedAsk,
+    ): CenterFishRoomClosedAnswer {
+        return fishRoomMgrActorManager.callFishRoomMgrActorRoomClosed(centerFishRoomClosedAsk)
     }
 
     /*
      功能：单向只读查询玩家当前是否处于捕鱼房间中（供跨玩法互斥与上线重连使用）。
      */
-    suspend fun callFishRoomMgrActorQueryPlayerRoom(request: FishRoomMgrQueryPlayerAsk): FishRoomMgrQueryPlayerAnswer {
-        return fishRoomMgrActorManager.callFishRoomMgrActorQueryPlayerRoom(request)
+    suspend fun callFishRoomMgrActorQueryPlayerRoom(
+        fishRoomMgrQueryPlayerAsk: FishRoomMgrQueryPlayerAsk,
+    ): FishRoomMgrQueryPlayerAnswer {
+        return fishRoomMgrActorManager.callFishRoomMgrActorQueryPlayerRoom(fishRoomMgrQueryPlayerAsk)
     }
 
     // ==================== Actor 邮箱内处理入口 ====================
@@ -74,57 +80,57 @@ object FishRoomRouteService : IService {
     /*
      功能：在 FishRoomMgrActor 邮箱内统计各场次房间数与人数。
      */
-    fun handleFishRoomTierStats(actor: FishRoomMgrActor): CenterFishTierStatsAnswer {
-        return fishRoomMgrActorManager.handleFishRoomTierStats(actor)
+    fun handleFishRoomTierStats(fishRoomMgrActor: FishRoomMgrActor): CenterFishTierStatsAnswer {
+        return fishRoomMgrActorManager.handleFishRoomTierStats(fishRoomMgrActor)
     }
 
     /*
      功能：在 FishRoomMgrActor 邮箱内查询指定场次房间列表。
      */
     fun handleFishRoomList(
-        actor: FishRoomMgrActor,
-        request: CenterFishRoomListAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerFishRoomListAsk: CenterFishRoomListAsk,
     ): CenterFishRoomListAnswer {
-        return fishRoomMgrActorManager.handleFishRoomList(actor, request)
+        return fishRoomMgrActorManager.handleFishRoomList(fishRoomMgrActor, centerFishRoomListAsk)
     }
 
     /*
      功能：在 FishRoomMgrActor 邮箱内分配或校验捕鱼房间并登记玩家路由。
      */
     suspend fun handleFishRoomEnter(
-        actor: FishRoomMgrActor,
-        request: CenterEnterFishRoomAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerEnterFishRoomAsk: CenterEnterFishRoomAsk,
     ): CenterEnterFishRoomAnswer {
-        return fishRoomMgrActorManager.handleFishRoomEnter(actor, request)
+        return fishRoomMgrActorManager.handleFishRoomEnter(fishRoomMgrActor, centerEnterFishRoomAsk)
     }
 
     /*
      功能：在 FishRoomMgrActor 邮箱内更新房间人数并清理离房玩家路由。
      */
     fun handleFishRoomSyncStats(
-        actor: FishRoomMgrActor,
-        request: CenterSyncFishRoomStatsAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerSyncFishRoomStatsAsk: CenterSyncFishRoomStatsAsk,
     ): CenterSyncFishRoomStatsAnswer {
-        return fishRoomMgrActorManager.handleFishRoomSyncStats(actor, request)
+        return fishRoomMgrActorManager.handleFishRoomSyncStats(fishRoomMgrActor, centerSyncFishRoomStatsAsk)
     }
 
     /*
      功能：在 FishRoomMgrActor 邮箱内注销已关闭的捕鱼房间路由。
      */
     fun handleFishRoomClosed(
-        actor: FishRoomMgrActor,
-        request: CenterFishRoomClosedAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerFishRoomClosedAsk: CenterFishRoomClosedAsk,
     ): CenterFishRoomClosedAnswer {
-        return fishRoomMgrActorManager.handleFishRoomClosed(actor, request)
+        return fishRoomMgrActorManager.handleFishRoomClosed(fishRoomMgrActor, centerFishRoomClosedAsk)
     }
 
     /*
      功能：在 FishRoomMgrActor 邮箱内只读查询玩家捕鱼房间路由。
      */
     fun handleFishRoomQueryPlayer(
-        actor: FishRoomMgrActor,
-        request: FishRoomMgrQueryPlayerAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        fishRoomMgrQueryPlayerAsk: FishRoomMgrQueryPlayerAsk,
     ): FishRoomMgrQueryPlayerAnswer {
-        return fishRoomMgrActorManager.handleFishRoomQueryPlayer(actor, request)
+        return fishRoomMgrActorManager.handleFishRoomQueryPlayer(fishRoomMgrActor, fishRoomMgrQueryPlayerAsk)
     }
 }

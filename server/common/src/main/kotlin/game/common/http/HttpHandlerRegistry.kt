@@ -57,13 +57,13 @@ object HttpHandlerRegistry {
     fun install(root: Route, controllers: List<IResourceHandler<*, *, *>>) {
         val resources = root.plugin(Resources).resourcesFormat
         val bindings = controllers.map { controller ->
-            val endpoint = requireNotNull(controller.javaClass.getAnnotation(HttpEndpoint::class.java)) {
+            val httpEndpoint = requireNotNull(controller.javaClass.getAnnotation(HttpEndpoint::class.java)) {
                 "Controller 缺少 @HttpEndpoint：${controller.javaClass.name}"
             }
-            val contract = controller::class.allSupertypes.single { it.classifier == IResourceHandler::class }
-            val (pathType, requestType, responseType) = contract.arguments.map { requireNotNull(it.type) }
+            val handlerContract = controller::class.allSupertypes.single { it.classifier == IResourceHandler::class }
+            val (pathType, requestType, responseType) = handlerContract.arguments.map { requireNotNull(it.type) }
             val resourceSerializer = serializer(pathType) as KSerializer<Any>
-            require(endpoint.method != HttpVerb.GET || requestType.classifier == Unit::class) {
+            require(httpEndpoint.method != HttpVerb.GET || requestType.classifier == Unit::class) {
                 "GET Controller 不能声明请求体：${controller.javaClass.name}"
             }
             val requestSerializer = if (requestType.classifier == Unit::class) {
@@ -77,7 +77,7 @@ object HttpHandlerRegistry {
                 runCatching { serializer(responseType) }.getOrNull()
             }
             Binding(
-                method = endpoint.method,
+                method = httpEndpoint.method,
                 path = resources.encodeToPathPattern(resourceSerializer),
                 resource = resourceSerializer,
                 request = requestType,
@@ -87,24 +87,24 @@ object HttpHandlerRegistry {
                 controller = controller as IResourceHandler<Any, Any, Any>,
             )
         }
-        val unique = mutableSetOf<Pair<HttpVerb, String>>()
+        val uniqueRouteSet = mutableSetOf<Pair<HttpVerb, String>>()
         for (binding in bindings) {
-            require(unique.add(binding.method to binding.path)) {
+            require(uniqueRouteSet.add(binding.method to binding.path)) {
                 "HTTP 路由重复：${binding.method} ${binding.path}"
             }
         }
 
-        for ((path, routes) in bindings.groupBy { it.path }) {
-            val methods = (routes.map { it.method.name } + "OPTIONS").joinToString(", ")
+        for ((path, routeBindings) in bindings.groupBy { it.path }) {
+            val allowedMethods = (routeBindings.map { it.method.name } + "OPTIONS").joinToString(", ")
             root.options(path) {
-                addCorsHeaders(call, methods)
+                addCorsHeaders(call, allowedMethods)
                 call.respond(HttpStatusCode.NoContent)
             }
-            for (binding in routes) {
+            for (binding in routeBindings) {
                 root.resource(binding.resource) {
                     method(HttpMethod.parse(binding.method.name)) {
                         handle(binding.resource) { resource ->
-                            addCorsHeaders(call, methods)
+                            addCorsHeaders(call, allowedMethods)
                             call.response.header(HttpHeaders.CacheControl, "no-store")
                             val startNanos = System.nanoTime()
                             val requestPath = call.request.path()
@@ -157,12 +157,12 @@ object HttpHandlerRegistry {
     }
 
     private fun formatRequestParams(
-        call: ApplicationCall,
+        applicationCall: ApplicationCall,
         binding: Binding,
         resource: Any,
         requestBody: Any,
     ): String {
-        val queryJsonObject = buildQueryJsonObject(call)
+        val queryJsonObject = buildQueryJsonObject(applicationCall)
         val pathJsonObject = buildPathJsonObject(binding, resource, queryJsonObject.keys)
         val bodyJsonElement = buildRequestBodyElement(binding, requestBody)
         val sectionName2ElementMap = linkedMapOf<String, JsonElement>()
@@ -178,8 +178,8 @@ object HttpHandlerRegistry {
         return httpJson.encodeToString(JsonObject.serializer(), JsonObject(sectionName2ElementMap))
     }
 
-    private fun buildQueryJsonObject(call: ApplicationCall): JsonObject {
-        val queryEntries = call.request.queryParameters.entries()
+    private fun buildQueryJsonObject(applicationCall: ApplicationCall): JsonObject {
+        val queryEntries = applicationCall.request.queryParameters.entries()
         if (queryEntries.isEmpty()) {
             return JsonObject(emptyMap())
         }
@@ -246,8 +246,8 @@ object HttpHandlerRegistry {
         return responseBody.toString()
     }
 
-    private fun resolveErrorStatusCode(call: ApplicationCall, exception: Throwable): Int {
-        val existingStatus = call.response.status()
+    private fun resolveErrorStatusCode(applicationCall: ApplicationCall, exception: Throwable): Int {
+        val existingStatus = applicationCall.response.status()
         if (existingStatus != null) {
             return existingStatus.value
         }
@@ -270,9 +270,9 @@ object HttpHandlerRegistry {
         }
     }
 
-    private fun addCorsHeaders(call: ApplicationCall, methods: String) {
-        call.response.header(HttpHeaders.AccessControlAllowOrigin, "*")
-        call.response.header(HttpHeaders.AccessControlAllowMethods, methods)
-        call.response.header(HttpHeaders.AccessControlAllowHeaders, "Content-Type, Authorization")
+    private fun addCorsHeaders(applicationCall: ApplicationCall, allowedMethods: String) {
+        applicationCall.response.header(HttpHeaders.AccessControlAllowOrigin, "*")
+        applicationCall.response.header(HttpHeaders.AccessControlAllowMethods, allowedMethods)
+        applicationCall.response.header(HttpHeaders.AccessControlAllowHeaders, "Content-Type, Authorization")
     }
 }

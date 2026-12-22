@@ -58,182 +58,182 @@ object MobaBattleProxyManager : IService {
     /*
      功能：转发盲选英雄与锁定请求至 MobaRoomActor。
      */
-    suspend fun handlePickHero(player: Player, request: MobaPickHeroReq) {
+    suspend fun handlePickHero(player: Player, mobaPickHeroReq: MobaPickHeroReq) {
         // 1. 解析玩家当前所在的 MOBA 房间与目标节点
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(player, MobaPickHeroResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build())
             return
         }
         // 2. 转发选人锁定请求至对应 MobaRoom 节点并回传响应
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomPickHeroAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.pickHero(
                 MobaRoomPickHeroAsk.newBuilder()
                     .setRoomId(roomId)
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mobaPickHeroReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: MobaPickHeroResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomPickHeroAnswer?.response ?: MobaPickHeroResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 
     /*
      功能：转发 3D 场景加载进度与就绪请求至 MobaRoomActor。
      */
-    suspend fun handleLoadProgress(player: Player, request: MobaLoadProgressReq) {
+    suspend fun handleLoadProgress(player: Player, mobaLoadProgressReq: MobaLoadProgressReq) {
         // 1. 解析玩家当前所在的 MOBA 房间与目标节点
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(player, MobaLoadProgressResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build())
             return
         }
         // 2. 转发加载进度上报至 MobaRoom 节点并回传响应
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomLoadProgressAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.reportLoadProgress(
                 MobaRoomLoadProgressAsk.newBuilder()
                     .setRoomId(roomId)
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mobaLoadProgressReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: MobaLoadProgressResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomLoadProgressAnswer?.response ?: MobaLoadProgressResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 
     /*
      功能：低延迟转发局内确定性帧同步操作指令至 MobaRoomActor。
      */
-    suspend fun handleFrameInput(player: Player, request: MobaFrameInputReq) {
+    suspend fun handleFrameInput(player: Player, mobaFrameInputReq: MobaFrameInputReq) {
         // 1. 解析玩家当前所在的 MOBA 房间与目标节点
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(player, MobaFrameInputResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build())
             return
         }
         // 2. 转发帧同步操作输入至 MobaRoom 节点并回传响应
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomFrameInputAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.submitFrameInput(
                 MobaRoomFrameInputAsk.newBuilder()
                     .setRoomId(roomId)
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mobaFrameInputReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: MobaFrameInputResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomFrameInputAnswer?.response ?: MobaFrameInputResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 
     /*
      功能：转发每 2s 逻辑核状态哈希抽检请求至 MobaRoomActor。
      */
-    suspend fun handleStateHash(player: Player, request: MobaStateHashReq) {
+    suspend fun handleStateHash(player: Player, mobaStateHashReq: MobaStateHashReq) {
         // 1. 解析玩家当前所在的 MOBA 房间与目标节点
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(player, MobaStateHashResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build())
             return
         }
         // 2. 转发状态哈希抽检请求至 MobaRoom 节点并回传响应
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomStateHashAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.reportStateHash(
                 MobaRoomStateHashAsk.newBuilder()
                     .setRoomId(roomId)
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mobaStateHashReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: MobaStateHashResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomStateHashAnswer?.response ?: MobaStateHashResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 
     /*
      功能：转发重连或丢包补帧的分页稀疏历史帧拉取请求至 MobaRoomActor。
      */
-    suspend fun handleSyncFrames(player: Player, request: MobaSyncFramesReq) {
+    suspend fun handleSyncFrames(player: Player, mobaSyncFramesReq: MobaSyncFramesReq) {
         // 1. 解析玩家当前所在的 MOBA 房间与目标节点
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(player, MobaSyncFramesResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build())
             return
         }
         // 2. 转发历史帧补帧请求至 MobaRoom 节点并回传响应
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomSyncFramesAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.syncFrames(
                 MobaRoomSyncFramesAsk.newBuilder()
                     .setRoomId(roomId)
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mobaSyncFramesReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: MobaSyncFramesResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomSyncFramesAnswer?.response ?: MobaSyncFramesResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 
     /*
      功能：转发发起投降、投降表决或人机认输请求至 MobaRoomActor。
      */
-    suspend fun handleSurrender(player: Player, request: MobaSurrenderReq) {
+    suspend fun handleSurrender(player: Player, mobaSurrenderReq: MobaSurrenderReq) {
         // 1. 解析玩家当前所在的 MOBA 房间与目标节点
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(player, MobaSurrenderResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build())
             return
         }
         // 2. 转发投降或认输请求至 MobaRoom 节点并回传响应
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomSurrenderAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.surrender(
                 MobaRoomSurrenderAsk.newBuilder()
                     .setRoomId(roomId)
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mobaSurrenderReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomSurrenderAnswer?.response ?: MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 
     /*
      功能：转发客户端终局结果与战绩上报请求至 MobaRoomActor。
      */
-    suspend fun handleReportResult(player: Player, request: MobaReportResultReq) {
+    suspend fun handleReportResult(player: Player, mobaReportResultReq: MobaReportResultReq) {
         // 1. 解析玩家当前所在的 MOBA 房间与目标节点
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(player, MobaReportResultResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build())
             return
         }
         // 2. 转发终局战绩上报请求至 MobaRoom 节点并回传响应
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomReportResultAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.reportResult(
                 MobaRoomReportResultAsk.newBuilder()
                     .setRoomId(roomId)
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(mobaReportResultReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomReportResultAnswer?.response ?: MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 
     /*
      功能：读取英雄峡谷房间或约战备战厅的聊天历史（支持 ChatRoom 与 ChatTeam）。
      */
-    suspend fun handleRoomChatHistory(player: Player, channel: ChatChannel) {
+    suspend fun handleRoomChatHistory(player: Player, chatChannel: ChatChannel) {
         // 1. 尚在好友约战备战厅时直接转交 Center 查询聊天历史
         if (player.activeGameType == GameType.GameMoba && player.roomId != null && player.roomNodeId == null) {
             mobaCustomLobbyProxyManager.handleCustomChatHistory(player)
@@ -243,33 +243,33 @@ object MobaBattleProxyManager : IService {
         val (roomId, roomNodeId) = resolveActiveMobaRoom(player) ?: run {
             playerService.postToClient(
                 player,
-                ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(channel).build(),
+                ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(chatChannel).build(),
             )
             return
         }
         // 3. 向 MobaRoom 拉取指定频道历史并回传客户端
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomChatHistoryAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.mobaRoomChatHistory(
                 MobaRoomChatHistoryAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setChannel(channel)
+                    .setChannel(chatChannel)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrServerBusy).setChannel(channel).build(),
+            mobaRoomChatHistoryAnswer?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrServerBusy).setChannel(chatChannel).build(),
         )
     }
 
     /*
      功能：发送英雄峡谷房间全员或队内聊天消息（约战厅态转发 Center，对局态转发 Room）。
      */
-    suspend fun handleRoomChatSend(player: Player, request: ChatSendReq) {
+    suspend fun handleRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
         // 1. 尚在好友约战备战厅时直接转交 Center 发送聊天
         if (player.activeGameType == GameType.GameMoba && player.roomId != null && player.roomNodeId == null) {
-            mobaCustomLobbyProxyManager.handleCustomChatSend(player, request)
+            mobaCustomLobbyProxyManager.handleCustomChatSend(player, chatSendReq)
             return
         }
         // 2. 解析正式对局房间与目标节点
@@ -278,18 +278,18 @@ object MobaBattleProxyManager : IService {
             return
         }
         // 3. 向 MobaRoom 转发聊天消息并回传发送结果
-        val answer = Cluster.callMobaRoom(roomNodeId) { stub ->
+        val mobaRoomChatSendAnswer = Cluster.callMobaRoom(roomNodeId) { stub ->
             stub.mobaRoomChatSend(
                 MobaRoomChatSendAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(chatSendReq)
                     .build(),
             )
         }
         playerService.postToClient(
             player,
-            answer?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
+            mobaRoomChatSendAnswer?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
         )
     }
 }

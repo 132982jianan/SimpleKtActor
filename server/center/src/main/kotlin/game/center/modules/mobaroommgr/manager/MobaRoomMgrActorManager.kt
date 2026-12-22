@@ -66,11 +66,11 @@ object MobaRoomMgrActorManager : IService {
     /*
      功能：确保 MobaRoomMgrActor 已初始化状态并返回其状态对象。
      */
-    fun ensureState(actor: MobaRoomMgrActor): MobaRoomMgrActorState {
-        if (!actor.hasState()) {
-            actor.state = MobaRoomMgrActorState()
+    fun ensureState(mobaRoomMgrActor: MobaRoomMgrActor): MobaRoomMgrActorState {
+        if (!mobaRoomMgrActor.hasState()) {
+            mobaRoomMgrActor.state = MobaRoomMgrActorState()
         }
-        return actor.state
+        return mobaRoomMgrActor.state
     }
 
     /*
@@ -106,32 +106,32 @@ object MobaRoomMgrActorManager : IService {
     /*
      功能：向 MobaRoomMgrActor 登记新建英雄峡谷对局路由。
      */
-    suspend fun callRegisterRoom(request: MobaRoomMgrRegisterAsk): MobaRoomMgrRegisterAnswer {
-        return actorManagerService.callProto(MobaRoomMgrActorId, request)
+    suspend fun callRegisterRoom(mobaRoomMgrRegisterAsk: MobaRoomMgrRegisterAsk): MobaRoomMgrRegisterAnswer {
+        return actorManagerService.callProto(MobaRoomMgrActorId, mobaRoomMgrRegisterAsk)
             ?: MobaRoomMgrRegisterAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：查询玩家当前是否处于英雄峡谷活跃房间或好友约战备战厅。
      */
-    suspend fun callQueryPlayerRoom(request: MobaRoomMgrQueryPlayerAsk): MobaRoomMgrQueryPlayerAnswer {
-        return actorManagerService.callProto(MobaRoomMgrActorId, request)
+    suspend fun callQueryPlayerRoom(mobaRoomMgrQueryPlayerAsk: MobaRoomMgrQueryPlayerAsk): MobaRoomMgrQueryPlayerAnswer {
+        return actorManagerService.callProto(MobaRoomMgrActorId, mobaRoomMgrQueryPlayerAsk)
             ?: MobaRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
     }
 
     /*
      功能：受理 Room 通知英雄峡谷对局结束，注销玩家路由。
      */
-    suspend fun callRoomFinished(request: CenterMobaRoomFinishedAsk): CenterMobaRoomFinishedAnswer {
-        return actorManagerService.callProto(MobaRoomMgrActorId, request)
+    suspend fun callRoomFinished(centerMobaRoomFinishedAsk: CenterMobaRoomFinishedAsk): CenterMobaRoomFinishedAnswer {
+        return actorManagerService.callProto(MobaRoomMgrActorId, centerMobaRoomFinishedAsk)
             ?: CenterMobaRoomFinishedAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：开启快速人机 1v9 对局（1 真人 + 4 友方 AI vs 5 敌方 AI）。
      */
-    suspend fun callStartBotGame(request: CenterMobaStartBotAsk): CenterMobaStartBotAnswer {
-        return actorManagerService.callProto(MobaRoomMgrActorId, request)
+    suspend fun callStartBotGame(centerMobaStartBotAsk: CenterMobaStartBotAsk): CenterMobaStartBotAnswer {
+        return actorManagerService.callProto(MobaRoomMgrActorId, centerMobaStartBotAsk)
             ?: CenterMobaStartBotAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
@@ -141,17 +141,17 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内登记进行中的对局路由。
      */
     fun handleRegisterRoom(
-        actor: MobaRoomMgrActor,
-        request: MobaRoomMgrRegisterAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        mobaRoomMgrRegisterAsk: MobaRoomMgrRegisterAsk,
     ): MobaRoomMgrRegisterAnswer {
         // 1. 确保状态就绪并将新建对局写入活跃房间路由索引
-        val state = ensureState(actor)
+        val mobaRoomMgrActorState = ensureState(mobaRoomMgrActor)
         registerActiveRoom(
-            state = state,
-            roomId = request.roomId,
-            roomNodeId = NodeId(request.roomNodeId),
-            modeType = request.modeType,
-            humanPlayerIds = request.playerIdsList.toSet(),
+            mobaRoomMgrActorState = mobaRoomMgrActorState,
+            roomId = mobaRoomMgrRegisterAsk.roomId,
+            roomNodeId = NodeId(mobaRoomMgrRegisterAsk.roomNodeId),
+            modeType = mobaRoomMgrRegisterAsk.modeType,
+            humanPlayerIds = mobaRoomMgrRegisterAsk.playerIdsList.toSet(),
         )
         return MobaRoomMgrRegisterAnswer.newBuilder().setOk(true).build()
     }
@@ -160,7 +160,7 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内直接登记活跃对局路由。
      */
     fun registerActiveRoom(
-        state: MobaRoomMgrActorState,
+        mobaRoomMgrActorState: MobaRoomMgrActorState,
         roomId: Long,
         roomNodeId: NodeId,
         modeType: Int,
@@ -173,10 +173,10 @@ object MobaRoomMgrActorManager : IService {
             modeType = modeType,
             humanPlayerIds = humanPlayerIds,
         )
-        state.activeRoomId2RouteMap[roomId] = routeInfo
+        mobaRoomMgrActorState.activeRoomId2RouteMap[roomId] = routeInfo
         // 2. 为所有参战真人建立玩家到房间的反向索引
         for (playerId in humanPlayerIds) {
-            state.playerId2ActiveRoomIdMap[playerId] = roomId
+            mobaRoomMgrActorState.playerId2ActiveRoomIdMap[playerId] = roomId
         }
     }
 
@@ -184,14 +184,14 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内查询玩家当前活跃对局或约战备战厅路由。
      */
     fun handleQueryPlayerRoom(
-        actor: MobaRoomMgrActor,
-        request: MobaRoomMgrQueryPlayerAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        mobaRoomMgrQueryPlayerAsk: MobaRoomMgrQueryPlayerAsk,
     ): MobaRoomMgrQueryPlayerAnswer {
         // 1. 优先查询玩家是否处于进行中的 MOBA 活跃对局，若映射失效则顺手清理
-        val state = ensureState(actor)
-        val activeRoomId = state.playerId2ActiveRoomIdMap[request.playerId]
+        val mobaRoomMgrActorState = ensureState(mobaRoomMgrActor)
+        val activeRoomId = mobaRoomMgrActorState.playerId2ActiveRoomIdMap[mobaRoomMgrQueryPlayerAsk.playerId]
         if (activeRoomId != null) {
-            val routeInfo = state.activeRoomId2RouteMap[activeRoomId]
+            val routeInfo = mobaRoomMgrActorState.activeRoomId2RouteMap[activeRoomId]
             if (routeInfo != null) {
                 return MobaRoomMgrQueryPlayerAnswer.newBuilder()
                     .setInRoom(true)
@@ -200,11 +200,11 @@ object MobaRoomMgrActorManager : IService {
                     .setRoomNodeId(routeInfo.roomNodeId.id)
                     .build()
             }
-            state.playerId2ActiveRoomIdMap.remove(request.playerId)
+            mobaRoomMgrActorState.playerId2ActiveRoomIdMap.remove(mobaRoomMgrQueryPlayerAsk.playerId)
         }
         // 2. 次级查询玩家是否处于好友约战备战厅，否则返回空闲状态
-        val lobbyId = state.playerId2CustomLobbyIdMap[request.playerId]
-        if (lobbyId != null && state.customLobbyId2StateMap.containsKey(lobbyId)) {
+        val lobbyId = mobaRoomMgrActorState.playerId2CustomLobbyIdMap[mobaRoomMgrQueryPlayerAsk.playerId]
+        if (lobbyId != null && mobaRoomMgrActorState.customLobbyId2StateMap.containsKey(lobbyId)) {
             return MobaRoomMgrQueryPlayerAnswer.newBuilder()
                 .setInRoom(false)
                 .setInCustomLobby(true)
@@ -219,21 +219,21 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内注销已结束对局的玩家路由索引。
      */
     fun handleRoomFinished(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaRoomFinishedAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaRoomFinishedAsk: CenterMobaRoomFinishedAsk,
     ): CenterMobaRoomFinishedAnswer {
         // 1. 移除活跃房间路由并汇总需要解绑的所有参战玩家 ID
-        val state = ensureState(actor)
-        val removedRoute = state.activeRoomId2RouteMap.remove(request.roomId)
+        val mobaRoomMgrActorState = ensureState(mobaRoomMgrActor)
+        val removedRoute = mobaRoomMgrActorState.activeRoomId2RouteMap.remove(centerMobaRoomFinishedAsk.roomId)
         val targetPlayerIds = LinkedHashSet<Long>()
         if (removedRoute != null) {
             targetPlayerIds.addAll(removedRoute.humanPlayerIds)
         }
-        targetPlayerIds.addAll(request.playerIdsList)
+        targetPlayerIds.addAll(centerMobaRoomFinishedAsk.playerIdsList)
         // 2. 按房间号匹配清理玩家反向路由映射
         for (playerId in targetPlayerIds) {
-            if (state.playerId2ActiveRoomIdMap[playerId] == request.roomId) {
-                state.playerId2ActiveRoomIdMap.remove(playerId)
+            if (mobaRoomMgrActorState.playerId2ActiveRoomIdMap[playerId] == centerMobaRoomFinishedAsk.roomId) {
+                mobaRoomMgrActorState.playerId2ActiveRoomIdMap.remove(playerId)
             }
         }
         return CenterMobaRoomFinishedAnswer.newBuilder().setOk(true).build()
@@ -243,13 +243,15 @@ object MobaRoomMgrActorManager : IService {
      功能：在 MobaRoomMgrActor 邮箱内执行快速人机 1v9 秒建房，选 Room 节点创建 MobaRoomActor 并推送开局。
      */
     suspend fun handleStartBotGame(
-        actor: MobaRoomMgrActor,
-        request: CenterMobaStartBotAsk,
+        mobaRoomMgrActor: MobaRoomMgrActor,
+        centerMobaStartBotAsk: CenterMobaStartBotAsk,
     ): CenterMobaStartBotAnswer {
         // 1. 校验玩家全玩法空闲状态并轮询选定可用 Room 节点
-        val state = ensureState(actor)
-        val playerId = request.brief.playerId
-        if (state.playerId2ActiveRoomIdMap.containsKey(playerId) || state.playerId2CustomLobbyIdMap.containsKey(playerId)) {
+        val mobaRoomMgrActorState = ensureState(mobaRoomMgrActor)
+        val playerId = centerMobaStartBotAsk.brief.playerId
+        if (mobaRoomMgrActorState.playerId2ActiveRoomIdMap.containsKey(playerId) ||
+            mobaRoomMgrActorState.playerId2CustomLobbyIdMap.containsKey(playerId)
+        ) {
             return CenterMobaStartBotAnswer.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build()
         }
         if (isPlayerBusyInOtherGames(playerId)) {
@@ -262,14 +264,14 @@ object MobaRoomMgrActorManager : IService {
         // 2. 分配房间与回放 ID，构造 1v9 人机席位并调用 Room 节点建房
         val roomId = idService.newMobaRoomId()
         val replayId = idService.newMobaReplayId()
-        val difficulty = if (request.aiDifficulty == MobaAiDifficulty.MobaAiUnknown) {
+        val difficulty = if (centerMobaStartBotAsk.aiDifficulty == MobaAiDifficulty.MobaAiUnknown) {
             MobaAiDifficulty.MobaAiNormal
         } else {
-            request.aiDifficulty
+            centerMobaStartBotAsk.aiDifficulty
         }
 
-        val seats = build1v9BotSeats(request.brief, request.gameNodeId)
-        val createResp = Cluster.callMobaRoom(roomNode.nodeId) { stub ->
+        val seats = build1v9BotSeats(centerMobaStartBotAsk.brief, centerMobaStartBotAsk.gameNodeId)
+        val mobaRoomCreateAnswer = Cluster.callMobaRoom(roomNode.nodeId) { stub ->
             stub.createMobaRoom(
                 MobaRoomCreateAsk.newBuilder()
                     .setRoomId(roomId)
@@ -280,21 +282,21 @@ object MobaRoomMgrActorManager : IService {
                     .build(),
             )
         }
-        if (createResp == null || !createResp.ok) {
-            logger.warn { "快速人机创建 MobaRoom 失败: playerId=$playerId, msg=${createResp?.message}" }
+        if (mobaRoomCreateAnswer == null || !mobaRoomCreateAnswer.ok) {
+            logger.warn { "快速人机创建 MobaRoom 失败: playerId=$playerId, msg=${mobaRoomCreateAnswer?.message}" }
             return CenterMobaStartBotAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
 
         // 3. 登记活跃房间路由并通知玩家所在 Game 节点切入对局
         registerActiveRoom(
-            state = state,
+            mobaRoomMgrActorState = mobaRoomMgrActorState,
             roomId = roomId,
             roomNodeId = roomNode.nodeId,
             modeType = MobaModeType.MobaModeBot.number,
             humanPlayerIds = setOf(playerId),
         )
 
-        Cluster.callGame(NodeId(request.gameNodeId)) { stub ->
+        Cluster.callGame(NodeId(centerMobaStartBotAsk.gameNodeId)) { stub ->
             stub.notifyMobaMatchSuccess(
                 GameMobaMatchSuccessAsk.newBuilder()
                     .setPlayerId(playerId)

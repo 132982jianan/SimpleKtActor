@@ -13,7 +13,7 @@ class MsgSlgFormationSaveHandler : AbsPlayerRequestHandler<Player, SlgFormationS
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgFormationSaveReq) {
-        slgService.handleFormationSave(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgFormationSaveReq: SlgFormationSaveReq) {
+        slgService.handleFormationSave(player, slgFormationSaveReq)
     }
 }

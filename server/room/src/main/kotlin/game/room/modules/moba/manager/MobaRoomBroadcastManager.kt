@@ -115,23 +115,23 @@ object MobaRoomBroadcastManager : IService {
     fun handleChatSend(
         state: MobaRoomActorState,
         playerId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
         // 1. 校验发言玩家是否在房内以及聊天文本非空与长度限制
         val seatState = state.findSeatByPlayerId(playerId)
             ?: return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
 
-        val trimmedContent = request.content.trim()
+        val trimmedContent = chatSendReq.content.trim()
         if (trimmedContent.isEmpty()) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
         }
-        val maxLen = ChatConfigModule.chatMaxContentLen.coerceAtLeast(1)
-        if (trimmedContent.length > maxLen) {
+        val maxLength = ChatConfigModule.chatMaxContentLen.coerceAtLeast(1)
+        if (trimmedContent.length > maxLength) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build()
         }
 
         // 2. 解析频道、构建聊天消息并追加至对应的定长历史队列
-        val resolvedChannel = if (request.channel == ChatChannel.ChatTeam) {
+        val resolvedChannel = if (chatSendReq.channel == ChatChannel.ChatTeam) {
             ChatChannel.ChatTeam
         } else {
             ChatChannel.ChatRoom
@@ -158,13 +158,13 @@ object MobaRoomBroadcastManager : IService {
         }
 
         // 3. 按频道广播至本阵营或全房在线真人并返回成功
-        val pushMsg = ChatMessagePush.newBuilder()
+        val chatMessagePush = ChatMessagePush.newBuilder()
             .setMessage(chatMessage)
             .build()
         if (resolvedChannel == ChatChannel.ChatTeam) {
-            broadcastToTeam(state, seatState.team, pushMsg)
+            broadcastToTeam(state, seatState.team, chatMessagePush)
         } else {
-            broadcastToAllHumans(state, pushMsg)
+            broadcastToAllHumans(state, chatMessagePush)
         }
         return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -181,13 +181,13 @@ object MobaRoomBroadcastManager : IService {
         val body = message.toByteString()
         // 2. 按 Game 节点聚包异步投递批量推送请求
         for ((gameNodeId, playerIdList) in gameNodeId2PlayerIdListMap) {
-            val ask = GameBatchPushAsk.newBuilder()
+            val gameBatchPushAsk = GameBatchPushAsk.newBuilder()
                 .addAllPlayerIds(playerIdList)
                 .setMsgId(msgId)
                 .setBody(body)
                 .build()
             Cluster.postGame(gameNodeId) { stub ->
-                stub.batchPushClientMsg(ask)
+                stub.batchPushClientMsg(gameBatchPushAsk)
             }
         }
     }

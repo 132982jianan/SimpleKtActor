@@ -13,7 +13,7 @@ class MsgSlgTrainTroopHandler : AbsPlayerRequestHandler<Player, SlgTrainTroopReq
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgTrainTroopReq) {
-        slgService.handleTrainTroop(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgTrainTroopReq: SlgTrainTroopReq) {
+        slgService.handleTrainTroop(player, slgTrainTroopReq)
     }
 }

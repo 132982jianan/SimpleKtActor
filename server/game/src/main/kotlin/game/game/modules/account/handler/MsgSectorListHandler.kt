@@ -16,7 +16,7 @@ class MsgSectorListHandler : AbsPlayerRequestHandler<AccountActor, SectorListReq
     private val accountService: AccountService
         get() = SingletonFactory.getInst(AccountService::class.java)
 
-    override suspend fun handlePlayerRequest(actor: AccountActor, request: SectorListReq) {
-        accountService.handleSectorList(actor.state)
+    override suspend fun handlePlayerRequest(accountActor: AccountActor, sectorListReq: SectorListReq) {
+        accountService.handleSectorList(accountActor.state)
     }
 }

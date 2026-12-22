@@ -25,24 +25,24 @@ object DdzRoomActorManager : IService {
     /*
      功能：透传 DdzRoomCreateAsk 创建纯内存三人斗地主房间。
      */
-    suspend fun callDdzRoomActorCreate(request: DdzRoomCreateAsk): DdzRoomCreateAnswer {
-        return actorManagerService.callProto(DdzRoomActorId(request.roomId), request)
+    suspend fun callDdzRoomActorCreate(ddzRoomCreateAsk: DdzRoomCreateAsk): DdzRoomCreateAnswer {
+        return actorManagerService.callProto(DdzRoomActorId(ddzRoomCreateAsk.roomId), ddzRoomCreateAsk)
             ?: DdzRoomCreateAnswer.newBuilder().setOk(false).setMessage("创建斗地主房间失败").build()
     }
 
     /*
      功能：透传 DdzRoomPlayerReconnectAsk 恢复斗地主房间连接。
      */
-    suspend fun callDdzRoomActorPlayerReconnect(request: DdzRoomPlayerReconnectAsk): DdzRoomPlayerReconnectAnswer {
-        return actorManagerService.callProto(DdzRoomActorId(request.roomId), request)
+    suspend fun callDdzRoomActorPlayerReconnect(ddzRoomPlayerReconnectAsk: DdzRoomPlayerReconnectAsk): DdzRoomPlayerReconnectAnswer {
+        return actorManagerService.callProto(DdzRoomActorId(ddzRoomPlayerReconnectAsk.roomId), ddzRoomPlayerReconnectAsk)
             ?: DdzRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
     }
 
     /*
      功能：透传 DdzRoomPlayerOfflineAsk 标记玩家离线并触发托管。
      */
-    suspend fun callDdzRoomActorPlayerOffline(request: DdzRoomPlayerOfflineAsk): DdzRoomPlayerOfflineAnswer {
-        return actorManagerService.callProto(DdzRoomActorId(request.roomId), request)
+    suspend fun callDdzRoomActorPlayerOffline(ddzRoomPlayerOfflineAsk: DdzRoomPlayerOfflineAsk): DdzRoomPlayerOfflineAnswer {
+        return actorManagerService.callProto(DdzRoomActorId(ddzRoomPlayerOfflineAsk.roomId), ddzRoomPlayerOfflineAsk)
             ?: DdzRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
     }
 

@@ -13,7 +13,7 @@ class MsgTaskClaimHandler : AbsPlayerRequestHandler<Player, TaskClaimReq>() {
     private val taskService: TaskService
         get() = SingletonFactory.getInst(TaskService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: TaskClaimReq) {
-        taskService.handleTaskClaim(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, taskClaimReq: TaskClaimReq) {
+        taskService.handleTaskClaim(player, taskClaimReq)
     }
 }

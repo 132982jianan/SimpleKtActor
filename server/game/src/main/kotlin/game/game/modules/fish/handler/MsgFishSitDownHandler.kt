@@ -13,7 +13,7 @@ class MsgFishSitDownHandler : AbsPlayerRequestHandler<Player, FishSitDownReq>() 
     private val fishService: FishService
         get() = SingletonFactory.getInst(FishService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: FishSitDownReq) {
-        fishService.handleFishSitDown(player, request)
+    override suspend fun handlePlayerRequest(player: Player, fishSitDownReq: FishSitDownReq) {
+        fishService.handleFishSitDown(player, fishSitDownReq)
     }
 }

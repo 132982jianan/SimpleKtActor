@@ -36,11 +36,11 @@ class DbCollection<Id : Any, Data : DbDocument<Id>>(
         // 以及字段存在但值为 null（如 DbGlobal.firstOpenAt）时 Filters.exists(false) 不匹配导致初始化失败的 Bug。
         val upsertResult = try {
             mongoCollection.updateOne(filter, Updates.setOnInsert(field.name, value), UpdateOptions().upsert(true))
-        } catch (ex: MongoException) {
-            if (ex.code == 11000) {
+        } catch (mongoException: MongoException) {
+            if (mongoException.code == 11000) {
                 null
             } else {
-                throw ex
+                throw mongoException
             }
         }
         if (upsertResult?.upsertedId != null) {
@@ -65,15 +65,15 @@ class DbCollection<Id : Any, Data : DbDocument<Id>>(
                 Updates.inc(fieldName, value),
                 options,
             )
-        } catch (ex: MongoException) {
-            if (ex.code == 11000) {
+        } catch (mongoException: MongoException) {
+            if (mongoException.code == 11000) {
                 mongoCollection.withDocumentClass<BsonDocument>().findOneAndUpdate(
                     Filters.eq("_id", id),
                     Updates.inc(fieldName, value),
                     options,
                 )
             } else {
-                throw ex
+                throw mongoException
             }
         }
         return checkNotNull(updatedDocument).getDocument(field.name).getInt64(key.toString()).value
@@ -139,11 +139,11 @@ class DbCollection<Id : Any, Data : DbDocument<Id>>(
         return try {
             mongoCollection.insertOne(data)
             true
-        } catch (ex: MongoException) {
-            if (ex.code == 11000) {
+        } catch (mongoException: MongoException) {
+            if (mongoException.code == 11000) {
                 false
             } else {
-                throw ex
+                throw mongoException
             }
         }
     }
@@ -276,10 +276,10 @@ class DbCollection<Id : Any, Data : DbDocument<Id>>(
         ): DbCollection<Id, Data> {
             try {
                 database.createCollection(collectionName)
-            } catch (ex: MongoCommandException) {
+            } catch (mongoCommandException: MongoCommandException) {
                 // MongoDB 5.0 在重复启动或其他节点抢先创建集合时返回 NamespaceExists。
-                if (ex.errorCode != 48) {
-                    throw ex
+                if (mongoCommandException.errorCode != 48) {
+                    throw mongoCommandException
                 }
             }
             return DbCollection(database.getCollection<Data>(collectionName))

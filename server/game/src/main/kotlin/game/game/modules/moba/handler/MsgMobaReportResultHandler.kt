@@ -13,7 +13,7 @@ class MsgMobaReportResultHandler : AbsPlayerRequestHandler<Player, MobaReportRes
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaReportResultReq) {
-        mobaService.handleReportResult(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaReportResultReq: MobaReportResultReq) {
+        mobaService.handleReportResult(player, mobaReportResultReq)
     }
 }

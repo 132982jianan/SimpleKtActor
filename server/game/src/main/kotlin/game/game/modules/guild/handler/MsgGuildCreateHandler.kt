@@ -13,7 +13,7 @@ class MsgGuildCreateHandler : AbsPlayerRequestHandler<Player, GuildCreateReq>() 
     private val guildService: GuildService
         get() = SingletonFactory.getInst(GuildService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: GuildCreateReq) {
-        guildService.handleGuildCreate(player, request)
+    override suspend fun handlePlayerRequest(player: Player, guildCreateReq: GuildCreateReq) {
+        guildService.handleGuildCreate(player, guildCreateReq)
     }
 }

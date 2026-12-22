@@ -13,7 +13,7 @@ class MsgMobaLoadProgressHandler : AbsPlayerRequestHandler<Player, MobaLoadProgr
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaLoadProgressReq) {
-        mobaService.handleLoadProgress(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaLoadProgressReq: MobaLoadProgressReq) {
+        mobaService.handleLoadProgress(player, mobaLoadProgressReq)
     }
 }

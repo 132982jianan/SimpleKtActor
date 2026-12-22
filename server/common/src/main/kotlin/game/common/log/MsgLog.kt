@@ -345,8 +345,8 @@ object MsgLog {
         costMillis: Long?,
         includeBody: Boolean,
     ): String {
-        val builder = StringBuilder()
-        builder.append('[')
+        val lineBuilder = StringBuilder()
+        lineBuilder.append('[')
             .append(directionTag)
             .append("][")
             .append(formatOriginTag(fromOrigin))
@@ -357,17 +357,17 @@ object MsgLog {
         if (payload != null) {
             val payloadName = payload.javaClass.simpleName
             if (payloadName.isNotEmpty()) {
-                builder.append(' ').append(payloadName)
+                lineBuilder.append(' ').append(payloadName)
             }
         }
         if (costMillis != null) {
-            builder.append(" cost=").append(costMillis).append("ms")
+            lineBuilder.append(" cost=").append(costMillis).append("ms")
         }
-        appendPayloadDetail(builder, payload, includeBody)
-        return builder.toString()
+        appendPayloadDetail(lineBuilder, payload, includeBody)
+        return lineBuilder.toString()
     }
 
-    private fun appendPayloadDetail(builder: StringBuilder, payload: Any?, includeBody: Boolean) {
+    private fun appendPayloadDetail(lineBuilder: StringBuilder, payload: Any?, includeBody: Boolean) {
         if (payload == null) {
             return
         }
@@ -378,15 +378,15 @@ object MsgLog {
                 -1
             }
             if (payloadSize >= 0) {
-                builder.append(" size=").append(payloadSize)
+                lineBuilder.append(" size=").append(payloadSize)
             }
             if (includeBody && payloadSize in 0..MAX_DETAIL_LOG_BYTES) {
-                builder.append(" msg=").append(ProtoJson.printSafe(payload))
+                lineBuilder.append(" msg=").append(ProtoJson.printSafe(payload))
             }
             return
         }
         if (includeBody) {
-            builder.append(" payload=").append(payload)
+            lineBuilder.append(" payload=").append(payload)
         }
     }
 

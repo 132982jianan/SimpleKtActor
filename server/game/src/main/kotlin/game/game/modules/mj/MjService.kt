@@ -46,8 +46,8 @@ object MjService : IService {
     /*
      功能：处理开始指定场次麻将匹配请求。
      */
-    suspend fun handleMjMatchStart(player: Player, request: MjMatchStartReq) {
-        mjMatchManager.handleMjMatchStart(player, request)
+    suspend fun handleMjMatchStart(player: Player, mjMatchStartReq: MjMatchStartReq) {
+        mjMatchManager.handleMjMatchStart(player, mjMatchStartReq)
     }
 
     /*
@@ -61,24 +61,24 @@ object MjService : IService {
      功能：将匹配成功的麻将房间绑定到在线玩家并推送给客户端。
      */
     fun applyMjMatchAssignment(
-        actor: PlayerActor,
-        req: GameMjMatchSuccessAsk,
+        playerActor: PlayerActor,
+        gameMjMatchSuccessAsk: GameMjMatchSuccessAsk,
     ) {
-        mjMatchManager.applyMjMatchAssignment(actor, req)
+        mjMatchManager.applyMjMatchAssignment(playerActor, gameMjMatchSuccessAsk)
     }
 
     /*
      功能：转发麻将出牌请求至所在麻将房间。
      */
-    suspend fun handleMjDiscard(player: Player, request: MjDiscardReq) {
-        mjRoomProxyManager.handleMjDiscard(player, request)
+    suspend fun handleMjDiscard(player: Player, mjDiscardReq: MjDiscardReq) {
+        mjRoomProxyManager.handleMjDiscard(player, mjDiscardReq)
     }
 
     /*
      功能：转发麻将吃牌请求至所在麻将房间。
      */
-    suspend fun handleMjChi(player: Player, request: MjChiReq) {
-        mjRoomProxyManager.handleMjChi(player, request)
+    suspend fun handleMjChi(player: Player, mjChiReq: MjChiReq) {
+        mjRoomProxyManager.handleMjChi(player, mjChiReq)
     }
 
     /*
@@ -91,8 +91,8 @@ object MjService : IService {
     /*
      功能：转发麻将杠牌请求（直杠/补杠/暗杠）至所在麻将房间。
      */
-    suspend fun handleMjGang(player: Player, request: MjGangReq) {
-        mjRoomProxyManager.handleMjGang(player, request)
+    suspend fun handleMjGang(player: Player, mjGangReq: MjGangReq) {
+        mjRoomProxyManager.handleMjGang(player, mjGangReq)
     }
 
     /*
@@ -112,8 +112,8 @@ object MjService : IService {
     /*
      功能：转发麻将托管状态切换请求至所在麻将房间。
      */
-    suspend fun handleMjTrustee(player: Player, request: MjTrusteeReq) {
-        mjRoomProxyManager.handleMjTrustee(player, request)
+    suspend fun handleMjTrustee(player: Player, mjTrusteeReq: MjTrusteeReq) {
+        mjRoomProxyManager.handleMjTrustee(player, mjTrusteeReq)
     }
 
     /*
@@ -126,25 +126,25 @@ object MjService : IService {
     /*
      功能：转发发送麻将房间聊天消息请求。
      */
-    suspend fun handleMjRoomChatSend(player: Player, request: ChatSendReq) {
-        mjRoomProxyManager.handleMjRoomChatSend(player, request)
+    suspend fun handleMjRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+        mjRoomProxyManager.handleMjRoomChatSend(player, chatSendReq)
     }
 
     /*
      功能：处理在线玩家的麻将终局两阶段结算。
      */
     suspend fun applyOnlineMjSettlement(
-        actor: PlayerActor,
-        req: GameMjSettleAsk,
+        playerActor: PlayerActor,
+        gameMjSettleAsk: GameMjSettleAsk,
     ): GameMjSettleAnswer {
-        return mjSettleManager.applyOnlineMjSettlement(actor, req)
+        return mjSettleManager.applyOnlineMjSettlement(playerActor, gameMjSettleAsk)
     }
 
     /*
      功能：处理离线玩家的麻将终局结算落库兜底。
      */
-    suspend fun applyOfflineMjSettlement(req: GameMjSettleAsk): GameMjSettleAnswer {
-        return mjSettleManager.applyOfflineMjSettlement(req)
+    suspend fun applyOfflineMjSettlement(gameMjSettleAsk: GameMjSettleAsk): GameMjSettleAnswer {
+        return mjSettleManager.applyOfflineMjSettlement(gameMjSettleAsk)
     }
 
     /*
@@ -157,7 +157,7 @@ object MjService : IService {
     /*
      功能：校验并下发单局麻将 4 家明牌完整回放。
      */
-    suspend fun handleMjReplayPlay(player: Player, request: MjReplayPlayReq) {
-        mjReplayManager.handleMjReplayPlay(player, request)
+    suspend fun handleMjReplayPlay(player: Player, mjReplayPlayReq: MjReplayPlayReq) {
+        mjReplayManager.handleMjReplayPlay(player, mjReplayPlayReq)
     }
 }

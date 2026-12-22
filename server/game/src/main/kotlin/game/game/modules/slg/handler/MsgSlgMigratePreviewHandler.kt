@@ -13,7 +13,7 @@ class MsgSlgMigratePreviewHandler : AbsPlayerRequestHandler<Player, SlgMigratePr
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgMigratePreviewReq) {
-        slgService.handleMigratePreview(owner)
+    override suspend fun handlePlayerRequest(player: Player, slgMigratePreviewReq: SlgMigratePreviewReq) {
+        slgService.handleMigratePreview(player)
     }
 }

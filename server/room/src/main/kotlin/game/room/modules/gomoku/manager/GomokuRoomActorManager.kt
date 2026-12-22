@@ -23,24 +23,24 @@ object GomokuRoomActorManager : IService {
     /*
      功能：直接透传 GomokuRoomCreateAsk Protobuf 创建新五子棋对局房间。
      */
-    suspend fun callGomokuRoomActorCreate(request: GomokuRoomCreateAsk): GomokuRoomCreateAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorCreate(gomokuRoomCreateAsk: GomokuRoomCreateAsk): GomokuRoomCreateAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomCreateAsk.roomId), gomokuRoomCreateAsk)
             ?: GomokuRoomCreateAnswer.newBuilder().setOk(false).setMessage("创建五子棋房间失败").build()
     }
 
     /*
      功能：直接透传 GomokuRoomPlayerReconnectAsk Protobuf 恢复五子棋房间连接。
      */
-    suspend fun callGomokuRoomActorPlayerReconnect(request: GomokuRoomPlayerReconnectAsk): GomokuRoomPlayerReconnectAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorPlayerReconnect(gomokuRoomPlayerReconnectAsk: GomokuRoomPlayerReconnectAsk): GomokuRoomPlayerReconnectAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomPlayerReconnectAsk.roomId), gomokuRoomPlayerReconnectAsk)
             ?: GomokuRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.GomokuRoomNotFound).build()
     }
 
     /*
      功能：直接透传 GomokuRoomPlayerOfflineAsk Protobuf 标记五子棋房间内玩家离线。
      */
-    suspend fun callGomokuRoomActorPlayerOffline(request: GomokuRoomPlayerOfflineAsk): GomokuRoomPlayerOfflineAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorPlayerOffline(gomokuRoomPlayerOfflineAsk: GomokuRoomPlayerOfflineAsk): GomokuRoomPlayerOfflineAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomPlayerOfflineAsk.roomId), gomokuRoomPlayerOfflineAsk)
             ?: GomokuRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.GomokuRoomNotFound).build()
     }
 

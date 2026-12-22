@@ -13,7 +13,7 @@ class MsgFriendSearchHandler : AbsPlayerRequestHandler<Player, FriendSearchReq>(
     private val friendService: FriendService
         get() = SingletonFactory.getInst(FriendService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: FriendSearchReq) {
-        friendService.handleFriendSearch(player, request)
+    override suspend fun handlePlayerRequest(player: Player, friendSearchReq: FriendSearchReq) {
+        friendService.handleFriendSearch(player, friendSearchReq)
     }
 }

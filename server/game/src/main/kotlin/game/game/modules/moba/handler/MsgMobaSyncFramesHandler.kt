@@ -13,7 +13,7 @@ class MsgMobaSyncFramesHandler : AbsPlayerRequestHandler<Player, MobaSyncFramesR
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaSyncFramesReq) {
-        mobaService.handleSyncFrames(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaSyncFramesReq: MobaSyncFramesReq) {
+        mobaService.handleSyncFrames(player, mobaSyncFramesReq)
     }
 }

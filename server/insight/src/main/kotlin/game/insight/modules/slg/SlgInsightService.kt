@@ -26,14 +26,14 @@ class SlgInsightService : IService {
     /*
      功能：手动推进或重置跨服 KvK 赛季阶段。
      */
-    suspend fun updateKvkPhase(req: SlgKvkPhaseRequest): SlgKvkPhaseResponse {
-        return slgInsightManager.updateKvkPhase(req)
+    suspend fun updateKvkPhase(slgKvkPhaseRequest: SlgKvkPhaseRequest): SlgKvkPhaseResponse {
+        return slgInsightManager.updateKvkPhase(slgKvkPhaseRequest)
     }
 
     /*
      功能：向指定玩家定向发放 SLG 资源与道具。
      */
-    suspend fun grantItems(req: SlgGmGrantRequest): SlgGmGrantResponse {
-        return slgInsightManager.grantItems(req)
+    suspend fun grantItems(slgGmGrantRequest: SlgGmGrantRequest): SlgGmGrantResponse {
+        return slgInsightManager.grantItems(slgGmGrantRequest)
     }
 }

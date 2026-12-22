@@ -29,8 +29,8 @@ object ConfigLoader {
     }
 
     fun <T> loadLocal(name: String, serializer: KSerializer<T>): T {
-        val raw = readLocalText(name)
-        return yaml.decodeFromString(serializer, raw)
+        val rawText = readLocalText(name)
+        return yaml.decodeFromString(serializer, rawText)
     }
 
     inline fun <reified T> load(name: String): T {
@@ -39,18 +39,18 @@ object ConfigLoader {
 
     fun <T> load(name: String, serializer: KSerializer<T>): T {
         val dataId = "$name.yml"
-        val remote = NacosClient.tryGetConfig(dataId)
-        if (!remote.isNullOrBlank()) {
+        val remoteText = NacosClient.tryGetConfig(dataId)
+        if (!remoteText.isNullOrBlank()) {
             try {
                 logger.info { "从 Nacos 加载配置成功: dataId=$dataId" }
-                return yaml.decodeFromString(serializer, remote)
-            } catch (ex: Exception) {
-                logger.warn(ex) { "解析 Nacos 远程配置失败，回退到本地配置: dataId=$dataId" }
+                return yaml.decodeFromString(serializer, remoteText)
+            } catch (exception: Exception) {
+                logger.warn(exception) { "解析 Nacos 远程配置失败，回退到本地配置: dataId=$dataId" }
             }
         }
-        val localRaw = readLocalText(name)
-        NacosClient.tryPublishDefaultConfig("${name}_default.yml", localRaw)
-        return yaml.decodeFromString(serializer, localRaw)
+        val localRawText = readLocalText(name)
+        NacosClient.tryPublishDefaultConfig("${name}_default.yml", localRawText)
+        return yaml.decodeFromString(serializer, localRawText)
     }
 
     private fun readLocalText(name: String): String {
@@ -66,9 +66,9 @@ object ConfigLoader {
             }
         }
         val resourcePath = "conf/$fileName"
-        val stream = ConfigLoader::class.java.classLoader.getResourceAsStream(resourcePath)
+        val resourceStream = ConfigLoader::class.java.classLoader.getResourceAsStream(resourcePath)
             ?: throw IllegalStateException("找不到内置配置文件: $resourcePath")
         logger.info { "从 classpath 加载内置配置: $resourcePath" }
-        return stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        return resourceStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 }

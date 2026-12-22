@@ -67,29 +67,33 @@ object FriendService : IService {
     /*
      功能：处理好友单人送礼请求。
      */
-    suspend fun callFriendActorSendGift(request: CenterFriendSendGiftAsk): CenterFriendSendGiftAnswer {
-        return friendActorManager.callFriendActorSendGift(request)
+    suspend fun callFriendActorSendGift(centerFriendSendGiftAsk: CenterFriendSendGiftAsk): CenterFriendSendGiftAnswer {
+        return friendActorManager.callFriendActorSendGift(centerFriendSendGiftAsk)
     }
 
     /*
      功能：处理好友单人领礼请求。
      */
-    suspend fun callFriendActorClaimGift(request: CenterFriendClaimGiftAsk): CenterFriendClaimGiftAnswer {
-        return friendActorManager.callFriendActorClaimGift(request)
+    suspend fun callFriendActorClaimGift(centerFriendClaimGiftAsk: CenterFriendClaimGiftAsk): CenterFriendClaimGiftAnswer {
+        return friendActorManager.callFriendActorClaimGift(centerFriendClaimGiftAsk)
     }
 
     /*
      功能：处理一键领取好友礼物请求。
      */
-    suspend fun callFriendActorOneKeyClaim(request: CenterFriendOneKeyClaimAsk): CenterFriendOneKeyClaimAnswer {
-        return friendActorManager.callFriendActorOneKeyClaim(request)
+    suspend fun callFriendActorOneKeyClaim(
+        centerFriendOneKeyClaimAsk: CenterFriendOneKeyClaimAsk,
+    ): CenterFriendOneKeyClaimAnswer {
+        return friendActorManager.callFriendActorOneKeyClaim(centerFriendOneKeyClaimAsk)
     }
 
     /*
      功能：处理一键赠送好友礼物请求。
      */
-    suspend fun callFriendActorOneKeySend(request: CenterFriendOneKeySendAsk): CenterFriendOneKeySendAnswer {
-        return friendActorManager.callFriendActorOneKeySend(request)
+    suspend fun callFriendActorOneKeySend(
+        centerFriendOneKeySendAsk: CenterFriendOneKeySendAsk,
+    ): CenterFriendOneKeySendAnswer {
+        return friendActorManager.callFriendActorOneKeySend(centerFriendOneKeySendAsk)
     }
 
     /*
@@ -102,116 +106,138 @@ object FriendService : IService {
     /*
      功能：校验目标玩家和当前关系，向对方发起好友申请。
      */
-    suspend fun handleFriendApply(actor: FriendActor, ask: CenterFriendApplyAsk): CenterFriendApplyAnswer {
-        val response = friendActorManager.handleFriendApply(actor, ask.request)
-        return CenterFriendApplyAnswer.newBuilder().setResponse(response).build()
+    suspend fun handleFriendApply(
+        friendActor: FriendActor,
+        centerFriendApplyAsk: CenterFriendApplyAsk,
+    ): CenterFriendApplyAnswer {
+        val friendApplyResp = friendActorManager.handleFriendApply(friendActor, centerFriendApplyAsk.request)
+        return CenterFriendApplyAnswer.newBuilder().setResponse(friendApplyResp).build()
     }
 
     /*
      功能：返回收到的好友申请及申请人的资料。
      */
-    suspend fun handleFriendApplyList(actor: FriendActor): CenterFriendApplyListAnswer {
-        val response = friendActorManager.handleFriendApplyList(actor)
-        return CenterFriendApplyListAnswer.newBuilder().setResponse(response).build()
+    suspend fun handleFriendApplyList(friendActor: FriendActor): CenterFriendApplyListAnswer {
+        val friendApplyListResp = friendActorManager.handleFriendApplyList(friendActor)
+        return CenterFriendApplyListAnswer.newBuilder().setResponse(friendApplyListResp).build()
     }
 
     /*
      功能：解除好友关系并通知对方同步。
      */
-    suspend fun handleFriendDelete(actor: FriendActor, ask: CenterFriendDeleteAsk): CenterFriendDeleteAnswer {
-        val response = friendActorManager.handleFriendDelete(actor, ask.request)
-        return CenterFriendDeleteAnswer.newBuilder().setResponse(response).build()
+    suspend fun handleFriendDelete(
+        friendActor: FriendActor,
+        centerFriendDeleteAsk: CenterFriendDeleteAsk,
+    ): CenterFriendDeleteAnswer {
+        val friendDeleteResp = friendActorManager.handleFriendDelete(friendActor, centerFriendDeleteAsk.request)
+        return CenterFriendDeleteAnswer.newBuilder().setResponse(friendDeleteResp).build()
     }
 
     /*
      功能：处理对好友申请的通过或拒绝，并同步双方状态。
      */
     suspend fun handleFriendApplyDecision(
-        actor: FriendActor,
-        ask: CenterFriendHandleApplyAsk,
+        friendActor: FriendActor,
+        centerFriendHandleApplyAsk: CenterFriendHandleApplyAsk,
     ): CenterFriendHandleApplyAnswer {
-        val response = friendActorManager.handleFriendApplyDecision(actor, ask.request)
-        return CenterFriendHandleApplyAnswer.newBuilder().setResponse(response).build()
+        val friendHandleApplyResp = friendActorManager.handleFriendApplyDecision(friendActor, centerFriendHandleApplyAsk.request)
+        return CenterFriendHandleApplyAnswer.newBuilder().setResponse(friendHandleApplyResp).build()
     }
 
     /*
      功能：读取好友列表并附上玩家资料和在线状态。
      */
-    suspend fun handleFriendList(actor: FriendActor): CenterFriendListAnswer {
-        val response = friendActorManager.handleFriendList(actor)
-        return CenterFriendListAnswer.newBuilder().setResponse(response).build()
+    suspend fun handleFriendList(friendActor: FriendActor): CenterFriendListAnswer {
+        val friendListResp = friendActorManager.handleFriendList(friendActor)
+        return CenterFriendListAnswer.newBuilder().setResponse(friendListResp).build()
     }
 
     /*
      功能：根据可推荐玩家和配置数量返回好友候选列表。
      */
     suspend fun handleFriendRecommend(
-        actor: FriendManagerActor,
-        ask: CenterFriendRecommendAsk,
+        friendManagerActor: FriendManagerActor,
+        centerFriendRecommendAsk: CenterFriendRecommendAsk,
     ): CenterFriendRecommendAnswer {
-        val response = friendQueryManager.handleFriendRecommend(actor, ask.playerId)
-        return CenterFriendRecommendAnswer.newBuilder().setResponse(response).build()
+        val friendRecommendResp = friendQueryManager.handleFriendRecommend(friendManagerActor, centerFriendRecommendAsk.playerId)
+        return CenterFriendRecommendAnswer.newBuilder().setResponse(friendRecommendResp).build()
     }
 
     /*
      功能：按玩家 ID 或昵称搜索玩家并排除自己。
      */
     suspend fun handleFriendSearch(
-        actor: FriendManagerActor,
-        ask: CenterFriendSearchAsk,
+        friendManagerActor: FriendManagerActor,
+        centerFriendSearchAsk: CenterFriendSearchAsk,
     ): CenterFriendSearchAnswer {
-        val response = friendQueryManager.handleFriendSearch(actor, ask.playerId, ask.request)
-        return CenterFriendSearchAnswer.newBuilder().setResponse(response).build()
+        val friendSearchResp = friendQueryManager.handleFriendSearch(
+            friendManagerActor,
+            centerFriendSearchAsk.playerId,
+            centerFriendSearchAsk.request,
+        )
+        return CenterFriendSearchAnswer.newBuilder().setResponse(friendSearchResp).build()
     }
 
     /*
      功能：核对待领礼物及当日额度，返回实际领取数量供 Game 入账。
      */
-    suspend fun handleClaimGift(actor: FriendActor, ask: CenterFriendClaimGiftAsk): CenterFriendClaimGiftAnswer {
-        return friendActorManager.handleClaimGift(actor, ask.fromPlayerId)
+    suspend fun handleClaimGift(
+        friendActor: FriendActor,
+        centerFriendClaimGiftAsk: CenterFriendClaimGiftAsk,
+    ): CenterFriendClaimGiftAnswer {
+        return friendActorManager.handleClaimGift(friendActor, centerFriendClaimGiftAsk.fromPlayerId)
     }
 
     /*
      功能：在目标玩家的好友 Actor 中应用对端的关系或礼物变更。
      */
-    suspend fun handleFriendInternalSync(actor: FriendActor, ask: FriendInternalSyncAsk): FriendInternalSyncAnswer {
-        val applied = friendActorManager.handleInternalSync(actor, ask)
+    suspend fun handleFriendInternalSync(
+        friendActor: FriendActor,
+        friendInternalSyncAsk: FriendInternalSyncAsk,
+    ): FriendInternalSyncAnswer {
+        val applied = friendActorManager.handleInternalSync(friendActor, friendInternalSyncAsk)
         return FriendInternalSyncAnswer.newBuilder().setOk(applied).build()
     }
 
     /*
      功能：批量领取待收礼物，并受每日领礼额度限制。
      */
-    suspend fun handleOneKeyClaim(actor: FriendActor): CenterFriendOneKeyClaimAnswer {
-        return friendActorManager.handleOneKeyClaim(actor)
+    suspend fun handleOneKeyClaim(friendActor: FriendActor): CenterFriendOneKeyClaimAnswer {
+        return friendActorManager.handleOneKeyClaim(friendActor)
     }
 
     /*
      功能：根据当日剩余额度和可支付份数给好友分发送礼。
      */
-    suspend fun handleOneKeySend(actor: FriendActor, ask: CenterFriendOneKeySendAsk): CenterFriendOneKeySendAnswer {
-        return friendActorManager.handleOneKeySend(actor, ask.maxSendCount)
+    suspend fun handleOneKeySend(
+        friendActor: FriendActor,
+        centerFriendOneKeySendAsk: CenterFriendOneKeySendAsk,
+    ): CenterFriendOneKeySendAnswer {
+        return friendActorManager.handleOneKeySend(friendActor, centerFriendOneKeySendAsk.maxSendCount)
     }
 
     /*
      功能：检查好友关系及当日送礼限制，记录赠送并同步收礼方。
      */
-    suspend fun handleSendGift(actor: FriendActor, ask: CenterFriendSendGiftAsk): CenterFriendSendGiftAnswer {
-        return friendActorManager.handleSendGift(actor, ask.targetPlayerId)
+    suspend fun handleSendGift(
+        friendActor: FriendActor,
+        centerFriendSendGiftAsk: CenterFriendSendGiftAsk,
+    ): CenterFriendSendGiftAnswer {
+        return friendActorManager.handleSendGift(friendActor, centerFriendSendGiftAsk.targetPlayerId)
     }
 
     /*
      功能：返回当前好友关系快照，供查询和推荐使用。
      */
-    suspend fun handleFriendRelationSnapshot(actor: FriendActor): FriendRelationSnapshotAnswer {
-        return friendActorManager.handleFriendRelationSnapshot(actor)
+    suspend fun handleFriendRelationSnapshot(friendActor: FriendActor): FriendRelationSnapshotAnswer {
+        return friendActorManager.handleFriendRelationSnapshot(friendActor)
     }
 
     /*
      功能：将发起好友申请交给 FriendActor 串行处理。
      */
-    suspend fun callFriendActorApply(request: CenterFriendApplyAsk): CenterFriendApplyAnswer {
-        return actorManagerService.callProto(FriendActorId(request.playerId), request)
+    suspend fun callFriendActorApply(centerFriendApplyAsk: CenterFriendApplyAsk): CenterFriendApplyAnswer {
+        return actorManagerService.callProto(FriendActorId(centerFriendApplyAsk.playerId), centerFriendApplyAsk)
             ?: CenterFriendApplyAnswer.newBuilder()
                 .setResponse(FriendApplyResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -220,8 +246,8 @@ object FriendService : IService {
     /*
      功能：将获取好友申请列表交给 FriendActor 串行处理。
      */
-    suspend fun callFriendActorApplyList(request: CenterFriendApplyListAsk): CenterFriendApplyListAnswer {
-        return actorManagerService.callProto(FriendActorId(request.playerId), request)
+    suspend fun callFriendActorApplyList(centerFriendApplyListAsk: CenterFriendApplyListAsk): CenterFriendApplyListAnswer {
+        return actorManagerService.callProto(FriendActorId(centerFriendApplyListAsk.playerId), centerFriendApplyListAsk)
             ?: CenterFriendApplyListAnswer.newBuilder()
                 .setResponse(FriendApplyListResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -230,8 +256,8 @@ object FriendService : IService {
     /*
      功能：将删除好友交给 FriendActor 串行处理。
      */
-    suspend fun callFriendActorDelete(request: CenterFriendDeleteAsk): CenterFriendDeleteAnswer {
-        return actorManagerService.callProto(FriendActorId(request.playerId), request)
+    suspend fun callFriendActorDelete(centerFriendDeleteAsk: CenterFriendDeleteAsk): CenterFriendDeleteAnswer {
+        return actorManagerService.callProto(FriendActorId(centerFriendDeleteAsk.playerId), centerFriendDeleteAsk)
             ?: CenterFriendDeleteAnswer.newBuilder()
                 .setResponse(FriendDeleteResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -240,8 +266,10 @@ object FriendService : IService {
     /*
      功能：将审批好友申请交给 FriendActor 串行处理。
      */
-    suspend fun callFriendActorHandleApply(request: CenterFriendHandleApplyAsk): CenterFriendHandleApplyAnswer {
-        return actorManagerService.callProto(FriendActorId(request.playerId), request)
+    suspend fun callFriendActorHandleApply(
+        centerFriendHandleApplyAsk: CenterFriendHandleApplyAsk,
+    ): CenterFriendHandleApplyAnswer {
+        return actorManagerService.callProto(FriendActorId(centerFriendHandleApplyAsk.playerId), centerFriendHandleApplyAsk)
             ?: CenterFriendHandleApplyAnswer.newBuilder()
                 .setResponse(FriendHandleApplyResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -250,8 +278,8 @@ object FriendService : IService {
     /*
      功能：将获取好友列表交给 FriendActor 串行处理。
      */
-    suspend fun callFriendActorList(request: CenterFriendListAsk): CenterFriendListAnswer {
-        return actorManagerService.callProto(FriendActorId(request.playerId), request)
+    suspend fun callFriendActorList(centerFriendListAsk: CenterFriendListAsk): CenterFriendListAnswer {
+        return actorManagerService.callProto(FriendActorId(centerFriendListAsk.playerId), centerFriendListAsk)
             ?: CenterFriendListAnswer.newBuilder()
                 .setResponse(FriendListResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -260,8 +288,10 @@ object FriendService : IService {
     /*
      功能：将获取推荐好友交给 FriendManagerActor 串行处理。
      */
-    suspend fun callFriendManagerActorRecommend(request: CenterFriendRecommendAsk): CenterFriendRecommendAnswer {
-        return actorManagerService.callProto(FriendManagerActorId, request)
+    suspend fun callFriendManagerActorRecommend(
+        centerFriendRecommendAsk: CenterFriendRecommendAsk,
+    ): CenterFriendRecommendAnswer {
+        return actorManagerService.callProto(FriendManagerActorId, centerFriendRecommendAsk)
             ?: CenterFriendRecommendAnswer.newBuilder()
                 .setResponse(FriendRecommendResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -270,8 +300,8 @@ object FriendService : IService {
     /*
      功能：将精准搜索玩家交给 FriendManagerActor 串行处理。
      */
-    suspend fun callFriendManagerActorSearch(request: CenterFriendSearchAsk): CenterFriendSearchAnswer {
-        return actorManagerService.callProto(FriendManagerActorId, request)
+    suspend fun callFriendManagerActorSearch(centerFriendSearchAsk: CenterFriendSearchAsk): CenterFriendSearchAnswer {
+        return actorManagerService.callProto(FriendManagerActorId, centerFriendSearchAsk)
             ?: CenterFriendSearchAnswer.newBuilder()
                 .setResponse(FriendSearchResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()

@@ -71,38 +71,38 @@ object MjMatchActorManager : IService {
 
     private val logger = KotlinLogging.logger {}
 
-    private fun ensureState(actor: MjMatchActor): MjMatchActorState {
-        if (!actor.hasState()) {
-            actor.state = MjMatchActorState()
+    private fun ensureState(mjMatchActor: MjMatchActor): MjMatchActorState {
+        if (!mjMatchActor.hasState()) {
+            mjMatchActor.state = MjMatchActorState()
         }
-        return actor.state
+        return mjMatchActor.state
     }
 
     /*
      功能：返回当前各麻将场次正在排队人数快照。
      */
-    fun handleMjQueueStats(actor: MjMatchActor): CenterMjQueueStatsAnswer {
-        val state = ensureState(actor)
-        val builder = CenterMjQueueStatsAnswer.newBuilder()
-        for ((tierId, queue) in state.tierId2MatchQueueMap) {
+    fun handleMjQueueStats(mjMatchActor: MjMatchActor): CenterMjQueueStatsAnswer {
+        val mjMatchActorState = ensureState(mjMatchActor)
+        val answerBuilder = CenterMjQueueStatsAnswer.newBuilder()
+        for ((tierId, queue) in mjMatchActorState.tierId2MatchQueueMap) {
             if (queue.isNotEmpty()) {
-                builder.putTierId2QueueSizeMap(tierId, queue.size)
+                answerBuilder.putTierId2QueueSizeMap(tierId, queue.size)
             }
         }
-        return builder.build()
+        return answerBuilder.build()
     }
 
     /*
      功能：单向校验跨玩法房间互斥后加入指定场次 4 人队列，满 4 人即轮询选 Room 节点创建麻将对局。
      */
     suspend fun handleMjMatchJoinQueue(
-        actor: MjMatchActor,
-        request: CenterJoinMjMatchAsk,
+        mjMatchActor: MjMatchActor,
+        centerJoinMjMatchAsk: CenterJoinMjMatchAsk,
     ): CenterJoinMjMatchAnswer {
         // 1. 校验目标麻将场次配置有效性
-        val state = ensureState(actor)
-        val playerId = request.brief.playerId
-        val tierId = request.tierId
+        val mjMatchActorState = ensureState(mjMatchActor)
+        val playerId = centerJoinMjMatchAsk.brief.playerId
+        val tierId = centerJoinMjMatchAsk.tierId
         val tierConfig = MjConfigModule.getEnabledTier(tierId)
             ?: return CenterJoinMjMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MjTierNotFound)
@@ -167,9 +167,9 @@ object MjMatchActorManager : IService {
         }
 
         // 3. 校验未重复排队后将玩家写入对应场次队列
-        if (state.playerId2TierIdMap.containsKey(playerId)) {
-            val currentTierId = state.playerId2TierIdMap.getValue(playerId)
-            val currentSize = state.tierId2MatchQueueMap[currentTierId]?.size ?: 0
+        if (mjMatchActorState.playerId2TierIdMap.containsKey(playerId)) {
+            val currentTierId = mjMatchActorState.playerId2TierIdMap.getValue(playerId)
+            val currentSize = mjMatchActorState.tierId2MatchQueueMap[currentTierId]?.size ?: 0
             return CenterJoinMjMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInQueue)
                 .setTierId(currentTierId)
@@ -177,19 +177,19 @@ object MjMatchActorManager : IService {
                 .build()
         }
 
-        val queue = state.tierId2MatchQueueMap.computeIfAbsent(tierId) { LinkedHashMap() }
+        val queue = mjMatchActorState.tierId2MatchQueueMap.computeIfAbsent(tierId) { LinkedHashMap() }
         queue[playerId] = MjMatchEntry(
-            brief = request.brief,
-            gameNodeId = NodeId(request.gameNodeId),
+            brief = centerJoinMjMatchAsk.brief,
+            gameNodeId = NodeId(centerJoinMjMatchAsk.gameNodeId),
             tierId = tierId,
             joinAt = GameClock.nowMillis(),
         )
-        state.playerId2TierIdMap[playerId] = tierId
+        mjMatchActorState.playerId2TierIdMap[playerId] = tierId
         logger.info { "玩家进入麻将匹配队列: playerId=$playerId, tierId=$tierId, queueSize=${queue.size}" }
 
         // 4. 队列满 4 人时立即触发配对建房并返回当前排队规模
         if (queue.size >= 4) {
-            tryPairTopFour(state, tierId, tierConfig.name, queue)
+            tryPairTopFour(mjMatchActorState, tierId, tierConfig.name, queue)
         }
         return CenterJoinMjMatchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -202,14 +202,14 @@ object MjMatchActorManager : IService {
      功能：将玩家移出麻将匹配队列。
      */
     fun handleMjMatchCancelQueue(
-        actor: MjMatchActor,
-        request: CenterCancelMjMatchAsk,
+        mjMatchActor: MjMatchActor,
+        centerCancelMjMatchAsk: CenterCancelMjMatchAsk,
     ): CenterCancelMjMatchAnswer {
         // 1. 移除玩家排队索引并从对应场次队列摘除
-        val state = ensureState(actor)
-        val tierId = state.playerId2TierIdMap.remove(request.playerId)
+        val mjMatchActorState = ensureState(mjMatchActor)
+        val tierId = mjMatchActorState.playerId2TierIdMap.remove(centerCancelMjMatchAsk.playerId)
         val removed = if (tierId != null) {
-            state.tierId2MatchQueueMap[tierId]?.remove(request.playerId) != null
+            mjMatchActorState.tierId2MatchQueueMap[tierId]?.remove(centerCancelMjMatchAsk.playerId) != null
         } else {
             false
         }
@@ -223,29 +223,29 @@ object MjMatchActorManager : IService {
     /*
      功能：向 MjMatchActor 投递查询各麻将场次排队人数的 Protobuf 请求。
      */
-    suspend fun callMjMatchActorQueueStats(request: CenterMjQueueStatsAsk): CenterMjQueueStatsAnswer {
-        return actorManagerService.callProto(MjMatchActorId, request)
+    suspend fun callMjMatchActorQueueStats(centerMjQueueStatsAsk: CenterMjQueueStatsAsk): CenterMjQueueStatsAnswer {
+        return actorManagerService.callProto(MjMatchActorId, centerMjQueueStatsAsk)
             ?: CenterMjQueueStatsAnswer.getDefaultInstance()
     }
 
     /*
      功能：向 MjMatchActor 投递加入麻将匹配队列的 Protobuf 请求。
      */
-    suspend fun callMjMatchActorJoinMatch(request: CenterJoinMjMatchAsk): CenterJoinMjMatchAnswer {
-        return actorManagerService.callProto(MjMatchActorId, request)
-            ?: CenterJoinMjMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setTierId(request.tierId).build()
+    suspend fun callMjMatchActorJoinMatch(centerJoinMjMatchAsk: CenterJoinMjMatchAsk): CenterJoinMjMatchAnswer {
+        return actorManagerService.callProto(MjMatchActorId, centerJoinMjMatchAsk)
+            ?: CenterJoinMjMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setTierId(centerJoinMjMatchAsk.tierId).build()
     }
 
     /*
      功能：向 MjMatchActor 投递取消麻将匹配的 Protobuf 请求。
      */
-    suspend fun callMjMatchActorCancelMatch(request: CenterCancelMjMatchAsk): CenterCancelMjMatchAnswer {
-        return actorManagerService.callProto(MjMatchActorId, request)
+    suspend fun callMjMatchActorCancelMatch(centerCancelMjMatchAsk: CenterCancelMjMatchAsk): CenterCancelMjMatchAnswer {
+        return actorManagerService.callProto(MjMatchActorId, centerCancelMjMatchAsk)
             ?: CenterCancelMjMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setRemoved(false).build()
     }
 
     private suspend fun tryPairTopFour(
-        state: MjMatchActorState,
+        mjMatchActorState: MjMatchActorState,
         tierId: Int,
         tierName: String,
         queue: LinkedHashMap<Long, MjMatchEntry>,
@@ -262,18 +262,18 @@ object MjMatchActorManager : IService {
         repeat(4) {
             val entry = iterator.next().value
             iterator.remove()
-            state.playerId2TierIdMap.remove(entry.brief.playerId)
+            mjMatchActorState.playerId2TierIdMap.remove(entry.brief.playerId)
             picked.add(entry)
         }
 
         // 2. 随机分配东南西北座位并调用 Room 创建麻将对局，失败则回滚入队
         val seatedEntries = picked.shuffled(Random)
         val roomId = idService.newMjRoomId()
-        val createAskBuilder = MjRoomCreateAsk.newBuilder()
+        val mjRoomCreateAskBuilder = MjRoomCreateAsk.newBuilder()
             .setRoomId(roomId)
             .setTierId(tierId)
         for ((seat, entry) in seatedEntries.withIndex()) {
-            createAskBuilder.addPlayers(
+            mjRoomCreateAskBuilder.addPlayers(
                 MjRoomPlayerInit.newBuilder()
                     .setBrief(entry.brief)
                     .setGameNodeId(entry.gameNodeId.id)
@@ -282,14 +282,14 @@ object MjMatchActorManager : IService {
             )
         }
 
-        val createResp = Cluster.callMjRoom(roomNode.nodeId) { stub ->
-            stub.createMjRoom(createAskBuilder.build())
+        val mjRoomCreateAnswer = Cluster.callMjRoom(roomNode.nodeId) { stub ->
+            stub.createMjRoom(mjRoomCreateAskBuilder.build())
         }
-        if (createResp == null || !createResp.ok) {
-            logger.error { "MjRoom.CreateMjRoom 失败，放回麻将匹配队列: roomId=$roomId, msg=${createResp?.message}" }
+        if (mjRoomCreateAnswer == null || !mjRoomCreateAnswer.ok) {
+            logger.error { "MjRoom.CreateMjRoom 失败，放回麻将匹配队列: roomId=$roomId, msg=${mjRoomCreateAnswer?.message}" }
             for (entry in picked) {
                 queue[entry.brief.playerId] = entry
-                state.playerId2TierIdMap[entry.brief.playerId] = tierId
+                mjMatchActorState.playerId2TierIdMap[entry.brief.playerId] = tierId
             }
             return
         }

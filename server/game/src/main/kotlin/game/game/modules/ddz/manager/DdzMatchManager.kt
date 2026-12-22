@@ -35,15 +35,15 @@ object DdzMatchManager : IService {
      */
     suspend fun handleDdzTierList(player: Player) {
         // 1. 向 Center 查询各斗地主场次的实时排队人数
-        val queueStatsAnswer = Cluster.callCenter { stub ->
+        val centerDdzQueueStatsAnswer = Cluster.callCenter { stub ->
             stub.ddzQueueStats(CenterDdzQueueStatsAsk.getDefaultInstance())
         }
-        val tierId2QueueSizeMap = queueStatsAnswer?.tierId2QueueSizeMapMap ?: emptyMap()
+        val tierId2QueueSizeMap = centerDdzQueueStatsAnswer?.tierId2QueueSizeMapMap ?: emptyMap()
 
         // 2. 结合配置表组装已开放场次列表与排队人数并下发客户端
-        val respBuilder = DdzTierListResp.newBuilder().setCode(ErrorCode.ErrOk)
+        val ddzTierListRespBuilder = DdzTierListResp.newBuilder().setCode(ErrorCode.ErrOk)
         for (tierConfig in DdzConfigModule.enabledTierList) {
-            respBuilder.addTiers(
+            ddzTierListRespBuilder.addTiers(
                 DdzTierInfo.newBuilder()
                     .setTierId(tierConfig.tierId)
                     .setName(tierConfig.name)
@@ -57,15 +57,15 @@ object DdzMatchManager : IService {
                     .build(),
             )
         }
-        playerService.postToClient(player, respBuilder.build())
+        playerService.postToClient(player, ddzTierListRespBuilder.build())
     }
 
     /*
      功能：在 PlayerActor 邮箱内校验跨玩法互斥与场次豆子门槛（不预扣豆），并请求 Center 加入 3 人队列。
      */
-    suspend fun handleDdzMatchStart(player: Player, request: DdzMatchStartReq) {
+    suspend fun handleDdzMatchStart(player: Player, ddzMatchStartReq: DdzMatchStartReq) {
         // 1. 校验玩家当前不处于房间或匹配队列中，且目标场次存在并满足豆子门槛
-        val tierId = request.tierId
+        val tierId = ddzMatchStartReq.tierId
         if (player.roomId != null) {
             playerService.postToClient(
                 player,
@@ -126,7 +126,7 @@ object DdzMatchManager : IService {
         }
 
         // 2. 请求 Center 将玩家加入对应场次的 3 人斗地主匹配队列
-        val joinAnswer = Cluster.callCenter { stub ->
+        val centerJoinDdzMatchAnswer = Cluster.callCenter { stub ->
             stub.joinDdzMatch(
                 CenterJoinDdzMatchAsk.newBuilder()
                     .setBrief(player.dbPlayer.toBrief(online = true))
@@ -135,11 +135,11 @@ object DdzMatchManager : IService {
                     .build(),
             )
         }
-        if (joinAnswer == null || joinAnswer.code != ErrorCode.ErrOk) {
+        if (centerJoinDdzMatchAnswer == null || centerJoinDdzMatchAnswer.code != ErrorCode.ErrOk) {
             playerService.postToClient(
                 player,
                 DdzMatchStartResp.newBuilder()
-                    .setCode(joinAnswer?.code ?: ErrorCode.ErrServerBusy)
+                    .setCode(centerJoinDdzMatchAnswer?.code ?: ErrorCode.ErrServerBusy)
                     .setTierId(tierId)
                     .setRemainBeans(player.dbPlayer.beans)
                     .build(),
@@ -157,7 +157,7 @@ object DdzMatchManager : IService {
             DdzMatchStartResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setTierId(tierId)
-                .setQueueSize(joinAnswer.queueSize)
+                .setQueueSize(centerJoinDdzMatchAnswer.queueSize)
                 .setRemainBeans(player.dbPlayer.beans)
                 .build(),
         )
@@ -168,14 +168,14 @@ object DdzMatchManager : IService {
      */
     suspend fun handleDdzMatchCancel(player: Player) {
         // 1. 向 Center 请求将玩家移出斗地主匹配队列
-        val cancelAnswer = Cluster.callCenter { stub ->
+        val centerCancelDdzMatchAnswer = Cluster.callCenter { stub ->
             stub.cancelDdzMatch(
                 CenterCancelDdzMatchAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }
-        if (cancelAnswer == null) {
+        if (centerCancelDdzMatchAnswer == null) {
             playerService.postToClient(
                 player,
                 DdzMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
@@ -183,13 +183,13 @@ object DdzMatchManager : IService {
             return
         }
         // 2. 确认移出后清理本地匹配状态并返回取消结果
-        if (cancelAnswer.removed && player.matchingGameType == GameType.GameDdz) {
+        if (centerCancelDdzMatchAnswer.removed && player.matchingGameType == GameType.GameDdz) {
             player.matchingGameType = GameType.GameUnknown
             player.matchingTierId = 0
         }
         playerService.postToClient(
             player,
-            DdzMatchCancelResp.newBuilder().setCode(cancelAnswer.code).build(),
+            DdzMatchCancelResp.newBuilder().setCode(centerCancelDdzMatchAnswer.code).build(),
         )
     }
 
@@ -197,28 +197,28 @@ object DdzMatchManager : IService {
      功能：匹配成功时在 PlayerActor 邮箱内绑定斗地主房间并下发 DdzMatchSuccessPush。
      */
     fun applyDdzMatchAssignment(
-        actor: PlayerActor,
-        req: GameDdzMatchSuccessAsk,
+        playerActor: PlayerActor,
+        gameDdzMatchSuccessAsk: GameDdzMatchSuccessAsk,
     ) {
         // 1. 校验玩家 Actor 在线态，清理匹配态并绑定斗地主房间与 Room 节点
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return
         }
-        val state = actor.state.player
-        state.matchingGameType = GameType.GameUnknown
-        state.matchingTierId = 0
-        state.activeGameType = GameType.GameDdz
-        state.roomId = req.roomId
-        state.roomNodeId = NodeId(req.roomNodeId)
+        val player = playerActor.state.player
+        player.matchingGameType = GameType.GameUnknown
+        player.matchingTierId = 0
+        player.activeGameType = GameType.GameDdz
+        player.roomId = gameDdzMatchSuccessAsk.roomId
+        player.roomNodeId = NodeId(gameDdzMatchSuccessAsk.roomNodeId)
 
         // 2. 向客户端推送斗地主匹配成功通知
         playerService.postToClient(
-            state,
+            player,
             DdzMatchSuccessPush.newBuilder()
-                .setRoomId(req.roomId)
-                .setTierId(req.tierId)
-                .setTierName(req.tierName)
-                .setMySeat(req.mySeat)
+                .setRoomId(gameDdzMatchSuccessAsk.roomId)
+                .setTierId(gameDdzMatchSuccessAsk.tierId)
+                .setTierName(gameDdzMatchSuccessAsk.tierName)
+                .setMySeat(gameDdzMatchSuccessAsk.mySeat)
                 .build(),
         )
     }

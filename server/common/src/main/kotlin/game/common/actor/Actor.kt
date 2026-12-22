@@ -88,11 +88,11 @@ class Actor<ActorId : ActorIdBase, ActorState : ActorStateBase<ActorId>>(
                 }
                 invoke.callProcess(this, false)
             }
-        } catch (ex: CancellationException) {
+        } catch (cancellationException: CancellationException) {
             // [BUGFIX] 显式透传协程取消异常，避免主循环将正常取消误记为错误日志并破坏结构化取消。
-            throw ex
-        } catch (ex: Throwable) {
-            logger.error(ex) { "Actor[$actorId] 主循环异常退出" }
+            throw cancellationException
+        } catch (exception: Throwable) {
+            logger.error(exception) { "Actor[$actorId] 主循环异常退出" }
         } finally {
             closed = true
             mailboxChannel.close()
@@ -103,8 +103,8 @@ class Actor<ActorId : ActorIdBase, ActorState : ActorStateBase<ActorId>>(
                 for (hook in closeHooks) {
                     try {
                         hook()
-                    } catch (ex: Throwable) {
-                        logger.error(ex) { "Actor[$actorId] 执行关闭钩子异常" }
+                    } catch (exception: Throwable) {
+                        logger.error(exception) { "Actor[$actorId] 执行关闭钩子异常" }
                     }
                 }
             }

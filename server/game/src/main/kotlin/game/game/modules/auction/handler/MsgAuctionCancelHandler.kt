@@ -13,7 +13,7 @@ class MsgAuctionCancelHandler : AbsPlayerRequestHandler<Player, AuctionCancelReq
     private val auctionService: AuctionService
         get() = SingletonFactory.getInst(AuctionService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: AuctionCancelReq) {
-        auctionService.handleAuctionCancel(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, auctionCancelReq: AuctionCancelReq) {
+        auctionService.handleAuctionCancel(player, auctionCancelReq)
     }
 }

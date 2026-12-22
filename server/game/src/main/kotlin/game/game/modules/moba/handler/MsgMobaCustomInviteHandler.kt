@@ -13,7 +13,7 @@ class MsgMobaCustomInviteHandler : AbsPlayerRequestHandler<Player, MobaCustomInv
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaCustomInviteReq) {
-        mobaService.handleCustomInvite(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaCustomInviteReq: MobaCustomInviteReq) {
+        mobaService.handleCustomInvite(player, mobaCustomInviteReq)
     }
 }

@@ -24,62 +24,62 @@ class SlgBuffLifecycleManager : IService {
     fun applyBuff(
         caster: SlgBattleUnit,
         target: SlgBattleUnit,
-        buffCfg: SlgBuffConfig,
+        buffConfig: SlgBuffConfig,
         events: MutableList<SlgBattleEventFrame>,
     ) {
         // 1. 校验目标存活状态并计算施法者即时攻击快照
         if (!target.isAlive) {
             return
         }
-        val casterEff = computeEffectiveAttr(caster)
+        val casterEffectiveAttr = computeEffectiveAttr(caster)
         // 2. 按叠层规则查找目标身上已存在的同源或同 ID Buff
-        val existing = when (buffCfg.stackRule) {
+        val existing = when (buffConfig.stackRule) {
             ESlgBuffStackRule.coexist -> {
                 target.activeBuffs.firstOrNull {
-                    it.buffId == buffCfg.buffId && it.sourceEntityId == caster.entityId
+                    it.buffId == buffConfig.buffId && it.sourceEntityId == caster.entityId
                 }
             }
             else -> {
-                target.activeBuffs.firstOrNull { it.buffId == buffCfg.buffId }
+                target.activeBuffs.firstOrNull { it.buffId == buffConfig.buffId }
             }
         }
         // 3. 依据 Refresh/Stack/ReplaceHigher/Coexist 规则合并或新增 Buff 实例
         if (existing != null) {
-            when (buffCfg.stackRule) {
+            when (buffConfig.stackRule) {
                 ESlgBuffStackRule.refresh, ESlgBuffStackRule.coexist -> {
-                    existing.remainRounds = maxOf(existing.remainRounds, buffCfg.durationRounds)
+                    existing.remainRounds = maxOf(existing.remainRounds, buffConfig.durationRounds)
                 }
                 ESlgBuffStackRule.stack -> {
                     if (existing.stacks < existing.maxStacks) {
                         existing.stacks += 1
                     }
-                    existing.remainRounds = maxOf(existing.remainRounds, buffCfg.durationRounds)
+                    existing.remainRounds = maxOf(existing.remainRounds, buffConfig.durationRounds)
                 }
                 ESlgBuffStackRule.replace_higher -> {
-                    val newWeight = kotlin.math.abs(buffCfg.attrValue) + buffCfg.tickFactorX100
+                    val newWeight = kotlin.math.abs(buffConfig.attrValue) + buffConfig.tickFactorX100
                     val oldWeight = kotlin.math.abs(existing.attrValue) + existing.tickFactorX100
                     if (newWeight >= oldWeight) {
                         target.activeBuffs.remove(existing)
-                        target.activeBuffs.add(buildActiveBuff(caster, casterEff.atk, buffCfg))
+                        target.activeBuffs.add(buildActiveBuff(caster, casterEffectiveAttr.atk, buffConfig))
                     } else {
-                        existing.remainRounds = maxOf(existing.remainRounds, buffCfg.durationRounds)
+                        existing.remainRounds = maxOf(existing.remainRounds, buffConfig.durationRounds)
                     }
                 }
                 else -> {
-                    existing.remainRounds = maxOf(existing.remainRounds, buffCfg.durationRounds)
+                    existing.remainRounds = maxOf(existing.remainRounds, buffConfig.durationRounds)
                 }
             }
         } else {
-            target.activeBuffs.add(buildActiveBuff(caster, casterEff.atk, buffCfg))
+            target.activeBuffs.add(buildActiveBuff(caster, casterEffectiveAttr.atk, buffConfig))
         }
         // 4. 追加 Buff 挂载战斗事件帧
         events.add(
             SlgBattleEventFrame.newBuilder()
-                .setEventType(if (buffCfg.buffType == ESlgBuffType.dot) 7 else 4)
+                .setEventType(if (buffConfig.buffType == ESlgBuffType.dot) 7 else 4)
                 .setSourceId(caster.entityId)
                 .setTargetId(target.entityId)
                 .setValue(0)
-                .setLabel(buffCfg.name)
+                .setLabel(buffConfig.name)
                 .build(),
         )
     }
@@ -135,45 +135,45 @@ class SlgBuffLifecycleManager : IService {
      */
     fun computeEffectiveAttr(unit: SlgBattleUnit): SlgBattleAttrSnapshot {
         // 1. 从单位基础属性快照拷贝各维度初始值
-        var atk = unit.baseAttr.atk
-        var def = unit.baseAttr.def
+        var attack = unit.baseAttr.atk
+        var defense = unit.baseAttr.def
         var hp = unit.baseAttr.hp
-        var dmgUp = unit.baseAttr.dmgUpPct
-        var dmgDown = unit.baseAttr.dmgDownPct
-        var rageGain = unit.baseAttr.rageGainPct
-        var critRate = unit.baseAttr.critRatePct
-        var critDmg = unit.baseAttr.critDmgPct
-        var marchSpeed = unit.baseAttr.marchSpeedPct
+        var damageUpPct = unit.baseAttr.dmgUpPct
+        var damageDownPct = unit.baseAttr.dmgDownPct
+        var rageGainPct = unit.baseAttr.rageGainPct
+        var critRatePct = unit.baseAttr.critRatePct
+        var critDamagePct = unit.baseAttr.critDmgPct
+        var marchSpeedPct = unit.baseAttr.marchSpeedPct
 
         // 2. 叠加全部活跃 ExtraAttr Buff 的层数加成
         for (buff in unit.activeBuffs) {
             if (buff.buffType != ESlgBuffType.extra_attr) {
                 continue
             }
-            val totalVal = buff.attrValue * buff.stacks
+            val totalValue = buff.attrValue * buff.stacks
             when (buff.attrType) {
-                ESlgAttrType.atk -> atk = (atk * (10000L + totalVal) / 10000L).coerceAtLeast(10L)
-                ESlgAttrType.def -> def = (def * (10000L + totalVal) / 10000L).coerceAtLeast(10L)
-                ESlgAttrType.hp -> hp = (hp * (10000L + totalVal) / 10000L).coerceAtLeast(10L)
-                ESlgAttrType.march_speed -> marchSpeed += totalVal.toInt()
-                ESlgAttrType.dmg_up -> dmgUp += totalVal.toInt()
-                ESlgAttrType.dmg_down -> dmgDown += totalVal.toInt()
-                ESlgAttrType.rage_gain -> rageGain += totalVal.toInt()
-                ESlgAttrType.crit_rate -> critRate += totalVal.toInt()
-                ESlgAttrType.crit_dmg -> critDmg += totalVal.toInt()
+                ESlgAttrType.atk -> attack = (attack * (10000L + totalValue) / 10000L).coerceAtLeast(10L)
+                ESlgAttrType.def -> defense = (defense * (10000L + totalValue) / 10000L).coerceAtLeast(10L)
+                ESlgAttrType.hp -> hp = (hp * (10000L + totalValue) / 10000L).coerceAtLeast(10L)
+                ESlgAttrType.march_speed -> marchSpeedPct += totalValue.toInt()
+                ESlgAttrType.dmg_up -> damageUpPct += totalValue.toInt()
+                ESlgAttrType.dmg_down -> damageDownPct += totalValue.toInt()
+                ESlgAttrType.rage_gain -> rageGainPct += totalValue.toInt()
+                ESlgAttrType.crit_rate -> critRatePct += totalValue.toInt()
+                ESlgAttrType.crit_dmg -> critDamagePct += totalValue.toInt()
             }
         }
         // 3. 对各项属性做安全区间钳制并返回即时有效属性快照
         return unit.baseAttr.copy(
-            atk = atk.coerceAtLeast(10L),
-            def = def.coerceAtLeast(10L),
+            atk = attack.coerceAtLeast(10L),
+            def = defense.coerceAtLeast(10L),
             hp = hp.coerceAtLeast(10L),
-            marchSpeedPct = marchSpeed.coerceIn(-5000, 20000),
-            dmgUpPct = dmgUp.coerceIn(-5000, 20000),
-            dmgDownPct = dmgDown.coerceIn(-5000, 7500),
-            rageGainPct = rageGain.coerceIn(-5000, 20000),
-            critRatePct = critRate.coerceIn(0, 10000),
-            critDmgPct = critDmg.coerceIn(10000, 40000),
+            marchSpeedPct = marchSpeedPct.coerceIn(-5000, 20000),
+            dmgUpPct = damageUpPct.coerceIn(-5000, 20000),
+            dmgDownPct = damageDownPct.coerceIn(-5000, 7500),
+            rageGainPct = rageGainPct.coerceIn(-5000, 20000),
+            critRatePct = critRatePct.coerceIn(0, 10000),
+            critDmgPct = critDamagePct.coerceIn(10000, 40000),
         )
     }
 
@@ -191,7 +191,7 @@ class SlgBuffLifecycleManager : IService {
         if (!unit.isAlive) {
             return
         }
-        val effAttr = computeEffectiveAttr(unit)
+        val effectiveAttr = computeEffectiveAttr(unit)
         val iterator = unit.activeBuffs.iterator()
         while (iterator.hasNext()) {
             val buff = iterator.next()
@@ -199,13 +199,13 @@ class SlgBuffLifecycleManager : IService {
             if (buff.buffType == ESlgBuffType.dot && unit.isAlive) {
                 val baseDot = sqrt(buff.casterTroopsSnapshot.coerceAtLeast(1).toDouble()) *
                     (buff.casterAtkSnapshot.toDouble() * (buff.tickFactorX100 * buff.stacks) / 100.0) /
-                    (effAttr.def.toDouble() + 100.0)
-                val dmg = baseDot.toInt().coerceAtLeast(1)
-                val absorbed = minOf(unit.shieldPool, dmg)
+                    (effectiveAttr.def.toDouble() + 100.0)
+                val damage = baseDot.toInt().coerceAtLeast(1)
+                val absorbed = minOf(unit.shieldPool, damage)
                 unit.shieldPool -= absorbed
-                val remainDmg = dmg - absorbed
-                if (remainDmg > 0) {
-                    val actualLoss = minOf(remainDmg, unit.currentTroops)
+                val remainDamage = damage - absorbed
+                if (remainDamage > 0) {
+                    val actualLoss = minOf(remainDamage, unit.currentTroops)
                     unit.applyCasualty(actualLoss, lightPct, heavyPct)
                     val caster = state.unitId2UnitMap[buff.sourceEntityId]
                     if (caster != null) {
@@ -219,7 +219,7 @@ class SlgBuffLifecycleManager : IService {
                         .setEventType(7)
                         .setSourceId(buff.sourceEntityId)
                         .setTargetId(unit.entityId)
-                        .setValue(dmg)
+                        .setValue(damage)
                         .setLabel(buffName)
                         .build(),
                 )
@@ -248,22 +248,22 @@ class SlgBuffLifecycleManager : IService {
         }
     }
 
-    private fun buildActiveBuff(caster: SlgBattleUnit, casterAtk: Long, cfg: SlgBuffConfig): SlgActiveBuff {
+    private fun buildActiveBuff(caster: SlgBattleUnit, casterAttack: Long, buffConfig: SlgBuffConfig): SlgActiveBuff {
         // 1. 固化施法者攻击与兵力快照，构建新的活跃 Buff 实例
         return SlgActiveBuff(
-            buffId = cfg.buffId,
+            buffId = buffConfig.buffId,
             sourceEntityId = caster.entityId,
-            buffType = cfg.buffType,
-            isDebuff = cfg.isDebuff,
-            stackRule = cfg.stackRule,
-            maxStacks = cfg.maxStacks,
+            buffType = buffConfig.buffType,
+            isDebuff = buffConfig.isDebuff,
+            stackRule = buffConfig.stackRule,
+            maxStacks = buffConfig.maxStacks,
             stacks = 1,
-            remainRounds = cfg.durationRounds,
-            attrType = cfg.attrType,
-            attrValue = cfg.attrValue,
-            tickFactorX100 = cfg.tickFactorX100,
-            dispellable = cfg.dispellable,
-            casterAtkSnapshot = casterAtk,
+            remainRounds = buffConfig.durationRounds,
+            attrType = buffConfig.attrType,
+            attrValue = buffConfig.attrValue,
+            tickFactorX100 = buffConfig.tickFactorX100,
+            dispellable = buffConfig.dispellable,
+            casterAtkSnapshot = casterAttack,
             casterTroopsSnapshot = caster.currentTroops.coerceAtLeast(1),
         )
     }

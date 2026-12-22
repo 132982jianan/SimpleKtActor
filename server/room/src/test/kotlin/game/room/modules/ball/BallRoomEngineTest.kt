@@ -205,7 +205,7 @@ class BallRoomEngineTest {
         var wipedKiller = ""
         BallPhysicsManager.stepPhysicsTick(
             state = state,
-            dtSec = 0.05f,
+            deltaSeconds = 0.05f,
             nowMs = now,
             onPlayerWiped = { victim, killerName ->
                 if (victim.playerId == 22L) {

@@ -13,7 +13,7 @@ class MsgActivitySignHandler : AbsPlayerRequestHandler<Player, ActivitySignReq>(
     private val activityService: ActivityService
         get() = SingletonFactory.getInst(ActivityService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: ActivitySignReq) {
-        activityService.handleActivitySign(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, activitySignReq: ActivitySignReq) {
+        activityService.handleActivitySign(player, activitySignReq)
     }
 }

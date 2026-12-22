@@ -13,7 +13,7 @@ class MsgMobaSurrenderHandler : AbsPlayerRequestHandler<Player, MobaSurrenderReq
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaSurrenderReq) {
-        mobaService.handleSurrender(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaSurrenderReq: MobaSurrenderReq) {
+        mobaService.handleSurrender(player, mobaSurrenderReq)
     }
 }

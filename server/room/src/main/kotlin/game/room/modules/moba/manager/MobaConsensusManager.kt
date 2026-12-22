@@ -64,7 +64,7 @@ object MobaConsensusManager : IService {
     fun handleStateHash(
         state: MobaRoomActorState,
         playerId: Long,
-        request: MobaStateHashReq,
+        mobaStateHashReq: MobaStateHashReq,
     ): MobaStateHashResp {
         // 1. 校验玩家归属与对局阶段，登记本帧客户端上报的逻辑状态哈希并维护定长窗口
         val seatState = state.findSeatByPlayerId(playerId)
@@ -73,8 +73,8 @@ object MobaConsensusManager : IService {
             return MobaStateHashResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
 
-        val frameIndex = request.frameIndex
-        val reportedHash = request.stateHash
+        val frameIndex = mobaStateHashReq.frameIndex
+        val reportedHash = mobaStateHashReq.stateHash
         val player2HashMap = state.frameIndex2PlayerHashMap.computeIfAbsent(frameIndex) { LinkedHashMap() }
         player2HashMap[playerId] = reportedHash
 
@@ -117,10 +117,10 @@ object MobaConsensusManager : IService {
      功能：处理投降发起、投降表决或快速人机主动认输。
      */
     suspend fun handleSurrender(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
-        request: MobaSurrenderReq,
+        mobaSurrenderReq: MobaSurrenderReq,
     ): MobaSurrenderResp {
         // 1. 校验对局运行中状态与玩家归属；快速人机模式支持随时认输并直接安排终局结算
         if (state.phase != MobaRoomPhase.RUNNING) {
@@ -131,7 +131,7 @@ object MobaConsensusManager : IService {
 
         // 快速人机（1 真人）支持随时认输结算并保留回放
         if (state.modeType == MobaModeType.MobaModeBot) {
-            if (!request.agree) {
+            if (!mobaSurrenderReq.agree) {
                 return MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrOk).build()
             }
             val oppositeTeam = if (seatState.team == 1) 2 else 1
@@ -170,7 +170,7 @@ object MobaConsensusManager : IService {
         }
 
         if (!voteState.active) {
-            if (!request.agree) {
+            if (!mobaSurrenderReq.agree) {
                 return MobaSurrenderResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
             }
             if (nowPhysicalMs < voteState.cooldownUntilMs) {
@@ -182,7 +182,7 @@ object MobaConsensusManager : IService {
             voteState.playerId2AgreeMap[playerId] = true
             voteState.expireAtMs = nowPhysicalMs + SURRENDER_VOTE_DURATION_MS
         } else {
-            voteState.playerId2AgreeMap[playerId] = request.agree
+            voteState.playerId2AgreeMap[playerId] = mobaSurrenderReq.agree
         }
 
         // 3. 统计赞成/反对票数并向本队广播进度，达标则注入投降指令并结算，否决则进入冷却
@@ -240,10 +240,10 @@ object MobaConsensusManager : IService {
      功能：处理客户端终局上报（推毁水晶或满 25min 强判）；单真人模式直验结算，多真人模式采用 3s 多数票共识裁决。
      */
     suspend fun handleReportResult(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
-        request: MobaReportResultReq,
+        mobaReportResultReq: MobaReportResultReq,
     ): MobaReportResultResp {
         // 1. 校验对局阶段、玩家归属、胜方参数与防秒报最低帧数阈值
         if (state.phase != MobaRoomPhase.RUNNING && state.phase != MobaRoomPhase.SETTLING) {
@@ -251,28 +251,28 @@ object MobaConsensusManager : IService {
         }
         state.findSeatByPlayerId(playerId)
             ?: return MobaReportResultResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
-        if (request.winnerTeam !in 1..2) {
+        if (mobaReportResultReq.winnerTeam !in 1..2) {
             return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
 
         // 防开局秒报胜利作弊校验
-        val minValidFrames = if (request.endReason == MobaEndReason.MobaEndSurrender) 0 else MIN_BOT_VALID_FRAMES
-        if (state.currentFrame < minValidFrames && request.endFrame < minValidFrames) {
+        val minValidFrames = if (mobaReportResultReq.endReason == MobaEndReason.MobaEndSurrender) 0 else MIN_BOT_VALID_FRAMES
+        if (state.currentFrame < minValidFrames && mobaReportResultReq.endFrame < minValidFrames) {
             return MobaReportResultResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
 
         // 2. 登记该客户端的终局上报记录，单真人或人机局直接安排异步终局结算
         val report = MobaClientResultReport(
             playerId = playerId,
-            winnerTeam = request.winnerTeam,
-            endFrame = request.endFrame.coerceAtLeast(state.currentFrame.coerceAtLeast(0)),
-            endReason = if (request.endReason == MobaEndReason.MobaEndUnknown) {
+            winnerTeam = mobaReportResultReq.winnerTeam,
+            endFrame = mobaReportResultReq.endFrame.coerceAtLeast(state.currentFrame.coerceAtLeast(0)),
+            endReason = if (mobaReportResultReq.endReason == MobaEndReason.MobaEndUnknown) {
                 MobaEndReason.MobaEndNexusDestroyed
             } else {
-                request.endReason
+                mobaReportResultReq.endReason
             },
-            finalStateHash = request.finalStateHash,
-            statsList = request.statsList,
+            finalStateHash = mobaReportResultReq.finalStateHash,
+            statsList = mobaReportResultReq.statsList,
             reportedAtMs = System.currentTimeMillis(),
         )
         state.playerId2ResultReportMap[playerId] = report
@@ -311,7 +311,7 @@ object MobaConsensusManager : IService {
      功能：处理异步触发的终局结算或 3s 结果汇总窗超时裁决（在独立邮箱消息中执行，彻底规避与 PlayerActor 的重入死锁）。
      */
     suspend fun handleResultWindowTimeout(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         // 1. 校验房间仍处于 SETTLING 阶段，若已锁定待结算胜方则直接归档结算
@@ -320,7 +320,7 @@ object MobaConsensusManager : IService {
         }
         if (state.pendingFinalizeWinnerTeam in 1..2) {
             mobaReplayArchiveManager.finalizeAndArchive(
-                actor = actor,
+                mobaRoomActor = mobaRoomActor,
                 state = state,
                 winnerTeam = state.pendingFinalizeWinnerTeam,
                 endReason = state.pendingFinalizeEndReason,
@@ -332,14 +332,14 @@ object MobaConsensusManager : IService {
         val bestReport = pickHighestVoteReport(state)
         if (bestReport != null) {
             mobaReplayArchiveManager.finalizeAndArchive(
-                actor = actor,
+                mobaRoomActor = mobaRoomActor,
                 state = state,
                 winnerTeam = bestReport.winnerTeam,
                 endReason = bestReport.endReason,
                 statsList = bestReport.statsList,
             )
         } else {
-            forceFallbackSettlement(actor, state)
+            forceFallbackSettlement(mobaRoomActor, state)
         }
     }
 
@@ -347,7 +347,7 @@ object MobaConsensusManager : IService {
      功能：满 25min+15s 仍无客户端终局上报时的兜底强判收口。
      */
     suspend fun forceFallbackSettlement(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         // 1. 若房间已关闭则直接返回，否则优先采用最高票上报数据（无则默认蓝方胜）
@@ -359,7 +359,7 @@ object MobaConsensusManager : IService {
         val statsList = bestReport?.statsList ?: emptyList()
         // 2. 以超时强判原因执行终局结算与回放归档
         mobaReplayArchiveManager.finalizeAndArchive(
-            actor = actor,
+            mobaRoomActor = mobaRoomActor,
             state = state,
             winnerTeam = winnerTeam,
             endReason = MobaEndReason.MobaEndTimeoutForce,

@@ -39,13 +39,13 @@ object BallSettleManager : IService {
     /*
      功能：在 PlayerActor 邮箱内串行执行球球在线终局结算或异常停服退费，下发 BallGameOverPush。
      */
-    suspend fun applyOnlineSettlement(actor: PlayerActor, ask: GameBallSettleAsk): GameBallSettleAnswer {
+    suspend fun applyOnlineSettlement(playerActor: PlayerActor, gameBallSettleAsk: GameBallSettleAsk): GameBallSettleAnswer {
         // 1. 校验玩家 Actor 在线态，并清理当前球球房间绑定关系
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return GameBallSettleAnswer.newBuilder().setOnline(false).setOk(false).build()
         }
-        val player = actor.state.player
-        if (player.activeGameType == GameType.GameBall && player.roomId == ask.roomId) {
+        val player = playerActor.state.player
+        if (player.activeGameType == GameType.GameBall && player.roomId == gameBallSettleAsk.roomId) {
             player.activeGameType = GameType.GameUnknown
             player.roomId = null
             player.roomNodeId = null
@@ -53,12 +53,12 @@ object BallSettleManager : IService {
 
         // 2. 若为异常停服退费分支，直接退回门票豆与开局质量加成并同步资产
         // 异常停服退费分支
-        if (ask.refundEntryFee) {
-            if (ask.refundBeans > 0L) {
-                itemService.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to ask.refundBeans))
+        if (gameBallSettleAsk.refundEntryFee) {
+            if (gameBallSettleAsk.refundBeans > 0L) {
+                itemService.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to gameBallSettleAsk.refundBeans))
             }
-            if (ask.refundBoostMass > 0) {
-                itemService.restorePendingBallBoost(player, ask.refundBoostMass)
+            if (gameBallSettleAsk.refundBoostMass > 0) {
+                itemService.restorePendingBallBoost(player, gameBallSettleAsk.refundBoostMass)
             }
             playerService.postPlayerInfoSync(player)
             playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
@@ -72,11 +72,11 @@ object BallSettleManager : IService {
         }
 
         // 3. 计算免费场每日领奖上限并核定本局实际可发放的豆子与掉落道具
-        val tierConfig = BallConfigModule.getTierById(ask.tierId)
+        val tierConfig = BallConfigModule.getTierById(gameBallSettleAsk.tierId)
         val today = GameClock.today()
-        var actualRewardBeans = ask.rewardBeans.coerceAtLeast(0L)
-        var actualRewardItemId = ask.rewardItemId
-        var actualRewardItemCount = ask.rewardItemCount.coerceAtLeast(0L)
+        var actualRewardBeans = gameBallSettleAsk.rewardBeans.coerceAtLeast(0L)
+        var actualRewardItemId = gameBallSettleAsk.rewardItemId
+        var actualRewardItemCount = gameBallSettleAsk.rewardItemCount.coerceAtLeast(0L)
         var freeLimitReached = false
         var updatedFreeDay = player.dbPlayer.ballFreeRewardDay
         var updatedFreeCount = if (updatedFreeDay == today) player.dbPlayer.ballFreeRewardCount else 0
@@ -107,14 +107,14 @@ object BallSettleManager : IService {
         }
 
         val oldStats = player.dbPlayer.ballStats
-        val newScore = (player.dbPlayer.score + ask.scoreDelta).coerceAtLeast(0)
+        val newScore = (player.dbPlayer.score + gameBallSettleAsk.scoreDelta).coerceAtLeast(0)
         val newStats = oldStats.copy(
             games = oldStats.games + 1,
-            firstPlaceCount = oldStats.firstPlaceCount + if (ask.rank == 1) 1 else 0,
-            top3Count = oldStats.top3Count + if (ask.rank in 1..3) 1 else 0,
-            totalKills = oldStats.totalKills + ask.killCount.coerceAtLeast(0),
-            bestMass = maxOf(oldStats.bestMass, ask.maxMass),
-            totalFoodsEaten = oldStats.totalFoodsEaten + ask.foodCount.coerceAtLeast(0).toLong(),
+            firstPlaceCount = oldStats.firstPlaceCount + if (gameBallSettleAsk.rank == 1) 1 else 0,
+            top3Count = oldStats.top3Count + if (gameBallSettleAsk.rank in 1..3) 1 else 0,
+            totalKills = oldStats.totalKills + gameBallSettleAsk.killCount.coerceAtLeast(0),
+            bestMass = maxOf(oldStats.bestMass, gameBallSettleAsk.maxMass),
+            totalFoodsEaten = oldStats.totalFoodsEaten + gameBallSettleAsk.foodCount.coerceAtLeast(0).toLong(),
         )
 
         player.dbPlayer = player.dbPlayer.copy(
@@ -128,21 +128,21 @@ object BallSettleManager : IService {
         // 触发统一跨玩法对局任务与球球专属战绩任务事件
         val nowMillis = GameClock.nowMillis()
         eventService.sendEventData(
-            PlayerGameSettledEventData.fromBall(player, ask, nowMillis),
-        ) { listenerClass, ex ->
-            logger.error(ex) { "球球结算触发通用任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+            PlayerGameSettledEventData.fromBall(player, gameBallSettleAsk, nowMillis),
+        ) { listenerClass, exception ->
+            logger.error(exception) { "球球结算触发通用任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
         }
-        val top3Increment = if (ask.rank in 1..3) 1 else 0
-        if (ask.killCount > 0 || top3Increment > 0) {
+        val top3Increment = if (gameBallSettleAsk.rank in 1..3) 1 else 0
+        if (gameBallSettleAsk.killCount > 0 || top3Increment > 0) {
             eventService.sendEventData(
                 PlayerBallStatsEventData(
                     player = player,
-                    killCount = ask.killCount.coerceAtLeast(0),
+                    killCount = gameBallSettleAsk.killCount.coerceAtLeast(0),
                     top3Count = top3Increment,
-                    eventTimeMillis = ask.endedAtMillis.takeIf { it > 0L } ?: nowMillis,
+                    eventTimeMillis = gameBallSettleAsk.endedAtMillis.takeIf { it > 0L } ?: nowMillis,
                 ),
-            ) { listenerClass, ex ->
-                logger.error(ex) { "球球战绩触发专属任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+            ) { listenerClass, exception ->
+                logger.error(exception) { "球球战绩触发专属任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
             }
         }
 
@@ -153,23 +153,23 @@ object BallSettleManager : IService {
         playerService.postToClient(
             player,
             BallGameOverPush.newBuilder()
-                .setRoomId(ask.roomId)
-                .setTierId(ask.tierId)
-                .setTierName(ask.tierName)
-                .setMyRank(ask.rank)
-                .setTotalPlayers(ask.totalPlayers)
-                .setFinalMass(ask.finalMass)
-                .setMaxMass(ask.maxMass)
-                .setKillCount(ask.killCount)
-                .setFoodCount(ask.foodCount)
+                .setRoomId(gameBallSettleAsk.roomId)
+                .setTierId(gameBallSettleAsk.tierId)
+                .setTierName(gameBallSettleAsk.tierName)
+                .setMyRank(gameBallSettleAsk.rank)
+                .setTotalPlayers(gameBallSettleAsk.totalPlayers)
+                .setFinalMass(gameBallSettleAsk.finalMass)
+                .setMaxMass(gameBallSettleAsk.maxMass)
+                .setKillCount(gameBallSettleAsk.killCount)
+                .setFoodCount(gameBallSettleAsk.foodCount)
                 .setRewardBeans(actualRewardBeans)
-                .setScoreDelta(ask.scoreDelta)
+                .setScoreDelta(gameBallSettleAsk.scoreDelta)
                 .setRewardItemId(actualRewardItemId)
                 .setRewardItemCount(actualRewardItemCount)
                 .setNewBeans(player.dbPlayer.beans)
                 .setNewScore(player.dbPlayer.score)
                 .setFreeRewardLimitReached(freeLimitReached)
-                .addAllFinalTopRanks(ask.finalTopRanksList)
+                .addAllFinalTopRanks(gameBallSettleAsk.finalTopRanksList)
                 .build(),
         )
 

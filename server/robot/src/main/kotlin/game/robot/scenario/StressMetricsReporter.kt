@@ -85,11 +85,11 @@ class StressMetricsReporter {
         gamesFinished.incrementAndGet()
     }
 
-    fun recordError(code: ErrorCode) {
-        if (code == ErrorCode.ErrOk) {
+    fun recordError(errorCode: ErrorCode) {
+        if (errorCode == ErrorCode.ErrOk) {
             return
         }
-        errorCode2CountMap.computeIfAbsent(code.number) { AtomicLong(0L) }.incrementAndGet()
+        errorCode2CountMap.computeIfAbsent(errorCode.number) { AtomicLong(0L) }.incrementAndGet()
     }
 
     /*
@@ -105,9 +105,9 @@ class StressMetricsReporter {
         } else {
             errorCode2CountMap.entries
                 .sortedBy { it.key }
-                .joinToString(", ") { (codeNum, cnt) ->
-                    val name = ErrorCode.forNumber(codeNum)?.name ?: "Code#$codeNum"
-                    "$name=${cnt.get()}"
+                .joinToString(", ") { (errorCodeNumber, count) ->
+                    val errorName = ErrorCode.forNumber(errorCodeNumber)?.name ?: "Code#$errorCodeNumber"
+                    "$errorName=${count.get()}"
                 }
         }
         return buildString {
@@ -121,11 +121,11 @@ class StressMetricsReporter {
         }
     }
 
-    private fun percentile(sorted: List<Long>, ratio: Double): Long {
-        if (sorted.isEmpty()) {
+    private fun percentile(sortedLatencies: List<Long>, ratio: Double): Long {
+        if (sortedLatencies.isEmpty()) {
             return 0L
         }
-        val idx = ((sorted.size - 1) * ratio).toInt().coerceIn(0, sorted.lastIndex)
-        return sorted[idx]
+        val index = ((sortedLatencies.size - 1) * ratio).toInt().coerceIn(0, sortedLatencies.lastIndex)
+        return sortedLatencies[index]
     }
 }

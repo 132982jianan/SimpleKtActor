@@ -25,7 +25,7 @@ object GameAddressController : IResourceHandler<GameAddressController.Path, Unit
     /*
      功能：处理获取可用 Game 服连接地址的 HTTP 请求。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): GameAddressResponse {
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, requestBody: Unit): GameAddressResponse {
         return gameRouteService.selectGameAddress()
     }
 }

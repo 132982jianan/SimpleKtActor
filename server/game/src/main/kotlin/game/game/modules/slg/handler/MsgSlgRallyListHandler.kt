@@ -13,7 +13,7 @@ class MsgSlgRallyListHandler : AbsPlayerRequestHandler<Player, SlgRallyListReq>(
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgRallyListReq) {
-        slgService.handleRallyList(owner)
+    override suspend fun handlePlayerRequest(player: Player, slgRallyListReq: SlgRallyListReq) {
+        slgService.handleRallyList(player)
     }
 }

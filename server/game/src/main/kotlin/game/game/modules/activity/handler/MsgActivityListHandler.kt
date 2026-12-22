@@ -13,7 +13,7 @@ class MsgActivityListHandler : AbsPlayerRequestHandler<Player, ActivityListReq>(
     private val activityService: ActivityService
         get() = SingletonFactory.getInst(ActivityService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: ActivityListReq) {
-        activityService.handleActivityList(owner)
+    override suspend fun handlePlayerRequest(player: Player, activityListReq: ActivityListReq) {
+        activityService.handleActivityList(player)
     }
 }

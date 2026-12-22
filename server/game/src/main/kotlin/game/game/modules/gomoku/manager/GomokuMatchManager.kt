@@ -70,8 +70,8 @@ object GomokuMatchManager : IService {
         // 2. 预扣入场费并请求 Center 加入五子棋匹配队列，失败时退还入场费
         player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - entryFee)
 
-        val joinResp = Cluster.callCenter { stub ->
-            stub.joinGomokuMatch(
+        val centerJoinGomokuMatchAnswer = Cluster.callCenter { centerStub ->
+            centerStub.joinGomokuMatch(
                 CenterJoinGomokuMatchAsk.newBuilder()
                     .setBrief(player.dbPlayer.toBrief(online = true))
                     .setGameNodeId(NodeContext.selfNodeIdValue)
@@ -79,12 +79,12 @@ object GomokuMatchManager : IService {
             )
         }
 
-        if (joinResp == null || joinResp.code != ErrorCode.ErrOk) {
+        if (centerJoinGomokuMatchAnswer == null || centerJoinGomokuMatchAnswer.code != ErrorCode.ErrOk) {
             player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + entryFee)
             playerService.postToClient(
                 player,
                 GomokuMatchStartResp.newBuilder()
-                    .setCode(joinResp?.code ?: ErrorCode.ErrServerBusy)
+                    .setCode(centerJoinGomokuMatchAnswer?.code ?: ErrorCode.ErrServerBusy)
                     .setRemainBeans(player.dbPlayer.beans)
                     .build(),
             )
@@ -102,7 +102,7 @@ object GomokuMatchManager : IService {
             GomokuMatchStartResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setRemainBeans(player.dbPlayer.beans)
-                .setQueueSize(joinResp.queueSize)
+                .setQueueSize(centerJoinGomokuMatchAnswer.queueSize)
                 .build(),
         )
         playerService.postPlayerInfoSync(player)
@@ -113,14 +113,14 @@ object GomokuMatchManager : IService {
      */
     suspend fun handleGomokuMatchCancel(player: Player) {
         // 1. 请求 Center 将玩家移出五子棋匹配队列
-        val cancelResp = Cluster.callCenter { stub ->
-            stub.cancelGomokuMatch(
+        val centerCancelGomokuMatchAnswer = Cluster.callCenter { centerStub ->
+            centerStub.cancelGomokuMatch(
                 CenterCancelGomokuMatchAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }
-        if (cancelResp == null) {
+        if (centerCancelGomokuMatchAnswer == null) {
             playerService.postToClient(
                 player,
                 GomokuMatchCancelResp.newBuilder()
@@ -132,7 +132,7 @@ object GomokuMatchManager : IService {
         }
 
         // 2. 确认移出队列后清理匹配态、退还入场费并同步排行榜与资产
-        if (cancelResp.removed) {
+        if (centerCancelGomokuMatchAnswer.removed) {
             if (player.matchingGameType == GameType.GameGomoku) {
                 player.matchingGameType = GameType.GameUnknown
                 player.matchingTierId = 0
@@ -146,7 +146,7 @@ object GomokuMatchManager : IService {
         playerService.postToClient(
             player,
             GomokuMatchCancelResp.newBuilder()
-                .setCode(cancelResp.code)
+                .setCode(centerCancelGomokuMatchAnswer.code)
                 .setRemainBeans(player.dbPlayer.beans)
                 .build(),
         )
@@ -156,28 +156,28 @@ object GomokuMatchManager : IService {
      功能：将五子棋匹配成功的玩家绑定到房间并向客户端推送对局信息。
      */
     fun applyGomokuMatchAssignment(
-        actor: PlayerActor,
-        req: GameGomokuMatchSuccessAsk,
+        playerActor: PlayerActor,
+        gameGomokuMatchSuccessAsk: GameGomokuMatchSuccessAsk,
     ) {
         // 1. 校验玩家 Actor 在线态，清理匹配态并绑定五子棋房间与 Room 节点
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return
         }
-        val state = actor.state.player
-        state.matchingGameType = GameType.GameUnknown
-        state.matchingTierId = 0
-        state.activeGameType = GameType.GameGomoku
-        state.roomId = req.roomId
-        state.roomNodeId = NodeId(req.roomNodeId)
+        val player = playerActor.state.player
+        player.matchingGameType = GameType.GameUnknown
+        player.matchingTierId = 0
+        player.activeGameType = GameType.GameGomoku
+        player.roomId = gameGomokuMatchSuccessAsk.roomId
+        player.roomNodeId = NodeId(gameGomokuMatchSuccessAsk.roomNodeId)
 
         // 2. 向客户端推送五子棋匹配成功与执子颜色信息
         playerService.postToClient(
-            state,
+            player,
             GomokuMatchSuccessPush.newBuilder()
-                .setRoomId(req.roomId)
-                .setOpponentId(req.opponentId)
-                .setOpponentName(req.opponentName)
-                .setMyColor(req.myColor)
+                .setRoomId(gameGomokuMatchSuccessAsk.roomId)
+                .setOpponentId(gameGomokuMatchSuccessAsk.opponentId)
+                .setOpponentName(gameGomokuMatchSuccessAsk.opponentName)
+                .setMyColor(gameGomokuMatchSuccessAsk.myColor)
                 .build(),
         )
     }

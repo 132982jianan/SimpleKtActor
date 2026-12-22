@@ -78,45 +78,48 @@ object BallMatchActorManager : IService {
     /*
      功能：确保 BallMatchActor 状态已初始化并注册关闭钩子清理倒计时任务。
      */
-    private fun ensureState(actor: BallMatchActor): BallMatchActorState {
-        if (!actor.hasState()) {
-            val state = BallMatchActorState()
-            actor.state = state
-            actor.onClose {
-                for (job in state.tierId2CountdownJobMap.values) {
+    private fun ensureState(ballMatchActor: BallMatchActor): BallMatchActorState {
+        if (!ballMatchActor.hasState()) {
+            val ballMatchActorState = BallMatchActorState()
+            ballMatchActor.state = ballMatchActorState
+            ballMatchActor.onClose {
+                for (job in ballMatchActorState.tierId2CountdownJobMap.values) {
                     job.cancel()
                 }
-                state.tierId2CountdownJobMap.clear()
+                ballMatchActorState.tierId2CountdownJobMap.clear()
             }
         }
-        return actor.state
+        return ballMatchActor.state
     }
 
     /*
      功能：查询球球各场次当前排队人数与在玩真人总人数。
      */
-    suspend fun handleTierStats(actor: BallMatchActor): CenterBallTierStatsAnswer {
-        val state = ensureState(actor)
+    suspend fun handleTierStats(ballMatchActor: BallMatchActor): CenterBallTierStatsAnswer {
+        val ballMatchActorState = ensureState(ballMatchActor)
         val playingStats = ballRoomRouteService.callBallRoomMgrActorTierPlayingStats()
-        val builder = CenterBallTierStatsAnswer.newBuilder()
+        val answerBuilder = CenterBallTierStatsAnswer.newBuilder()
             .putAllTierId2PlayingCountMap(playingStats.tierId2PlayingCountMapMap)
-        for ((tierId, queue) in state.tierId2QueueMap) {
-            builder.putTierId2QueueCountMap(tierId, queue.size)
+        for ((tierId, queue) in ballMatchActorState.tierId2QueueMap) {
+            answerBuilder.putTierId2QueueCountMap(tierId, queue.size)
         }
-        return builder.build()
+        return answerBuilder.build()
     }
 
     /*
      功能：受理玩家加入球球指定场次匹配队列（校验六玩法互斥，启动短倒计时，人满立即开房）。
      */
-    suspend fun handleJoinMatch(actor: BallMatchActor, ask: CenterBallMatchStartAsk): CenterBallMatchStartAnswer {
+    suspend fun handleJoinMatch(
+        ballMatchActor: BallMatchActor,
+        centerBallMatchStartAsk: CenterBallMatchStartAsk,
+    ): CenterBallMatchStartAnswer {
         // 1. 校验目标场次配置、重复排队与六玩法单向房间互斥
-        val state = ensureState(actor)
-        val playerId = ask.brief.playerId
-        val tierConfig = BallConfigModule.getEnabledTier(ask.tierId)
+        val ballMatchActorState = ensureState(ballMatchActor)
+        val playerId = centerBallMatchStartAsk.brief.playerId
+        val tierConfig = BallConfigModule.getEnabledTier(centerBallMatchStartAsk.tierId)
             ?: return failJoin(ErrorCode.BallTierNotFound)
 
-        if (state.playerId2TierIdMap.containsKey(playerId)) {
+        if (ballMatchActorState.playerId2TierIdMap.containsKey(playerId)) {
             return failJoin(ErrorCode.MatchAlreadyInQueue)
         }
 
@@ -126,23 +129,23 @@ object BallMatchActorManager : IService {
         }
 
         // 2. 将玩家加入指定场次队列并登记反查索引
-        val nowMs = System.currentTimeMillis()
-        val queue = state.tierId2QueueMap.getOrPut(tierConfig.tierId) { linkedMapOf() }
+        val nowMillis = System.currentTimeMillis()
+        val queue = ballMatchActorState.tierId2QueueMap.getOrPut(tierConfig.tierId) { linkedMapOf() }
         val entry = BallMatchEntry(
-            brief = ask.brief,
-            gameNodeId = NodeId(ask.gameNodeId),
+            brief = centerBallMatchStartAsk.brief,
+            gameNodeId = NodeId(centerBallMatchStartAsk.gameNodeId),
             tierId = tierConfig.tierId,
-            boostMass = ask.boostMass,
-            entryBeans = ask.entryBeans,
-            joinedAtMs = nowMs,
+            boostMass = centerBallMatchStartAsk.boostMass,
+            entryBeans = centerBallMatchStartAsk.entryBeans,
+            joinedAtMs = nowMillis,
         )
         queue[playerId] = entry
-        state.playerId2TierIdMap[playerId] = tierConfig.tierId
+        ballMatchActorState.playerId2TierIdMap[playerId] = tierConfig.tierId
 
         // 3. 若真人人数已达开房规模则立即开房，否则启动或复用短倒计时补 AI 开房
         if (queue.size >= tierConfig.targetPlayerCount) {
             // 真人已达目标规模，立即开房
-            launchRoomForTier(state, tierConfig.tierId)
+            launchRoomForTier(ballMatchActorState, tierConfig.tierId)
             return CenterBallMatchStartAnswer.newBuilder()
                 .setResponse(
                     BallMatchStartResp.newBuilder()
@@ -156,15 +159,15 @@ object BallMatchActorManager : IService {
         }
 
         // 若该场次尚未启动开房短倒计时，则启动 matchWaitSec（默认 3~5s）自动补 AI 开房倒计时
-        val waitRemainSec: Int
-        if (!state.tierId2CountdownJobMap.containsKey(tierConfig.tierId)) {
-            val openAtMs = nowMs + tierConfig.matchWaitSec * 1000L
-            state.tierId2OpenAtMsMap[tierConfig.tierId] = openAtMs
-            val nextSeq = (state.tierId2CheckSeqMap[tierConfig.tierId] ?: 0L) + 1L
-            state.tierId2CheckSeqMap[tierConfig.tierId] = nextSeq
+        val waitRemainSeconds: Int
+        if (!ballMatchActorState.tierId2CountdownJobMap.containsKey(tierConfig.tierId)) {
+            val openAtMillis = nowMillis + tierConfig.matchWaitSec * 1000L
+            ballMatchActorState.tierId2OpenAtMsMap[tierConfig.tierId] = openAtMillis
+            val nextSequence = (ballMatchActorState.tierId2CheckSeqMap[tierConfig.tierId] ?: 0L) + 1L
+            ballMatchActorState.tierId2CheckSeqMap[tierConfig.tierId] = nextSequence
             val targetTierId = tierConfig.tierId
             val waitMillis = tierConfig.matchWaitSec * 1000L
-            state.tierId2CountdownJobMap[targetTierId] = CoroutineScope(Dispatcher.Scheduler).launch(
+            ballMatchActorState.tierId2CountdownJobMap[targetTierId] = CoroutineScope(Dispatcher.Scheduler).launch(
                 CallOriginContext(CallOrigin.formatComponent("BallMatchActorManager.countdown")),
             ) {
                 delay(waitMillis)
@@ -172,14 +175,14 @@ object BallMatchActorManager : IService {
                     BallMatchActorId,
                     BallMatchCountdownAsk.newBuilder()
                         .setTierId(targetTierId)
-                        .setCheckSeq(nextSeq)
+                        .setCheckSeq(nextSequence)
                         .build(),
                 )
             }
-            waitRemainSec = tierConfig.matchWaitSec
+            waitRemainSeconds = tierConfig.matchWaitSec
         } else {
-            val openAtMs = state.tierId2OpenAtMsMap[tierConfig.tierId] ?: (nowMs + tierConfig.matchWaitSec * 1000L)
-            waitRemainSec = ((openAtMs - nowMs).coerceAtLeast(0L) / 1000L).toInt().coerceAtLeast(1)
+            val openAtMillis = ballMatchActorState.tierId2OpenAtMsMap[tierConfig.tierId] ?: (nowMillis + tierConfig.matchWaitSec * 1000L)
+            waitRemainSeconds = ((openAtMillis - nowMillis).coerceAtLeast(0L) / 1000L).toInt().coerceAtLeast(1)
         }
 
         // 4. 返回当前排队人数与预计剩余等待秒数
@@ -189,7 +192,7 @@ object BallMatchActorManager : IService {
                     .setCode(ErrorCode.ErrOk)
                     .setTierId(tierConfig.tierId)
                     .setQueueCount(queue.size)
-                    .setWaitRemainSec(waitRemainSec)
+                    .setWaitRemainSec(waitRemainSeconds)
                     .build(),
             )
             .build()
@@ -198,20 +201,23 @@ object BallMatchActorManager : IService {
     /*
      功能：受理玩家取消球球匹配队列，确认移出后返回应退还的门票豆与开局质量加成。
      */
-    fun handleCancelMatch(actor: BallMatchActor, ask: CenterBallMatchCancelAsk): CenterBallMatchCancelAnswer {
+    fun handleCancelMatch(
+        ballMatchActor: BallMatchActor,
+        centerBallMatchCancelAsk: CenterBallMatchCancelAsk,
+    ): CenterBallMatchCancelAnswer {
         // 1. 从玩家反查表与场次队列中移除匹配记录
-        val state = ensureState(actor)
-        val tierId = state.playerId2TierIdMap.remove(ask.playerId)
+        val ballMatchActorState = ensureState(ballMatchActor)
+        val tierId = ballMatchActorState.playerId2TierIdMap.remove(centerBallMatchCancelAsk.playerId)
             ?: return CenterBallMatchCancelAnswer.newBuilder()
                 .setCode(ErrorCode.MatchNotInQueue)
                 .setRemoved(false)
                 .build()
-        val queue = state.tierId2QueueMap[tierId]
-        val removedEntry = queue?.remove(ask.playerId)
+        val queue = ballMatchActorState.tierId2QueueMap[tierId]
+        val removedEntry = queue?.remove(centerBallMatchCancelAsk.playerId)
         // 2. 若队列已清空则取消对应场次的补 AI 倒计时任务，并返回需退还的资产
         if (queue != null && queue.isEmpty()) {
-            state.tierId2CountdownJobMap.remove(tierId)?.cancel()
-            state.tierId2OpenAtMsMap.remove(tierId)
+            ballMatchActorState.tierId2CountdownJobMap.remove(tierId)?.cancel()
+            ballMatchActorState.tierId2OpenAtMsMap.remove(tierId)
         }
         return CenterBallMatchCancelAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -224,32 +230,32 @@ object BallMatchActorManager : IService {
     /*
      功能：短倒计时到点触发：将队列中全部等待真人打包并交由目标 Room 节点补齐房内 AI 立即开战。
      */
-    suspend fun handleCountdownFire(actor: BallMatchActor, ask: BallMatchCountdownAsk) {
+    suspend fun handleCountdownFire(ballMatchActor: BallMatchActor, ballMatchCountdownAsk: BallMatchCountdownAsk) {
         // 1. 校验倒计时序号防止过期触发并清理计时器状态
-        val state = ensureState(actor)
-        val expectedSeq = state.tierId2CheckSeqMap[ask.tierId] ?: return
-        if (ask.checkSeq != expectedSeq) {
+        val ballMatchActorState = ensureState(ballMatchActor)
+        val expectedSequence = ballMatchActorState.tierId2CheckSeqMap[ballMatchCountdownAsk.tierId] ?: return
+        if (ballMatchCountdownAsk.checkSeq != expectedSequence) {
             return
         }
-        state.tierId2CountdownJobMap.remove(ask.tierId)
-        state.tierId2OpenAtMsMap.remove(ask.tierId)
+        ballMatchActorState.tierId2CountdownJobMap.remove(ballMatchCountdownAsk.tierId)
+        ballMatchActorState.tierId2OpenAtMsMap.remove(ballMatchCountdownAsk.tierId)
         // 2. 若场次队列仍有等待玩家则立即触发开房
-        val queue = state.tierId2QueueMap[ask.tierId] ?: return
+        val queue = ballMatchActorState.tierId2QueueMap[ballMatchCountdownAsk.tierId] ?: return
         if (queue.isEmpty()) {
             return
         }
-        launchRoomForTier(state, ask.tierId)
+        launchRoomForTier(ballMatchActorState, ballMatchCountdownAsk.tierId)
     }
 
-    private suspend fun launchRoomForTier(state: BallMatchActorState, tierId: Int) {
+    private suspend fun launchRoomForTier(ballMatchActorState: BallMatchActorState, tierId: Int) {
         // 1. 校验场次配置与队列非空，取消倒计时并轮询选定 Room 节点
         val tierConfig = BallConfigModule.getEnabledTier(tierId) ?: return
-        val queue = state.tierId2QueueMap[tierId] ?: return
+        val queue = ballMatchActorState.tierId2QueueMap[tierId] ?: return
         if (queue.isEmpty()) {
             return
         }
-        state.tierId2CountdownJobMap.remove(tierId)?.cancel()
-        state.tierId2OpenAtMsMap.remove(tierId)
+        ballMatchActorState.tierId2CountdownJobMap.remove(tierId)?.cancel()
+        ballMatchActorState.tierId2OpenAtMsMap.remove(tierId)
 
         val selectedRoomNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.room)
         if (selectedRoomNode == null) {
@@ -264,7 +270,7 @@ object BallMatchActorManager : IService {
             val entry = iterator.next().value
             batch.add(entry)
             iterator.remove()
-            state.playerId2TierIdMap.remove(entry.brief.playerId)
+            ballMatchActorState.playerId2TierIdMap.remove(entry.brief.playerId)
         }
         if (batch.isEmpty()) {
             return
@@ -272,11 +278,11 @@ object BallMatchActorManager : IService {
 
         // 3. 调用目标 Room 节点创建球球房间，失败则将玩家放回队列防止资产丢失
         val roomId = idService.newBallRoomId()
-        val createAskBuilder = BallRoomCreateAsk.newBuilder()
+        val ballRoomCreateAskBuilder = BallRoomCreateAsk.newBuilder()
             .setRoomId(roomId)
             .setTierId(tierId)
         for (entry in batch) {
-            createAskBuilder.addParticipants(
+            ballRoomCreateAskBuilder.addParticipants(
                 BallRoomParticipant.newBuilder()
                     .setBrief(entry.brief)
                     .setGameNodeId(entry.gameNodeId.id)
@@ -286,15 +292,15 @@ object BallMatchActorManager : IService {
             )
         }
 
-        val createAnswer = Cluster.callBallRoom(selectedRoomNode.nodeId) { stub ->
-            stub.createBallRoom(createAskBuilder.build())
+        val ballRoomCreateAnswer = Cluster.callBallRoom(selectedRoomNode.nodeId) { stub ->
+            stub.createBallRoom(ballRoomCreateAskBuilder.build())
         }
-        if (createAnswer == null || !createAnswer.ok) {
+        if (ballRoomCreateAnswer == null || !ballRoomCreateAnswer.ok) {
             // 创建失败：将玩家放回队列并等待下一轮重试（防止门票凭空蒸发）
             logger.warn { "创建球球房间失败，玩家退回匹配队列: roomId=$roomId, tierId=$tierId" }
             for (entry in batch) {
                 queue[entry.brief.playerId] = entry
-                state.playerId2TierIdMap[entry.brief.playerId] = tierId
+                ballMatchActorState.playerId2TierIdMap[entry.brief.playerId] = tierId
             }
             return
         }
@@ -370,9 +376,9 @@ object BallMatchActorManager : IService {
         return mobaQuery.inRoom || mobaQuery.inCustomLobby
     }
 
-    private fun failJoin(code: ErrorCode): CenterBallMatchStartAnswer {
+    private fun failJoin(errorCode: ErrorCode): CenterBallMatchStartAnswer {
         return CenterBallMatchStartAnswer.newBuilder()
-            .setResponse(BallMatchStartResp.newBuilder().setCode(code).build())
+            .setResponse(BallMatchStartResp.newBuilder().setCode(errorCode).build())
             .build()
     }
 }

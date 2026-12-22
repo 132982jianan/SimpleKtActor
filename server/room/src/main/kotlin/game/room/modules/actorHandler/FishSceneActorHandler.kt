@@ -53,80 +53,80 @@ class FishSceneActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）玩家以观战态加入捕鱼房间并拉取全量快照。
-            protoRequest<FishRoomJoinAsk, FishRoomJoinAnswer> { actor ->
-                fishSceneService.handleFishSceneJoin(actor.state, this)
+            protoRequest<FishRoomJoinAsk, FishRoomJoinAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneJoin(fishSceneActor.state, this)
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）玩家主动离开捕鱼房间并结清托管子弹与未上报收益。
-            protoRequest<FishRoomLeaveAsk, FishRoomLeaveAnswer> { actor ->
-                fishSceneService.handleFishSceneLeave(actor.state, this)
+            protoRequest<FishRoomLeaveAsk, FishRoomLeaveAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneLeave(fishSceneActor.state, this)
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）玩家入座指定空位、一键入座或换座。
-            protoRequest<FishRoomSitDownAsk, FishRoomSitDownAnswer> { actor ->
-                fishSceneService.handleFishSceneSitDown(actor.state, this)
+            protoRequest<FishRoomSitDownAsk, FishRoomSitDownAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneSitDown(fishSceneActor.state, this)
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）在座玩家主动离座转为观战并结清托管子弹。
-            protoRequest<FishRoomStandUpAsk, FishRoomStandUpAnswer> { actor ->
-                fishSceneService.handleFishSceneStandUp(actor.state, this)
+            protoRequest<FishRoomStandUpAsk, FishRoomStandUpAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneStandUp(fishSceneActor.state, this)
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）切换当前座位炮台倍率。
-            protoRequest<FishRoomSwitchCannonAsk, FishRoomSwitchCannonAnswer> { actor ->
-                val response = fishSceneService.handleFishSceneSwitchCannon(actor.state, playerId, request)
+            protoRequest<FishRoomSwitchCannonAsk, FishRoomSwitchCannonAnswer> { fishSceneActor ->
+                val response = fishSceneService.handleFishSceneSwitchCannon(fishSceneActor.state, playerId, request)
                 FishRoomSwitchCannonAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）在座玩家发射炮弹。
-            protoRequest<FishRoomFireAsk, FishRoomFireAnswer> { actor ->
-                val response = fishSceneService.handleFishSceneFire(actor.state, playerId, request)
+            protoRequest<FishRoomFireAsk, FishRoomFireAnswer> { fishSceneActor ->
+                val response = fishSceneService.handleFishSceneFire(fishSceneActor.state, playerId, request)
                 FishRoomFireAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）房内购买弹药直充当前在座弹夹。
-            protoRequest<FishRoomAddSeatBulletsAsk, FishRoomAddSeatBulletsAnswer> { actor ->
-                fishSceneService.handleFishSceneAddSeatBullets(actor.state, this)
+            protoRequest<FishRoomAddSeatBulletsAsk, FishRoomAddSeatBulletsAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneAddSeatBullets(fishSceneActor.state, this)
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）读取捕鱼房间近期聊天历史。
-            protoRequest<FishRoomChatHistoryAsk, FishRoomChatHistoryAnswer> { actor ->
-                val response = fishSceneService.handleFishSceneChatHistory(actor.state)
+            protoRequest<FishRoomChatHistoryAsk, FishRoomChatHistoryAnswer> { fishSceneActor ->
+                val response = fishSceneService.handleFishSceneChatHistory(fishSceneActor.state)
                 FishRoomChatHistoryAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）发送捕鱼房间聊天消息。
-            protoRequest<FishRoomChatSendAsk, FishRoomChatSendAnswer> { actor ->
-                val response = fishSceneService.handleFishSceneChatSend(actor.state, playerId, request)
+            protoRequest<FishRoomChatSendAsk, FishRoomChatSendAnswer> { fishSceneActor ->
+                val response = fishSceneService.handleFishSceneChatSend(fishSceneActor.state, playerId, request)
                 FishRoomChatSendAnswer.newBuilder().setResponse(response).build()
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.FishRoomMgrActor -> Room.FishSceneActor）创建纯内存捕鱼场景房间并启动 20Hz Tick。
-            protoSpawn<FishRoomCreateAsk, FishRoomCreateAnswer> { actor ->
-                fishSceneService.handleFishSceneCreate(actor, this)
+            protoSpawn<FishRoomCreateAsk, FishRoomCreateAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneCreate(fishSceneActor, this)
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）恢复重连玩家路由并下发全量对齐快照。
-            protoRequest<FishRoomPlayerReconnectAsk, FishRoomPlayerReconnectAnswer> { actor ->
-                fishSceneService.handleFishSceneReconnect(actor.state, this)
+            protoRequest<FishRoomPlayerReconnectAsk, FishRoomPlayerReconnectAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneReconnect(fishSceneActor.state, this)
             }
 
             //功能：（Game.PlayerActor -> Room.FishSceneActor）处理玩家断线（观战立即移出，在座进入 30s 重连保护）。
-            protoRequest<FishRoomPlayerOfflineAsk, FishRoomPlayerOfflineAnswer> { actor ->
-                fishSceneService.handleFishSceneOffline(actor.state, this)
+            protoRequest<FishRoomPlayerOfflineAsk, FishRoomPlayerOfflineAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneOffline(fishSceneActor.state, this)
             }
 
             //功能：（Room.FishSceneTickManager -> Room.FishSceneActor）驱动 20Hz 双时钟推进、刷鱼/鱼潮、碰撞与超时回收。
-            protoRequest<FishSceneTickAsk, FishSceneTickAnswer> { actor ->
-                fishSceneService.handleFishSceneTick(actor, tickSeq)
+            protoRequest<FishSceneTickAsk, FishSceneTickAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneTick(fishSceneActor, tickSeq)
                 FishSceneTickAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Room.RoomStart.stop -> Room.FishSceneActor）优雅停服全量结清在座托管子弹与收益并销毁 Actor。
-            protoRequest<FishSceneShutdownAsk, FishSceneShutdownAnswer> { actor ->
-                fishSceneService.handleFishSceneShutdown(actor)
+            protoRequest<FishSceneShutdownAsk, FishSceneShutdownAnswer> { fishSceneActor ->
+                fishSceneService.handleFishSceneShutdown(fishSceneActor)
                 FishSceneShutdownAnswer.newBuilder().setOk(true).build()
             }
         }

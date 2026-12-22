@@ -24,51 +24,55 @@ object MjRoomRouteService : IService {
     /*
      功能：向 MjRoomMgrActor 投递登记麻将房间路由的请求。
      */
-    suspend fun callMjRoomMgrActorRegisterRoom(request: MjRoomMgrRegisterAsk): MjRoomMgrRegisterAnswer {
-        return mjRoomMgrActorManager.callMjRoomMgrActorRegisterRoom(request)
+    suspend fun callMjRoomMgrActorRegisterRoom(mjRoomMgrRegisterAsk: MjRoomMgrRegisterAsk): MjRoomMgrRegisterAnswer {
+        return mjRoomMgrActorManager.callMjRoomMgrActorRegisterRoom(mjRoomMgrRegisterAsk)
     }
 
     /*
      功能：向 MjRoomMgrActor 投递终局麻将房间路由清理请求。
      */
-    suspend fun callMjRoomMgrActorFinishRoom(request: CenterMjRoomFinishedAsk): CenterMjRoomFinishedAnswer {
-        return mjRoomMgrActorManager.callMjRoomMgrActorFinishRoom(request)
+    suspend fun callMjRoomMgrActorFinishRoom(
+        centerMjRoomFinishedAsk: CenterMjRoomFinishedAsk,
+    ): CenterMjRoomFinishedAnswer {
+        return mjRoomMgrActorManager.callMjRoomMgrActorFinishRoom(centerMjRoomFinishedAsk)
     }
 
     /*
      功能：向 MjRoomMgrActor 投递查询玩家当前所在麻将房间的请求。
      */
-    suspend fun callMjRoomMgrActorQueryPlayerRoom(request: MjRoomMgrQueryPlayerAsk): MjRoomMgrQueryPlayerAnswer {
-        return mjRoomMgrActorManager.callMjRoomMgrActorQueryPlayerRoom(request)
+    suspend fun callMjRoomMgrActorQueryPlayerRoom(
+        mjRoomMgrQueryPlayerAsk: MjRoomMgrQueryPlayerAsk,
+    ): MjRoomMgrQueryPlayerAnswer {
+        return mjRoomMgrActorManager.callMjRoomMgrActorQueryPlayerRoom(mjRoomMgrQueryPlayerAsk)
     }
 
     /*
      功能：在 MjRoomMgrActor 邮箱内登记麻将房间与四方玩家的路由映射。
      */
     fun handleMjRoomRouteRegister(
-        actor: MjRoomMgrActor,
-        request: MjRoomMgrRegisterAsk,
+        mjRoomMgrActor: MjRoomMgrActor,
+        mjRoomMgrRegisterAsk: MjRoomMgrRegisterAsk,
     ): MjRoomMgrRegisterAnswer {
-        return mjRoomMgrActorManager.handleMjRoomRouteRegister(actor, request)
+        return mjRoomMgrActorManager.handleMjRoomRouteRegister(mjRoomMgrActor, mjRoomMgrRegisterAsk)
     }
 
     /*
      功能：在 MjRoomMgrActor 邮箱内移除已终局麻将房间的玩家路由映射。
      */
     fun handleMjRoomRouteRemove(
-        actor: MjRoomMgrActor,
-        request: CenterMjRoomFinishedAsk,
+        mjRoomMgrActor: MjRoomMgrActor,
+        centerMjRoomFinishedAsk: CenterMjRoomFinishedAsk,
     ): CenterMjRoomFinishedAnswer {
-        return mjRoomMgrActorManager.handleMjRoomRouteRemove(actor, request)
+        return mjRoomMgrActorManager.handleMjRoomRouteRemove(mjRoomMgrActor, centerMjRoomFinishedAsk)
     }
 
     /*
      功能：在 MjRoomMgrActor 邮箱内查询玩家是否处于未结束的麻将房间中。
      */
     fun handleMjRoomRouteQueryPlayer(
-        actor: MjRoomMgrActor,
-        request: MjRoomMgrQueryPlayerAsk,
+        mjRoomMgrActor: MjRoomMgrActor,
+        mjRoomMgrQueryPlayerAsk: MjRoomMgrQueryPlayerAsk,
     ): MjRoomMgrQueryPlayerAnswer {
-        return mjRoomMgrActorManager.handleMjRoomRouteQueryPlayer(actor, request)
+        return mjRoomMgrActorManager.handleMjRoomRouteQueryPlayer(mjRoomMgrActor, mjRoomMgrQueryPlayerAsk)
     }
 }

@@ -29,12 +29,12 @@ object NacosServiceDiscovery {
      */
     suspend fun start(kinds: List<NodeKind> = NodeKind.entries) {
         // 1. 获取已初始化的 Nacos NamingService 与分组配置
-        val naming = NacosClient.namingService ?: throw IllegalStateException("Nacos NamingService 未初始化")
+        val activeNamingService = NacosClient.namingService ?: throw IllegalStateException("Nacos NamingService 未初始化")
         val group = NacosClient.config.group
         // 2. 逐类节点拉取初始健康实例并注册增量变更监听器
         for (kind in kinds) {
             val initialInstances = NacosClient.awaitStartup("查询 $kind 节点") {
-                naming.getAllInstances(kind.name, group)
+                activeNamingService.getAllInstances(kind.name, group)
             }
             refreshInstances(kind, initialInstances)
 
@@ -46,7 +46,7 @@ object NacosServiceDiscovery {
                 }
             }
             NacosClient.awaitStartup("订阅 $kind 节点") {
-                naming.subscribe(kind.name, group, listener)
+                activeNamingService.subscribe(kind.name, group, listener)
             }
         }
         logger.info { "Nacos 服务发现启动完成，监听类型: ${kinds.joinToString()}" }
@@ -74,8 +74,8 @@ object NacosServiceDiscovery {
                 // [BUGFIX] 隔离单个订阅者回调异常，避免一个订阅者抛错导致后续 NodeSubscriber 收不到节点变更通知。
                 try {
                     subscriber.onNodesChanged(kind)
-                } catch (ex: Throwable) {
-                    logger.error(ex) { "Nacos 节点变更回调异常: kind=$kind, subscriber=${subscriber.javaClass.name}" }
+                } catch (exception: Throwable) {
+                    logger.error(exception) { "Nacos 节点变更回调异常: kind=$kind, subscriber=${subscriber.javaClass.name}" }
                 }
             }
         }

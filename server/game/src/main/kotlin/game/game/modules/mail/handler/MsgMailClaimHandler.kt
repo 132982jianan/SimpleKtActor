@@ -13,7 +13,7 @@ object MsgMailClaimHandler : AbsPlayerRequestHandler<Player, MailClaimReq>() {
     private val mailService: MailService
         get() = SingletonFactory.getInst(MailService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: MailClaimReq) {
-        mailService.handleMailClaim(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, mailClaimReq: MailClaimReq) {
+        mailService.handleMailClaim(player, mailClaimReq)
     }
 }

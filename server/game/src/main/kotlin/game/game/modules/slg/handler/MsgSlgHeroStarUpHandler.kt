@@ -13,7 +13,7 @@ class MsgSlgHeroStarUpHandler : AbsPlayerRequestHandler<Player, SlgHeroStarUpReq
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgHeroStarUpReq) {
-        slgService.handleHeroStarUp(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgHeroStarUpReq: SlgHeroStarUpReq) {
+        slgService.handleHeroStarUp(player, slgHeroStarUpReq)
     }
 }

@@ -47,34 +47,34 @@ class SlgAoiManager : IService {
     /*
      功能：将持久化静态实体转换为轻量 SlgMapObjBrief 协议结构。
      */
-    fun toObjBrief(obj: DbSlgMapObj, battleId: Long = 0L): SlgMapObjBrief {
+    fun toObjBrief(mapObj: DbSlgMapObj, battleId: Long = 0L): SlgMapObjBrief {
         // 1. 按实体资源/驻军/城墙优先级换算当前血量千分比
-        val now = GameClock.nowMillis()
-        val hpRatio = when {
-            obj.totalResource > 0L -> ((obj.remainResource * 1000L) / obj.totalResource).toInt().coerceIn(0, 1000)
-            obj.maxGarrisonTroops > 0 -> ((obj.garrisonTroops * 1000L) / obj.maxGarrisonTroops).toInt().coerceIn(0, 1000)
-            obj.maxWallHp > 0 -> ((obj.wallHp * 1000L) / obj.maxWallHp).toInt().coerceIn(0, 1000)
+        val nowMillis = GameClock.nowMillis()
+        val hpRatioPermille = when {
+            mapObj.totalResource > 0L -> ((mapObj.remainResource * 1000L) / mapObj.totalResource).toInt().coerceIn(0, 1000)
+            mapObj.maxGarrisonTroops > 0 -> ((mapObj.garrisonTroops * 1000L) / mapObj.maxGarrisonTroops).toInt().coerceIn(0, 1000)
+            mapObj.maxWallHp > 0 -> ((mapObj.wallHp * 1000L) / mapObj.maxWallHp).toInt().coerceIn(0, 1000)
             else -> 1000
         }
         // 2. 组装静态地图实体轻量展示协议
         return SlgMapObjBrief.newBuilder()
-            .setObjId(obj._id)
-            .setObjType(SlgMapObjType.forNumber(obj.objType) ?: SlgMapObjType.SlgMapObjUnknown)
-            .setConfigId(obj.configId)
-            .setX(obj.x)
-            .setY(obj.y)
-            .setFootprint(obj.footprint)
-            .setLevel(obj.level)
-            .setName(obj.name)
-            .setOwnerPlayerId(obj.ownerPlayerId)
-            .setOwnerName(obj.ownerName)
-            .setGuildId(obj.guildId)
-            .setGuildName(obj.guildName)
-            .setHomeSectorId(obj.homeSectorId)
-            .setShieldEndTimeMs(obj.shieldEndTimeMs)
-            .setBurning(obj.burnEndTimeMs > now)
-            .setCrossShadow(obj.crossShadow)
-            .setHpRatioPermille(hpRatio)
+            .setObjId(mapObj._id)
+            .setObjType(SlgMapObjType.forNumber(mapObj.objType) ?: SlgMapObjType.SlgMapObjUnknown)
+            .setConfigId(mapObj.configId)
+            .setX(mapObj.x)
+            .setY(mapObj.y)
+            .setFootprint(mapObj.footprint)
+            .setLevel(mapObj.level)
+            .setName(mapObj.name)
+            .setOwnerPlayerId(mapObj.ownerPlayerId)
+            .setOwnerName(mapObj.ownerName)
+            .setGuildId(mapObj.guildId)
+            .setGuildName(mapObj.guildName)
+            .setHomeSectorId(mapObj.homeSectorId)
+            .setShieldEndTimeMs(mapObj.shieldEndTimeMs)
+            .setBurning(mapObj.burnEndTimeMs > nowMillis)
+            .setCrossShadow(mapObj.crossShadow)
+            .setHpRatioPermille(hpRatioPermille)
             .setBattleId(battleId)
             .build()
     }
@@ -82,46 +82,46 @@ class SlgAoiManager : IService {
     /*
      功能：将持久化静态实体转换为详情协议结构 SlgMapObjDetail（附带矿点产出资源与当前采集部队实时进度）。
      */
-    fun toObjDetail(state: SlgRegionActorState, obj: DbSlgMapObj): SlgMapObjDetail {
+    fun toObjDetail(state: SlgRegionActorState, mapObj: DbSlgMapObj): SlgMapObjDetail {
         // 1. 读取配置元数据并构建静态实体基础详情字段
-        val mapObjConfig = SlgMapConfigModule.getConfig(obj.configId)
+        val mapObjConfig = SlgMapConfigModule.getConfig(mapObj.configId)
         val resourceItemId = mapObjConfig?.resourceItemId ?: 0
         val baseGatherRatePerMin = mapObjConfig?.gatherRatePerMin ?: 0
-        val builder = SlgMapObjDetail.newBuilder()
-            .setBrief(toObjBrief(obj))
-            .setRemainResource(obj.remainResource)
-            .setTotalResource(obj.totalResource)
-            .setGarrisonTroopCount(obj.garrisonTroops)
-            .setBuildProgressPermille(obj.buildProgressPermille)
-            .setOccupyGuildName(obj.guildName)
-            .setPower(obj.power)
+        val detailBuilder = SlgMapObjDetail.newBuilder()
+            .setBrief(toObjBrief(mapObj))
+            .setRemainResource(mapObj.remainResource)
+            .setTotalResource(mapObj.totalResource)
+            .setGarrisonTroopCount(mapObj.garrisonTroops)
+            .setBuildProgressPermille(mapObj.buildProgressPermille)
+            .setOccupyGuildName(mapObj.guildName)
+            .setPower(mapObj.power)
             .setResourceItemId(resourceItemId)
             .setBaseGatherRatePerMin(baseGatherRatePerMin)
-            .setWallHp(obj.wallHp)
-            .setMaxWallHp(obj.maxWallHp)
-            .setBurnEndTimeMs(obj.burnEndTimeMs)
+            .setWallHp(mapObj.wallHp)
+            .setMaxWallHp(mapObj.maxWallHp)
+            .setBurnEndTimeMs(mapObj.burnEndTimeMs)
         // 2. 若当前有部队正在采集，实时计算采集速率、剩余时长并同步最新联盟归属
-        if (obj.gatheringTroopId > 0L) {
-            val gatheringTroop = state.troopId2EntityMap[obj.gatheringTroopId]
+        if (mapObj.gatheringTroopId > 0L) {
+            val gatheringTroop = state.troopId2EntityMap[mapObj.gatheringTroopId]
             if (gatheringTroop != null && gatheringTroop.state == SlgTroopState.SlgTroopGathering_VALUE) {
-                val speedMult = (10000 + gatheringTroop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
-                val effectiveRatePerMin = (baseGatherRatePerMin.coerceAtLeast(1).toDouble() * speedMult).toInt().coerceAtLeast(1)
+                val speedMultiplier = (10000 + gatheringTroop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
+                val effectiveRatePerMin = (baseGatherRatePerMin.coerceAtLeast(1).toDouble() * speedMultiplier).toInt().coerceAtLeast(1)
                 val gatheredAmount = gatheringTroop.carriedItems.values.sum()
-                val remainLoadCap = (gatheringTroop.loadCap - gatheredAmount).coerceAtLeast(0L)
-                val remainGatherTarget = minOf(remainLoadCap, obj.remainResource.coerceAtLeast(0L))
-                val remainSeconds = if (remainGatherTarget <= 0L) {
+                val remainingLoadCap = (gatheringTroop.loadCap - gatheredAmount).coerceAtLeast(0L)
+                val remainingGatherTarget = minOf(remainingLoadCap, mapObj.remainResource.coerceAtLeast(0L))
+                val remainingSeconds = if (remainingGatherTarget <= 0L) {
                     0
                 } else {
-                    ceil(remainGatherTarget.toDouble() / (effectiveRatePerMin.toDouble() / 60.0)).toInt().coerceAtLeast(1)
+                    ceil(remainingGatherTarget.toDouble() / (effectiveRatePerMin.toDouble() / 60.0)).toInt().coerceAtLeast(1)
                 }
                 val liveCity = slgWorldService.findCityByPlayerId(gatheringTroop.ownerPlayerId)
                 val liveGuildId = liveCity?.guildId ?: gatheringTroop.guildId
                 val liveGuildName = liveCity?.guildName ?: gatheringTroop.guildName
-                val briefWithGatherGuild = builder.brief.toBuilder()
+                val briefWithGatherGuild = detailBuilder.brief.toBuilder()
                     .setGuildId(liveGuildId)
                     .setGuildName(liveGuildName)
                     .build()
-                builder.setBrief(briefWithGatherGuild)
+                detailBuilder.setBrief(briefWithGatherGuild)
                     .setOccupyGuildName(liveGuildName)
                     .setGatheringTroopId(gatheringTroop._id)
                     .setGatheringPlayerId(gatheringTroop.ownerPlayerId)
@@ -130,10 +130,10 @@ class SlgAoiManager : IService {
                     .setGatheredAmount(gatheredAmount)
                     .setGatherLoadCap(gatheringTroop.loadCap)
                     .setGatherSpeedPerMin(effectiveRatePerMin)
-                    .setGatherRemainSec(remainSeconds)
+                    .setGatherRemainSec(remainingSeconds)
             }
         }
-        return builder.build()
+        return detailBuilder.build()
     }
 
     /*
@@ -152,14 +152,14 @@ class SlgAoiManager : IService {
         val carriedResourceItemId = carriedEntry?.key ?: (targetMapConfig?.resourceItemId ?: 0)
         val gatherRatePerMin = if (troop.state == SlgTroopState.SlgTroopGathering_VALUE) {
             val baseRate = (targetMapConfig?.gatherRatePerMin ?: 300).toDouble()
-            val speedMult = (10000 + troop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
-            (baseRate * speedMult).toInt().coerceAtLeast(1)
+            val speedMultiplier = (10000 + troop.attrSnapshot.gatherSpeedPct).coerceAtLeast(10000) / 10000.0
+            (baseRate * speedMultiplier).toInt().coerceAtLeast(1)
         } else {
             0
         }
         // 2. 结合实时主城联盟归属组装部队展示协议与路径航点
         val liveGuildId = slgWorldService.findCityByPlayerId(troop.ownerPlayerId)?.guildId ?: troop.guildId
-        val builder = SlgTroopBrief.newBuilder()
+        val briefBuilder = SlgTroopBrief.newBuilder()
             .setTroopId(troop._id)
             .setOwnerPlayerId(troop.ownerPlayerId)
             .setOwnerName(troop.ownerName)
@@ -186,10 +186,10 @@ class SlgAoiManager : IService {
             .setLoadCap(troop.loadCap)
             .setGatherRatePerMin(gatherRatePerMin)
             .setTargetObjId(troop.targetObjId)
-        for (wp in troop.waypoints) {
-            builder.addWaypoints(SlgTilePos.newBuilder().setX(wp.x).setY(wp.y).build())
+        for (waypoint in troop.waypoints) {
+            briefBuilder.addWaypoints(SlgTilePos.newBuilder().setX(waypoint.x).setY(waypoint.y).build())
         }
-        return builder.build()
+        return briefBuilder.build()
     }
 
     /*
@@ -197,7 +197,7 @@ class SlgAoiManager : IService {
      */
     fun toMarchLine(overlay: SlgLineOverlay): SlgMarchLine {
         // 1. 填充行军线归属、样式与起止时间等基础信息
-        val builder = SlgMarchLine.newBuilder()
+        val marchLineBuilder = SlgMarchLine.newBuilder()
             .setTroopId(overlay.troopId)
             .setOwnerPlayerId(overlay.ownerPlayerId)
             .setGuildId(overlay.guildId)
@@ -206,10 +206,10 @@ class SlgAoiManager : IService {
             .setDepartTimeMs(overlay.departTimeMs)
             .setArriveTimeMs(overlay.arriveTimeMs)
         // 2. 顺序追加全部折线路径航点坐标
-        for (wp in overlay.waypoints) {
-            builder.addWaypoints(SlgTilePos.newBuilder().setX(wp.x).setY(wp.y).build())
+        for (waypoint in overlay.waypoints) {
+            marchLineBuilder.addWaypoints(SlgTilePos.newBuilder().setX(waypoint.x).setY(waypoint.y).build())
         }
-        return builder.build()
+        return marchLineBuilder.build()
     }
 
     /*
@@ -217,7 +217,7 @@ class SlgAoiManager : IService {
      */
     fun buildLineOverlay(troop: DbSlgTroop): SlgLineOverlay {
         // 1. 按行军业务类型映射客户端视觉线型编码
-        val style = when (troop.marchType) {
+        val lineStyle = when (troop.marchType) {
             SlgMarchType.SlgMarchScout_VALUE -> 5
             SlgMarchType.SlgMarchAllianceTrade_VALUE -> 4
             SlgMarchType.SlgMarchRallyStart_VALUE, SlgMarchType.SlgMarchRallyJoin_VALUE -> 3
@@ -233,7 +233,7 @@ class SlgAoiManager : IService {
             ownerPlayerId = troop.ownerPlayerId,
             guildId = troop.guildId,
             marchType = troop.marchType,
-            lineStyle = style,
+            lineStyle = lineStyle,
             departTimeMs = troop.departTimeMs,
             arriveTimeMs = troop.arriveTimeMs,
             waypoints = troop.waypoints,
@@ -243,34 +243,37 @@ class SlgAoiManager : IService {
     /*
      功能：订阅或更新玩家在当前 Region 内的视口（含 +10 格滞后缓冲），返回本区块初始全量快照。
      */
-    fun subscribeViewport(state: SlgRegionActorState, ask: SlgSubscribeViewportAsk): SlgViewportSnapshotPush {
+    fun subscribeViewport(
+        state: SlgRegionActorState,
+        slgSubscribeViewportAsk: SlgSubscribeViewportAsk,
+    ): SlgViewportSnapshotPush {
         // 1. 叠加 +10 格滞后缓冲并计算视口覆盖的 AOI 桶集合
-        val grid = state.aoiGrid
-        val pad = 10
-        val newCells = grid.resolveCoveredCellIndices(
-            minX = ask.minX - pad,
-            minY = ask.minY - pad,
-            maxX = ask.maxX + pad,
-            maxY = ask.maxY + pad,
+        val aoiGrid = state.aoiGrid
+        val padding = 10
+        val newCells = aoiGrid.resolveCoveredCellIndices(
+            minX = slgSubscribeViewportAsk.minX - padding,
+            minY = slgSubscribeViewportAsk.minY - padding,
+            maxX = slgSubscribeViewportAsk.maxX + padding,
+            maxY = slgSubscribeViewportAsk.maxY + padding,
         )
         // 2. 差量更新玩家在各 AOI 桶中的观察者订阅与 GameNode 路由映射
-        val oldCells = grid.playerId2CellIndexSetMap[ask.playerId] ?: emptySet()
-        for (removedIdx in oldCells - newCells) {
-            grid.getCell(removedIdx).watcherPlayerIds.remove(ask.playerId)
+        val oldCells = aoiGrid.playerId2CellIndexSetMap[slgSubscribeViewportAsk.playerId] ?: emptySet()
+        for (removedCellIndex in oldCells - newCells) {
+            aoiGrid.getCell(removedCellIndex).watcherPlayerIds.remove(slgSubscribeViewportAsk.playerId)
         }
-        for (addedIdx in newCells - oldCells) {
-            grid.getCell(addedIdx).watcherPlayerIds.add(ask.playerId)
+        for (addedCellIndex in newCells - oldCells) {
+            aoiGrid.getCell(addedCellIndex).watcherPlayerIds.add(slgSubscribeViewportAsk.playerId)
         }
         if (newCells.isEmpty()) {
-            grid.playerId2CellIndexSetMap.remove(ask.playerId)
-            grid.playerId2GameNodeIdMap.remove(ask.playerId)
+            aoiGrid.playerId2CellIndexSetMap.remove(slgSubscribeViewportAsk.playerId)
+            aoiGrid.playerId2GameNodeIdMap.remove(slgSubscribeViewportAsk.playerId)
         } else {
-            grid.playerId2CellIndexSetMap[ask.playerId] = newCells.toMutableSet()
-            grid.playerId2GameNodeIdMap[ask.playerId] = ask.gameNodeId
+            aoiGrid.playerId2CellIndexSetMap[slgSubscribeViewportAsk.playerId] = newCells.toMutableSet()
+            aoiGrid.playerId2GameNodeIdMap[slgSubscribeViewportAsk.playerId] = slgSubscribeViewportAsk.gameNodeId
         }
 
         // 3. 去重聚合覆盖桶内的静态实体、部队与穿格行军线，返回视口全量快照
-        val snapshot = SlgViewportSnapshotPush.newBuilder()
+        val snapshotBuilder = SlgViewportSnapshotPush.newBuilder()
             .setMapId(state.mapId)
             .setMapSize(SlgConfigModule.mapSize)
             .setServerTimeMs(GameClock.nowMillis())
@@ -278,13 +281,13 @@ class SlgAoiManager : IService {
         val seenObjIds = HashSet<Long>()
         val seenTroopIds = HashSet<Long>()
         val seenLineIds = HashSet<Long>()
-        for (cellIdx in newCells) {
-            val cell = grid.getCell(cellIdx)
+        for (cellIndex in newCells) {
+            val cell = aoiGrid.getCell(cellIndex)
             for (objId in cell.objectIds) {
                 if (seenObjIds.add(objId)) {
-                    val obj = state.objId2EntityMap[objId]
-                    if (obj != null) {
-                        snapshot.addObjs(toObjBrief(obj))
+                    val mapObj = state.objId2EntityMap[objId]
+                    if (mapObj != null) {
+                        snapshotBuilder.addObjs(toObjBrief(mapObj))
                     }
                 }
             }
@@ -292,88 +295,90 @@ class SlgAoiManager : IService {
                 if (seenTroopIds.add(troopId)) {
                     val troop = state.troopId2EntityMap[troopId]
                     if (troop != null) {
-                        snapshot.addTroops(toTroopBrief(troop, state))
+                        snapshotBuilder.addTroops(toTroopBrief(troop, state))
                     }
                 }
             }
             for (lineTroopId in cell.passingLineIds) {
                 if (seenLineIds.add(lineTroopId)) {
-                    val overlay = grid.troopId2LineOverlayMap[lineTroopId]
+                    val overlay = aoiGrid.troopId2LineOverlayMap[lineTroopId]
                     if (overlay != null) {
-                        snapshot.addLines(toMarchLine(overlay))
+                        snapshotBuilder.addLines(toMarchLine(overlay))
                     }
                 }
             }
         }
-        return snapshot.build()
+        return snapshotBuilder.build()
     }
 
     /*
      功能：注销指定玩家在当前 Region 的全部视口桶订阅。
      */
     fun unsubscribeViewport(state: SlgRegionActorState, playerId: Long) {
-        val grid = state.aoiGrid
-        val cells = grid.playerId2CellIndexSetMap.remove(playerId) ?: return
-        grid.playerId2GameNodeIdMap.remove(playerId)
-        for (cellIdx in cells) {
-            grid.getCell(cellIdx).watcherPlayerIds.remove(playerId)
+        val aoiGrid = state.aoiGrid
+        val cells = aoiGrid.playerId2CellIndexSetMap.remove(playerId) ?: return
+        aoiGrid.playerId2GameNodeIdMap.remove(playerId)
+        for (cellIndex in cells) {
+            aoiGrid.getCell(cellIndex).watcherPlayerIds.remove(playerId)
         }
     }
 
     /*
      功能：同步穿格行军线登记或注销，并向受影响的视野观察者广播 enterLines / leaveLineIds。
      */
-    fun handleLineSegmentSync(state: SlgRegionActorState, ask: SlgLineSegmentSyncAsk) {
+    fun handleLineSegmentSync(state: SlgRegionActorState, slgLineSegmentSyncAsk: SlgLineSegmentSyncAsk) {
         // 1. 移除模式下从 AOI 桶注销穿格行军线并通知原观察者 leaveLineIds
-        val grid = state.aoiGrid
-        if (ask.remove) {
-            val watchers = grid.removePassingLine(ask.troopId)
+        val aoiGrid = state.aoiGrid
+        if (slgLineSegmentSyncAsk.remove) {
+            val watchers = aoiGrid.removePassingLine(slgLineSegmentSyncAsk.troopId)
             if (watchers.isNotEmpty()) {
-                val delta = SlgMapDeltaPush.newBuilder()
+                val deltaPush = SlgMapDeltaPush.newBuilder()
                     .setMapId(state.mapId)
-                    .addLeaveLineIds(ask.troopId)
+                    .addLeaveLineIds(slgLineSegmentSyncAsk.troopId)
                     .setServerTimeMs(GameClock.nowMillis())
                     .build()
-                batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+                batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
             }
             return
         }
         // 2. 更新模式下反序列化线型覆盖模型并刷新覆盖桶映射
-        val overlay = runCatching { json.decodeFromString(SlgLineOverlay.serializer(), ask.lineJson) }.getOrNull() ?: return
-        val (enterWatchers, leaveWatchers) = grid.upsertPassingLine(overlay)
+        val overlay = runCatching {
+            json.decodeFromString(SlgLineOverlay.serializer(), slgLineSegmentSyncAsk.lineJson)
+        }.getOrNull() ?: return
+        val (enterWatchers, leaveWatchers) = aoiGrid.upsertPassingLine(overlay)
         // 3. 分别向新进入与已离开视野的观察者批量推送行军线增量
         if (enterWatchers.isNotEmpty()) {
-            val delta = SlgMapDeltaPush.newBuilder()
+            val deltaPush = SlgMapDeltaPush.newBuilder()
                 .setMapId(state.mapId)
                 .addEnterLines(toMarchLine(overlay))
                 .setServerTimeMs(GameClock.nowMillis())
                 .build()
-            batchPushToWatchers(state, enterWatchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+            batchPushToWatchers(state, enterWatchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
         }
         if (leaveWatchers.isNotEmpty()) {
-            val delta = SlgMapDeltaPush.newBuilder()
+            val deltaPush = SlgMapDeltaPush.newBuilder()
                 .setMapId(state.mapId)
                 .addLeaveLineIds(overlay.troopId)
                 .setServerTimeMs(GameClock.nowMillis())
                 .build()
-            batchPushToWatchers(state, leaveWatchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+            batchPushToWatchers(state, leaveWatchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
         }
     }
 
     /*
      功能：广播静态实体新增或状态变更给所在 AOI 桶观察者。
      */
-    fun broadcastObjUpdate(state: SlgRegionActorState, obj: DbSlgMapObj, battleId: Long = 0L) {
-        val watchers = state.aoiGrid.watchersOfWorldPos(obj.x, obj.y)
+    fun broadcastObjUpdate(state: SlgRegionActorState, mapObj: DbSlgMapObj, battleId: Long = 0L) {
+        val watchers = state.aoiGrid.watchersOfWorldPos(mapObj.x, mapObj.y)
         if (watchers.isEmpty()) {
             return
         }
-        val delta = SlgMapDeltaPush.newBuilder()
+        val deltaPush = SlgMapDeltaPush.newBuilder()
             .setMapId(state.mapId)
-            .addEnterObjs(toObjBrief(obj, battleId))
+            .addEnterObjs(toObjBrief(mapObj, battleId))
             .setServerTimeMs(GameClock.nowMillis())
             .build()
-        batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+        batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
     }
 
     /*
@@ -384,44 +389,44 @@ class SlgAoiManager : IService {
         if (watchers.isEmpty()) {
             return
         }
-        val delta = SlgMapDeltaPush.newBuilder()
+        val deltaPush = SlgMapDeltaPush.newBuilder()
             .setMapId(state.mapId)
             .addLeaveObjIds(objId)
             .setServerTimeMs(GameClock.nowMillis())
             .build()
-        batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+        batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
     }
 
     /*
      功能：广播部队进入或移动位置更新给相关 AOI 桶观察者。
      */
-    fun broadcastTroopUpdate(state: SlgRegionActorState, troop: DbSlgTroop, oldCellIdx: Int, newCellIdx: Int) {
+    fun broadcastTroopUpdate(state: SlgRegionActorState, troop: DbSlgTroop, oldCellIndex: Int, newCellIndex: Int) {
         // 1. 分别获取部队新旧 AOI 桶的观察者集合
-        val grid = state.aoiGrid
-        val newWatchers = grid.getCell(newCellIdx).watcherPlayerIds.toSet()
-        val oldWatchers = if (oldCellIdx >= 0 && oldCellIdx != newCellIdx) {
-            grid.getCell(oldCellIdx).watcherPlayerIds.toSet()
+        val aoiGrid = state.aoiGrid
+        val newWatchers = aoiGrid.getCell(newCellIndex).watcherPlayerIds.toSet()
+        val oldWatchers = if (oldCellIndex >= 0 && oldCellIndex != newCellIndex) {
+            aoiGrid.getCell(oldCellIndex).watcherPlayerIds.toSet()
         } else {
             emptySet()
         }
         // 2. 向新桶观察者推送部队进入/状态更新
         if (newWatchers.isNotEmpty()) {
-            val delta = SlgMapDeltaPush.newBuilder()
+            val deltaPush = SlgMapDeltaPush.newBuilder()
                 .setMapId(state.mapId)
                 .addEnterTroops(toTroopBrief(troop, state))
                 .setServerTimeMs(GameClock.nowMillis())
                 .build()
-            batchPushToWatchers(state, newWatchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+            batchPushToWatchers(state, newWatchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
         }
         // 3. 向离开视野的旧桶差集观察者推送部队移除
         val leftWatchers = oldWatchers - newWatchers
         if (leftWatchers.isNotEmpty()) {
-            val delta = SlgMapDeltaPush.newBuilder()
+            val deltaPush = SlgMapDeltaPush.newBuilder()
                 .setMapId(state.mapId)
                 .addLeaveTroopIds(troop._id)
                 .setServerTimeMs(GameClock.nowMillis())
                 .build()
-            batchPushToWatchers(state, leftWatchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+            batchPushToWatchers(state, leftWatchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
         }
     }
 
@@ -433,12 +438,12 @@ class SlgAoiManager : IService {
         if (watchers.isEmpty()) {
             return
         }
-        val delta = SlgMapDeltaPush.newBuilder()
+        val deltaPush = SlgMapDeltaPush.newBuilder()
             .setMapId(state.mapId)
             .addLeaveTroopIds(troopId)
             .setServerTimeMs(GameClock.nowMillis())
             .build()
-        batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, delta.toByteArray())
+        batchPushToWatchers(state, watchers, MsgId.MsgSlgMapDeltaPush, deltaPush.toByteArray())
     }
 
     /*
@@ -478,7 +483,7 @@ class SlgAoiManager : IService {
             return
         }
         // 2. 构造受袭红光告警协议并异步推送至防守方所在 Game 节点
-        val warn = SlgAttackWarnPush.newBuilder()
+        val attackWarnPush = SlgAttackWarnPush.newBuilder()
             .setMapId(mapId)
             .setAttackerTroopId(attackerTroop._id)
             .setAttackerName(attackerTroop.ownerName)
@@ -493,7 +498,7 @@ class SlgAoiManager : IService {
                 GamePushPlayerAsk.newBuilder()
                     .setPlayerId(defenderPlayerId)
                     .setMsgId(MsgId.MsgSlgAttackWarnPush)
-                    .setBody(ByteString.copyFrom(warn.toByteArray()))
+                    .setBody(ByteString.copyFrom(attackWarnPush.toByteArray()))
                     .build(),
             )
         }
@@ -514,19 +519,19 @@ class SlgAoiManager : IService {
         }
         // 2. 按观察者所属 gameNodeId 分组聚合目标玩家列表
         val gameNode2PlayersMap = LinkedHashMap<Int, MutableList<Long>>()
-        for (pid in watchers) {
-            val gn = state.aoiGrid.playerId2GameNodeIdMap[pid] ?: continue
-            gameNode2PlayersMap.computeIfAbsent(gn) { ArrayList() }.add(pid)
+        for (playerId in watchers) {
+            val gameNodeId = state.aoiGrid.playerId2GameNodeIdMap[playerId] ?: continue
+            gameNode2PlayersMap.computeIfAbsent(gameNodeId) { ArrayList() }.add(playerId)
         }
         // 3. 逐个 Game 节点通过批量推送 RPC 下发协议负载
-        val byteStr = ByteString.copyFrom(bodyBytes)
-        for ((gameNodeId, pids) in gameNode2PlayersMap) {
+        val bodyByteString = ByteString.copyFrom(bodyBytes)
+        for ((gameNodeId, playerIds) in gameNode2PlayersMap) {
             Cluster.postGame(NodeId(gameNodeId)) { gameStub ->
                 gameStub.batchPushClientMsg(
                     GameBatchPushAsk.newBuilder()
-                        .addAllPlayerIds(pids)
+                        .addAllPlayerIds(playerIds)
                         .setMsgId(msgId)
-                        .setBody(byteStr)
+                        .setBody(bodyByteString)
                         .build(),
                 )
             }

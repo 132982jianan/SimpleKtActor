@@ -106,29 +106,29 @@ class SlgBattleService : IService {
     /*
      功能：处理 SlgBattleActor 内部 500ms 双频节拍。
      */
-    suspend fun handleBattleTick(actor: SlgBattleActor, ask: SlgBattleTickAsk) {
-        battleTickManager.handleTick(actor, ask)
+    suspend fun handleBattleTick(slgBattleActor: SlgBattleActor, slgBattleTickAsk: SlgBattleTickAsk) {
+        battleTickManager.handleTick(slgBattleActor, slgBattleTickAsk)
     }
 
     /*
      功能：处理新单位动态入战请求。
      */
-    fun handleBattleJoin(actor: SlgBattleActor, ask: SlgBattleJoinAsk) {
-        battleTickManager.handleJoin(actor, ask)
+    fun handleBattleJoin(slgBattleActor: SlgBattleActor, slgBattleJoinAsk: SlgBattleJoinAsk) {
+        battleTickManager.handleJoin(slgBattleActor, slgBattleJoinAsk)
     }
 
     /*
      功能：处理战中实时操控请求。
      */
-    fun handleBattleCommand(actor: SlgBattleActor, ask: SlgBattleCommandAsk) {
-        battleTickManager.handleCommand(actor, ask)
+    fun handleBattleCommand(slgBattleActor: SlgBattleActor, slgBattleCommandAsk: SlgBattleCommandAsk) {
+        battleTickManager.handleCommand(slgBattleActor, slgBattleCommandAsk)
     }
 
     /*
      功能：处理单场战斗停服休战请求。
      */
-    suspend fun handleBattleShutdown(actor: SlgBattleActor, ask: SlgBattleShutdownAsk) {
-        battleTickManager.handleShutdown(actor, ask)
+    suspend fun handleBattleShutdown(slgBattleActor: SlgBattleActor, slgBattleShutdownAsk: SlgBattleShutdownAsk) {
+        battleTickManager.handleShutdown(slgBattleActor, slgBattleShutdownAsk)
     }
 
     /*

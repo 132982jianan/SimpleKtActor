@@ -56,26 +56,26 @@ class RobotWsClient(
          * 功能：向 Portal HTTP GET /game 拉取可用 Game 节点的 WebSocket 接入地址。
          */
         fun fetchGameWsUrl(portalBaseUrl: String): String {
-            val base = portalBaseUrl.trim().trimEnd('/')
-            val request = HttpRequest.newBuilder()
-                .uri(URI.create("$base/game"))
+            val normalizedBaseUrl = portalBaseUrl.trim().trimEnd('/')
+            val httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create("$normalizedBaseUrl/game"))
                 .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build()
-            val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
-            if (response.statusCode() !in 200..299) {
-                throw IllegalStateException("请求 Portal 失败: HTTP ${response.statusCode()}")
+            val httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString())
+            if (httpResponse.statusCode() !in 200..299) {
+                throw IllegalStateException("请求 Portal 失败: HTTP ${httpResponse.statusCode()}")
             }
-            val reply = json.decodeFromString<PortalAddressReply>(response.body())
-            if (reply.ip.isBlank() || reply.port <= 0) {
-                throw IllegalStateException("Portal 未返回可用 Game 节点: ${response.body()}")
+            val portalAddressReply = json.decodeFromString<PortalAddressReply>(httpResponse.body())
+            if (portalAddressReply.ip.isBlank() || portalAddressReply.port <= 0) {
+                throw IllegalStateException("Portal 未返回可用 Game 节点: ${httpResponse.body()}")
             }
-            val host = if (reply.ip.contains(':') && !reply.ip.startsWith('[')) {
-                "[${reply.ip}]"
+            val host = if (portalAddressReply.ip.contains(':') && !portalAddressReply.ip.startsWith('[')) {
+                "[${portalAddressReply.ip}]"
             } else {
-                reply.ip
+                portalAddressReply.ip
             }
-            return "ws://$host:${reply.port}/ws"
+            return "ws://$host:${portalAddressReply.port}/ws"
         }
     }
 
@@ -109,33 +109,33 @@ class RobotWsClient(
             .group(eventLoopGroup)
             .channel(NioSocketChannel::class.java)
             .handler(object : ChannelInitializer<SocketChannel>() {
-                override fun initChannel(ch: SocketChannel) {
-                    val p = ch.pipeline()
-                    p.addLast(HttpClientCodec())
-                    p.addLast(HttpObjectAggregator(65536))
-                    p.addLast(WebSocketClientProtocolHandler(handshaker))
-                    p.addLast(WebSocketFrameCodec())
-                    p.addLast(ProtobufVarint32FrameDecoder())
-                    p.addLast(ProtobufVarint32LengthFieldPrepender())
-                    p.addLast(CryptClientCodec(handshakeFuture))
-                    p.addLast(ProtobufDecoder(ClientMsg.getDefaultInstance()))
-                    p.addLast(ProtobufEncoder())
-                    p.addLast(object : SimpleChannelInboundHandler<ClientMsg>() {
-                        override fun channelRead0(ctx: ChannelHandlerContext, msg: ClientMsg) {
-                            onMessage(msg)
+                override fun initChannel(socketChannel: SocketChannel) {
+                    val pipeline = socketChannel.pipeline()
+                    pipeline.addLast(HttpClientCodec())
+                    pipeline.addLast(HttpObjectAggregator(65536))
+                    pipeline.addLast(WebSocketClientProtocolHandler(handshaker))
+                    pipeline.addLast(WebSocketFrameCodec())
+                    pipeline.addLast(ProtobufVarint32FrameDecoder())
+                    pipeline.addLast(ProtobufVarint32LengthFieldPrepender())
+                    pipeline.addLast(CryptClientCodec(handshakeFuture))
+                    pipeline.addLast(ProtobufDecoder(ClientMsg.getDefaultInstance()))
+                    pipeline.addLast(ProtobufEncoder())
+                    pipeline.addLast(object : SimpleChannelInboundHandler<ClientMsg>() {
+                        override fun channelRead0(channelHandlerContext: ChannelHandlerContext, clientMsg: ClientMsg) {
+                            onMessage(clientMsg)
                         }
 
-                        override fun channelInactive(ctx: ChannelHandlerContext) {
+                        override fun channelInactive(channelHandlerContext: ChannelHandlerContext) {
                             onDisconnect(null)
-                            super.channelInactive(ctx)
+                            super.channelInactive(channelHandlerContext)
                         }
 
-                        override fun exceptionCaught(ctx: ChannelHandlerContext, cause: Throwable) {
+                        override fun exceptionCaught(channelHandlerContext: ChannelHandlerContext, cause: Throwable) {
                             if (!handshakeFuture.isCompleted) {
                                 handshakeFuture.completeExceptionally(cause)
                             }
                             onDisconnect(cause)
-                            ctx.close()
+                            channelHandlerContext.close()
                         }
                     })
                 }
@@ -143,18 +143,18 @@ class RobotWsClient(
 
         val connectFuture = bootstrap.connect(uri.host, port)
         val connectedDeferred = CompletableDeferred<Channel>()
-        connectFuture.addListener { f ->
-            if (f.isSuccess) {
+        connectFuture.addListener { future ->
+            if (future.isSuccess) {
                 connectedDeferred.complete(connectFuture.channel())
             } else {
-                connectedDeferred.completeExceptionally(f.cause() ?: IllegalStateException("连接失败: $wsUrl"))
+                connectedDeferred.completeExceptionally(future.cause() ?: IllegalStateException("连接失败: $wsUrl"))
             }
         }
 
-        val ch = withTimeout(timeoutMs) {
+        val connectedChannel = withTimeout(timeoutMs) {
             connectedDeferred.await()
         }
-        channel = ch
+        channel = connectedChannel
 
         withTimeout(timeoutMs) {
             handshakeFuture.await()
@@ -166,23 +166,23 @@ class RobotWsClient(
      * 功能：封装并异步发送加密后的 ClientMsg 业务请求。
      */
     fun sendProto(msgId: MsgId, body: MessageLite) {
-        val ch = channel
-        if (ch == null || !ch.isActive) {
+        val activeChannel = channel
+        if (activeChannel == null || !activeChannel.isActive) {
             return
         }
         val packet = ClientMsg.newBuilder()
             .setMsgId(msgId)
             .setBody(body.toByteString())
             .build()
-        ch.writeAndFlush(packet)
+        activeChannel.writeAndFlush(packet)
     }
 
     /*
      * 功能：返回当前底层 WebSocket 连接是否处于活跃状态。
      */
     fun isConnected(): Boolean {
-        val ch = channel
-        return ch != null && ch.isActive
+        val activeChannel = channel
+        return activeChannel != null && activeChannel.isActive
     }
 
     /*
@@ -191,10 +191,10 @@ class RobotWsClient(
     fun close() {
         heartbeatJob?.cancel()
         heartbeatJob = null
-        val ch = channel
+        val activeChannel = channel
         channel = null
-        if (ch != null && ch.isOpen) {
-            ch.close()
+        if (activeChannel != null && activeChannel.isOpen) {
+            activeChannel.close()
         }
     }
 

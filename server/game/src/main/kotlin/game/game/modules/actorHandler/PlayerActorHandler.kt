@@ -125,7 +125,7 @@ class PlayerActorHandler : IActorHandler {
                 PlayerLoginAnswer.newBuilder().setOk(true).build()
             }
 
-            //功能：（Game.AccountActor -> Game.PlayerActor）按消息号处理领豆、匹配、排行等请求，或转交相应的房间及社交服务。
+            //功能：（Game.SessionActor / Game.AccountActor -> Game.PlayerActor）按消息号处理领豆、匹配、排行等请求，或转交相应的房间及社交服务。
             protoRequest<PlayerClientMsgAsk, PlayerClientMsgAnswer> { actor ->
                 playerService.dispatchPlayerRequest(actor, this)
                 PlayerClientMsgAnswer.newBuilder().setOk(true).build()
@@ -141,7 +141,7 @@ class PlayerActorHandler : IActorHandler {
                 PlayerCheckDayAnswer.newBuilder().setOk(true).build()
             }
 
-            //功能：（Game.AccountActor -> Game.PlayerActor）转发客户端心跳，在玩家邮箱内驱动分钟级心跳检测。
+            //功能：（Game.SessionActor / Game.AccountActor -> Game.PlayerActor）转发客户端心跳，在玩家邮箱内驱动分钟级心跳检测。
             protoRequest<PlayerHeartbeatAsk, PlayerHeartbeatAnswer> { actor ->
                 if (actor.hasState()) {
                     playerService.handlePlayerHeartbeat(actor.state.player)

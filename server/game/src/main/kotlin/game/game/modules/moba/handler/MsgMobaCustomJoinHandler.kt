@@ -13,7 +13,7 @@ class MsgMobaCustomJoinHandler : AbsPlayerRequestHandler<Player, MobaCustomJoinR
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaCustomJoinReq) {
-        mobaService.handleCustomJoin(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaCustomJoinReq: MobaCustomJoinReq) {
+        mobaService.handleCustomJoin(player, mobaCustomJoinReq)
     }
 }

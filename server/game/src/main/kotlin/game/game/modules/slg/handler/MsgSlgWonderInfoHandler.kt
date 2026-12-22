@@ -13,7 +13,7 @@ class MsgSlgWonderInfoHandler : AbsPlayerRequestHandler<Player, SlgWonderInfoReq
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgWonderInfoReq) {
-        slgService.handleWonderInfo(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgWonderInfoReq: SlgWonderInfoReq) {
+        slgService.handleWonderInfo(player, slgWonderInfoReq)
     }
 }

@@ -48,42 +48,42 @@ object FishSettleManager : IService {
      功能：在在线玩家 PlayerActor 邮箱内串行入账 Room 周期回写的捕获豆子与战绩，刷新豆子榜并派发捕鱼任务事件。
      */
     suspend fun applyOnlineRewardBatch(
-        actor: PlayerActor,
-        ask: GameFishRewardBatchAsk,
+        playerActor: PlayerActor,
+        gameFishRewardBatchAsk: GameFishRewardBatchAsk,
     ): GameFishRewardBatchAnswer {
         // 1. 校验玩家 Actor 在线态并将批量捕鱼收益与统计合并到玩家档案
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return GameFishRewardBatchAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state.player
-        state.dbPlayer = applyRewardStatsToProfile(
-            profile = state.dbPlayer,
+        val player = playerActor.state.player
+        player.dbPlayer = applyRewardStatsToProfile(
+            profile = player.dbPlayer,
             returnedBullets = 0L,
-            beansEarned = ask.beansEarned,
-            caughtCount = ask.caughtCount,
-            bossCaughtCount = ask.bossCaughtCount,
-            bulletsFired = ask.bulletsFired,
-            maxSingleReward = ask.maxSingleReward,
+            beansEarned = gameFishRewardBatchAsk.beansEarned,
+            caughtCount = gameFishRewardBatchAsk.caughtCount,
+            bossCaughtCount = gameFishRewardBatchAsk.bossCaughtCount,
+            bulletsFired = gameFishRewardBatchAsk.bulletsFired,
+            maxSingleReward = gameFishRewardBatchAsk.maxSingleReward,
         )
 
         // 2. 有捕获记录时派发捕鱼任务进度事件
-        if (ask.caughtCount > 0 || ask.bossCaughtCount > 0) {
+        if (gameFishRewardBatchAsk.caughtCount > 0 || gameFishRewardBatchAsk.bossCaughtCount > 0) {
             eventService.sendEventData(
                 PlayerFishCaughtEventData(
-                    player = state,
-                    caughtCount = ask.caughtCount,
-                    bossCaughtCount = ask.bossCaughtCount,
-                    earnedBeans = ask.beansEarned,
-                    happenedAtMillis = if (ask.happenedAtMillis > 0L) ask.happenedAtMillis else GameClock.nowMillis(),
+                    player = player,
+                    caughtCount = gameFishRewardBatchAsk.caughtCount,
+                    bossCaughtCount = gameFishRewardBatchAsk.bossCaughtCount,
+                    earnedBeans = gameFishRewardBatchAsk.beansEarned,
+                    happenedAtMillis = if (gameFishRewardBatchAsk.happenedAtMillis > 0L) gameFishRewardBatchAsk.happenedAtMillis else GameClock.nowMillis(),
                 ),
             )
         }
 
         // 3. 同步排行榜、Center 玩家摘要及客户端资产并返回最新豆子余额
-        val latestPlayer = state.dbPlayer
+        val latestPlayer = player.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(state)
+        playerService.postPlayerInfoSync(player)
 
         return GameFishRewardBatchAnswer.newBuilder()
             .setOk(true)
@@ -94,29 +94,29 @@ object FishSettleManager : IService {
     /*
      功能：当捕鱼分红或批量收益回写时玩家已离线，安全落库至 MongoDB 并刷新豆子榜与离线捕鱼任务。
      */
-    suspend fun applyOfflineRewardBatch(ask: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
+    suspend fun applyOfflineRewardBatch(gameFishRewardBatchAsk: GameFishRewardBatchAsk): GameFishRewardBatchAnswer {
         // 1. 从 MongoDB 加载离线玩家档案
-        val storedPlayer = Db.dbPlayer.findOne(ask.playerId)
+        val storedPlayer = Db.dbPlayer.findOne(gameFishRewardBatchAsk.playerId)
         if (storedPlayer == null) {
-            logger.warn { "离线捕鱼收益入账找不到玩家文档: playerId=${ask.playerId}" }
+            logger.warn { "离线捕鱼收益入账找不到玩家文档: playerId=${gameFishRewardBatchAsk.playerId}" }
             return GameFishRewardBatchAnswer.newBuilder().setOk(false).build()
         }
         // 2. 合并捕鱼收益、累计离线任务进度并写回数据库
         val baseUpdated = applyRewardStatsToProfile(
             profile = storedPlayer,
             returnedBullets = 0L,
-            beansEarned = ask.beansEarned,
-            caughtCount = ask.caughtCount,
-            bossCaughtCount = ask.bossCaughtCount,
-            bulletsFired = ask.bulletsFired,
-            maxSingleReward = ask.maxSingleReward,
+            beansEarned = gameFishRewardBatchAsk.beansEarned,
+            caughtCount = gameFishRewardBatchAsk.caughtCount,
+            bossCaughtCount = gameFishRewardBatchAsk.bossCaughtCount,
+            bulletsFired = gameFishRewardBatchAsk.bulletsFired,
+            maxSingleReward = gameFishRewardBatchAsk.maxSingleReward,
         )
         val settledPlayer = taskService.recordOfflineFishCaught(
             profile = baseUpdated,
-            caughtCount = ask.caughtCount,
-            bossCaughtCount = ask.bossCaughtCount,
-            earnedBeans = ask.beansEarned,
-            happenedAtMillis = ask.happenedAtMillis,
+            caughtCount = gameFishRewardBatchAsk.caughtCount,
+            bossCaughtCount = gameFishRewardBatchAsk.bossCaughtCount,
+            earnedBeans = gameFishRewardBatchAsk.beansEarned,
+            happenedAtMillis = gameFishRewardBatchAsk.happenedAtMillis,
         )
         Db.dbPlayer.replace(settledPlayer)
         // 3. 刷新排行榜与 Center 离线玩家摘要后返回最新豆子余额
@@ -138,82 +138,82 @@ object FishSettleManager : IService {
      功能：在在线玩家 PlayerActor 邮箱内处理挂机起立、断线超时或停服离座通知，归还托管剩余子弹与未结清收益并推送战报。
      */
     suspend fun applyOnlineSeatLeaveSettle(
-        actor: PlayerActor,
-        ask: GameFishSeatLeaveSettleAsk,
+        playerActor: PlayerActor,
+        gameFishSeatLeaveSettleAsk: GameFishSeatLeaveSettleAsk,
     ): GameFishSeatLeaveSettleAnswer {
         // 1. 校验玩家 Actor 在线态，清理座位托管并在退房时解除房间绑定
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return GameFishSeatLeaveSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state.player
-        if (state.activeGameType == GameType.GameFishing && state.roomId == ask.roomId) {
-            state.fishSeat = -1
-            state.fishEscrowBullets = 0L
-            if (ask.leftRoom) {
-                state.roomId = null
-                state.roomNodeId = null
-                state.activeGameType = GameType.GameUnknown
+        val player = playerActor.state.player
+        if (player.activeGameType == GameType.GameFishing && player.roomId == gameFishSeatLeaveSettleAsk.roomId) {
+            player.fishSeat = -1
+            player.fishEscrowBullets = 0L
+            if (gameFishSeatLeaveSettleAsk.leftRoom) {
+                player.roomId = null
+                player.roomNodeId = null
+                player.activeGameType = GameType.GameUnknown
             }
         }
 
         // 2. 组装本场战报统计并调用共用结清逻辑归还余弹与收益
         val sessionStats = FishRoomSessionStats.newBuilder()
-            .setTierId(ask.tierId)
-            .setTierName(ask.tierName)
-            .setBulletsFired(ask.sessionBulletsFired)
-            .setFishCaught(ask.sessionFishCaught)
-            .setBossCaught(ask.sessionBossCaught)
-            .setBeansEarned(ask.sessionBeansEarned)
+            .setTierId(gameFishSeatLeaveSettleAsk.tierId)
+            .setTierName(gameFishSeatLeaveSettleAsk.tierName)
+            .setBulletsFired(gameFishSeatLeaveSettleAsk.sessionBulletsFired)
+            .setFishCaught(gameFishSeatLeaveSettleAsk.sessionFishCaught)
+            .setBossCaught(gameFishSeatLeaveSettleAsk.sessionBossCaught)
+            .setBeansEarned(gameFishSeatLeaveSettleAsk.sessionBeansEarned)
             .build()
 
         applySeatLeaveSettlement(
-            player = state,
-            roomId = ask.roomId,
-            reason = ask.reason,
-            returnedBullets = ask.returnedBullets,
-            pendingBeans = ask.pendingBeans,
-            pendingCaught = ask.pendingCaught,
-            pendingBossCaught = ask.pendingBossCaught,
-            pendingBulletsFired = ask.pendingBulletsFired,
-            pendingMaxSingleReward = ask.pendingMaxSingleReward,
+            player = player,
+            roomId = gameFishSeatLeaveSettleAsk.roomId,
+            reason = gameFishSeatLeaveSettleAsk.reason,
+            returnedBullets = gameFishSeatLeaveSettleAsk.returnedBullets,
+            pendingBeans = gameFishSeatLeaveSettleAsk.pendingBeans,
+            pendingCaught = gameFishSeatLeaveSettleAsk.pendingCaught,
+            pendingBossCaught = gameFishSeatLeaveSettleAsk.pendingBossCaught,
+            pendingBulletsFired = gameFishSeatLeaveSettleAsk.pendingBulletsFired,
+            pendingMaxSingleReward = gameFishSeatLeaveSettleAsk.pendingMaxSingleReward,
             sessionStats = sessionStats,
-            happenedAtMillis = ask.happenedAtMillis,
+            happenedAtMillis = gameFishSeatLeaveSettleAsk.happenedAtMillis,
         )
 
         // 3. 返回结算后的最新子弹与豆子余额
         return GameFishSeatLeaveSettleAnswer.newBuilder()
             .setOk(true)
-            .setCurrentBullets(state.dbPlayer.fishBullets)
-            .setCurrentBeans(state.dbPlayer.beans)
+            .setCurrentBullets(player.dbPlayer.fishBullets)
+            .setCurrentBeans(player.dbPlayer.beans)
             .build()
     }
 
     /*
      功能：玩家已离线（如 30 秒断线超时或停服）时将剩余托管子弹与未入账收益安全写回 MongoDB 并刷新豆子榜与任务。
      */
-    suspend fun applyOfflineSeatLeaveSettle(ask: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer {
+    suspend fun applyOfflineSeatLeaveSettle(gameFishSeatLeaveSettleAsk: GameFishSeatLeaveSettleAsk): GameFishSeatLeaveSettleAnswer {
         // 1. 从 MongoDB 加载离线玩家档案
-        val storedPlayer = Db.dbPlayer.findOne(ask.playerId)
+        val storedPlayer = Db.dbPlayer.findOne(gameFishSeatLeaveSettleAsk.playerId)
         if (storedPlayer == null) {
-            logger.warn { "离线捕鱼离座结清找不到玩家文档: playerId=${ask.playerId}" }
+            logger.warn { "离线捕鱼离座结清找不到玩家文档: playerId=${gameFishSeatLeaveSettleAsk.playerId}" }
             return GameFishSeatLeaveSettleAnswer.newBuilder().setOk(false).build()
         }
         // 2. 退还托管余弹、合并未结清捕鱼收益与离线任务进度并持久化
         val baseUpdated = applyRewardStatsToProfile(
             profile = storedPlayer,
-            returnedBullets = ask.returnedBullets,
-            beansEarned = ask.pendingBeans,
-            caughtCount = ask.pendingCaught,
-            bossCaughtCount = ask.pendingBossCaught,
-            bulletsFired = ask.pendingBulletsFired,
-            maxSingleReward = ask.pendingMaxSingleReward,
+            returnedBullets = gameFishSeatLeaveSettleAsk.returnedBullets,
+            beansEarned = gameFishSeatLeaveSettleAsk.pendingBeans,
+            caughtCount = gameFishSeatLeaveSettleAsk.pendingCaught,
+            bossCaughtCount = gameFishSeatLeaveSettleAsk.pendingBossCaught,
+            bulletsFired = gameFishSeatLeaveSettleAsk.pendingBulletsFired,
+            maxSingleReward = gameFishSeatLeaveSettleAsk.pendingMaxSingleReward,
         )
         val settledPlayer = taskService.recordOfflineFishCaught(
             profile = baseUpdated,
-            caughtCount = ask.pendingCaught,
-            bossCaughtCount = ask.pendingBossCaught,
-            earnedBeans = ask.pendingBeans,
-            happenedAtMillis = ask.happenedAtMillis,
+            caughtCount = gameFishSeatLeaveSettleAsk.pendingCaught,
+            bossCaughtCount = gameFishSeatLeaveSettleAsk.pendingBossCaught,
+            earnedBeans = gameFishSeatLeaveSettleAsk.pendingBeans,
+            happenedAtMillis = gameFishSeatLeaveSettleAsk.happenedAtMillis,
         )
         Db.dbPlayer.replace(settledPlayer)
         // 3. 刷新排行榜与 Center 离线玩家摘要并返回最新余额
@@ -226,7 +226,7 @@ object FishSettleManager : IService {
             )
         }
         logger.info {
-            "离线捕鱼离座退弹结清完成: playerId=${ask.playerId}, returnedBullets=${ask.returnedBullets}, pendingBeans=${ask.pendingBeans}, reason=${ask.reason}"
+            "离线捕鱼离座退弹结清完成: playerId=${gameFishSeatLeaveSettleAsk.playerId}, returnedBullets=${gameFishSeatLeaveSettleAsk.returnedBullets}, pendingBeans=${gameFishSeatLeaveSettleAsk.pendingBeans}, reason=${gameFishSeatLeaveSettleAsk.reason}"
         }
         return GameFishSeatLeaveSettleAnswer.newBuilder()
             .setOk(true)

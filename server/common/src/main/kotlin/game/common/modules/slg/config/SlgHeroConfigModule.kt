@@ -19,17 +19,17 @@ object SlgHeroConfigModule : IConfigModule {
         private set
 
     override fun loadConfig(tables: Tables) {
-        val list = tables.tbSlgHeroConfig.dataList
-        require(list.isNotEmpty()) { "SLG 英雄配置表不能为空" }
-        val heroId2ConfigMapTmp = LinkedHashMap<Int, SlgHeroConfig>(list.size)
-        for (cfg in list) {
-            require(cfg.heroId > 0 && cfg.name.isNotBlank() && cfg.baseLeadCap > 0) {
-                "SLG 英雄配置非法: heroId=${cfg.heroId}"
+        val heroConfigList = tables.tbSlgHeroConfig.dataList
+        require(heroConfigList.isNotEmpty()) { "SLG 英雄配置表不能为空" }
+        val tempHeroId2ConfigMap = LinkedHashMap<Int, SlgHeroConfig>(heroConfigList.size)
+        for (heroConfig in heroConfigList) {
+            require(heroConfig.heroId > 0 && heroConfig.name.isNotBlank() && heroConfig.baseLeadCap > 0) {
+                "SLG 英雄配置非法: heroId=${heroConfig.heroId}"
             }
-            heroId2ConfigMapTmp[cfg.heroId] = cfg
+            tempHeroId2ConfigMap[heroConfig.heroId] = heroConfig
         }
-        heroId2ConfigMap = heroId2ConfigMapTmp
-        allHeroList = list.sortedBy { it.heroId }
+        heroId2ConfigMap = tempHeroId2ConfigMap
+        allHeroList = heroConfigList.sortedBy { it.heroId }
     }
 
     /*
@@ -43,7 +43,8 @@ object SlgHeroConfigModule : IConfigModule {
      功能：计算指定等级与星级的英雄单人带兵容量上限。
      */
     fun calcLeadCapacity(heroId: Int, level: Int, star: Int): Int {
-        val cfg = heroId2ConfigMap[heroId] ?: return 2000
-        return cfg.baseLeadCap + (level - 1).coerceAtLeast(0) * cfg.leadCapPerLv + (star - 1).coerceAtLeast(0) * cfg.leadCapPerStar
+        val heroConfig = heroId2ConfigMap[heroId] ?: return 2000
+        return heroConfig.baseLeadCap + (level - 1).coerceAtLeast(0) * heroConfig.leadCapPerLv +
+            (star - 1).coerceAtLeast(0) * heroConfig.leadCapPerStar
     }
 }

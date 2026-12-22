@@ -25,7 +25,7 @@ object GlobalConfigController : IResourceHandler<GlobalConfigController.Path, Un
     /*
      功能：处理获取全局配置的 HTTP 请求并返回配置 JSON。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): JsonObject {
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, requestBody: Unit): JsonObject {
         return insightClusterService.getGlobalConfig()
     }
 }

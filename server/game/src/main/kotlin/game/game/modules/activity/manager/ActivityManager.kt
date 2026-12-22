@@ -187,13 +187,13 @@ object ActivityManager : IService {
     /** 处理签到活动请求（每日签到 / 领取累签宝箱）。 */
     fun handleSign(
         profile: DbPlayer,
-        request: ActivitySignReq,
+        activitySignReq: ActivitySignReq,
         nowMillis: Long,
         serverFirstOpenAt: Instant? = GlobalDb.firstOpenAt,
     ): Pair<ErrorCode, DbPlayer> {
         // 1. 先刷新玩家活动状态并校验目标活动是否存在且为签到类型
         val refreshedProfile = refreshPlayerActivities(profile, nowMillis, serverFirstOpenAt)
-        val activityData = refreshedProfile.activities.openActivityMap[request.activityId]
+        val activityData = refreshedProfile.activities.openActivityMap[activitySignReq.activityId]
             ?: return ErrorCode.ActivityNotFound to refreshedProfile
         if (activityData !is ActivitySignData) {
             return ErrorCode.ErrInvalidParam to refreshedProfile
@@ -202,8 +202,8 @@ object ActivityManager : IService {
         // 2. 委派签到模板管理器执行具体签到或宝箱领取逻辑
         val (errorCode, updatedSignData, addedBeans) = activitySignManager.handleSignAction(
             profile = refreshedProfile,
-            data = activityData,
-            request = request,
+            activitySignData = activityData,
+            activitySignReq = activitySignReq,
             nowMillis = nowMillis,
         )
         if (errorCode != ErrorCode.ErrOk) {
@@ -212,7 +212,7 @@ object ActivityManager : IService {
 
         // 3. 发放奖励豆子并写回更新后的签到活动存档
         val nextActivityMap = LinkedHashMap<Int, BaseActivityData>(refreshedProfile.activities.openActivityMap)
-        nextActivityMap[request.activityId] = updatedSignData
+        nextActivityMap[activitySignReq.activityId] = updatedSignData
         val updatedProfile = refreshedProfile.withBeans(refreshedProfile.beans + addedBeans).copy(
             activities = refreshedProfile.activities.copy(openActivityMap = nextActivityMap.toMap()),
         )
@@ -222,13 +222,13 @@ object ActivityManager : IService {
     /** 处理定时吉时福利领取请求。 */
     fun handleTimeGiftClaim(
         profile: DbPlayer,
-        request: ActivityTimeGiftClaimReq,
+        activityTimeGiftClaimReq: ActivityTimeGiftClaimReq,
         nowMillis: Long,
         serverFirstOpenAt: Instant? = GlobalDb.firstOpenAt,
     ): Pair<ErrorCode, DbPlayer> {
         // 1. 先刷新玩家活动状态并校验目标活动是否存在且为定时福利类型
         val refreshedProfile = refreshPlayerActivities(profile, nowMillis, serverFirstOpenAt)
-        val activityData = refreshedProfile.activities.openActivityMap[request.activityId]
+        val activityData = refreshedProfile.activities.openActivityMap[activityTimeGiftClaimReq.activityId]
             ?: return ErrorCode.ActivityNotFound to refreshedProfile
         if (activityData !is ActivityTimeGiftData) {
             return ErrorCode.ErrInvalidParam to refreshedProfile
@@ -245,21 +245,21 @@ object ActivityManager : IService {
 
         // 3. 发放奖励豆子并写回更新后的活动存档
         val nextActivityMap = LinkedHashMap<Int, BaseActivityData>(refreshedProfile.activities.openActivityMap)
-        nextActivityMap[request.activityId] = updatedGiftData
+        nextActivityMap[activityTimeGiftClaimReq.activityId] = updatedGiftData
         val updatedProfile = refreshedProfile.withBeans(refreshedProfile.beans + addedBeans).copy(
             activities = refreshedProfile.activities.copy(openActivityMap = nextActivityMap.toMap()),
         )
         return ErrorCode.ErrOk to updatedProfile
     }
 
-    private fun updateCloseAt(data: BaseActivityData, closeAt: Instant?): BaseActivityData {
-        val nextBasic = data.basic.copy(closeAt = closeAt)
-        return when (data) {
+    private fun updateCloseAt(activityData: BaseActivityData, closeAt: Instant?): BaseActivityData {
+        val nextBasic = activityData.basic.copy(closeAt = closeAt)
+        return when (activityData) {
             is ActivitySignData -> {
-                data.copy(basic = nextBasic)
+                activityData.copy(basic = nextBasic)
             }
             is ActivityTimeGiftData -> {
-                data.copy(basic = nextBasic)
+                activityData.copy(basic = nextBasic)
             }
         }
     }

@@ -13,7 +13,7 @@ class MsgDdzBidHandler : AbsPlayerRequestHandler<Player, DdzBidReq>() {
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: DdzBidReq) {
-        ddzService.handleDdzBid(player, request)
+    override suspend fun handlePlayerRequest(player: Player, ddzBidReq: DdzBidReq) {
+        ddzService.handleDdzBid(player, ddzBidReq)
     }
 }

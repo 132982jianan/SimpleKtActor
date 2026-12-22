@@ -13,7 +13,7 @@ object MsgBallMatchCancelHandler : AbsPlayerRequestHandler<Player, BallMatchCanc
     private val ballService: BallService
         get() = SingletonFactory.getInst(BallService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: BallMatchCancelReq) {
-        ballService.handleMatchCancel(owner)
+    override suspend fun handlePlayerRequest(player: Player, ballMatchCancelReq: BallMatchCancelReq) {
+        ballService.handleMatchCancel(player)
     }
 }

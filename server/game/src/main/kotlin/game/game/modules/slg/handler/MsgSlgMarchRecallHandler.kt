@@ -13,7 +13,7 @@ class MsgSlgMarchRecallHandler : AbsPlayerRequestHandler<Player, SlgMarchRecallR
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgMarchRecallReq) {
-        slgService.handleMarchRecall(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgMarchRecallReq: SlgMarchRecallReq) {
+        slgService.handleMarchRecall(player, slgMarchRecallReq)
     }
 }

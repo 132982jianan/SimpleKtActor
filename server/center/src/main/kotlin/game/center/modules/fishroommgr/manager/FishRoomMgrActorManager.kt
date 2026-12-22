@@ -57,75 +57,75 @@ object FishRoomMgrActorManager : IService {
     private val mjRoomRouteService: MjRoomRouteService
         get() = SingletonFactory.getInst(MjRoomRouteService::class.java)
 
-    private fun ensureState(actor: FishRoomMgrActor): FishRoomMgrActorState {
-        if (!actor.hasState()) {
-            actor.state = FishRoomMgrActorState()
+    private fun ensureState(fishRoomMgrActor: FishRoomMgrActor): FishRoomMgrActorState {
+        if (!fishRoomMgrActor.hasState()) {
+            fishRoomMgrActor.state = FishRoomMgrActorState()
         }
-        return actor.state
+        return fishRoomMgrActor.state
     }
 
     /*
      功能：统计各捕鱼场次当前活跃房间数与在座/观战总人数。
      */
-    fun handleFishRoomTierStats(actor: FishRoomMgrActor): CenterFishTierStatsAnswer {
+    fun handleFishRoomTierStats(fishRoomMgrActor: FishRoomMgrActor): CenterFishTierStatsAnswer {
         // 1. 遍历各捕鱼场次房间集合，累加活跃房间数与在座/观战总人数
-        val state = ensureState(actor)
-        val builder = CenterFishTierStatsAnswer.newBuilder()
-        for ((tierId, roomIds) in state.tierId2RoomIdSetMap) {
+        val fishRoomMgrActorState = ensureState(fishRoomMgrActor)
+        val answerBuilder = CenterFishTierStatsAnswer.newBuilder()
+        for ((tierId, roomIds) in fishRoomMgrActorState.tierId2RoomIdSetMap) {
             var activeRooms = 0
             var totalPlayers = 0
             for (roomId in roomIds) {
-                val summary = state.roomId2FishRoomSummaryMap[roomId] ?: continue
+                val summary = fishRoomMgrActorState.roomId2FishRoomSummaryMap[roomId] ?: continue
                 activeRooms++
                 totalPlayers += summary.totalPlayers()
             }
             // 2. 将非空场次的统计结果写入协议响应
             if (activeRooms > 0) {
-                builder.putTierId2RoomCountMap(tierId, activeRooms)
-                builder.putTierId2PlayerCountMap(tierId, totalPlayers)
+                answerBuilder.putTierId2RoomCountMap(tierId, activeRooms)
+                answerBuilder.putTierId2PlayerCountMap(tierId, totalPlayers)
             }
         }
-        return builder.build()
+        return answerBuilder.build()
     }
 
     /*
      功能：返回指定捕鱼场次的活跃房间摘要列表（按在座人数降序、房号升序排序）。
      */
     fun handleFishRoomList(
-        actor: FishRoomMgrActor,
-        request: CenterFishRoomListAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerFishRoomListAsk: CenterFishRoomListAsk,
     ): CenterFishRoomListAnswer {
         // 1. 校验目标捕鱼场次配置有效性
-        val state = ensureState(actor)
-        val tierConfig = FishConfigModule.getEnabledTier(request.tierId)
+        val fishRoomMgrActorState = ensureState(fishRoomMgrActor)
+        val tierConfig = FishConfigModule.getEnabledTier(centerFishRoomListAsk.tierId)
             ?: return CenterFishRoomListAnswer.newBuilder()
                 .setCode(ErrorCode.FishTierNotFound)
                 .build()
 
         // 2. 收集该场次活跃房间摘要并按在座人数降序、房号升序排列
-        val roomIds = state.tierId2RoomIdSetMap[tierConfig.tierId].orEmpty()
+        val roomIds = fishRoomMgrActorState.tierId2RoomIdSetMap[tierConfig.tierId].orEmpty()
         val summaries = roomIds
-            .mapNotNull { state.roomId2FishRoomSummaryMap[it] }
+            .mapNotNull { fishRoomMgrActorState.roomId2FishRoomSummaryMap[it] }
             .sortedWith(compareByDescending<FishRoomSummary> { it.seatedCount }.thenBy { it.roomId })
 
         // 3. 组装捕鱼房间列表响应
-        val builder = CenterFishRoomListAnswer.newBuilder()
+        val answerBuilder = CenterFishRoomListAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
         for (summary in summaries) {
-            builder.addRooms(summary.toBriefProto())
+            answerBuilder.addRooms(summary.toBriefProto())
         }
-        return builder.build()
+        return answerBuilder.build()
     }
 
     /*
      功能：单向校验跨玩法房间互斥，完成快速进房分配（优先未满座活跃房，无可用房自动轮询 Room 节点建房）或指定房间进房并登记玩家路由。
      */
     suspend fun handleFishRoomEnter(
-        actor: FishRoomMgrActor,
-        request: CenterEnterFishRoomAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerEnterFishRoomAsk: CenterEnterFishRoomAsk,
     ): CenterEnterFishRoomAnswer {
-        val state = ensureState(actor)
-        val playerId = request.playerId
+        val fishRoomMgrActorState = ensureState(fishRoomMgrActor)
+        val playerId = centerEnterFishRoomAsk.playerId
 
         // 1. 单向只读校验：不得与五子棋、斗地主或麻将对局冲突
         val gomokuRoom = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
@@ -148,11 +148,11 @@ object FishRoomMgrActorManager : IService {
         }
 
         // 2. 若玩家已在某个捕鱼房间路由中
-        val existingRoomId = state.playerId2FishRoomIdMap[playerId]
+        val existingRoomId = fishRoomMgrActorState.playerId2FishRoomIdMap[playerId]
         if (existingRoomId != null) {
-            val existingRoom = state.roomId2FishRoomSummaryMap[existingRoomId]
+            val existingRoom = fishRoomMgrActorState.roomId2FishRoomSummaryMap[existingRoomId]
             if (existingRoom != null) {
-                if (request.roomId == 0L || request.roomId == existingRoom.roomId) {
+                if (centerEnterFishRoomAsk.roomId == 0L || centerEnterFishRoomAsk.roomId == existingRoom.roomId) {
                     return CenterEnterFishRoomAnswer.newBuilder()
                         .setCode(ErrorCode.ErrOk)
                         .setRoomId(existingRoom.roomId)
@@ -162,18 +162,18 @@ object FishRoomMgrActorManager : IService {
                 }
                 return CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build()
             } else {
-                state.playerId2FishRoomIdMap.remove(playerId)
+                fishRoomMgrActorState.playerId2FishRoomIdMap.remove(playerId)
             }
         }
 
         // 3. 指定房间进入
-        if (request.roomId > 0L) {
-            val targetRoom = state.roomId2FishRoomSummaryMap[request.roomId]
+        if (centerEnterFishRoomAsk.roomId > 0L) {
+            val targetRoom = fishRoomMgrActorState.roomId2FishRoomSummaryMap[centerEnterFishRoomAsk.roomId]
                 ?: return CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.FishRoomNotFound).build()
             if (targetRoom.spectatorCount >= targetRoom.maxSpectators) {
                 return CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.FishRoomFull).build()
             }
-            state.playerId2FishRoomIdMap[playerId] = targetRoom.roomId
+            fishRoomMgrActorState.playerId2FishRoomIdMap[playerId] = targetRoom.roomId
             targetRoom.spectatorCount += 1
             return CenterEnterFishRoomAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -184,12 +184,12 @@ object FishRoomMgrActorManager : IService {
         }
 
         // 4. 快速进房：校验场次，优先选择有空座且已有人的同场次房间聚拢人气
-        val tierConfig = FishConfigModule.getEnabledTier(request.tierId)
+        val tierConfig = FishConfigModule.getEnabledTier(centerEnterFishRoomAsk.tierId)
             ?: return CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.FishTierNotFound).build()
 
-        val roomIdsInTier = state.tierId2RoomIdSetMap[tierConfig.tierId].orEmpty()
+        val roomIdsInTier = fishRoomMgrActorState.tierId2RoomIdSetMap[tierConfig.tierId].orEmpty()
         val candidates = roomIdsInTier
-            .mapNotNull { state.roomId2FishRoomSummaryMap[it] }
+            .mapNotNull { fishRoomMgrActorState.roomId2FishRoomSummaryMap[it] }
             .filter { it.spectatorCount < it.maxSpectators }
 
         val chosenRoom = candidates
@@ -198,7 +198,7 @@ object FishRoomMgrActorManager : IService {
             ?: candidates.firstOrNull { it.seatedCount < it.maxSeats }
 
         if (chosenRoom != null) {
-            state.playerId2FishRoomIdMap[playerId] = chosenRoom.roomId
+            fishRoomMgrActorState.playerId2FishRoomIdMap[playerId] = chosenRoom.roomId
             chosenRoom.spectatorCount += 1
             return CenterEnterFishRoomAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -213,7 +213,7 @@ object FishRoomMgrActorManager : IService {
             ?: return CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
 
         val newRoomId = idService.newFishRoomId()
-        val createAnswer = Cluster.callFishScene(roomNode.nodeId) { stub ->
+        val fishRoomCreateAnswer = Cluster.callFishScene(roomNode.nodeId) { stub ->
             stub.createFishRoom(
                 FishRoomCreateAsk.newBuilder()
                     .setRoomId(newRoomId)
@@ -221,8 +221,8 @@ object FishRoomMgrActorManager : IService {
                     .build(),
             )
         }
-        if (createAnswer == null || !createAnswer.ok) {
-            logger.error { "创建捕鱼房间失败: roomId=$newRoomId, tierId=${tierConfig.tierId}, msg=${createAnswer?.message}" }
+        if (fishRoomCreateAnswer == null || !fishRoomCreateAnswer.ok) {
+            logger.error { "创建捕鱼房间失败: roomId=$newRoomId, tierId=${tierConfig.tierId}, msg=${fishRoomCreateAnswer?.message}" }
             return CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
 
@@ -236,9 +236,9 @@ object FishRoomMgrActorManager : IService {
             spectatorCount = 1,
             createdAt = GameClock.nowMillis(),
         )
-        state.roomId2FishRoomSummaryMap[newRoomId] = summary
-        state.tierId2RoomIdSetMap.computeIfAbsent(tierConfig.tierId) { LinkedHashSet() }.add(newRoomId)
-        state.playerId2FishRoomIdMap[playerId] = newRoomId
+        fishRoomMgrActorState.roomId2FishRoomSummaryMap[newRoomId] = summary
+        fishRoomMgrActorState.tierId2RoomIdSetMap.computeIfAbsent(tierConfig.tierId) { LinkedHashSet() }.add(newRoomId)
+        fishRoomMgrActorState.playerId2FishRoomIdMap[playerId] = newRoomId
 
         logger.info {
             "动态新建捕鱼房间并分配路由: roomId=$newRoomId, tierId=${tierConfig.tierId}, roomNode=${roomNode.processName}, playerId=$playerId"
@@ -255,20 +255,20 @@ object FishRoomMgrActorManager : IService {
      功能：同步 Room 上报的房间座位数/观战人数变动，并移除已离开该房间的玩家路由。
      */
     fun handleFishRoomSyncStats(
-        actor: FishRoomMgrActor,
-        request: CenterSyncFishRoomStatsAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerSyncFishRoomStatsAsk: CenterSyncFishRoomStatsAsk,
     ): CenterSyncFishRoomStatsAnswer {
         // 1. 更新房间内存摘要中的在座人数与观战人数
-        val state = ensureState(actor)
-        val summary = state.roomId2FishRoomSummaryMap[request.roomId]
+        val fishRoomMgrActorState = ensureState(fishRoomMgrActor)
+        val summary = fishRoomMgrActorState.roomId2FishRoomSummaryMap[centerSyncFishRoomStatsAsk.roomId]
         if (summary != null) {
-            summary.seatedCount = request.seatedCount.coerceAtLeast(0)
-            summary.spectatorCount = request.spectatorCount.coerceAtLeast(0)
+            summary.seatedCount = centerSyncFishRoomStatsAsk.seatedCount.coerceAtLeast(0)
+            summary.spectatorCount = centerSyncFishRoomStatsAsk.spectatorCount.coerceAtLeast(0)
         }
         // 2. 清理已离房玩家的房间路由映射
-        for (removedPlayerId in request.removedPlayerIdsList) {
-            if (state.playerId2FishRoomIdMap[removedPlayerId] == request.roomId) {
-                state.playerId2FishRoomIdMap.remove(removedPlayerId)
+        for (removedPlayerId in centerSyncFishRoomStatsAsk.removedPlayerIdsList) {
+            if (fishRoomMgrActorState.playerId2FishRoomIdMap[removedPlayerId] == centerSyncFishRoomStatsAsk.roomId) {
+                fishRoomMgrActorState.playerId2FishRoomIdMap.remove(removedPlayerId)
             }
         }
         return CenterSyncFishRoomStatsAnswer.newBuilder().setOk(true).build()
@@ -278,28 +278,28 @@ object FishRoomMgrActorManager : IService {
      功能：处理捕鱼房间空房回收或停服注销，清理房间池与关联玩家路由索引。
      */
     fun handleFishRoomClosed(
-        actor: FishRoomMgrActor,
-        request: CenterFishRoomClosedAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        centerFishRoomClosedAsk: CenterFishRoomClosedAsk,
     ): CenterFishRoomClosedAnswer {
         // 1. 从房间摘要池与场次房间集合中移除目标房间
-        val state = ensureState(actor)
-        val removed = state.roomId2FishRoomSummaryMap.remove(request.roomId)
+        val fishRoomMgrActorState = ensureState(fishRoomMgrActor)
+        val removed = fishRoomMgrActorState.roomId2FishRoomSummaryMap.remove(centerFishRoomClosedAsk.roomId)
         if (removed != null) {
-            state.tierId2RoomIdSetMap[removed.tierId]?.remove(request.roomId)
+            fishRoomMgrActorState.tierId2RoomIdSetMap[removed.tierId]?.remove(centerFishRoomClosedAsk.roomId)
         }
         // 2. 清理请求列表中玩家以及兜底扫描残留的玩家路由映射
-        for (playerId in request.playerIdsList) {
-            if (state.playerId2FishRoomIdMap[playerId] == request.roomId) {
-                state.playerId2FishRoomIdMap.remove(playerId)
+        for (playerId in centerFishRoomClosedAsk.playerIdsList) {
+            if (fishRoomMgrActorState.playerId2FishRoomIdMap[playerId] == centerFishRoomClosedAsk.roomId) {
+                fishRoomMgrActorState.playerId2FishRoomIdMap.remove(playerId)
             }
         }
-        val stalePlayerIds = state.playerId2FishRoomIdMap.entries
-            .filter { it.value == request.roomId }
+        val stalePlayerIds = fishRoomMgrActorState.playerId2FishRoomIdMap.entries
+            .filter { it.value == centerFishRoomClosedAsk.roomId }
             .map { it.key }
         for (stalePlayerId in stalePlayerIds) {
-            state.playerId2FishRoomIdMap.remove(stalePlayerId)
+            fishRoomMgrActorState.playerId2FishRoomIdMap.remove(stalePlayerId)
         }
-        logger.info { "注销捕鱼房间路由: roomId=${request.roomId}" }
+        logger.info { "注销捕鱼房间路由: roomId=${centerFishRoomClosedAsk.roomId}" }
         return CenterFishRoomClosedAnswer.newBuilder().setOk(true).build()
     }
 
@@ -307,14 +307,14 @@ object FishRoomMgrActorManager : IService {
      功能：单向只读查询指定玩家是否处于活跃捕鱼房间中。
      */
     fun handleFishRoomQueryPlayer(
-        actor: FishRoomMgrActor,
-        request: FishRoomMgrQueryPlayerAsk,
+        fishRoomMgrActor: FishRoomMgrActor,
+        fishRoomMgrQueryPlayerAsk: FishRoomMgrQueryPlayerAsk,
     ): FishRoomMgrQueryPlayerAnswer {
         // 1. 按玩家 ID 查找绑定的捕鱼房间 ID 及其摘要信息
-        val state = ensureState(actor)
-        val roomId = state.playerId2FishRoomIdMap[request.playerId]
+        val fishRoomMgrActorState = ensureState(fishRoomMgrActor)
+        val roomId = fishRoomMgrActorState.playerId2FishRoomIdMap[fishRoomMgrQueryPlayerAsk.playerId]
         val summary = if (roomId != null) {
-            state.roomId2FishRoomSummaryMap[roomId]
+            fishRoomMgrActorState.roomId2FishRoomSummaryMap[roomId]
         } else {
             null
         }
@@ -336,48 +336,56 @@ object FishRoomMgrActorManager : IService {
     /*
      功能：向 FishRoomMgrActor 投递查询各捕鱼场次房间与人数统计请求。
      */
-    suspend fun callFishRoomMgrActorTierStats(request: CenterFishTierStatsAsk): CenterFishTierStatsAnswer {
-        return actorManagerService.callProto(FishRoomMgrActorId, request)
+    suspend fun callFishRoomMgrActorTierStats(
+        centerFishTierStatsAsk: CenterFishTierStatsAsk,
+    ): CenterFishTierStatsAnswer {
+        return actorManagerService.callProto(FishRoomMgrActorId, centerFishTierStatsAsk)
             ?: CenterFishTierStatsAnswer.getDefaultInstance()
     }
 
     /*
      功能：向 FishRoomMgrActor 投递查询指定场次捕鱼房间列表请求。
      */
-    suspend fun callFishRoomMgrActorRoomList(request: CenterFishRoomListAsk): CenterFishRoomListAnswer {
-        return actorManagerService.callProto(FishRoomMgrActorId, request)
+    suspend fun callFishRoomMgrActorRoomList(centerFishRoomListAsk: CenterFishRoomListAsk): CenterFishRoomListAnswer {
+        return actorManagerService.callProto(FishRoomMgrActorId, centerFishRoomListAsk)
             ?: CenterFishRoomListAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
     /*
      功能：向 FishRoomMgrActor 投递进房分配与路由登记请求。
      */
-    suspend fun callFishRoomMgrActorEnterRoom(request: CenterEnterFishRoomAsk): CenterEnterFishRoomAnswer {
-        return actorManagerService.callProto(FishRoomMgrActorId, request)
+    suspend fun callFishRoomMgrActorEnterRoom(centerEnterFishRoomAsk: CenterEnterFishRoomAsk): CenterEnterFishRoomAnswer {
+        return actorManagerService.callProto(FishRoomMgrActorId, centerEnterFishRoomAsk)
             ?: CenterEnterFishRoomAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
     /*
      功能：向 FishRoomMgrActor 投递同步房间人数与玩家离房路由移除请求。
      */
-    suspend fun callFishRoomMgrActorSyncStats(request: CenterSyncFishRoomStatsAsk): CenterSyncFishRoomStatsAnswer {
-        return actorManagerService.callProto(FishRoomMgrActorId, request)
+    suspend fun callFishRoomMgrActorSyncStats(
+        centerSyncFishRoomStatsAsk: CenterSyncFishRoomStatsAsk,
+    ): CenterSyncFishRoomStatsAnswer {
+        return actorManagerService.callProto(FishRoomMgrActorId, centerSyncFishRoomStatsAsk)
             ?: CenterSyncFishRoomStatsAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：向 FishRoomMgrActor 投递捕鱼房间关闭注销请求。
      */
-    suspend fun callFishRoomMgrActorRoomClosed(request: CenterFishRoomClosedAsk): CenterFishRoomClosedAnswer {
-        return actorManagerService.callProto(FishRoomMgrActorId, request)
+    suspend fun callFishRoomMgrActorRoomClosed(
+        centerFishRoomClosedAsk: CenterFishRoomClosedAsk,
+    ): CenterFishRoomClosedAnswer {
+        return actorManagerService.callProto(FishRoomMgrActorId, centerFishRoomClosedAsk)
             ?: CenterFishRoomClosedAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：向 FishRoomMgrActor 投递查询玩家当前捕鱼房间路由的只读请求。
      */
-    suspend fun callFishRoomMgrActorQueryPlayerRoom(request: FishRoomMgrQueryPlayerAsk): FishRoomMgrQueryPlayerAnswer {
-        return actorManagerService.callProto(FishRoomMgrActorId, request)
+    suspend fun callFishRoomMgrActorQueryPlayerRoom(
+        fishRoomMgrQueryPlayerAsk: FishRoomMgrQueryPlayerAsk,
+    ): FishRoomMgrQueryPlayerAnswer {
+        return actorManagerService.callProto(FishRoomMgrActorId, fishRoomMgrQueryPlayerAsk)
             ?: FishRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
     }
 }

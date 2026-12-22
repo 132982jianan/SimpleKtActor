@@ -35,13 +35,13 @@ object ItemUseManager : IService {
      */
     suspend fun handleUseItem(
         player: Player,
-        request: ItemUseReq,
+        itemUseReq: ItemUseReq,
         random: Random = Random.Default,
         syncRemote: Boolean = true,
     ): ItemUseResp {
         // 1. 校验道具配置、可使用性、数量合法性、库存及特殊道具前置条件
-        val itemId = request.itemId
-        val useCount = request.count
+        val itemId = itemUseReq.itemId
+        val useCount = itemUseReq.count
         val itemConfig = ItemConfigModule.getItemConfig(itemId)
             ?: return failResp(itemId, ErrorCode.ItemNotFound, player)
         if (!itemConfig.usable || itemConfig.itemType == EItemType.collectible || itemConfig.itemType == EItemType.currency) {
@@ -75,16 +75,16 @@ object ItemUseManager : IService {
 
         when (itemConfig.itemType) {
             EItemType.bean_chest -> {
-                val minVal = itemConfig.effectParam1
-                val maxVal = itemConfig.effectParam2.coerceAtLeast(minVal)
+                val minBeans = itemConfig.effectParam1
+                val maxBeans = itemConfig.effectParam2.coerceAtLeast(minBeans)
                 var totalBeans = 0L
                 for (index in 0L until useCount) {
-                    val roll = if (minVal == maxVal) {
-                        minVal
+                    val rolledBeans = if (minBeans == maxBeans) {
+                        minBeans
                     } else {
-                        random.nextLong(minVal, maxVal + 1L)
+                        random.nextLong(minBeans, maxBeans + 1L)
                     }
-                    totalBeans += roll
+                    totalBeans += rolledBeans
                 }
                 gainedBeans = totalBeans
                 itemInventoryManager.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to gainedBeans), pushClient = syncRemote)
@@ -121,12 +121,12 @@ object ItemUseManager : IService {
                 }
             }
             EItemType.slg_stamina -> {
-                val gain = (itemConfig.effectParam1 * useCount).toInt()
-                slgService.useStaminaPotion(player, gain)
+                val gainedStamina = (itemConfig.effectParam1 * useCount).toInt()
+                slgService.useStaminaPotion(player, gainedStamina)
             }
             EItemType.slg_shield -> {
-                val durationSec = itemConfig.effectParam1 * useCount
-                slgService.usePeaceShieldItem(player, durationSec, syncRemote = syncRemote)
+                val durationSeconds = itemConfig.effectParam1 * useCount
+                slgService.usePeaceShieldItem(player, durationSeconds, syncRemote = syncRemote)
             }
             else -> {
                 itemInventoryManager.addItems(player, mapOf(itemId to useCount), pushClient = syncRemote)
@@ -136,7 +136,7 @@ object ItemUseManager : IService {
 
         // 3. 组装使用结果响应并按需同步客户端资料、Center 摘要与豆子榜
         val remainCount = itemInventoryManager.getItemCount(player, itemId)
-        val resp = ItemUseResp.newBuilder()
+        val itemUseResp = ItemUseResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setItemId(itemId)
             .setRemainCount(remainCount)
@@ -153,12 +153,12 @@ object ItemUseManager : IService {
                 rankService.syncPlayerRank(player.dbPlayer)
             }
         }
-        return resp
+        return itemUseResp
     }
 
-    private fun failResp(itemId: Int, code: ErrorCode, player: Player): ItemUseResp {
+    private fun failResp(itemId: Int, errorCode: ErrorCode, player: Player): ItemUseResp {
         return ItemUseResp.newBuilder()
-            .setCode(code)
+            .setCode(errorCode)
             .setItemId(itemId)
             .setRemainCount(itemInventoryManager.getItemCount(player, itemId))
             .setActiveBallBoostMass(player.dbPlayer.pendingBallBoostMass)

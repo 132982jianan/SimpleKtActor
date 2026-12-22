@@ -13,7 +13,7 @@ object MsgItemListHandler : AbsPlayerRequestHandler<Player, ItemListReq>() {
     private val itemService: ItemService
         get() = SingletonFactory.getInst(ItemService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: ItemListReq) {
-        itemService.handleItemList(owner)
+    override suspend fun handlePlayerRequest(player: Player, itemListReq: ItemListReq) {
+        itemService.handleItemList(player)
     }
 }

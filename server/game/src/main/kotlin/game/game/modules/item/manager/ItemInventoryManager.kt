@@ -28,12 +28,12 @@ object ItemInventoryManager : IService {
      功能：校验玩家是否持有足够数量的指定道具集合。
      */
     fun checkItems(player: Player, itemId2CountMap: Map<Int, Long>): Boolean {
-        val currentMap = player.dbPlayer.items
+        val currentItemMap = player.dbPlayer.items
         for ((itemId, requiredCount) in itemId2CountMap) {
             if (requiredCount <= 0L) {
                 continue
             }
-            val ownedCount = currentMap[itemId] ?: 0L
+            val ownedCount = currentItemMap[itemId] ?: 0L
             if (ownedCount < requiredCount) {
                 return false
             }
@@ -60,12 +60,12 @@ object ItemInventoryManager : IService {
             if (addCount <= 0L) {
                 continue
             }
-            val config = ItemConfigModule.getItemConfig(itemId) ?: continue
+            val itemConfig = ItemConfigModule.getItemConfig(itemId) ?: continue
             val currentCount = mutableItems[itemId] ?: 0L
             val maxStack = if (itemId == ItemConfigModule.ITEM_BEANS || itemId == ItemConfigModule.ITEM_FISH_BULLETS) {
                 Long.MAX_VALUE
             } else {
-                config.maxStack.coerceAtMost(ItemConfigModule.MAX_ITEM_STACK)
+                itemConfig.maxStack.coerceAtMost(ItemConfigModule.MAX_ITEM_STACK)
             }
             val newCount = if (currentCount > maxStack - addCount) {
                 maxStack
@@ -139,12 +139,12 @@ object ItemInventoryManager : IService {
      */
     fun buildItemListResp(player: Player): ItemListResp {
         // 1. 初始化全量背包响应并写入当前待生效的球球质量加成
-        val builder = ItemListResp.newBuilder()
+        val itemListRespBuilder = ItemListResp.newBuilder()
             .setPendingBallBoostMass(player.dbPlayer.pendingBallBoostMass)
         // 2. 按道具 ID 升序过滤并填充全部正库存道具条目
-        for ((itemId, count) in player.dbPlayer.items.entries.sortedBy { it.key }) {
+        for ((itemId, count) in player.dbPlayer.items.entries.sortedBy { entry -> entry.key }) {
             if (count > 0L) {
-                builder.addItems(
+                itemListRespBuilder.addItems(
                     ItemEntry.newBuilder()
                         .setItemId(itemId)
                         .setCount(count)
@@ -152,7 +152,7 @@ object ItemInventoryManager : IService {
                 )
             }
         }
-        return builder.build()
+        return itemListRespBuilder.build()
     }
 
     /*
@@ -160,11 +160,11 @@ object ItemInventoryManager : IService {
      */
     fun pushFullItemList(player: Player) {
         // 1. 按道具 ID 升序构建全量背包推送消息
-        val builder = ItemListPush.newBuilder()
+        val itemListPushBuilder = ItemListPush.newBuilder()
             .setPendingBallBoostMass(player.dbPlayer.pendingBallBoostMass)
-        for ((itemId, count) in player.dbPlayer.items.entries.sortedBy { it.key }) {
+        for ((itemId, count) in player.dbPlayer.items.entries.sortedBy { entry -> entry.key }) {
             if (count > 0L) {
-                builder.addItems(
+                itemListPushBuilder.addItems(
                     ItemEntry.newBuilder()
                         .setItemId(itemId)
                         .setCount(count)
@@ -173,17 +173,17 @@ object ItemInventoryManager : IService {
             }
         }
         // 2. 向客户端推送全量背包数据
-        playerService.postToClient(player, builder.build())
+        playerService.postToClient(player, itemListPushBuilder.build())
     }
 
     /*
      功能：向客户端推送背包增量更新 ItemUpdatePush。
      */
     fun pushItemUpdate(player: Player, changedEntries: List<ItemEntry>) {
-        val push = ItemUpdatePush.newBuilder()
+        val itemUpdatePush = ItemUpdatePush.newBuilder()
             .addAllChangedItems(changedEntries)
             .setPendingBallBoostMass(player.dbPlayer.pendingBallBoostMass)
             .build()
-        playerService.postToClient(player, push)
+        playerService.postToClient(player, itemUpdatePush)
     }
 }

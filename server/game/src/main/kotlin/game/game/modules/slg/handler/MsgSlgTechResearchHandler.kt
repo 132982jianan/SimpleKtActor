@@ -13,7 +13,7 @@ class MsgSlgTechResearchHandler : AbsPlayerRequestHandler<Player, SlgTechResearc
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgTechResearchReq) {
-        slgService.handleTechResearch(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgTechResearchReq: SlgTechResearchReq) {
+        slgService.handleTechResearch(player, slgTechResearchReq)
     }
 }

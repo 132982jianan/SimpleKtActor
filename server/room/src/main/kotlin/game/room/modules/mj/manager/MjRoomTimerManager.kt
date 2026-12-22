@@ -113,14 +113,14 @@ object MjRoomTimerManager : IService {
      功能：处理 MjRoomTurnTimeoutAsk；核对 turnSeq 防止压哨竞态，区分出牌超时切托管与响应窗口超时仅自动过牌。
      */
     fun handleTurnTimeout(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         expectedTurnSeq: Int,
     ) {
         // 1. 校验房间状态与 turnSeq 序号，过滤已结束房间或过期超时事件
-        if (!actor.hasState()) {
+        if (!mjRoomActor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = mjRoomActor.state
         if (state.finished || state.phase == MjPhase.MjPhaseFinished) {
             return
         }
@@ -135,13 +135,13 @@ object MjRoomTimerManager : IService {
                 if (!currentPlayer.trustee) {
                     setPlayerTrustee(state, currentPlayer, enabled = true, triggerReschedule = false)
                 }
-                executeTrusteeDiscardTurn(actor, currentPlayer)
+                executeTrusteeDiscardTurn(mjRoomActor, currentPlayer)
             }
             MjPhase.MjPhaseClaimWindow,
             MjPhase.MjPhaseQiangGangWindow,
             -> {
                 val window = state.claimWindow ?: return
-                handleClaimWindowTimeout(actor, window)
+                handleClaimWindowTimeout(mjRoomActor, window)
             }
             else -> {
                 // 其他阶段忽略
@@ -188,14 +188,14 @@ object MjRoomTimerManager : IService {
     }
 
     private fun executeTrusteeDiscardTurn(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         currentPlayer: MjRoomPlayerState,
     ) {
         // 1. 托管出牌期优先检查是否可自摸，能胡直接自动自摸
-        val state = actor.state
+        val state = mjRoomActor.state
         // 托管出牌期：若可自摸胡牌则自动自摸，否则摸什么打什么（无刚摸牌时打最后一张）
         if (mjRoomPlayManager.canPlayerSelfHuNow(state, currentPlayer)) {
-            mjRoomPlayManager.executeSelfHu(actor, currentPlayer, autoTrustee = true)
+            mjRoomPlayManager.executeSelfHu(mjRoomActor, currentPlayer, autoTrustee = true)
             return
         }
         // 2. 否则执行摸打策略（优先打出刚摸牌，无则打末尾手牌）
@@ -204,14 +204,14 @@ object MjRoomTimerManager : IService {
         } else {
             currentPlayer.handCards.lastOrNull() ?: return
         }
-        mjRoomPlayManager.executeDiscard(actor, currentPlayer, tile = tileToDiscard, autoTrustee = true)
+        mjRoomPlayManager.executeDiscard(mjRoomActor, currentPlayer, tile = tileToDiscard, autoTrustee = true)
     }
 
     private fun handleClaimWindowTimeout(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         window: MjClaimWindowState,
     ) {
-        val state = actor.state
+        val state = mjRoomActor.state
         // 1. 先处理所有处于托管态的待决玩家（可胡自动胡，其余自动过）
         val pendingTrusteeSeats = window.pendingSeats().filter { seat ->
             state.getPlayerBySeat(seat)?.trustee == true
@@ -227,7 +227,7 @@ object MjRoomTimerManager : IService {
                 MjSubmittedClaim.ACTION_PASS
             }
             mjRoomClaimManager.submitClaimAndEvaluate(
-                actor = actor,
+                mjRoomActor = mjRoomActor,
                 claim = MjSubmittedClaim(
                     seat = seat,
                     actionType = actionType,
@@ -248,7 +248,7 @@ object MjRoomTimerManager : IService {
                     return
                 }
                 mjRoomClaimManager.submitClaimAndEvaluate(
-                    actor = actor,
+                    mjRoomActor = mjRoomActor,
                     claim = MjSubmittedClaim(
                         seat = seat,
                         actionType = MjSubmittedClaim.ACTION_PASS,

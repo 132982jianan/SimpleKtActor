@@ -13,7 +13,7 @@ class MsgChatHistoryHandler : AbsPlayerRequestHandler<Player, ChatHistoryReq>() 
     private val chatService: ChatService
         get() = SingletonFactory.getInst(ChatService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: ChatHistoryReq) {
-        chatService.handleChatHistory(player, request)
+    override suspend fun handlePlayerRequest(player: Player, chatHistoryReq: ChatHistoryReq) {
+        chatService.handleChatHistory(player, chatHistoryReq)
     }
 }

@@ -33,18 +33,18 @@ class SlgTerrainMap(
         val center = mapSize / 2
         for (y in 0 until mapSize) {
             for (x in 0 until mapSize) {
-                val idx = y * mapSize + x
+                val tileIndex = y * mapSize + x
                 val dx = x - center
                 val dy = y - center
                 val chebyshev = maxOf(abs(dx), abs(dy))
 
                 // 中心帝国王座 12x12 广场与四向主干石板路保证畅通
                 if (chebyshev <= 14) {
-                    tileTypes[idx] = TERRAIN_PLAIN.toByte()
+                    tileTypes[tileIndex] = TERRAIN_PLAIN.toByte()
                     continue
                 }
                 if (abs(dx) <= 2 || abs(dy) <= 2) {
-                    tileTypes[idx] = TERRAIN_ROAD.toByte()
+                    tileTypes[tileIndex] = TERRAIN_ROAD.toByte()
                     continue
                 }
 
@@ -56,7 +56,7 @@ class SlgTerrainMap(
                 val onOuterRiver = abs(radial - (195.0 - meander * 0.8)) < 2.2
                 if (onInnerRiver || onOuterRiver) {
                     val onDiagonalBridge = abs(abs(dx) - abs(dy)) <= 4
-                    tileTypes[idx] = if (onDiagonalBridge) {
+                    tileTypes[tileIndex] = if (onDiagonalBridge) {
                         TERRAIN_BRIDGE.toByte()
                     } else {
                         TERRAIN_RIVER.toByte()
@@ -67,15 +67,15 @@ class SlgTerrainMap(
                 // 确定性雪顶山脉阻挡簇（避开主路、桥梁与最外环安全出生带核心区）
                 val noise = sin(x * 0.055 + y * 0.032) * cos(x * 0.028 - y * 0.061)
                 if (noise > 0.78 && chebyshev in 35..(center - 20)) {
-                    tileTypes[idx] = TERRAIN_MOUNTAIN.toByte()
+                    tileTypes[tileIndex] = TERRAIN_MOUNTAIN.toByte()
                     continue
                 }
 
                 // 森林地貌（可通行，仅作视觉生态分层）
                 if (noise < -0.35) {
-                    tileTypes[idx] = TERRAIN_FOREST.toByte()
+                    tileTypes[tileIndex] = TERRAIN_FOREST.toByte()
                 } else {
-                    tileTypes[idx] = TERRAIN_PLAIN.toByte()
+                    tileTypes[tileIndex] = TERRAIN_PLAIN.toByte()
                 }
             }
         }
@@ -97,8 +97,8 @@ class SlgTerrainMap(
         if (!isInBounds(x, y)) {
             return false
         }
-        val t = tileTypes[y * mapSize + x].toInt()
-        return t != TERRAIN_MOUNTAIN && t != TERRAIN_RIVER
+        val terrainType = tileTypes[y * mapSize + x].toInt()
+        return terrainType != TERRAIN_MOUNTAIN && terrainType != TERRAIN_RIVER
     }
 
     /** 检查 footprint x footprint 区域是否全部可建筑落格。 */
@@ -116,10 +116,10 @@ class SlgTerrainMap(
     /** 返回所属生态资源带：1=外环安全区 2=中环争夺区 3=核心王座区。 */
     fun getZone(x: Int, y: Int): Int {
         val center = mapSize / 2
-        val dist = maxOf(abs(x - center), abs(y - center))
+        val chebyshevDistance = maxOf(abs(x - center), abs(y - center))
         return when {
-            dist <= 60 -> 3
-            dist <= 150 -> 2
+            chebyshevDistance <= 60 -> 3
+            chebyshevDistance <= 150 -> 2
             else -> 1
         }
     }

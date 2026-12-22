@@ -13,7 +13,7 @@ class MsgSlgCityInfoHandler : AbsPlayerRequestHandler<Player, SlgCityInfoReq>() 
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgCityInfoReq) {
-        slgService.handleCityInfo(owner)
+    override suspend fun handlePlayerRequest(player: Player, slgCityInfoReq: SlgCityInfoReq) {
+        slgService.handleCityInfo(player)
     }
 }

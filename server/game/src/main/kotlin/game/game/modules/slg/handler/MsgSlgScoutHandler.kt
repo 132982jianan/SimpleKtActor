@@ -13,7 +13,7 @@ class MsgSlgScoutHandler : AbsPlayerRequestHandler<Player, SlgScoutReq>() {
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgScoutReq) {
-        slgService.handleScout(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgScoutReq: SlgScoutReq) {
+        slgService.handleScout(player, slgScoutReq)
     }
 }

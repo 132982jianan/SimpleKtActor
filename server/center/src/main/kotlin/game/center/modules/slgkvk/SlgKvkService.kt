@@ -37,8 +37,8 @@ object SlgKvkService : IService {
     /*
      功能：在 SlgKvkSupervisorActor 邮箱内执行定时推进巡检。
      */
-    suspend fun handleTick(actor: SlgKvkSupervisorActor): SlgKvkSupervisorTickAnswer {
-        slgKvkSupervisorManager.handleTick(actor)
+    suspend fun handleTick(slgKvkSupervisorActor: SlgKvkSupervisorActor): SlgKvkSupervisorTickAnswer {
+        slgKvkSupervisorManager.handleTick(slgKvkSupervisorActor)
         return SlgKvkSupervisorTickAnswer.newBuilder().setOk(true).build()
     }
 
@@ -46,53 +46,55 @@ object SlgKvkService : IService {
      功能：在 SlgKvkSupervisorActor 邮箱内查询当前赛程与积分。
      */
     suspend fun handleGetInfo(
-        actor: SlgKvkSupervisorActor,
-        ask: CenterSlgKvkGetInfoAsk,
+        slgKvkSupervisorActor: SlgKvkSupervisorActor,
+        centerSlgKvkGetInfoAsk: CenterSlgKvkGetInfoAsk,
     ): CenterSlgKvkGetInfoAnswer {
-        return slgKvkSupervisorManager.handleGetInfo(actor, ask)
+        return slgKvkSupervisorManager.handleGetInfo(slgKvkSupervisorActor, centerSlgKvkGetInfoAsk)
     }
 
     /*
      功能：在 SlgKvkSupervisorActor 邮箱内累计跨服战场击杀与王座积分。
      */
     suspend fun handleReportScore(
-        actor: SlgKvkSupervisorActor,
-        ask: CenterSlgKvkReportScoreAsk,
+        slgKvkSupervisorActor: SlgKvkSupervisorActor,
+        centerSlgKvkReportScoreAsk: CenterSlgKvkReportScoreAsk,
     ): CenterSlgKvkReportScoreAnswer {
-        return slgKvkSupervisorManager.handleReportScore(actor, ask)
+        return slgKvkSupervisorManager.handleReportScore(slgKvkSupervisorActor, centerSlgKvkReportScoreAsk)
     }
 
     /*
      功能：在 SlgKvkSupervisorActor 邮箱内执行运维手动推进赛程阶段。
      */
     suspend fun handleAdminAdvancePhase(
-        actor: SlgKvkSupervisorActor,
-        ask: CenterSlgKvkAdminAdvanceAsk,
+        slgKvkSupervisorActor: SlgKvkSupervisorActor,
+        centerSlgKvkAdminAdvanceAsk: CenterSlgKvkAdminAdvanceAsk,
     ): CenterSlgKvkAdminAdvanceAnswer {
-        return slgKvkSupervisorManager.handleAdminAdvancePhase(actor, ask)
+        return slgKvkSupervisorManager.handleAdminAdvancePhase(slgKvkSupervisorActor, centerSlgKvkAdminAdvanceAsk)
     }
 
     /*
      功能：对外查询跨服 KvK 赛程信息。
      */
-    suspend fun callGetInfo(ask: CenterSlgKvkGetInfoAsk): CenterSlgKvkGetInfoAnswer {
-        return actorManagerService.callProto(SlgKvkSupervisorActorId, ask)
+    suspend fun callGetInfo(centerSlgKvkGetInfoAsk: CenterSlgKvkGetInfoAsk): CenterSlgKvkGetInfoAnswer {
+        return actorManagerService.callProto(SlgKvkSupervisorActorId, centerSlgKvkGetInfoAsk)
             ?: CenterSlgKvkGetInfoAnswer.getDefaultInstance()
     }
 
     /*
      功能：对外上报跨服 KvK 积分。
      */
-    suspend fun callReportScore(ask: CenterSlgKvkReportScoreAsk): CenterSlgKvkReportScoreAnswer {
-        return actorManagerService.callProto(SlgKvkSupervisorActorId, ask)
+    suspend fun callReportScore(centerSlgKvkReportScoreAsk: CenterSlgKvkReportScoreAsk): CenterSlgKvkReportScoreAnswer {
+        return actorManagerService.callProto(SlgKvkSupervisorActorId, centerSlgKvkReportScoreAsk)
             ?: CenterSlgKvkReportScoreAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：对外触发运维阶段推进。
      */
-    suspend fun callAdminAdvancePhase(ask: CenterSlgKvkAdminAdvanceAsk): CenterSlgKvkAdminAdvanceAnswer {
-        return actorManagerService.callProto(SlgKvkSupervisorActorId, ask)
+    suspend fun callAdminAdvancePhase(
+        centerSlgKvkAdminAdvanceAsk: CenterSlgKvkAdminAdvanceAsk,
+    ): CenterSlgKvkAdminAdvanceAnswer {
+        return actorManagerService.callProto(SlgKvkSupervisorActorId, centerSlgKvkAdminAdvanceAsk)
             ?: CenterSlgKvkAdminAdvanceAnswer.newBuilder().setOk(false).setMessage("KvK 服务暂不可用").build()
     }
 }

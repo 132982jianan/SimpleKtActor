@@ -13,7 +13,7 @@ class MsgMobaCustomLeaveHandler : AbsPlayerRequestHandler<Player, MobaCustomLeav
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaCustomLeaveReq) {
+    override suspend fun handlePlayerRequest(player: Player, mobaCustomLeaveReq: MobaCustomLeaveReq) {
         mobaService.handleCustomLeave(player)
     }
 }

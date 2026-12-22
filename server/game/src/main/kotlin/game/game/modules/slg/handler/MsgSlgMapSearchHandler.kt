@@ -13,7 +13,7 @@ class MsgSlgMapSearchHandler : AbsPlayerRequestHandler<Player, SlgMapSearchReq>(
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgMapSearchReq) {
-        slgService.handleMapSearch(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgMapSearchReq: SlgMapSearchReq) {
+        slgService.handleMapSearch(player, slgMapSearchReq)
     }
 }

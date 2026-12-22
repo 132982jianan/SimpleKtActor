@@ -13,7 +13,7 @@ class MsgMobaStateHashHandler : AbsPlayerRequestHandler<Player, MobaStateHashReq
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaStateHashReq) {
-        mobaService.handleStateHash(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mobaStateHashReq: MobaStateHashReq) {
+        mobaService.handleStateHash(player, mobaStateHashReq)
     }
 }

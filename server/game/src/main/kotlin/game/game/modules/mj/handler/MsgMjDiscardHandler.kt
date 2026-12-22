@@ -13,7 +13,7 @@ class MsgMjDiscardHandler : AbsPlayerRequestHandler<Player, MjDiscardReq>() {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjDiscardReq) {
-        mjService.handleMjDiscard(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mjDiscardReq: MjDiscardReq) {
+        mjService.handleMjDiscard(player, mjDiscardReq)
     }
 }

@@ -64,8 +64,8 @@ class RedisManager : IService {
             return System.currentTimeMillis()
         }
         val seconds = timeParts[0].toLong()
-        val micros = timeParts[1].toLong()
-        return seconds * 1000L + micros / 1000L
+        val microseconds = timeParts[1].toLong()
+        return seconds * 1000L + microseconds / 1000L
     }
 
     /**
@@ -101,21 +101,21 @@ class RedisManager : IService {
     suspend fun unlock(lockName: String, lockToken: String) {
         // 1. 构造锁键名并检查客户端实例可用性
         val lockKey = RedisKeyEnum.LOCK.buildKey(lockName)
-        val client = redisClient ?: return
+        val activeRedisClient = redisClient ?: return
         // 2. 在独立同步连接上使用 WATCH + MULTI + DEL + EXEC 校验令牌后原子释放锁
         // [BUGFIX] 修复原先非原子 GET + DEL 在锁过期被他人抢占后误删他人锁的竞态 Bug；
         // 遵循规范不使用 Lua 脚本，改为在独立连接上使用 WATCH + MULTI + DEL + EXEC 实现原子 CAS 释放（不污染共享连接）。
         withContext(Dispatchers.IO) {
-            client.connect().use { connection ->
-                val sync = connection.sync()
-                sync.watch(lockKey)
-                val currentLockToken = sync.get(lockKey)
+            activeRedisClient.connect().use { connection ->
+                val syncCommands = connection.sync()
+                syncCommands.watch(lockKey)
+                val currentLockToken = syncCommands.get(lockKey)
                 if (currentLockToken == lockToken) {
-                    sync.multi()
-                    sync.del(lockKey)
-                    sync.exec()
+                    syncCommands.multi()
+                    syncCommands.del(lockKey)
+                    syncCommands.exec()
                 } else {
-                    sync.unwatch()
+                    syncCommands.unwatch()
                 }
             }
         }
@@ -128,15 +128,15 @@ class RedisManager : IService {
         // 先关闭当前 Redis 连接。
         try {
             statefulRedisConnection?.close()
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 Redis 连接异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 Redis 连接异常" }
         }
 
         // 再释放 Lettuce 客户端资源。
         try {
             redisClient?.shutdown()
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 RedisClient 异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 RedisClient 异常" }
         }
     }
 }

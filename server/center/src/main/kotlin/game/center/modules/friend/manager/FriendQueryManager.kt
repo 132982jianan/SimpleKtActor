@@ -31,20 +31,24 @@ object FriendQueryManager : IService {
     private val friendActorManager: FriendActorManager
         get() = SingletonFactory.getInst(FriendActorManager::class.java)
 
-    private fun ensureState(actor: FriendManagerActor): FriendManagerActorState {
-        if (!actor.hasState()) {
-            actor.state = FriendManagerActorState()
+    private fun ensureState(friendManagerActor: FriendManagerActor): FriendManagerActorState {
+        if (!friendManagerActor.hasState()) {
+            friendManagerActor.state = FriendManagerActorState()
         }
-        return actor.state
+        return friendManagerActor.state
     }
 
     /*
      功能：按玩家 ID 或昵称搜索玩家并排除自己。
      */
-    suspend fun handleFriendSearch(actor: FriendManagerActor, selfId: Long, request: FriendSearchReq): FriendSearchResp {
+    suspend fun handleFriendSearch(
+        friendManagerActor: FriendManagerActor,
+        selfId: Long,
+        friendSearchReq: FriendSearchReq,
+    ): FriendSearchResp {
         // 1. 清洗查询关键词，为空则直接返回空结果
-        ensureState(actor)
-        val keyword = request.keyword.trim()
+        ensureState(friendManagerActor)
+        val keyword = friendSearchReq.keyword.trim()
         if (keyword.isEmpty()) {
             return FriendSearchResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
@@ -74,9 +78,9 @@ object FriendQueryManager : IService {
     /*
      功能：根据可推荐玩家和配置数量返回好友候选列表。
      */
-    suspend fun handleFriendRecommend(actor: FriendManagerActor, selfId: Long): FriendRecommendResp {
+    suspend fun handleFriendRecommend(friendManagerActor: FriendManagerActor, selfId: Long): FriendRecommendResp {
         // 1. 拉取当前玩家关系快照，构造需要排除的 ID 集合（自己、好友、双方申请）
-        ensureState(actor)
+        ensureState(friendManagerActor)
         val relationSnapshot = friendActorManager.callFriendActorRelationSnapshot(selfId)
         val excludeIds = hashSetOf(selfId)
         excludeIds.addAll(relationSnapshot.friendIdsList)
@@ -85,9 +89,9 @@ object FriendQueryManager : IService {
 
         // 2. 优先从近期活跃玩家收集候选，不足配置数量时从数据库补齐
         val playerId2CandidateBriefMap = linkedMapOf<Long, PlayerBrief>()
-        for (brief in centerPlayerService.recentActivePlayers()) {
-            if (brief.playerId !in excludeIds) {
-                playerId2CandidateBriefMap[brief.playerId] = brief
+        for (playerBrief in centerPlayerService.recentActivePlayers()) {
+            if (playerBrief.playerId !in excludeIds) {
+                playerId2CandidateBriefMap[playerBrief.playerId] = playerBrief
             }
         }
 

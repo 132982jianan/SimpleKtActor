@@ -13,7 +13,7 @@ class MsgMjTrusteeHandler : AbsPlayerRequestHandler<Player, MjTrusteeReq>() {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjTrusteeReq) {
-        mjService.handleMjTrustee(player, request)
+    override suspend fun handlePlayerRequest(player: Player, mjTrusteeReq: MjTrusteeReq) {
+        mjService.handleMjTrustee(player, mjTrusteeReq)
     }
 }

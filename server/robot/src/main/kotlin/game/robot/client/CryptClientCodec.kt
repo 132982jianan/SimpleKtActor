@@ -33,27 +33,27 @@ class CryptClientCodec(
     /*
      * 功能：监听 WebSocket 握手完成事件并主动发送 RSA 公钥帧。
      */
-    override fun userEventTriggered(ctx: ChannelHandlerContext, evt: Any) {
-        if (evt == WebSocketClientProtocolHandler.ClientHandshakeStateEvent.HANDSHAKE_COMPLETE) {
-            sendRsaPublicKey(ctx)
+    override fun userEventTriggered(channelHandlerContext: ChannelHandlerContext, event: Any) {
+        if (event == WebSocketClientProtocolHandler.ClientHandshakeStateEvent.HANDSHAKE_COMPLETE) {
+            sendRsaPublicKey(channelHandlerContext)
         }
-        super.userEventTriggered(ctx, evt)
+        super.userEventTriggered(channelHandlerContext, event)
     }
 
     /*
      * 功能：主动写入 RSA X.509 公钥字节，供通道激活或单元测试直接触发握手。
      */
-    fun sendRsaPublicKey(ctx: ChannelHandlerContext) {
-        val pubKeyBytes = rsaKeyPair.public.encoded
-        ctx.writeAndFlush(Unpooled.wrappedBuffer(pubKeyBytes))
+    fun sendRsaPublicKey(channelHandlerContext: ChannelHandlerContext) {
+        val publicKeyBytes = rsaKeyPair.public.encoded
+        channelHandlerContext.writeAndFlush(Unpooled.wrappedBuffer(publicKeyBytes))
     }
 
     /*
      * 功能：解密服务端下行的加密 AES 密钥或业务 AES 密文帧。
      */
-    override fun decode(ctx: ChannelHandlerContext, msg: ByteBuf, out: MutableList<Any>) {
-        val bytes = ByteArray(msg.readableBytes())
-        msg.readBytes(bytes)
+    override fun decode(channelHandlerContext: ChannelHandlerContext, byteBuf: ByteBuf, out: MutableList<Any>) {
+        val bytes = ByteArray(byteBuf.readableBytes())
+        byteBuf.readBytes(bytes)
         if (bytes.isEmpty()) {
             return
         }
@@ -68,36 +68,36 @@ class CryptClientCodec(
                 aesDecryptor.init(Cipher.DECRYPT_MODE, secretKey)
                 aesKey = secretKey
                 handshakeFuture.complete(Unit)
-            } catch (ex: Exception) {
-                handshakeFuture.completeExceptionally(ex)
-                ctx.close()
+            } catch (exception: Exception) {
+                handshakeFuture.completeExceptionally(exception)
+                channelHandlerContext.close()
             }
             return
         }
 
-        val decrypted = aesDecryptor.doFinal(bytes)
-        out.add(Unpooled.wrappedBuffer(decrypted))
+        val decryptedBytes = aesDecryptor.doFinal(bytes)
+        out.add(Unpooled.wrappedBuffer(decryptedBytes))
     }
 
     /*
      * 功能：在握手完成后加密上行 Protobuf 帧；握手首包公钥帧直接明文透传。
      */
-    override fun encode(ctx: ChannelHandlerContext, msg: ByteBuf, out: MutableList<Any>) {
-        val key = aesKey
-        if (key == null) {
-            out.add(msg.retain())
+    override fun encode(channelHandlerContext: ChannelHandlerContext, byteBuf: ByteBuf, out: MutableList<Any>) {
+        val currentAesKey = aesKey
+        if (currentAesKey == null) {
+            out.add(byteBuf.retain())
             return
         }
-        val plain = ByteArray(msg.readableBytes())
-        msg.readBytes(plain)
-        val encrypted = aesEncryptor.doFinal(plain)
-        out.add(Unpooled.wrappedBuffer(encrypted))
+        val plainBytes = ByteArray(byteBuf.readableBytes())
+        byteBuf.readBytes(plainBytes)
+        val encryptedBytes = aesEncryptor.doFinal(plainBytes)
+        out.add(Unpooled.wrappedBuffer(encryptedBytes))
     }
 
-    override fun channelInactive(ctx: ChannelHandlerContext) {
+    override fun channelInactive(channelHandlerContext: ChannelHandlerContext) {
         if (!handshakeFuture.isCompleted) {
             handshakeFuture.completeExceptionally(IllegalStateException("WebSocket 在 RSA/AES 握手完成前断开"))
         }
-        super.channelInactive(ctx)
+        super.channelInactive(channelHandlerContext)
     }
 }

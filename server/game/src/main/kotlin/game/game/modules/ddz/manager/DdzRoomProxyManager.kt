@@ -48,40 +48,40 @@ object DdzRoomProxyManager : IService {
     /*
      功能：将玩家叫分请求转发至所在 Room 节点的 DdzRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleDdzBid(player: Player, request: DdzBidReq) {
-        val response = callCurrentDdzRoom(player) { roomId ->
+    suspend fun handleDdzBid(player: Player, ddzBidReq: DdzBidReq) {
+        val ddzBidResp = callCurrentDdzRoom(player) { roomId ->
             ddzBid(
                 DdzRoomBidAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(ddzBidReq)
                     .build(),
             )
         }?.response ?: DdzBidResp.newBuilder().setCode(ErrorCode.DdzRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, ddzBidResp)
     }
 
     /*
      功能：将玩家出牌请求转发至所在 Room 节点的 DdzRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleDdzPlay(player: Player, request: DdzPlayReq) {
-        val response = callCurrentDdzRoom(player) { roomId ->
+    suspend fun handleDdzPlay(player: Player, ddzPlayReq: DdzPlayReq) {
+        val ddzPlayResp = callCurrentDdzRoom(player) { roomId ->
             ddzPlay(
                 DdzRoomPlayAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(ddzPlayReq)
                     .build(),
             )
         }?.response ?: DdzPlayResp.newBuilder().setCode(ErrorCode.DdzRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, ddzPlayResp)
     }
 
     /*
      功能：将玩家不出/过牌请求转发至所在 Room 节点的 DdzRoomRpcService，并将结果返回客户端。
      */
     suspend fun handleDdzPass(player: Player) {
-        val response = callCurrentDdzRoom(player) { roomId ->
+        val ddzPassResp = callCurrentDdzRoom(player) { roomId ->
             ddzPass(
                 DdzRoomPassAsk.newBuilder()
                     .setPlayerId(player.playerId)
@@ -89,30 +89,30 @@ object DdzRoomProxyManager : IService {
                     .build(),
             )
         }?.response ?: DdzPassResp.newBuilder().setCode(ErrorCode.DdzRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, ddzPassResp)
     }
 
     /*
      功能：将玩家托管切换请求转发至所在 Room 节点的 DdzRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleDdzTrustee(player: Player, request: DdzTrusteeReq) {
-        val response = callCurrentDdzRoom(player) { roomId ->
+    suspend fun handleDdzTrustee(player: Player, ddzTrusteeReq: DdzTrusteeReq) {
+        val ddzTrusteeResp = callCurrentDdzRoom(player) { roomId ->
             ddzTrustee(
                 DdzRoomTrusteeAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(ddzTrusteeReq)
                     .build(),
             )
         }?.response ?: DdzTrusteeResp.newBuilder().setCode(ErrorCode.DdzRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, ddzTrusteeResp)
     }
 
     /*
      功能：将读取斗地主房间聊天历史请求转发至所在 Room 节点，并将结果返回客户端。
      */
     suspend fun handleDdzRoomChatHistory(player: Player) {
-        val response = callCurrentDdzRoom(player) { roomId ->
+        val chatHistoryResp = callCurrentDdzRoom(player) { roomId ->
             ddzRoomChatHistory(
                 DdzRoomChatHistoryAsk.newBuilder()
                     .setPlayerId(player.playerId)
@@ -120,22 +120,22 @@ object DdzRoomProxyManager : IService {
                     .build(),
             )
         }?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, chatHistoryResp)
     }
 
     /*
      功能：将发送斗地主房间聊天消息请求转发至所在 Room 节点，并将结果返回客户端。
      */
-    suspend fun handleDdzRoomChatSend(player: Player, request: ChatSendReq) {
-        val response = callCurrentDdzRoom(player) { roomId ->
+    suspend fun handleDdzRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+        val chatSendResp = callCurrentDdzRoom(player) { roomId ->
             ddzRoomChatSend(
                 DdzRoomChatSendAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(chatSendReq)
                     .build(),
             )
         }?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, chatSendResp)
     }
 }

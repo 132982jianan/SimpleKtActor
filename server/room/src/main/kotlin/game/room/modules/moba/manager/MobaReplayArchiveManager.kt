@@ -41,7 +41,7 @@ object MobaReplayArchiveManager : IService {
      功能：锁定终局胜负，依次完成 MVP 评定、各真人 Game 结算、稀疏帧 GZIP 落库 DbMobaReplay、广播终局面板与释放路由。
      */
     suspend fun finalizeAndArchive(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         winnerTeam: Int,
         endReason: MobaEndReason,
@@ -68,7 +68,7 @@ object MobaReplayArchiveManager : IService {
         val playerId2SettleAnswerMap = LinkedHashMap<Long, GameMobaSettleAnswer>()
         for (seatState in state.humanSeats()) {
             val battleStats = seatIndex2StatsMap[seatState.seat]
-            val settleAsk = GameMobaSettleAsk.newBuilder()
+            val gameMobaSettleAsk = GameMobaSettleAsk.newBuilder()
                 .setPlayerId(seatState.playerId)
                 .setRoomId(state.roomId)
                 .setReplayId(state.replayId)
@@ -87,7 +87,7 @@ object MobaReplayArchiveManager : IService {
             val targetNodeId = seatState.gameNodeId
             val settleAnswer = if (targetNodeId != null) {
                 Cluster.callGame(targetNodeId) { stub ->
-                    stub.notifyMobaGameSettle(settleAsk)
+                    stub.notifyMobaGameSettle(gameMobaSettleAsk)
                 }
             } else {
                 null
@@ -179,8 +179,8 @@ object MobaReplayArchiveManager : IService {
             logger.info {
                 "英雄峡谷帧同步回放已归档: replayId=${state.replayId}, totalFrames=$totalFrames, sparseFrames=${sparseProtoFrames.size}, gzipBytes=${compressedPayload.size}"
             }
-        } catch (ex: Exception) {
-            logger.error(ex) { "归档英雄峡谷帧同步回放失败: roomId=${state.roomId}, replayId=${state.replayId}" }
+        } catch (exception: Exception) {
+            logger.error(exception) { "归档英雄峡谷帧同步回放失败: roomId=${state.roomId}, replayId=${state.replayId}" }
         }
 
         // 5. 广播终局战绩面板给所有在线真人
@@ -200,14 +200,14 @@ object MobaReplayArchiveManager : IService {
 
         // 6. 通知 Center 释放对局路由并关闭 Actor
         notifyCenterRoomFinished(state.roomId, humanPlayerIds)
-        actor.close()
+        mobaRoomActor.close()
     }
 
     /*
      功能：全员真人离线超 60 秒时回收销毁房间并通知 Center 清理路由。
      */
     suspend fun abortAllOffline(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         // 1. 幂等关闭房间状态并取消全部阶段与帧同步计时器
@@ -220,14 +220,14 @@ object MobaReplayArchiveManager : IService {
         val humanPlayerIds = state.humanSeats().map { it.playerId }
         notifyCenterRoomFinished(state.roomId, humanPlayerIds)
         logger.info { "英雄峡谷全员离线超限自动销毁: roomId=${state.roomId}, humans=${humanPlayerIds.size}" }
-        actor.close()
+        mobaRoomActor.close()
     }
 
     /*
      功能：Room 优雅停服时安全中止房间；若为 5v5 真人匹配未完局则退还入场豆。
      */
     suspend fun handleRoomShutdown(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         reason: String,
     ) {
@@ -261,7 +261,7 @@ object MobaReplayArchiveManager : IService {
         // 3. 通知 Center 释放房间路由并关闭 Actor
         notifyCenterRoomFinished(state.roomId, state.humanSeats().map { it.playerId })
         logger.info { "Room 停服安全中止英雄峡谷房间: roomId=${state.roomId}, reason=$reason, refundEntry=$refundEntry" }
-        actor.close()
+        mobaRoomActor.close()
     }
 
     private fun pickMvpSeat(

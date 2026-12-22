@@ -32,9 +32,9 @@ object ItemService : IService {
         eventService.register(PlayerSyncModuleDataEventData::class.java, this, ::onPlayerSyncModuleData)
     }
 
-    private fun onPlayerSyncModuleData(event: PlayerSyncModuleDataEventData) {
-        if (event.login) {
-            itemInventoryManager.pushFullItemList(event.player)
+    private fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
+        if (playerSyncModuleDataEventData.login) {
+            itemInventoryManager.pushFullItemList(playerSyncModuleDataEventData.player)
         }
     }
 
@@ -74,16 +74,16 @@ object ItemService : IService {
      功能：处理客户端查询背包列表请求，下发 ItemListResp。
      */
     fun handleItemList(player: Player) {
-        val resp = itemInventoryManager.buildItemListResp(player)
-        playerService.postToClient(player, resp)
+        val itemListResp = itemInventoryManager.buildItemListResp(player)
+        playerService.postToClient(player, itemListResp)
     }
 
     /*
      功能：处理客户端使用道具请求，执行道具效果并下发 ItemUseResp。
      */
-    suspend fun handleItemUse(player: Player, request: ItemUseReq, random: Random = Random.Default) {
-        val resp = itemUseManager.handleUseItem(player, request, random)
-        playerService.postToClient(player, resp)
+    suspend fun handleItemUse(player: Player, itemUseReq: ItemUseReq, random: Random = Random.Default) {
+        val itemUseResp = itemUseManager.handleUseItem(player, itemUseReq, random)
+        playerService.postToClient(player, itemUseResp)
     }
 
     /*
@@ -93,8 +93,8 @@ object ItemService : IService {
         if (boostMass <= 0) {
             return
         }
-        val newBoost = maxOf(player.dbPlayer.pendingBallBoostMass, boostMass)
-        player.dbPlayer = player.dbPlayer.copy(pendingBallBoostMass = newBoost)
+        val nextBoostMass = maxOf(player.dbPlayer.pendingBallBoostMass, boostMass)
+        player.dbPlayer = player.dbPlayer.copy(pendingBallBoostMass = nextBoostMass)
         itemInventoryManager.pushItemUpdate(player, emptyList())
     }
 }

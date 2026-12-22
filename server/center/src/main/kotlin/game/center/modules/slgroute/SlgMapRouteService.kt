@@ -22,40 +22,46 @@ object SlgMapRouteService : IService {
      功能：在 SlgMapRouteActor 邮箱内注册或注销 mapId -> slgNodeId 路由。
      */
     fun handleRegisterMapNode(
-        actor: SlgMapRouteActor,
-        ask: CenterSlgRegisterMapNodeAsk,
+        slgMapRouteActor: SlgMapRouteActor,
+        centerSlgRegisterMapNodeAsk: CenterSlgRegisterMapNodeAsk,
     ): CenterSlgRegisterMapNodeAnswer {
-        return slgMapRouteManager.handleRegisterMapNode(actor, ask)
+        return slgMapRouteManager.handleRegisterMapNode(slgMapRouteActor, centerSlgRegisterMapNodeAsk)
     }
 
     /*
      功能：在 SlgMapRouteActor 邮箱内查询 mapId -> slgNodeId 映射。
      */
     fun handleResolveMapNode(
-        actor: SlgMapRouteActor,
-        ask: CenterSlgResolveMapNodeAsk,
+        slgMapRouteActor: SlgMapRouteActor,
+        centerSlgResolveMapNodeAsk: CenterSlgResolveMapNodeAsk,
     ): CenterSlgResolveMapNodeAnswer {
-        return slgMapRouteManager.handleResolveMapNode(actor, ask)
+        return slgMapRouteManager.handleResolveMapNode(slgMapRouteActor, centerSlgResolveMapNodeAsk)
     }
 
     /*
      功能：对外暴露 SLG 节点注册入口。
      */
-    suspend fun callRegisterMapNode(ask: CenterSlgRegisterMapNodeAsk): CenterSlgRegisterMapNodeAnswer {
-        return slgMapRouteManager.callRegisterMapNode(ask)
+    suspend fun callRegisterMapNode(
+        centerSlgRegisterMapNodeAsk: CenterSlgRegisterMapNodeAsk,
+    ): CenterSlgRegisterMapNodeAnswer {
+        return slgMapRouteManager.callRegisterMapNode(centerSlgRegisterMapNodeAsk)
     }
 
     /*
      功能：对外暴露 SLG 地图路由查询入口。
      */
-    suspend fun callResolveMapNode(ask: CenterSlgResolveMapNodeAsk): CenterSlgResolveMapNodeAnswer {
-        return slgMapRouteManager.callResolveMapNode(ask)
+    suspend fun callResolveMapNode(
+        centerSlgResolveMapNodeAsk: CenterSlgResolveMapNodeAsk,
+    ): CenterSlgResolveMapNodeAnswer {
+        return slgMapRouteManager.callResolveMapNode(centerSlgResolveMapNodeAsk)
     }
 
     /*
      功能：对外暴露永久迁服后的榜单迁移与聊天区服切换同步入口。
      */
-    suspend fun handleMigrateSyncRankAndChat(ask: CenterSlgMigrateSyncAsk): CenterSlgMigrateSyncAnswer {
-        return slgMapRouteManager.handleMigrateSyncRankAndChat(ask)
+    suspend fun handleMigrateSyncRankAndChat(
+        centerSlgMigrateSyncAsk: CenterSlgMigrateSyncAsk,
+    ): CenterSlgMigrateSyncAnswer {
+        return slgMapRouteManager.handleMigrateSyncRankAndChat(centerSlgMigrateSyncAsk)
     }
 }

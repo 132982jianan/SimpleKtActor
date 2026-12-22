@@ -13,7 +13,7 @@ class MsgFishFireHandler : AbsPlayerRequestHandler<Player, FishFireReq>() {
     private val fishService: FishService
         get() = SingletonFactory.getInst(FishService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: FishFireReq) {
-        fishService.handleFishFire(player, request)
+    override suspend fun handlePlayerRequest(player: Player, fishFireReq: FishFireReq) {
+        fishService.handleFishFire(player, fishFireReq)
     }
 }

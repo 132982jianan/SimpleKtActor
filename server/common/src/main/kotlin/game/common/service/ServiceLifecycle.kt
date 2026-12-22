@@ -80,12 +80,12 @@ object ServiceLifecycle {
                 for (service in closingServices) {
                     try {
                         service.onShutdown()
-                    } catch (ex: Throwable) {
-                        logger.error(ex) { "单例组件关闭失败: ${service.javaClass.name}" }
+                    } catch (throwable: Throwable) {
+                        logger.error(throwable) { "单例组件关闭失败: ${service.javaClass.name}" }
                         if (failure == null) {
-                            failure = ex
+                            failure = throwable
                         } else {
-                            failure.addSuppressed(ex)
+                            failure.addSuppressed(throwable)
                         }
                     }
                 }

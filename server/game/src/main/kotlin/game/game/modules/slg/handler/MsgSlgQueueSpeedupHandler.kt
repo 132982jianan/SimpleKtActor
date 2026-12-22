@@ -13,7 +13,7 @@ class MsgSlgQueueSpeedupHandler : AbsPlayerRequestHandler<Player, SlgQueueSpeedu
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgQueueSpeedupReq) {
-        slgService.handleQueueSpeedup(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgQueueSpeedupReq: SlgQueueSpeedupReq) {
+        slgService.handleQueueSpeedup(player, slgQueueSpeedupReq)
     }
 }

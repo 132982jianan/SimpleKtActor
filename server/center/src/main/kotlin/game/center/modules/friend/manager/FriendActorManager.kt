@@ -53,8 +53,8 @@ object FriendActorManager : IService {
     /*
      功能：提取当前玩家的好友关系快照。
      */
-    suspend fun handleFriendRelationSnapshot(actor: FriendActor): FriendRelationSnapshotAnswer {
-        val friendDocument = ensureLoaded(actor).dbFriend
+    suspend fun handleFriendRelationSnapshot(friendActor: FriendActor): FriendRelationSnapshotAnswer {
+        val friendDocument = ensureLoaded(friendActor).dbFriend
         return FriendRelationSnapshotAnswer.newBuilder()
             .addAllFriendIds(friendDocument.friends.keys)
             .addAllSentApplyIds(friendDocument.sentApplies.keys)
@@ -65,44 +65,52 @@ object FriendActorManager : IService {
     /*
      功能：投递单人送礼 Protobuf 请求。
      */
-    suspend fun callFriendActorSendGift(request: CenterFriendSendGiftAsk): CenterFriendSendGiftAnswer {
-        val registered: CenterFriendSendGiftAnswer = actorManagerService.callProto(FriendActorId(request.playerId), request)
-            ?: return CenterFriendSendGiftAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        if (registered.code == ErrorCode.ErrOk && !callFriendActorDeliverGift(request.playerId, request.targetPlayerId)) {
-            return registered.toBuilder().setCode(ErrorCode.ErrServerBusy).build()
+    suspend fun callFriendActorSendGift(centerFriendSendGiftAsk: CenterFriendSendGiftAsk): CenterFriendSendGiftAnswer {
+        val centerFriendSendGiftAnswer: CenterFriendSendGiftAnswer =
+            actorManagerService.callProto(FriendActorId(centerFriendSendGiftAsk.playerId), centerFriendSendGiftAsk)
+                ?: return CenterFriendSendGiftAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
+        if (centerFriendSendGiftAnswer.code == ErrorCode.ErrOk &&
+            !callFriendActorDeliverGift(centerFriendSendGiftAsk.playerId, centerFriendSendGiftAsk.targetPlayerId)
+        ) {
+            return centerFriendSendGiftAnswer.toBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
-        return registered
+        return centerFriendSendGiftAnswer
     }
 
     /*
      功能：投递单人领礼 Protobuf 请求。
      */
-    suspend fun callFriendActorClaimGift(request: CenterFriendClaimGiftAsk): CenterFriendClaimGiftAnswer {
-        return actorManagerService.callProto(FriendActorId(request.playerId), request)
+    suspend fun callFriendActorClaimGift(centerFriendClaimGiftAsk: CenterFriendClaimGiftAsk): CenterFriendClaimGiftAnswer {
+        return actorManagerService.callProto(FriendActorId(centerFriendClaimGiftAsk.playerId), centerFriendClaimGiftAsk)
             ?: CenterFriendClaimGiftAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
     /*
      功能：投递一键领礼 Protobuf 请求。
      */
-    suspend fun callFriendActorOneKeyClaim(request: CenterFriendOneKeyClaimAsk): CenterFriendOneKeyClaimAnswer {
-        return actorManagerService.callProto(FriendActorId(request.playerId), request)
+    suspend fun callFriendActorOneKeyClaim(
+        centerFriendOneKeyClaimAsk: CenterFriendOneKeyClaimAsk,
+    ): CenterFriendOneKeyClaimAnswer {
+        return actorManagerService.callProto(FriendActorId(centerFriendOneKeyClaimAsk.playerId), centerFriendOneKeyClaimAsk)
             ?: CenterFriendOneKeyClaimAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
     /*
      功能：投递一键送礼 Protobuf 请求。
      */
-    suspend fun callFriendActorOneKeySend(request: CenterFriendOneKeySendAsk): CenterFriendOneKeySendAnswer {
-        val registered: CenterFriendOneKeySendAnswer = actorManagerService.callProto(FriendActorId(request.playerId), request)
-            ?: return CenterFriendOneKeySendAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        var delivered = 0
-        for (target in registered.targetPlayerIdsList) {
-            if (callFriendActorDeliverGift(request.playerId, target)) {
-                delivered++
+    suspend fun callFriendActorOneKeySend(
+        centerFriendOneKeySendAsk: CenterFriendOneKeySendAsk,
+    ): CenterFriendOneKeySendAnswer {
+        val centerFriendOneKeySendAnswer: CenterFriendOneKeySendAnswer =
+            actorManagerService.callProto(FriendActorId(centerFriendOneKeySendAsk.playerId), centerFriendOneKeySendAsk)
+                ?: return CenterFriendOneKeySendAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
+        var deliveredCount = 0
+        for (targetPlayerId in centerFriendOneKeySendAnswer.targetPlayerIdsList) {
+            if (callFriendActorDeliverGift(centerFriendOneKeySendAsk.playerId, targetPlayerId)) {
+                deliveredCount++
             }
         }
-        return registered.toBuilder().clearTargetPlayerIds().setSentCount(delivered).build()
+        return centerFriendOneKeySendAnswer.toBuilder().clearTargetPlayerIds().setSentCount(deliveredCount).build()
     }
 
     /*
@@ -118,29 +126,29 @@ object FriendActorManager : IService {
     /*
      功能：确保 FriendActor 状态已从数据库加载，并执行跨天送领礼计数刷新后返回可用状态。
      */
-    private suspend fun ensureLoaded(actor: FriendActor): FriendActorState {
+    private suspend fun ensureLoaded(friendActor: FriendActor): FriendActorState {
         // 1. 若状态未初始化则从 MongoDB 加载（不存在则新建默认文档）并执行跨天归一化
-        if (!actor.hasState()) {
-            val loadedDbFriend = Db.dbFriend.findOne(actor.actorId.playerId)
-                ?: DbFriend(_id = actor.actorId.playerId)
-            actor.state = FriendActorState(loadedDbFriend.normalizeDaily())
+        if (!friendActor.hasState()) {
+            val loadedDbFriend = Db.dbFriend.findOne(friendActor.actorId.playerId)
+                ?: DbFriend(_id = friendActor.actorId.playerId)
+            friendActor.state = FriendActorState(loadedDbFriend.normalizeDaily())
         } else {
             // 2. 已初始化时检查跨天计数重置，若发生跨天刷新则持久化回库
-            val normalizedDbFriend = actor.state.dbFriend.normalizeDaily()
-            if (normalizedDbFriend !== actor.state.dbFriend) {
-                actor.state.dbFriend = normalizedDbFriend
+            val normalizedDbFriend = friendActor.state.dbFriend.normalizeDaily()
+            if (normalizedDbFriend !== friendActor.state.dbFriend) {
+                friendActor.state.dbFriend = normalizedDbFriend
                 Db.dbFriend.replace(normalizedDbFriend)
             }
         }
-        return actor.state
+        return friendActor.state
     }
 
     /*
      功能：读取好友列表并附上玩家资料和在线状态。
      */
-    suspend fun handleFriendList(actor: FriendActor): FriendListResp {
+    suspend fun handleFriendList(friendActor: FriendActor): FriendListResp {
         // 1. 加载好友文档并批量查询所有好友的最新资料简介
-        val friendDocument = ensureLoaded(actor).dbFriend
+        val friendDocument = ensureLoaded(friendActor).dbFriend
         val playerId2PlayerBriefMap = centerPlayerService.getOrLoadBriefs(friendDocument.friends.keys)
         val responseBuilder = FriendListResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -172,11 +180,11 @@ object FriendActorManager : IService {
     /*
      功能：校验目标玩家和当前关系，向对方发起好友申请。
      */
-    suspend fun handleFriendApply(actor: FriendActor, request: FriendApplyReq): FriendApplyResp {
+    suspend fun handleFriendApply(friendActor: FriendActor, friendApplyReq: FriendApplyReq): FriendApplyResp {
         // 1. 校验目标玩家合法性、存在性以及当前是否已是好友或重复申请
-        val state = ensureLoaded(actor)
-        val selfId = state.dbFriend._id
-        val targetPlayerId = request.targetPlayerId
+        val friendActorState = ensureLoaded(friendActor)
+        val selfId = friendActorState.dbFriend._id
+        val targetPlayerId = friendApplyReq.targetPlayerId
         if (targetPlayerId == 0L) {
             return FriendApplyResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
@@ -186,34 +194,36 @@ object FriendActorManager : IService {
         if (centerPlayerService.getOrLoadBrief(targetPlayerId) == null) {
             return FriendApplyResp.newBuilder().setCode(ErrorCode.FriendNotFound).build()
         }
-        if (targetPlayerId in state.dbFriend.friends) {
+        if (targetPlayerId in friendActorState.dbFriend.friends) {
             return FriendApplyResp.newBuilder().setCode(ErrorCode.FriendAlready).build()
         }
-        if (targetPlayerId in state.dbFriend.sentApplies) {
+        if (targetPlayerId in friendActorState.dbFriend.sentApplies) {
             return FriendApplyResp.newBuilder().setCode(ErrorCode.FriendApplyExists).build()
         }
 
         // 2. 若对方已向自己发起申请，则双向直接自动结为好友并推送更新
-        val now = GameClock.nowMillis()
-        if (targetPlayerId in state.dbFriend.receivedApplies) {
-            val updatedFriendDocument = state.dbFriend.copy(
-                friends = state.dbFriend.friends + (targetPlayerId to Instant.fromEpochMilliseconds(now)),
-                receivedApplies = state.dbFriend.receivedApplies - targetPlayerId,
-                sentApplies = state.dbFriend.sentApplies - targetPlayerId,
+        val nowMillis = GameClock.nowMillis()
+        if (targetPlayerId in friendActorState.dbFriend.receivedApplies) {
+            val updatedFriendDocument = friendActorState.dbFriend.copy(
+                friends = friendActorState.dbFriend.friends + (targetPlayerId to Instant.fromEpochMilliseconds(nowMillis)),
+                receivedApplies = friendActorState.dbFriend.receivedApplies - targetPlayerId,
+                sentApplies = friendActorState.dbFriend.sentApplies - targetPlayerId,
             )
             Db.dbFriend.replace(updatedFriendDocument)
-            state.dbFriend = updatedFriendDocument
-            postFriendActorSync(targetPlayerId, FriendSyncActionType.FriendSyncAcceptFriend, selfId, now)
+            friendActorState.dbFriend = updatedFriendDocument
+            postFriendActorSync(targetPlayerId, FriendSyncActionType.FriendSyncAcceptFriend, selfId, nowMillis)
             postGameFriendUpdate(selfId, "accept")
             postGameFriendUpdate(targetPlayerId, "accept")
             return FriendApplyResp.newBuilder().setCode(ErrorCode.ErrOk).build()
         }
 
         // 3. 记录发出申请并持久化，异步同步至对方 FriendActor 并推送通知
-        val updatedFriendDocument = state.dbFriend.copy(sentApplies = state.dbFriend.sentApplies + (targetPlayerId to Instant.fromEpochMilliseconds(now)))
+        val updatedFriendDocument = friendActorState.dbFriend.copy(
+            sentApplies = friendActorState.dbFriend.sentApplies + (targetPlayerId to Instant.fromEpochMilliseconds(nowMillis)),
+        )
         Db.dbFriend.replace(updatedFriendDocument)
-        state.dbFriend = updatedFriendDocument
-        postFriendActorSync(targetPlayerId, FriendSyncActionType.FriendSyncReceiveApply, selfId, now)
+        friendActorState.dbFriend = updatedFriendDocument
+        postFriendActorSync(targetPlayerId, FriendSyncActionType.FriendSyncReceiveApply, selfId, nowMillis)
         postGameFriendUpdate(targetPlayerId, "apply")
         return FriendApplyResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -221,9 +231,9 @@ object FriendActorManager : IService {
     /*
      功能：返回收到的好友申请及申请人的资料。
      */
-    suspend fun handleFriendApplyList(actor: FriendActor): FriendApplyListResp {
+    suspend fun handleFriendApplyList(friendActor: FriendActor): FriendApplyListResp {
         // 1. 加载收到的好友申请映射并批量补齐申请人资料
-        val applicantId2ApplyAtMap = ensureLoaded(actor).dbFriend.receivedApplies
+        val applicantId2ApplyAtMap = ensureLoaded(friendActor).dbFriend.receivedApplies
         val playerId2PlayerBriefMap = centerPlayerService.getOrLoadBriefs(applicantId2ApplyAtMap.keys)
         // 2. 按申请时间倒序组装好友申请列表响应
         val responseBuilder = FriendApplyListResp.newBuilder().setCode(ErrorCode.ErrOk)
@@ -242,32 +252,37 @@ object FriendActorManager : IService {
     /*
      功能：处理对好友申请的通过或拒绝，并同步双方状态。
      */
-    suspend fun handleFriendApplyDecision(actor: FriendActor, request: FriendHandleApplyReq): FriendHandleApplyResp {
+    suspend fun handleFriendApplyDecision(
+        friendActor: FriendActor,
+        friendHandleApplyReq: FriendHandleApplyReq,
+    ): FriendHandleApplyResp {
         // 1. 校验待处理的好友申请记录是否存在
-        val state = ensureLoaded(actor)
-        val selfId = state.dbFriend._id
-        val applicantPlayerId = request.fromPlayerId
-        if (applicantPlayerId !in state.dbFriend.receivedApplies) {
+        val friendActorState = ensureLoaded(friendActor)
+        val selfId = friendActorState.dbFriend._id
+        val applicantPlayerId = friendHandleApplyReq.fromPlayerId
+        if (applicantPlayerId !in friendActorState.dbFriend.receivedApplies) {
             return FriendHandleApplyResp.newBuilder().setCode(ErrorCode.FriendApplyNotFound).build()
         }
 
         // 2. 根据同意或拒绝更新本地好友文档并落库，同时异步通知对方同步
-        val now = GameClock.nowMillis()
-        if (request.accept) {
-            val updatedFriendDocument = state.dbFriend.copy(
-                friends = state.dbFriend.friends + (applicantPlayerId to Instant.fromEpochMilliseconds(now)),
-                receivedApplies = state.dbFriend.receivedApplies - applicantPlayerId,
-                sentApplies = state.dbFriend.sentApplies - applicantPlayerId,
+        val nowMillis = GameClock.nowMillis()
+        if (friendHandleApplyReq.accept) {
+            val updatedFriendDocument = friendActorState.dbFriend.copy(
+                friends = friendActorState.dbFriend.friends + (applicantPlayerId to Instant.fromEpochMilliseconds(nowMillis)),
+                receivedApplies = friendActorState.dbFriend.receivedApplies - applicantPlayerId,
+                sentApplies = friendActorState.dbFriend.sentApplies - applicantPlayerId,
             )
             Db.dbFriend.replace(updatedFriendDocument)
-            state.dbFriend = updatedFriendDocument
-            postFriendActorSync(applicantPlayerId, FriendSyncActionType.FriendSyncAcceptFriend, selfId, now)
+            friendActorState.dbFriend = updatedFriendDocument
+            postFriendActorSync(applicantPlayerId, FriendSyncActionType.FriendSyncAcceptFriend, selfId, nowMillis)
             postGameFriendUpdate(applicantPlayerId, "accept")
         } else {
-            val updatedFriendDocument = state.dbFriend.copy(receivedApplies = state.dbFriend.receivedApplies - applicantPlayerId)
+            val updatedFriendDocument = friendActorState.dbFriend.copy(
+                receivedApplies = friendActorState.dbFriend.receivedApplies - applicantPlayerId,
+            )
             Db.dbFriend.replace(updatedFriendDocument)
-            state.dbFriend = updatedFriendDocument
-            postFriendActorSync(applicantPlayerId, FriendSyncActionType.FriendSyncRejectApply, selfId, now)
+            friendActorState.dbFriend = updatedFriendDocument
+            postFriendActorSync(applicantPlayerId, FriendSyncActionType.FriendSyncRejectApply, selfId, nowMillis)
         }
 
         return FriendHandleApplyResp.newBuilder().setCode(ErrorCode.ErrOk).build()
@@ -276,22 +291,22 @@ object FriendActorManager : IService {
     /*
      功能：解除好友关系并通知对方同步。
      */
-    suspend fun handleFriendDelete(actor: FriendActor, request: FriendDeleteReq): FriendDeleteResp {
+    suspend fun handleFriendDelete(friendActor: FriendActor, friendDeleteReq: FriendDeleteReq): FriendDeleteResp {
         // 1. 校验目标玩家是否处于当前好友列表中
-        val state = ensureLoaded(actor)
-        val selfId = state.dbFriend._id
-        val targetPlayerId = request.targetPlayerId
-        if (targetPlayerId !in state.dbFriend.friends) {
+        val friendActorState = ensureLoaded(friendActor)
+        val selfId = friendActorState.dbFriend._id
+        val targetPlayerId = friendDeleteReq.targetPlayerId
+        if (targetPlayerId !in friendActorState.dbFriend.friends) {
             return FriendDeleteResp.newBuilder().setCode(ErrorCode.FriendNotFriend).build()
         }
 
         // 2. 移除好友关系与来自对方的待领礼物并落库，同步通知对方解除关系
-        val updatedFriendDocument = state.dbFriend.copy(
-            friends = state.dbFriend.friends - targetPlayerId,
-            pendingGiftsFrom = state.dbFriend.pendingGiftsFrom.filterNot { it == targetPlayerId },
+        val updatedFriendDocument = friendActorState.dbFriend.copy(
+            friends = friendActorState.dbFriend.friends - targetPlayerId,
+            pendingGiftsFrom = friendActorState.dbFriend.pendingGiftsFrom.filterNot { it == targetPlayerId },
         )
         Db.dbFriend.replace(updatedFriendDocument)
-        state.dbFriend = updatedFriendDocument
+        friendActorState.dbFriend = updatedFriendDocument
         postFriendActorSync(targetPlayerId, FriendSyncActionType.FriendSyncRemoveFriend, selfId, GameClock.nowMillis())
         postGameFriendUpdate(targetPlayerId, "delete")
         return FriendDeleteResp.newBuilder().setCode(ErrorCode.ErrOk).build()
@@ -300,10 +315,10 @@ object FriendActorManager : IService {
     /*
      功能：检查好友关系及当日送礼限制，记录赠送并同步收礼方。
      */
-    suspend fun handleSendGift(actor: FriendActor, targetPlayerId: Long): CenterFriendSendGiftAnswer {
+    suspend fun handleSendGift(friendActor: FriendActor, targetPlayerId: Long): CenterFriendSendGiftAnswer {
         // 1. 校验好友关系、当日总送礼上限以及是否已向该好友送过礼
-        val state = ensureLoaded(actor)
-        val friendDocument = state.dbFriend
+        val friendActorState = ensureLoaded(friendActor)
+        val friendDocument = friendActorState.dbFriend
         if (targetPlayerId !in friendDocument.friends) {
             return CenterFriendSendGiftAnswer.newBuilder()
                 .setCode(ErrorCode.FriendNotFriend)
@@ -329,7 +344,7 @@ object FriendActorManager : IService {
             sentTodayCount = friendDocument.sentTodayCount + 1,
         )
         Db.dbFriend.replace(updatedFriendDocument)
-        state.dbFriend = updatedFriendDocument
+        friendActorState.dbFriend = updatedFriendDocument
 
         return CenterFriendSendGiftAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -340,16 +355,16 @@ object FriendActorManager : IService {
     /*
      功能：在 FriendActor 内加载状态后核对待领礼物及当日额度，返回实际领取数量供 Game 入账。
      */
-    suspend fun handleClaimGift(actor: FriendActor, fromPlayerId: Long): CenterFriendClaimGiftAnswer {
-        return handleClaimGift(ensureLoaded(actor), fromPlayerId)
+    suspend fun handleClaimGift(friendActor: FriendActor, fromPlayerId: Long): CenterFriendClaimGiftAnswer {
+        return handleClaimGift(ensureLoaded(friendActor), fromPlayerId)
     }
 
     /*
      功能：核对待领礼物及当日额度，返回实际领取数量供 Game 入账。
      */
-    suspend fun handleClaimGift(state: FriendActorState, fromPlayerId: Long): CenterFriendClaimGiftAnswer {
+    suspend fun handleClaimGift(friendActorState: FriendActorState, fromPlayerId: Long): CenterFriendClaimGiftAnswer {
         // 1. 校验当日剩余领礼额度与指定好友的待领礼物是否存在
-        val friendDocument = state.dbFriend
+        val friendDocument = friendActorState.dbFriend
         val remainQuota = FriendConfigModule.friendDailyClaimLimit - friendDocument.claimedTodayCount
         if (remainQuota <= 0) {
             return CenterFriendClaimGiftAnswer.newBuilder()
@@ -371,7 +386,7 @@ object FriendActorManager : IService {
             claimedTodayCount = friendDocument.claimedTodayCount + 1,
         )
         Db.dbFriend.replace(updatedFriendDocument)
-        state.dbFriend = updatedFriendDocument
+        friendActorState.dbFriend = updatedFriendDocument
         return CenterFriendClaimGiftAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setClaimedCount(1)
@@ -382,16 +397,16 @@ object FriendActorManager : IService {
     /*
      功能：在 FriendActor 内加载状态后批量领取待收礼物，并受每日领礼额度限制。
      */
-    suspend fun handleOneKeyClaim(actor: FriendActor): CenterFriendOneKeyClaimAnswer {
-        return handleOneKeyClaim(ensureLoaded(actor))
+    suspend fun handleOneKeyClaim(friendActor: FriendActor): CenterFriendOneKeyClaimAnswer {
+        return handleOneKeyClaim(ensureLoaded(friendActor))
     }
 
     /*
      功能：批量领取待收礼物，并受每日领礼额度限制。
      */
-    suspend fun handleOneKeyClaim(state: FriendActorState): CenterFriendOneKeyClaimAnswer {
+    suspend fun handleOneKeyClaim(friendActorState: FriendActorState): CenterFriendOneKeyClaimAnswer {
         // 1. 计算当日剩余领礼额度并截取本次可领取的待领礼物列表
-        val friendDocument = state.dbFriend
+        val friendDocument = friendActorState.dbFriend
         val remainQuota = FriendConfigModule.friendDailyClaimLimit - friendDocument.claimedTodayCount
         if (remainQuota <= 0) {
             return CenterFriendOneKeyClaimAnswer.newBuilder()
@@ -414,7 +429,7 @@ object FriendActorManager : IService {
             claimedTodayCount = friendDocument.claimedTodayCount + toClaim.size,
         )
         Db.dbFriend.replace(updatedFriendDocument)
-        state.dbFriend = updatedFriendDocument
+        friendActorState.dbFriend = updatedFriendDocument
         return CenterFriendOneKeyClaimAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setClaimedCount(toClaim.size)
@@ -425,10 +440,10 @@ object FriendActorManager : IService {
     /*
      功能：根据当日剩余额度和请求份数给好友分发送礼。
      */
-    suspend fun handleOneKeySend(actor: FriendActor, maxSendCount: Int): CenterFriendOneKeySendAnswer {
+    suspend fun handleOneKeySend(friendActor: FriendActor, maxSendCount: Int): CenterFriendOneKeySendAnswer {
         // 1. 结合当日剩余送礼额度与请求上限，筛选今日未送过礼的候选好友
-        val state = ensureLoaded(actor)
-        val friendDocument = state.dbFriend
+        val friendActorState = ensureLoaded(friendActor)
+        val friendDocument = friendActorState.dbFriend
         val remainQuota = (FriendConfigModule.friendDailySendLimit - friendDocument.sentTodayCount).coerceAtLeast(0)
         val limit = minOf(maxSendCount.coerceAtLeast(0), remainQuota)
         if (limit <= 0) {
@@ -454,7 +469,7 @@ object FriendActorManager : IService {
             sentTodayCount = friendDocument.sentTodayCount + candidates.size,
         )
         Db.dbFriend.replace(updatedFriendDocument)
-        state.dbFriend = updatedFriendDocument
+        friendActorState.dbFriend = updatedFriendDocument
 
         return CenterFriendOneKeySendAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -466,44 +481,46 @@ object FriendActorManager : IService {
     /*
      功能：按同步事件更新本玩家的申请、好友关系或待领礼物。
      */
-    suspend fun handleInternalSync(actor: FriendActor, req: FriendInternalSyncAsk): Boolean {
+    suspend fun handleInternalSync(friendActor: FriendActor, friendInternalSyncAsk: FriendInternalSyncAsk): Boolean {
         // 1. 加载本玩家好友文档并按同步动作类型计算更新后的文档状态
-        val state = ensureLoaded(actor)
-        val friendDocument = state.dbFriend
-        val peer = req.peerPlayerId
-        val updatedFriendDocument = when (req.action) {
+        val friendActorState = ensureLoaded(friendActor)
+        val friendDocument = friendActorState.dbFriend
+        val peerPlayerId = friendInternalSyncAsk.peerPlayerId
+        val updatedFriendDocument = when (friendInternalSyncAsk.action) {
             FriendSyncActionType.FriendSyncReceiveApply -> {
-                if (peer in friendDocument.friends) {
+                if (peerPlayerId in friendDocument.friends) {
                     friendDocument
                 } else {
-                    friendDocument.copy(receivedApplies = friendDocument.receivedApplies + (peer to Instant.fromEpochMilliseconds(req.timestamp)))
+                    friendDocument.copy(
+                        receivedApplies = friendDocument.receivedApplies + (peerPlayerId to Instant.fromEpochMilliseconds(friendInternalSyncAsk.timestamp)),
+                    )
                 }
             }
 
             FriendSyncActionType.FriendSyncAcceptFriend -> {
                 friendDocument.copy(
-                    friends = friendDocument.friends + (peer to Instant.fromEpochMilliseconds(req.timestamp)),
-                    sentApplies = friendDocument.sentApplies - peer,
-                    receivedApplies = friendDocument.receivedApplies - peer,
+                    friends = friendDocument.friends + (peerPlayerId to Instant.fromEpochMilliseconds(friendInternalSyncAsk.timestamp)),
+                    sentApplies = friendDocument.sentApplies - peerPlayerId,
+                    receivedApplies = friendDocument.receivedApplies - peerPlayerId,
                 )
             }
 
             FriendSyncActionType.FriendSyncRejectApply -> {
-                friendDocument.copy(sentApplies = friendDocument.sentApplies - peer)
+                friendDocument.copy(sentApplies = friendDocument.sentApplies - peerPlayerId)
             }
 
             FriendSyncActionType.FriendSyncRemoveFriend -> {
                 friendDocument.copy(
-                    friends = friendDocument.friends - peer,
-                    pendingGiftsFrom = friendDocument.pendingGiftsFrom.filterNot { it == peer },
+                    friends = friendDocument.friends - peerPlayerId,
+                    pendingGiftsFrom = friendDocument.pendingGiftsFrom.filterNot { it == peerPlayerId },
                 )
             }
 
             FriendSyncActionType.FriendSyncReceiveGift -> {
-                if (peer !in friendDocument.friends) {
+                if (peerPlayerId !in friendDocument.friends) {
                     friendDocument
                 } else {
-                    friendDocument.copy(pendingGiftsFrom = friendDocument.pendingGiftsFrom + peer)
+                    friendDocument.copy(pendingGiftsFrom = friendDocument.pendingGiftsFrom + peerPlayerId)
                 }
             }
 
@@ -512,17 +529,17 @@ object FriendActorManager : IService {
         // 2. 若文档有变化则持久化回库，并在收到礼物时推送红点刷新
         if (updatedFriendDocument != friendDocument) {
             Db.dbFriend.replace(updatedFriendDocument)
-            state.dbFriend = updatedFriendDocument
-            if (req.action == FriendSyncActionType.FriendSyncReceiveGift) {
+            friendActorState.dbFriend = updatedFriendDocument
+            if (friendInternalSyncAsk.action == FriendSyncActionType.FriendSyncReceiveGift) {
                 postGameFriendUpdate(friendDocument._id, "gift")
             }
         }
-        return req.action != FriendSyncActionType.FriendSyncReceiveGift || updatedFriendDocument != friendDocument
+        return friendInternalSyncAsk.action != FriendSyncActionType.FriendSyncReceiveGift || updatedFriendDocument != friendDocument
     }
 
     // 在发送方邮箱外等待收方 FriendActor 落库，双方互送时不会互相等待。
     private suspend fun callFriendActorDeliverGift(senderId: Long, targetId: Long): Boolean {
-        val answer: FriendInternalSyncAnswer? = actorManagerService.callProto(
+        val friendInternalSyncAnswer: FriendInternalSyncAnswer? = actorManagerService.callProto(
             FriendActorId(targetId),
             FriendInternalSyncAsk.newBuilder()
                 .setAction(FriendSyncActionType.FriendSyncReceiveGift)
@@ -530,7 +547,7 @@ object FriendActorManager : IService {
                 .setTimestamp(GameClock.nowMillis())
                 .build(),
         )
-        return answer?.ok == true
+        return friendInternalSyncAnswer?.ok == true
     }
 
     /*

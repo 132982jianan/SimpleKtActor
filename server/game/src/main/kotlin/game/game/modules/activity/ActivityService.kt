@@ -45,29 +45,29 @@ object ActivityService : IService {
         eventService.register(PlayerMinuteHeartbeatEventData::class.java, this, ::onPlayerMinuteHeartbeat)
     }
 
-    private suspend fun onPlayerLoginOrCrossDay(eventData: PlayerLoginEventData) {
-        val refreshedProfile = activityManager.refreshPlayerActivities(eventData.player.dbPlayer, eventData.now)
-        if (refreshedProfile !== eventData.player.dbPlayer) {
-            eventData.player.dbPlayer = refreshedProfile
+    private suspend fun onPlayerLoginOrCrossDay(playerLoginEventData: PlayerLoginEventData) {
+        val refreshedProfile = activityManager.refreshPlayerActivities(playerLoginEventData.player.dbPlayer, playerLoginEventData.now)
+        if (refreshedProfile !== playerLoginEventData.player.dbPlayer) {
+            playerLoginEventData.player.dbPlayer = refreshedProfile
         }
     }
 
-    private suspend fun onPlayerSyncModuleData(eventData: PlayerSyncModuleDataEventData) {
-        pushActivities(eventData.player)
+    private suspend fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
+        pushActivities(playerSyncModuleDataEventData.player)
     }
 
-    private suspend fun onPlayerMinuteHeartbeat(eventData: PlayerMinuteHeartbeatEventData) {
+    private suspend fun onPlayerMinuteHeartbeat(playerMinuteHeartbeatEventData: PlayerMinuteHeartbeatEventData) {
         // 1. 按分钟心跳时间重新计算玩家活动开启与结束状态
-        val player = eventData.player
+        val player = playerMinuteHeartbeatEventData.player
         val beforeProfile = player.dbPlayer
-        val refreshedProfile = activityManager.refreshPlayerActivities(beforeProfile, eventData.nowMillis)
+        val refreshedProfile = activityManager.refreshPlayerActivities(beforeProfile, playerMinuteHeartbeatEventData.nowMillis)
         // 2. 活动状态发生变化时更新玩家档案并推送最新活动页签
         if (refreshedProfile !== beforeProfile) {
             player.dbPlayer = refreshedProfile
             playerService.postToClient(
                 player,
                 ActivityUpdatePush.newBuilder()
-                    .addAllTabs(activityProtoManager.buildTabViews(refreshedProfile, eventData.nowMillis))
+                    .addAllTabs(activityProtoManager.buildTabViews(refreshedProfile, playerMinuteHeartbeatEventData.nowMillis))
                     .build(),
             )
         }
@@ -113,11 +113,11 @@ object ActivityService : IService {
     /*
      功能：处理签到活动的每日签到或累签宝箱领取，发放豆子并同步余额、排行榜与最新活动数据。
      */
-    suspend fun handleActivitySign(player: Player, request: ActivitySignReq) {
+    suspend fun handleActivitySign(player: Player, activitySignReq: ActivitySignReq) {
         // 1. 执行签到或累签宝箱领取并回写更新后的玩家档案
         val nowMillis = GameClock.nowMillis()
         val profileBeforeSign = player.dbPlayer
-        val (errorCode, profileAfterSign) = activityManager.handleSign(profileBeforeSign, request, nowMillis)
+        val (errorCode, profileAfterSign) = activityManager.handleSign(profileBeforeSign, activitySignReq, nowMillis)
         if (profileAfterSign !== profileBeforeSign) {
             player.dbPlayer = profileAfterSign
         }
@@ -148,11 +148,11 @@ object ActivityService : IService {
     /*
      功能：处理定时吉时福利领取，发放豆子并同步余额、排行榜与最新活动列表。
      */
-    suspend fun handleActivityTimeGiftClaim(player: Player, request: ActivityTimeGiftClaimReq) {
+    suspend fun handleActivityTimeGiftClaim(player: Player, activityTimeGiftClaimReq: ActivityTimeGiftClaimReq) {
         // 1. 执行定时吉时福利领取并回写更新后的玩家档案
         val nowMillis = GameClock.nowMillis()
         val profileBeforeClaim = player.dbPlayer
-        val (errorCode, profileAfterClaim) = activityManager.handleTimeGiftClaim(profileBeforeClaim, request, nowMillis)
+        val (errorCode, profileAfterClaim) = activityManager.handleTimeGiftClaim(profileBeforeClaim, activityTimeGiftClaimReq, nowMillis)
         if (profileAfterClaim !== profileBeforeClaim) {
             player.dbPlayer = profileAfterClaim
         }

@@ -25,7 +25,7 @@ object ListGlobalMailsController : IResourceHandler<ListGlobalMailsController.Pa
     /*
      功能：处理查询有效全服邮件模板列表的 HTTP 请求并返回邮件数据。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): GlobalMailListResponse {
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, requestBody: Unit): GlobalMailListResponse {
         return insightMailService.listGlobalMails()
     }
 }

@@ -13,7 +13,7 @@ class MsgSlgPeaceShieldHandler : AbsPlayerRequestHandler<Player, SlgPeaceShieldR
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgPeaceShieldReq) {
-        slgService.handlePeaceShield(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgPeaceShieldReq: SlgPeaceShieldReq) {
+        slgService.handlePeaceShield(player, slgPeaceShieldReq)
     }
 }

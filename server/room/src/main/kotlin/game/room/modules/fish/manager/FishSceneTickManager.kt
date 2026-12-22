@@ -44,19 +44,19 @@ object FishSceneTickManager : IService {
      功能：安排下一拍防积压 50ms Tick（携带单调递增 tickSeq，房间关闭时自动中止）。
      */
     fun scheduleNextTick(
-        actor: FishSceneActor,
+        fishSceneActor: FishSceneActor,
         delayMs: Long,
     ) {
         // 1. 校验场景运行态并取消上一拍定时器，递增防积压序号
-        if (!actor.hasState()) {
+        if (!fishSceneActor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = fishSceneActor.state
         if (state.closed) {
             return
         }
         state.cancelTickJob()
-        val nextSeq = ++state.tickSeq
+        val nextTickSeq = ++state.tickSeq
         val roomId = state.roomId
         val clampedDelay = delayMs.coerceIn(1L, TICK_INTERVAL_MS)
         // 2. 启动单次延迟协程，到期后向场景 Actor 投递下一拍 Tick 消息
@@ -66,7 +66,7 @@ object FishSceneTickManager : IService {
                 FishSceneActorId(roomId),
                 FishSceneTickAsk.newBuilder()
                     .setRoomId(roomId)
-                    .setTickSeq(nextSeq)
+                    .setTickSeq(nextTickSeq)
                     .build(),
             )
         }
@@ -76,14 +76,14 @@ object FishSceneTickManager : IService {
      功能：在 FishSceneActor 邮箱内执行单拍 50ms 权威模拟并按真实耗时自校准下一拍延迟。
      */
     fun handleTick(
-        actor: FishSceneActor,
+        fishSceneActor: FishSceneActor,
         tickSeq: Long,
     ) {
         // 1. 校验场景状态与 tickSeq，过滤已关闭房间或过期节拍
-        if (!actor.hasState()) {
+        if (!fishSceneActor.hasState()) {
             return
         }
-        val state = actor.state
+        val state = fishSceneActor.state
         if (state.closed || tickSeq != state.tickSeq) {
             return
         }
@@ -105,7 +105,7 @@ object FishSceneTickManager : IService {
         }
 
         // 3. 巡检断线超时、挂机起立与空房回收；若房间已回收则终止后续调度
-        val recycled = fishSceneLifecycleManager.checkTimeoutsAndRecycle(actor, state)
+        val recycled = fishSceneLifecycleManager.checkTimeoutsAndRecycle(fishSceneActor, state)
         if (recycled || state.closed) {
             return
         }
@@ -132,7 +132,7 @@ object FishSceneTickManager : IService {
         // 5. 按本拍实际耗时自校准下一拍延迟并继续防积压调度
         val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
         val nextDelayMs = (TICK_INTERVAL_MS - elapsedMs).coerceAtLeast(1L)
-        scheduleNextTick(actor, nextDelayMs)
+        scheduleNextTick(fishSceneActor, nextDelayMs)
     }
 
     /*

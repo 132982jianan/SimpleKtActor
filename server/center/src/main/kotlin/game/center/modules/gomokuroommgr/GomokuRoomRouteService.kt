@@ -24,51 +24,57 @@ object GomokuRoomRouteService : IService {
     /*
      功能：登记新建五子棋对局房间的路由索引。
      */
-    suspend fun callGomokuRoomMgrActorRegisterRoom(request: GomokuRoomMgrRegisterAsk): GomokuRoomMgrRegisterAnswer {
-        return gomokuRoomMgrActorManager.callGomokuRoomMgrActorRegisterRoom(request)
+    suspend fun callGomokuRoomMgrActorRegisterRoom(
+        gomokuRoomMgrRegisterAsk: GomokuRoomMgrRegisterAsk,
+    ): GomokuRoomMgrRegisterAnswer {
+        return gomokuRoomMgrActorManager.callGomokuRoomMgrActorRegisterRoom(gomokuRoomMgrRegisterAsk)
     }
 
     /*
      功能：终局清理五子棋房间路由索引。
      */
-    suspend fun callGomokuRoomMgrActorFinishRoom(request: CenterGomokuRoomFinishedAsk): CenterGomokuRoomFinishedAnswer {
-        return gomokuRoomMgrActorManager.callGomokuRoomMgrActorFinishRoom(request)
+    suspend fun callGomokuRoomMgrActorFinishRoom(
+        centerGomokuRoomFinishedAsk: CenterGomokuRoomFinishedAsk,
+    ): CenterGomokuRoomFinishedAnswer {
+        return gomokuRoomMgrActorManager.callGomokuRoomMgrActorFinishRoom(centerGomokuRoomFinishedAsk)
     }
 
     /*
      功能：查询玩家是否处于未结束五子棋房间及其所在 Room 节点。
      */
-    suspend fun callGomokuRoomMgrActorQueryPlayerRoom(request: GomokuRoomMgrQueryPlayerAsk): GomokuRoomMgrQueryPlayerAnswer {
-        return gomokuRoomMgrActorManager.callGomokuRoomMgrActorQueryPlayerRoom(request)
+    suspend fun callGomokuRoomMgrActorQueryPlayerRoom(
+        gomokuRoomMgrQueryPlayerAsk: GomokuRoomMgrQueryPlayerAsk,
+    ): GomokuRoomMgrQueryPlayerAnswer {
+        return gomokuRoomMgrActorManager.callGomokuRoomMgrActorQueryPlayerRoom(gomokuRoomMgrQueryPlayerAsk)
     }
 
     /*
      功能：登记五子棋房间与参赛玩家的路由，用于断线重连。
      */
     fun handleGomokuRoomRouteRegister(
-        actor: GomokuRoomMgrActor,
-        request: GomokuRoomMgrRegisterAsk,
+        gomokuRoomMgrActor: GomokuRoomMgrActor,
+        gomokuRoomMgrRegisterAsk: GomokuRoomMgrRegisterAsk,
     ): GomokuRoomMgrRegisterAnswer {
-        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRegister(actor, request)
+        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRegister(gomokuRoomMgrActor, gomokuRoomMgrRegisterAsk)
     }
 
     /*
      功能：按玩家 ID 查询未结束五子棋对局的房间及 Room 节点。
      */
     fun handleGomokuRoomRouteQueryPlayer(
-        actor: GomokuRoomMgrActor,
-        request: GomokuRoomMgrQueryPlayerAsk,
+        gomokuRoomMgrActor: GomokuRoomMgrActor,
+        gomokuRoomMgrQueryPlayerAsk: GomokuRoomMgrQueryPlayerAsk,
     ): GomokuRoomMgrQueryPlayerAnswer {
-        return gomokuRoomMgrActorManager.handleGomokuRoomRouteQueryPlayer(actor, request)
+        return gomokuRoomMgrActorManager.handleGomokuRoomRouteQueryPlayer(gomokuRoomMgrActor, gomokuRoomMgrQueryPlayerAsk)
     }
 
     /*
      功能：清除已结束五子棋房间的玩家路由。
      */
     fun handleGomokuRoomRouteRemove(
-        actor: GomokuRoomMgrActor,
-        request: CenterGomokuRoomFinishedAsk,
+        gomokuRoomMgrActor: GomokuRoomMgrActor,
+        centerGomokuRoomFinishedAsk: CenterGomokuRoomFinishedAsk,
     ): CenterGomokuRoomFinishedAnswer {
-        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRemove(actor, request)
+        return gomokuRoomMgrActorManager.handleGomokuRoomRouteRemove(gomokuRoomMgrActor, centerGomokuRoomFinishedAsk)
     }
 }

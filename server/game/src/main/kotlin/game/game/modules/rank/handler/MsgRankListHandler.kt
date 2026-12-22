@@ -13,7 +13,7 @@ class MsgRankListHandler : AbsPlayerRequestHandler<Player, RankListReq>() {
     private val rankService: RankService
         get() = SingletonFactory.getInst(RankService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: RankListReq) {
-        rankService.handleRankList(player, request)
+    override suspend fun handlePlayerRequest(player: Player, rankListReq: RankListReq) {
+        rankService.handleRankList(player, rankListReq)
     }
 }

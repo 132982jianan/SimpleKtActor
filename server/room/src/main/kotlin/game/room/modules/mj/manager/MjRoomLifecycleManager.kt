@@ -74,23 +74,23 @@ object MjRoomLifecycleManager : IService {
      功能：初始化四人麻将纯内存房间、随机定庄发牌并向四家分别私发防透视初始快照。
      */
     suspend fun handleCreate(
-        actor: MjRoomActor,
-        request: MjRoomCreateAsk,
+        mjRoomActor: MjRoomActor,
+        mjRoomCreateAsk: MjRoomCreateAsk,
     ): MjRoomCreateAnswer {
         // 1. 校验参战人数恰好为 4 人且场次配置有效，异常时直接关闭 Actor
-        if (request.playersList.size != 4) {
-            actor.close()
+        if (mjRoomCreateAsk.playersList.size != 4) {
+            mjRoomActor.close()
             return MjRoomCreateAnswer.newBuilder().setOk(false).setMessage("麻将房间必须恰好包含 4 名玩家").build()
         }
-        val tierConfig = MjConfigModule.getTierById(request.tierId)
+        val tierConfig = MjConfigModule.getTierById(mjRoomCreateAsk.tierId)
         if (tierConfig == null) {
-            actor.close()
-            return MjRoomCreateAnswer.newBuilder().setOk(false).setMessage("未知麻将场次: ${request.tierId}").build()
+            mjRoomActor.close()
+            return MjRoomCreateAnswer.newBuilder().setOk(false).setMessage("未知麻将场次: ${mjRoomCreateAsk.tierId}").build()
         }
 
         // 2. 初始化房间状态与四家座位/玩家映射
         val state = MjRoomActorState(
-            roomId = actor.actorId.roomId,
+            roomId = mjRoomActor.actorId.roomId,
             replayId = idService.newMjReplayId(),
             tierId = tierConfig.tierId,
             tierName = tierConfig.name,
@@ -99,7 +99,7 @@ object MjRoomLifecycleManager : IService {
             scoreWinDelta = tierConfig.scoreWinDelta,
             scoreLoseDelta = tierConfig.scoreLoseDelta,
         )
-        for (initPlayer in request.playersList) {
+        for (initPlayer in mjRoomCreateAsk.playersList) {
             val playerState = MjRoomPlayerState(
                 seat = initPlayer.seat,
                 brief = initPlayer.brief,
@@ -110,7 +110,7 @@ object MjRoomLifecycleManager : IService {
             state.seat2PlayerStateMap[playerState.seat] = playerState
             state.playerId2SeatMap[playerState.playerId] = playerState.seat
         }
-        actor.state = state
+        mjRoomActor.state = state
 
         // 3. 随机定庄并执行初始洗牌发牌与防透视快照广播
         val dealerSeat = Random.nextInt(4)
@@ -199,19 +199,19 @@ object MjRoomLifecycleManager : IService {
      功能：处理玩家断线重连进入麻将房间：更新最新 Game 节点、自动解除托管、通知他家在线并私发防透视全量快照。
      */
     fun handleReconnect(
-        actor: MjRoomActor,
-        request: MjRoomPlayerReconnectAsk,
+        mjRoomActor: MjRoomActor,
+        mjRoomPlayerReconnectAsk: MjRoomPlayerReconnectAsk,
     ): MjRoomPlayerReconnectAnswer {
         // 1. 校验房间状态并定位重连玩家，刷新其 Game 节点与在线状态
-        if (!actor.hasState() || actor.state.finished) {
+        if (!mjRoomActor.hasState() || mjRoomActor.state.finished) {
             return MjRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
         }
-        val state = actor.state
-        val player = state.getPlayerById(request.playerId)
+        val state = mjRoomActor.state
+        val player = state.getPlayerById(mjRoomPlayerReconnectAsk.playerId)
             ?: return MjRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
 
-        player.gameNodeId = NodeId(request.newGameNodeId)
-        player.brief = request.latestBrief
+        player.gameNodeId = NodeId(mjRoomPlayerReconnectAsk.newGameNodeId)
+        player.brief = mjRoomPlayerReconnectAsk.latestBrief
         player.online = true
 
         // 2. 自动解除托管并在轮到本人出牌时重排人工出牌倒计时
@@ -236,7 +236,7 @@ object MjRoomLifecycleManager : IService {
         }
 
         postGamePushToPlayer(player, buildSnapshotForPlayer(state, player))
-        logger.info { "麻将玩家重连成功: roomId=${state.roomId}, playerId=${request.playerId}, newGame=${request.newGameNodeId}" }
+        logger.info { "麻将玩家重连成功: roomId=${state.roomId}, playerId=${mjRoomPlayerReconnectAsk.playerId}, newGame=${mjRoomPlayerReconnectAsk.newGameNodeId}" }
         return MjRoomPlayerReconnectAnswer.newBuilder().setOk(true).setCode(ErrorCode.ErrOk).build()
     }
 
@@ -244,15 +244,15 @@ object MjRoomLifecycleManager : IService {
      功能：处理玩家断线离线：标记离线、广播他家并切入托管代打。
      */
     fun handleOffline(
-        actor: MjRoomActor,
-        request: MjRoomPlayerOfflineAsk,
+        mjRoomActor: MjRoomActor,
+        mjRoomPlayerOfflineAsk: MjRoomPlayerOfflineAsk,
     ): MjRoomPlayerOfflineAnswer {
         // 1. 校验房间未结束并定位离线玩家，标记其离线状态
-        if (!actor.hasState() || actor.state.finished) {
+        if (!mjRoomActor.hasState() || mjRoomActor.state.finished) {
             return MjRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
         }
-        val state = actor.state
-        val player = state.getPlayerById(request.playerId)
+        val state = mjRoomActor.state
+        val player = state.getPlayerById(mjRoomPlayerOfflineAsk.playerId)
             ?: return MjRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.MjRoomNotFound).build()
 
         player.online = false
@@ -270,7 +270,7 @@ object MjRoomLifecycleManager : IService {
         }
 
         mjRoomTimerManager.setPlayerTrustee(state, player, enabled = true)
-        logger.info { "麻将玩家离线并切入托管: roomId=${state.roomId}, playerId=${request.playerId}" }
+        logger.info { "麻将玩家离线并切入托管: roomId=${state.roomId}, playerId=${mjRoomPlayerOfflineAsk.playerId}" }
         return MjRoomPlayerOfflineAnswer.newBuilder().setOk(true).setCode(ErrorCode.ErrOk).build()
     }
 
@@ -280,13 +280,13 @@ object MjRoomLifecycleManager : IService {
     fun handleRoomChatSend(
         state: MjRoomActorState,
         playerId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
         // 1. 校验发言玩家是否在房内以及聊天内容非空与长度限制
         val player = state.getPlayerById(playerId)
             ?: return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
 
-        val content = request.content.trim()
+        val content = chatSendReq.content.trim()
         if (content.isEmpty()) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
         }
@@ -295,7 +295,7 @@ object MjRoomLifecycleManager : IService {
         }
 
         // 2. 构建聊天消息并写入定长近期聊天记录队列
-        val chatMsg = ChatMessage.newBuilder()
+        val chatMessage = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
             .setSenderId(playerId)
@@ -305,13 +305,13 @@ object MjRoomLifecycleManager : IService {
             .setTimestamp(GameClock.nowMillis())
             .build()
 
-        state.recentChats.addLast(chatMsg)
+        state.recentChats.addLast(chatMessage)
         while (state.recentChats.size > ChatConfigModule.chatHistoryLimit) {
             state.recentChats.removeFirst()
         }
 
         // 3. 向全桌在线玩家广播消息并返回成功
-        val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
+        val push = ChatMessagePush.newBuilder().setMessage(chatMessage).build()
         broadcastToOnlinePlayers(state, push)
         return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -393,14 +393,14 @@ object MjRoomLifecycleManager : IService {
      功能：结束麻将牌局，注册 onClose 异步执行两阶段豆子守恒结算、归档 DbMjReplay 与终局广播，随后关闭 Actor。
      */
     fun finishGame(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         endType: MjEndType,
         loserSeat: Int,
         winningTile: Int,
         winnerSeat2EvalMap: Map<Int, MjHuEvalResult>,
     ) {
         // 1. 幂等标记对局结束、清理响应窗口与回合计时器并记录终局时间
-        val state = actor.state
+        val state = mjRoomActor.state
         if (state.finished) {
             return
         }
@@ -412,7 +412,7 @@ object MjRoomLifecycleManager : IService {
         val endedAt = GameClock.now()
 
         // 2. 注册 onClose 结算归档钩子并触发关闭麻将房间 Actor
-        actor.onClose {
+        mjRoomActor.onClose {
             settleAndArchiveFinishedRoom(
                 state = state,
                 endType = endType,
@@ -422,7 +422,7 @@ object MjRoomLifecycleManager : IService {
                 endedAt = endedAt,
             )
         }
-        actor.close()
+        mjRoomActor.close()
     }
 
     /*
@@ -660,7 +660,7 @@ object MjRoomLifecycleManager : IService {
         }
 
         val orderedDetails = orderedPlayers.mapNotNull { seat2SettleDetailMap[it.seat] }
-        val maxMultInGame = orderedDetails.maxOfOrNull { it.finalMultiplier } ?: 0
+        val maxMultiplierInGame = orderedDetails.maxOfOrNull { it.finalMultiplier } ?: 0
 
         // 2. 归档 DbMjReplay（带重试）
         val finishedReplay = DbMjReplay(
@@ -671,7 +671,7 @@ object MjRoomLifecycleManager : IService {
             endedAt = endedAt,
             dealerSeat = state.dealerSeat,
             endType = endType.number,
-            maxMultiplier = maxMultInGame,
+            maxMultiplier = maxMultiplierInGame,
             initialWallCount = state.initialWallCount,
             players = orderedDetails.map { detail ->
                 MjReplayParticipant(
@@ -710,7 +710,7 @@ object MjRoomLifecycleManager : IService {
 
         logger.info {
             "麻将终局结算完成: roomId=${state.roomId}, replayId=${state.replayId}, " +
-                "endType=$endType, loserSeat=$loserSeat, winners=${winnerSeat2EvalMap.keys}, maxMult=$maxMultInGame"
+                "endType=$endType, loserSeat=$loserSeat, winners=${winnerSeat2EvalMap.keys}, maxMult=$maxMultiplierInGame"
         }
     }
 
@@ -730,7 +730,7 @@ object MjRoomLifecycleManager : IService {
         // 1. 远程调用玩家所在 Game 节点执行实扣/加豆与战绩结算
         val totalFan = evalResult?.totalFan ?: 0
         val finalMultiplier = evalResult?.finalMultiplier ?: 0
-        val settleResp = Cluster.callGame(player.gameNodeId) { stub ->
+        val settleAnswer = Cluster.callGame(player.gameNodeId) { stub ->
             stub.notifyMjGameSettle(
                 GameMjSettleAsk.newBuilder()
                     .setPlayerId(player.playerId)
@@ -754,11 +754,11 @@ object MjRoomLifecycleManager : IService {
         val newBeans: Long
         val newScore: Int
         val bankrupt: Boolean
-        if (settleResp != null && settleResp.ok) {
-            actualDelta = settleResp.actualBeansDelta
-            newBeans = settleResp.newBeans
-            newScore = settleResp.newScore
-            bankrupt = settleResp.bankrupt
+        if (settleAnswer != null && settleAnswer.ok) {
+            actualDelta = settleAnswer.actualBeansDelta
+            newBeans = settleAnswer.newBeans
+            newScore = settleAnswer.newScore
+            bankrupt = settleAnswer.bankrupt
         } else if (plannedBeansDelta < 0L) {
             val plannedDeduct = -plannedBeansDelta
             val fallbackDeduct = minOf(player.brief.beans.coerceAtLeast(0L), plannedDeduct)
@@ -802,11 +802,11 @@ object MjRoomLifecycleManager : IService {
             try {
                 mjReplayArchiveService.archiveFinishedGame(finishedReplay)
                 return
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (exception: Exception) {
                 // 2. 记录失败日志并在未达上限时按线性退避延迟重试
-                logger.error(failure) { "麻将回放归档失败: replayId=${finishedReplay._id}, attempt=$attempt" }
+                logger.error(exception) { "麻将回放归档失败: replayId=${finishedReplay._id}, attempt=$attempt" }
                 if (attempt < 3) {
                     delay(250L * attempt)
                 }

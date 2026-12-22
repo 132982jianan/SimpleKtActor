@@ -72,10 +72,10 @@ object FishPathMathManager : IService {
     /*
      功能：根据座位锚点与发射角度计算炮口前沿子弹出生坐标。
      */
-    fun computeBarrelTip(seat: Int, angleRad: Double): FishPoint2D {
+    fun computeBarrelTip(seat: Int, angleRadians: Double): FishPoint2D {
         val anchor = getSeatAnchor(seat)
-        val tipX = (anchor.x + cos(angleRad) * BARREL_LENGTH).coerceIn(4.0, CANVAS_WIDTH - 4.0)
-        val tipY = (anchor.y + sin(angleRad) * BARREL_LENGTH).coerceIn(4.0, CANVAS_HEIGHT - 4.0)
+        val tipX = (anchor.x + cos(angleRadians) * BARREL_LENGTH).coerceIn(4.0, CANVAS_WIDTH - 4.0)
+        val tipY = (anchor.y + sin(angleRadians) * BARREL_LENGTH).coerceIn(4.0, CANVAS_HEIGHT - 4.0)
         return FishPoint2D(tipX, tipY)
     }
 
@@ -93,8 +93,8 @@ object FishPathMathManager : IService {
      功能：在给定运动时间轴 motionTimeMs 处对鱼的确定性参数路径求值，返回当前逻辑坐标。
      */
     fun evaluateFishPosition(fish: FishEntityState, motionTimeMs: Long): FishPoint2D {
-        val rawU = computeProgress(fish, motionTimeMs)
-        val progress = rawU.coerceIn(0.0, 1.0)
+        val rawProgress = computeProgress(fish, motionTimeMs)
+        val progress = rawProgress.coerceIn(0.0, 1.0)
         return evaluatePathPosition(fish.pathType, fish.points, fish.params, progress)
     }
 
@@ -108,18 +108,18 @@ object FishPathMathManager : IService {
         progress: Double,
     ): FishPoint2D {
         // 1. 将路径进度参数钳制到 [0, 1] 区间
-        val u = progress.coerceIn(0.0, 1.0)
+        val clampedProgress = progress.coerceIn(0.0, 1.0)
         // 2. 按路径类型（直线/三次贝塞尔/正弦波/圆弧）代入参数方程求值
         return when (pathType) {
             FishPathType.FishPathLinear -> {
                 if (points.size < 2) {
                     points.firstOrNull() ?: FishPoint2D(0.0, 0.0)
                 } else {
-                    val p0 = points[0]
-                    val p1 = points[1]
+                    val startPoint = points[0]
+                    val endPoint = points[1]
                     FishPoint2D(
-                        x = (1.0 - u) * p0.x + u * p1.x,
-                        y = (1.0 - u) * p0.y + u * p1.y,
+                        x = (1.0 - clampedProgress) * startPoint.x + clampedProgress * endPoint.x,
+                        y = (1.0 - clampedProgress) * startPoint.y + clampedProgress * endPoint.y,
                     )
                 }
             }
@@ -127,18 +127,18 @@ object FishPathMathManager : IService {
                 if (points.size < 4) {
                     points.firstOrNull() ?: FishPoint2D(0.0, 0.0)
                 } else {
-                    val p0 = points[0]
-                    val p1 = points[1]
-                    val p2 = points[2]
-                    val p3 = points[3]
-                    val inv = 1.0 - u
-                    val inv2 = inv * inv
-                    val inv3 = inv2 * inv
-                    val u2 = u * u
-                    val u3 = u2 * u
+                    val point0 = points[0]
+                    val point1 = points[1]
+                    val point2 = points[2]
+                    val point3 = points[3]
+                    val inverse = 1.0 - clampedProgress
+                    val inverseSquared = inverse * inverse
+                    val inverseCubed = inverseSquared * inverse
+                    val progressSquared = clampedProgress * clampedProgress
+                    val progressCubed = progressSquared * clampedProgress
                     FishPoint2D(
-                        x = inv3 * p0.x + 3.0 * inv2 * u * p1.x + 3.0 * inv * u2 * p2.x + u3 * p3.x,
-                        y = inv3 * p0.y + 3.0 * inv2 * u * p1.y + 3.0 * inv * u2 * p2.y + u3 * p3.y,
+                        x = inverseCubed * point0.x + 3.0 * inverseSquared * clampedProgress * point1.x + 3.0 * inverse * progressSquared * point2.x + progressCubed * point3.x,
+                        y = inverseCubed * point0.y + 3.0 * inverseSquared * clampedProgress * point1.y + 3.0 * inverse * progressSquared * point2.y + progressCubed * point3.y,
                     )
                 }
             }
@@ -146,13 +146,13 @@ object FishPathMathManager : IService {
                 if (points.size < 2) {
                     points.firstOrNull() ?: FishPoint2D(0.0, 0.0)
                 } else {
-                    val p0 = points[0]
-                    val p1 = points[1]
-                    val dx = p1.x - p0.x
-                    val dy = p1.y - p0.y
+                    val startPoint = points[0]
+                    val endPoint = points[1]
+                    val dx = endPoint.x - startPoint.x
+                    val dy = endPoint.y - startPoint.y
                     val length = hypot(dx, dy)
-                    val baseX = p0.x + u * dx
-                    val baseY = p0.y + u * dy
+                    val baseX = startPoint.x + clampedProgress * dx
+                    val baseY = startPoint.y + clampedProgress * dy
                     if (length < 1e-6) {
                         FishPoint2D(baseX, baseY)
                     } else {
@@ -161,7 +161,7 @@ object FishPathMathManager : IService {
                         val amplitude = params.getOrElse(0) { 40.0 }
                         val frequency = params.getOrElse(1) { 2.0 }
                         val phase = params.getOrElse(2) { 0.0 }
-                        val waveOffset = amplitude * sin(2.0 * PI * frequency * u + phase)
+                        val waveOffset = amplitude * sin(2.0 * PI * frequency * clampedProgress + phase)
                         FishPoint2D(
                             x = baseX + normalX * waveOffset,
                             y = baseY + normalY * waveOffset,
@@ -174,7 +174,7 @@ object FishPathMathManager : IService {
                 val radius = params.getOrElse(0) { 220.0 }
                 val startAngle = params.getOrElse(1) { 0.0 }
                 val sweepAngle = params.getOrElse(2) { 2.0 * PI }
-                val theta = startAngle + u * sweepAngle
+                val theta = startAngle + clampedProgress * sweepAngle
                 FishPoint2D(
                     x = center.x + radius * cos(theta),
                     y = center.y + radius * sin(theta),
@@ -196,18 +196,18 @@ object FishPathMathManager : IService {
         cy: Double,
     ): Double {
         // 1. 计算线段向量及长度平方，退化为单点时直接返回点到点距离平方
-        val abx = bx - ax
-        val aby = by - ay
-        val abLenSq = abx * abx + aby * aby
-        if (abLenSq <= 1e-9) {
+        val segmentDeltaX = bx - ax
+        val segmentDeltaY = by - ay
+        val segmentLengthSquared = segmentDeltaX * segmentDeltaX + segmentDeltaY * segmentDeltaY
+        if (segmentLengthSquared <= 1e-9) {
             val dx = cx - ax
             val dy = cy - ay
             return dx * dx + dy * dy
         }
         // 2. 将点 C 投影到线段 AB 上并钳制参数 t ∈ [0, 1]，求到最近点的距离平方
-        val t = (((cx - ax) * abx + (cy - ay) * aby) / abLenSq).coerceIn(0.0, 1.0)
-        val closestX = ax + t * abx
-        val closestY = ay + t * aby
+        val projectionFactor = (((cx - ax) * segmentDeltaX + (cy - ay) * segmentDeltaY) / segmentLengthSquared).coerceIn(0.0, 1.0)
+        val closestX = ax + projectionFactor * segmentDeltaX
+        val closestY = ay + projectionFactor * segmentDeltaY
         val dx = cx - closestX
         val dy = cy - closestY
         return dx * dx + dy * dy

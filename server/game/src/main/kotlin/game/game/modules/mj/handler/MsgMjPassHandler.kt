@@ -13,7 +13,7 @@ class MsgMjPassHandler : AbsPlayerRequestHandler<Player, MjPassReq>() {
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjPassReq) {
+    override suspend fun handlePlayerRequest(player: Player, mjPassReq: MjPassReq) {
         mjService.handleMjPass(player)
     }
 }

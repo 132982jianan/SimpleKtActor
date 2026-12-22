@@ -75,22 +75,22 @@ class SlgRegionService : IService {
     /*
      功能：将联盟集结成员的汇合部队派发到对应出发分块。
      */
-    suspend fun dispatchRallyJoinMarch(ask: SlgCreateMarchAsk): SlgCreateMarchAnswer? {
-        val (rx, ry) = resolveRegionCoord(ask.fromX, ask.fromY)
+    suspend fun dispatchRallyJoinMarch(slgCreateMarchAsk: SlgCreateMarchAsk): SlgCreateMarchAnswer? {
+        val (regionX, regionY) = resolveRegionCoord(slgCreateMarchAsk.fromX, slgCreateMarchAsk.fromY)
         return actorManagerService.callProto<SlgRegionActorId, SlgCreateMarchAsk, SlgCreateMarchAnswer>(
-            SlgRegionActorId(ask.mapId, rx, ry),
-            ask,
+            SlgRegionActorId(slgCreateMarchAsk.mapId, regionX, regionY),
+            slgCreateMarchAsk,
         )
     }
 
     /*
      功能：将联盟集结合军后的主大军派发到出发分块。
      */
-    suspend fun dispatchRallyMainArmy(ask: SlgCreateMarchAsk): SlgCreateMarchAnswer? {
-        val (rx, ry) = resolveRegionCoord(ask.fromX, ask.fromY)
+    suspend fun dispatchRallyMainArmy(slgCreateMarchAsk: SlgCreateMarchAsk): SlgCreateMarchAnswer? {
+        val (regionX, regionY) = resolveRegionCoord(slgCreateMarchAsk.fromX, slgCreateMarchAsk.fromY)
         return actorManagerService.callProto<SlgRegionActorId, SlgCreateMarchAsk, SlgCreateMarchAnswer>(
-            SlgRegionActorId(ask.mapId, rx, ry),
-            ask,
+            SlgRegionActorId(slgCreateMarchAsk.mapId, regionX, regionY),
+            slgCreateMarchAsk,
         )
     }
 
@@ -98,15 +98,15 @@ class SlgRegionService : IService {
      功能：强制召回指定部队（例如集结迟到自动返城或 KvK 清场）。
      */
     suspend fun forceRecallTroop(mapId: Int, playerId: Long, troopId: Long) {
-        val grid = SlgConfigModule.regionGridCount
-        val ask = SlgRecallMarchAsk.newBuilder()
+        val regionGridCount = SlgConfigModule.regionGridCount
+        val slgRecallMarchAsk = SlgRecallMarchAsk.newBuilder()
             .setMapId(mapId)
             .setPlayerId(playerId)
             .setTroopId(troopId)
             .build()
-        for (ry in 0 until grid) {
-            for (rx in 0 until grid) {
-                actorManagerService.postProto(SlgRegionActorId(mapId, rx, ry), ask)
+        for (regionY in 0 until regionGridCount) {
+            for (regionX in 0 until regionGridCount) {
+                actorManagerService.postProto(SlgRegionActorId(mapId, regionX, regionY), slgRecallMarchAsk)
             }
         }
     }
@@ -116,15 +116,15 @@ class SlgRegionService : IService {
      */
     suspend fun callAllRegionsShutdown(mapId: Int, reason: String) {
         // 1. 获取分块网格维度并构造停服刷盘请求
-        val grid = SlgConfigModule.regionGridCount
-        val ask = SlgRegionShutdownAsk.newBuilder().setReason(reason).build()
+        val regionGridCount = SlgConfigModule.regionGridCount
+        val slgRegionShutdownAsk = SlgRegionShutdownAsk.newBuilder().setReason(reason).build()
         // 2. 遍历全部 RegionActor 依次同步调用停服刷盘
-        for (ry in 0 until grid) {
-            for (rx in 0 until grid) {
+        for (regionY in 0 until regionGridCount) {
+            for (regionX in 0 until regionGridCount) {
                 runCatching {
                     actorManagerService.callProto<SlgRegionActorId, SlgRegionShutdownAsk, SlgRegionShutdownAnswer>(
-                        SlgRegionActorId(mapId, rx, ry),
-                        ask,
+                        SlgRegionActorId(mapId, regionX, regionY),
+                        slgRegionShutdownAsk,
                     )
                 }
             }
@@ -134,141 +134,162 @@ class SlgRegionService : IService {
     /*
      功能：处理 SlgRegionActor 2Hz 节拍。
      */
-    suspend fun handleRegionTick(actor: SlgRegionActor, ask: SlgRegionTickAsk) {
-        regionManager.handleRegionTick(actor, ask)
+    suspend fun handleRegionTick(slgRegionActor: SlgRegionActor, slgRegionTickAsk: SlgRegionTickAsk) {
+        regionManager.handleRegionTick(slgRegionActor, slgRegionTickAsk)
     }
 
     /*
      功能：处理 SlgRegionActor 停服刷盘。
      */
-    suspend fun handleRegionShutdown(actor: SlgRegionActor, ask: SlgRegionShutdownAsk) {
-        regionManager.handleRegionShutdown(actor, ask)
+    suspend fun handleRegionShutdown(slgRegionActor: SlgRegionActor, slgRegionShutdownAsk: SlgRegionShutdownAsk) {
+        regionManager.handleRegionShutdown(slgRegionActor, slgRegionShutdownAsk)
     }
 
     /*
      功能：处理跨区部队无锁交接。
      */
-    fun handleTroopHandover(actor: SlgRegionActor, ask: SlgTroopHandoverAsk) {
-        regionManager.handleTroopHandover(actor, ask)
+    fun handleTroopHandover(slgRegionActor: SlgRegionActor, slgTroopHandoverAsk: SlgTroopHandoverAsk) {
+        regionManager.handleTroopHandover(slgRegionActor, slgTroopHandoverAsk)
     }
 
     /*
      功能：处理穿格行军线同步。
      */
-    fun handleLineSegmentSync(actor: SlgRegionActor, ask: SlgLineSegmentSyncAsk) {
-        regionManager.handleLineSegmentSync(actor, ask)
+    fun handleLineSegmentSync(slgRegionActor: SlgRegionActor, slgLineSegmentSyncAsk: SlgLineSegmentSyncAsk) {
+        regionManager.handleLineSegmentSync(slgRegionActor, slgLineSegmentSyncAsk)
     }
 
     /*
      功能：处理视口订阅。
      */
-    fun handleSubscribeViewport(actor: SlgRegionActor, ask: SlgSubscribeViewportAsk): SlgSubscribeViewportAnswer {
-        return regionManager.handleSubscribeViewport(actor, ask)
+    fun handleSubscribeViewport(
+        slgRegionActor: SlgRegionActor,
+        slgSubscribeViewportAsk: SlgSubscribeViewportAsk,
+    ): SlgSubscribeViewportAnswer {
+        return regionManager.handleSubscribeViewport(slgRegionActor, slgSubscribeViewportAsk)
     }
 
     /*
      功能：处理视口退订。
      */
-    fun handleUnsubscribeViewport(actor: SlgRegionActor, ask: SlgUnsubscribeViewportAsk): SlgUnsubscribeViewportAnswer {
-        return regionManager.handleUnsubscribeViewport(actor, ask)
+    fun handleUnsubscribeViewport(
+        slgRegionActor: SlgRegionActor,
+        slgUnsubscribeViewportAsk: SlgUnsubscribeViewportAsk,
+    ): SlgUnsubscribeViewportAnswer {
+        return regionManager.handleUnsubscribeViewport(slgRegionActor, slgUnsubscribeViewportAsk)
     }
 
     /*
      功能：处理静态实体详情查询。
      */
-    fun handleGetObjDetail(actor: SlgRegionActor, ask: SlgGetObjDetailAsk): SlgGetObjDetailAnswer {
-        return regionManager.handleGetObjDetail(actor, ask)
+    fun handleGetObjDetail(slgRegionActor: SlgRegionActor, slgGetObjDetailAsk: SlgGetObjDetailAsk): SlgGetObjDetailAnswer {
+        return regionManager.handleGetObjDetail(slgRegionActor, slgGetObjDetailAsk)
     }
 
     /*
      功能：处理分块雷达搜索。
      */
-    fun handleSearchInRegion(actor: SlgRegionActor, ask: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
-        return regionManager.handleSearchInRegion(actor, ask)
+    fun handleSearchInRegion(slgRegionActor: SlgRegionActor, slgSearchMapObjAsk: SlgSearchMapObjAsk): SlgSearchMapObjAnswer {
+        return regionManager.handleSearchInRegion(slgRegionActor, slgSearchMapObjAsk)
     }
 
     /*
      功能：处理建城。
      */
-    suspend fun handleSpawnCity(actor: SlgRegionActor, ask: SlgSpawnCityAsk): SlgSpawnCityAnswer {
-        return regionManager.handleSpawnCity(actor, ask)
+    suspend fun handleSpawnCity(slgRegionActor: SlgRegionActor, slgSpawnCityAsk: SlgSpawnCityAsk): SlgSpawnCityAnswer {
+        return regionManager.handleSpawnCity(slgRegionActor, slgSpawnCityAsk)
     }
 
     /*
      功能：处理迁服摘城。
      */
-    suspend fun handleRemoveCity(actor: SlgRegionActor, ask: SlgRemoveCityForMigrateAsk): SlgRemoveCityForMigrateAnswer {
-        return regionManager.handleRemoveCity(actor, ask)
+    suspend fun handleRemoveCity(
+        slgRegionActor: SlgRegionActor,
+        slgRemoveCityForMigrateAsk: SlgRemoveCityForMigrateAsk,
+    ): SlgRemoveCityForMigrateAnswer {
+        return regionManager.handleRemoveCity(slgRegionActor, slgRemoveCityForMigrateAsk)
     }
 
     /*
      功能：处理跨服虚影保护态切换。
      */
-    suspend fun handleToggleCrossShadow(actor: SlgRegionActor, ask: SlgToggleCrossShadowAsk): SlgToggleCrossShadowAnswer {
-        return regionManager.handleToggleCrossShadow(actor, ask)
+    suspend fun handleToggleCrossShadow(
+        slgRegionActor: SlgRegionActor,
+        slgToggleCrossShadowAsk: SlgToggleCrossShadowAsk,
+    ): SlgToggleCrossShadowAnswer {
+        return regionManager.handleToggleCrossShadow(slgRegionActor, slgToggleCrossShadowAsk)
     }
 
     /*
      功能：处理同分块迁城。
      */
-    suspend fun handleRelocateCityInRegion(actor: SlgRegionActor, ask: SlgRelocateCityAsk): SlgRelocateCityAnswer {
-        return regionManager.handleRelocateCityInRegion(actor, ask)
+    suspend fun handleRelocateCityInRegion(
+        slgRegionActor: SlgRegionActor,
+        slgRelocateCityAsk: SlgRelocateCityAsk,
+    ): SlgRelocateCityAnswer {
+        return regionManager.handleRelocateCityInRegion(slgRegionActor, slgRelocateCityAsk)
     }
 
     /*
      功能：处理主城状态与在途部队联盟归属同步。
      */
-    suspend fun handleSyncCityState(actor: SlgRegionActor, ask: SlgSyncCityStateAsk): SlgSyncCityStateAnswer {
-        return regionManager.handleSyncCityState(actor, ask)
+    suspend fun handleSyncCityState(
+        slgRegionActor: SlgRegionActor,
+        slgSyncCityStateAsk: SlgSyncCityStateAsk,
+    ): SlgSyncCityStateAnswer {
+        return regionManager.handleSyncCityState(slgRegionActor, slgSyncCityStateAsk)
     }
 
     /*
      功能：处理创建出征行军。
      */
-    suspend fun handleCreateMarch(actor: SlgRegionActor, ask: SlgCreateMarchAsk): SlgCreateMarchAnswer {
-        return regionManager.handleCreateMarch(actor, ask)
+    suspend fun handleCreateMarch(slgRegionActor: SlgRegionActor, slgCreateMarchAsk: SlgCreateMarchAsk): SlgCreateMarchAnswer {
+        return regionManager.handleCreateMarch(slgRegionActor, slgCreateMarchAsk)
     }
 
     /*
      功能：处理斥候侦查。
      */
-    suspend fun handleCreateScout(actor: SlgRegionActor, ask: SlgCreateScoutAsk): SlgCreateScoutAnswer {
-        return regionManager.handleCreateScout(actor, ask)
+    suspend fun handleCreateScout(slgRegionActor: SlgRegionActor, slgCreateScoutAsk: SlgCreateScoutAsk): SlgCreateScoutAnswer {
+        return regionManager.handleCreateScout(slgRegionActor, slgCreateScoutAsk)
     }
 
     /*
      功能：处理中途改道/拉扯。
      */
-    fun handleRedirectMarch(actor: SlgRegionActor, ask: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
-        return regionManager.handleRedirectMarch(actor, ask)
+    fun handleRedirectMarch(slgRegionActor: SlgRegionActor, slgRedirectMarchAsk: SlgRedirectMarchAsk): SlgRedirectMarchAnswer {
+        return regionManager.handleRedirectMarch(slgRegionActor, slgRedirectMarchAsk)
     }
 
     /*
      功能：处理行军加速。
      */
-    fun handleSpeedupMarch(actor: SlgRegionActor, ask: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
-        return regionManager.handleSpeedupMarch(actor, ask)
+    fun handleSpeedupMarch(slgRegionActor: SlgRegionActor, slgSpeedupMarchAsk: SlgSpeedupMarchAsk): SlgSpeedupMarchAnswer {
+        return regionManager.handleSpeedupMarch(slgRegionActor, slgSpeedupMarchAsk)
     }
 
     /*
      功能：处理撤军或脱战。
      */
-    suspend fun handleRecallMarch(actor: SlgRegionActor, ask: SlgRecallMarchAsk): SlgRecallMarchAnswer {
-        return regionManager.handleRecallMarch(actor, ask)
+    suspend fun handleRecallMarch(slgRegionActor: SlgRegionActor, slgRecallMarchAsk: SlgRecallMarchAsk): SlgRecallMarchAnswer {
+        return regionManager.handleRecallMarch(slgRegionActor, slgRecallMarchAsk)
     }
 
     /*
      功能：处理放置联盟旗帜/要塞。
      */
-    suspend fun handleBuildGuildFlag(actor: SlgRegionActor, ask: SlgBuildGuildFlagAsk): SlgBuildGuildFlagAnswer {
-        return regionManager.handleBuildGuildFlag(actor, ask)
+    suspend fun handleBuildGuildFlag(
+        slgRegionActor: SlgRegionActor,
+        slgBuildGuildFlagAsk: SlgBuildGuildFlagAsk,
+    ): SlgBuildGuildFlagAnswer {
+        return regionManager.handleBuildGuildFlag(slgRegionActor, slgBuildGuildFlagAsk)
     }
 
     /*
      功能：处理战斗帧广播与战毕结算回写。
      */
-    suspend fun handleBattleUpdate(actor: SlgRegionActor, ask: SlgRegionBattleUpdateAsk) {
-        regionManager.handleBattleUpdate(actor, ask)
+    suspend fun handleBattleUpdate(slgRegionActor: SlgRegionActor, slgRegionBattleUpdateAsk: SlgRegionBattleUpdateAsk) {
+        regionManager.handleBattleUpdate(slgRegionActor, slgRegionBattleUpdateAsk)
     }
 
     /*
@@ -276,9 +297,9 @@ class SlgRegionService : IService {
      */
     fun resolveRegionCoord(worldX: Int, worldY: Int): Pair<Int, Int> {
         val regionSize = SlgConfigModule.regionSize
-        val grid = SlgConfigModule.regionGridCount
-        val rx = (worldX / regionSize).coerceIn(0, grid - 1)
-        val ry = (worldY / regionSize).coerceIn(0, grid - 1)
-        return rx to ry
+        val regionGridCount = SlgConfigModule.regionGridCount
+        val regionX = (worldX / regionSize).coerceIn(0, regionGridCount - 1)
+        val regionY = (worldY / regionSize).coerceIn(0, regionGridCount - 1)
+        return regionX to regionY
     }
 }

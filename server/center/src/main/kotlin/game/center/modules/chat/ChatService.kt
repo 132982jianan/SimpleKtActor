@@ -33,29 +33,29 @@ object ChatService : IService {
      功能：按频道读取本服世界聊天、跨服战区聊天或指定私聊会话的最近消息。
      */
     suspend fun handleChatHistory(
-        actor: ChatActor,
-        ask: CenterChatHistoryAsk,
+        chatActor: ChatActor,
+        centerChatHistoryAsk: CenterChatHistoryAsk,
     ): CenterChatHistoryAnswer {
-        val response = chatActorManager.handleChatHistory(actor, ask.playerId, ask.request)
-        return CenterChatHistoryAnswer.newBuilder().setResponse(response).build()
+        val chatHistoryResp = chatActorManager.handleChatHistory(chatActor, centerChatHistoryAsk.playerId, centerChatHistoryAsk.request)
+        return CenterChatHistoryAnswer.newBuilder().setResponse(chatHistoryResp).build()
     }
 
     /*
      功能：校验频道和发送内容，保存聊天记录并推送给接收玩家。
      */
     suspend fun handleChatSend(
-        actor: ChatActor,
-        ask: CenterChatSendAsk,
+        chatActor: ChatActor,
+        centerChatSendAsk: CenterChatSendAsk,
     ): CenterChatSendAnswer {
-        val response = chatActorManager.handleChatSend(actor, ask.playerId, ask.request)
-        return CenterChatSendAnswer.newBuilder().setResponse(response).build()
+        val chatSendResp = chatActorManager.handleChatSend(chatActor, centerChatSendAsk.playerId, centerChatSendAsk.request)
+        return CenterChatSendAnswer.newBuilder().setResponse(chatSendResp).build()
     }
 
     /*
      功能：将读取世界或私聊聊天历史交给 ChatActor 串行处理。
      */
-    suspend fun callChatActorHistory(request: CenterChatHistoryAsk): CenterChatHistoryAnswer {
-        return actorManagerService.callProto(ChatActorId, request)
+    suspend fun callChatActorHistory(centerChatHistoryAsk: CenterChatHistoryAsk): CenterChatHistoryAnswer {
+        return actorManagerService.callProto(ChatActorId, centerChatHistoryAsk)
             ?: CenterChatHistoryAnswer.newBuilder()
                 .setResponse(ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()
@@ -64,8 +64,8 @@ object ChatService : IService {
     /*
      功能：将发送世界或私聊聊天消息交给 ChatActor 串行处理。
      */
-    suspend fun callChatActorSend(request: CenterChatSendAsk): CenterChatSendAnswer {
-        return actorManagerService.callProto(ChatActorId, request)
+    suspend fun callChatActorSend(centerChatSendAsk: CenterChatSendAsk): CenterChatSendAnswer {
+        return actorManagerService.callProto(ChatActorId, centerChatSendAsk)
             ?: CenterChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy))
                 .build()

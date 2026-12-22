@@ -13,7 +13,7 @@ class MsgFriendDeleteHandler : AbsPlayerRequestHandler<Player, FriendDeleteReq>(
     private val friendService: FriendService
         get() = SingletonFactory.getInst(FriendService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: FriendDeleteReq) {
-        friendService.handleFriendDelete(player, request)
+    override suspend fun handlePlayerRequest(player: Player, friendDeleteReq: FriendDeleteReq) {
+        friendService.handleFriendDelete(player, friendDeleteReq)
     }
 }

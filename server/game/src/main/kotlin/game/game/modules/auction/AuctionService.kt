@@ -29,47 +29,47 @@ object AuctionService : IService {
         eventService.register(PlayerLoginAfterSyncEventData::class.java, this, ::onPlayerLoginAfterSync)
     }
 
-    private suspend fun onPlayerLoginAfterSync(eventData: PlayerLoginAfterSyncEventData) {
-        if (eventData.login) {
-            auctionManager.handleLoginClaimPendingPayout(eventData.player)
+    private suspend fun onPlayerLoginAfterSync(playerLoginAfterSyncEventData: PlayerLoginAfterSyncEventData) {
+        if (playerLoginAfterSyncEventData.login) {
+            auctionManager.handleLoginClaimPendingPayout(playerLoginAfterSyncEventData.player)
         }
     }
 
     /*
      功能：处理客户端查询拍卖市场、我的挂单与公共成交记录请求。
      */
-    suspend fun handleAuctionList(player: Player, request: AuctionListReq) {
-        auctionManager.handleAuctionList(player, request)
+    suspend fun handleAuctionList(player: Player, auctionListReq: AuctionListReq) {
+        auctionManager.handleAuctionList(player, auctionListReq)
     }
 
     /*
      功能：处理客户端上架积分商品请求，预扣积分并在 Center 失败时回滚。
      */
-    suspend fun handleAuctionCreate(player: Player, request: AuctionCreateReq) {
-        auctionManager.handleAuctionCreate(player, request)
+    suspend fun handleAuctionCreate(player: Player, auctionCreateReq: AuctionCreateReq) {
+        auctionManager.handleAuctionCreate(player, auctionCreateReq)
     }
 
     /*
      功能：处理客户端下架本人积分商品请求，确认移除后原路退回积分。
      */
-    suspend fun handleAuctionCancel(player: Player, request: AuctionCancelReq) {
-        auctionManager.handleAuctionCancel(player, request)
+    suspend fun handleAuctionCancel(player: Player, auctionCancelReq: AuctionCancelReq) {
+        auctionManager.handleAuctionCancel(player, auctionCancelReq)
     }
 
     /*
      功能：处理客户端一口价购买积分商品请求，预扣豆子并成交后发放等额积分。
      */
-    suspend fun handleAuctionBuy(player: Player, request: AuctionBuyReq) {
-        auctionManager.handleAuctionBuy(player, request)
+    suspend fun handleAuctionBuy(player: Player, auctionBuyReq: AuctionBuyReq) {
+        auctionManager.handleAuctionBuy(player, auctionBuyReq)
     }
 
     /*
      功能：在 PlayerActor 邮箱内处理 Center 推送的在线卖家成交自动到账收益。
      */
     suspend fun handleAuctionSellerPayout(
-        actor: PlayerActor,
-        ask: GameAuctionSellerPayoutAsk,
+        playerActor: PlayerActor,
+        gameAuctionSellerPayoutAsk: GameAuctionSellerPayoutAsk,
     ): GameAuctionSellerPayoutAnswer {
-        return auctionManager.handleAuctionSellerPayout(actor, ask)
+        return auctionManager.handleAuctionSellerPayout(playerActor, gameAuctionSellerPayoutAsk)
     }
 }

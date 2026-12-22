@@ -81,22 +81,22 @@ object MjRoomService : IService {
     /*
      功能：向 MjRoomActor 投递建房请求，创建纯内存四人麻将房间。
      */
-    suspend fun callMjRoomActorCreate(request: MjRoomCreateAsk): MjRoomCreateAnswer {
-        return mjRoomActorManager.callMjRoomActorCreate(request)
+    suspend fun callMjRoomActorCreate(mjRoomCreateAsk: MjRoomCreateAsk): MjRoomCreateAnswer {
+        return mjRoomActorManager.callMjRoomActorCreate(mjRoomCreateAsk)
     }
 
     /*
      功能：向 MjRoomActor 投递玩家断线重连请求。
      */
-    suspend fun callMjRoomActorPlayerReconnect(request: MjRoomPlayerReconnectAsk): MjRoomPlayerReconnectAnswer {
-        return mjRoomActorManager.callMjRoomActorPlayerReconnect(request)
+    suspend fun callMjRoomActorPlayerReconnect(mjRoomPlayerReconnectAsk: MjRoomPlayerReconnectAsk): MjRoomPlayerReconnectAnswer {
+        return mjRoomActorManager.callMjRoomActorPlayerReconnect(mjRoomPlayerReconnectAsk)
     }
 
     /*
      功能：向 MjRoomActor 投递玩家离线通知请求。
      */
-    suspend fun callMjRoomActorPlayerOffline(request: MjRoomPlayerOfflineAsk): MjRoomPlayerOfflineAnswer {
-        return mjRoomActorManager.callMjRoomActorPlayerOffline(request)
+    suspend fun callMjRoomActorPlayerOffline(mjRoomPlayerOfflineAsk: MjRoomPlayerOfflineAsk): MjRoomPlayerOfflineAnswer {
+        return mjRoomActorManager.callMjRoomActorPlayerOffline(mjRoomPlayerOfflineAsk)
     }
 
     /*
@@ -109,8 +109,8 @@ object MjRoomService : IService {
     /*
      功能：将麻将出牌请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorDiscard(request: MjRoomDiscardAsk): MjRoomDiscardAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorDiscard(mjRoomDiscardAsk: MjRoomDiscardAsk): MjRoomDiscardAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomDiscardAsk.roomId), mjRoomDiscardAsk)
             ?: MjRoomDiscardAnswer.newBuilder()
                 .setResponse(MjDiscardResp.newBuilder().setCode(ErrorCode.MjRoomNotFound))
                 .build()
@@ -119,8 +119,8 @@ object MjRoomService : IService {
     /*
      功能：将麻将吃牌请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorChi(request: MjRoomChiAsk): MjRoomChiAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorChi(mjRoomChiAsk: MjRoomChiAsk): MjRoomChiAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomChiAsk.roomId), mjRoomChiAsk)
             ?: MjRoomChiAnswer.newBuilder()
                 .setResponse(MjChiResp.newBuilder().setCode(ErrorCode.MjRoomNotFound))
                 .build()
@@ -129,8 +129,8 @@ object MjRoomService : IService {
     /*
      功能：将麻将碰牌请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorPeng(request: MjRoomPengAsk): MjRoomPengAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorPeng(mjRoomPengAsk: MjRoomPengAsk): MjRoomPengAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomPengAsk.roomId), mjRoomPengAsk)
             ?: MjRoomPengAnswer.newBuilder()
                 .setResponse(MjPengResp.newBuilder().setCode(ErrorCode.MjRoomNotFound))
                 .build()
@@ -139,8 +139,8 @@ object MjRoomService : IService {
     /*
      功能：将麻将杠牌请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorGang(request: MjRoomGangAsk): MjRoomGangAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorGang(mjRoomGangAsk: MjRoomGangAsk): MjRoomGangAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomGangAsk.roomId), mjRoomGangAsk)
             ?: MjRoomGangAnswer.newBuilder()
                 .setResponse(MjGangResp.newBuilder().setCode(ErrorCode.MjRoomNotFound))
                 .build()
@@ -149,8 +149,8 @@ object MjRoomService : IService {
     /*
      功能：将麻将胡牌请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorHu(request: MjRoomHuAsk): MjRoomHuAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorHu(mjRoomHuAsk: MjRoomHuAsk): MjRoomHuAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomHuAsk.roomId), mjRoomHuAsk)
             ?: MjRoomHuAnswer.newBuilder()
                 .setResponse(MjHuResp.newBuilder().setCode(ErrorCode.MjRoomNotFound))
                 .build()
@@ -159,8 +159,8 @@ object MjRoomService : IService {
     /*
      功能：将麻将过牌请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorPass(request: MjRoomPassAsk): MjRoomPassAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorPass(mjRoomPassAsk: MjRoomPassAsk): MjRoomPassAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomPassAsk.roomId), mjRoomPassAsk)
             ?: MjRoomPassAnswer.newBuilder()
                 .setResponse(MjPassResp.newBuilder().setCode(ErrorCode.MjRoomNotFound))
                 .build()
@@ -169,8 +169,8 @@ object MjRoomService : IService {
     /*
      功能：将麻将托管状态切换请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorTrustee(request: MjRoomTrusteeAsk): MjRoomTrusteeAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorTrustee(mjRoomTrusteeAsk: MjRoomTrusteeAsk): MjRoomTrusteeAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomTrusteeAsk.roomId), mjRoomTrusteeAsk)
             ?: MjRoomTrusteeAnswer.newBuilder()
                 .setResponse(MjTrusteeResp.newBuilder().setCode(ErrorCode.MjRoomNotFound))
                 .build()
@@ -179,8 +179,8 @@ object MjRoomService : IService {
     /*
      功能：将读取麻将房间聊天历史请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorChatHistory(request: MjRoomChatHistoryAsk): MjRoomChatHistoryAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorChatHistory(mjRoomChatHistoryAsk: MjRoomChatHistoryAsk): MjRoomChatHistoryAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomChatHistoryAsk.roomId), mjRoomChatHistoryAsk)
             ?: MjRoomChatHistoryAnswer.newBuilder()
                 .setResponse(ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom))
                 .build()
@@ -189,8 +189,8 @@ object MjRoomService : IService {
     /*
      功能：将发送麻将房间聊天消息请求交给对应 MjRoomActor 串行处理。
      */
-    suspend fun callMjRoomActorChatSend(request: MjRoomChatSendAsk): MjRoomChatSendAnswer {
-        return actorManagerService.callProto(MjRoomActorId(request.roomId), request)
+    suspend fun callMjRoomActorChatSend(mjRoomChatSendAsk: MjRoomChatSendAsk): MjRoomChatSendAnswer {
+        return actorManagerService.callProto(MjRoomActorId(mjRoomChatSendAsk.roomId), mjRoomChatSendAsk)
             ?: MjRoomChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom))
                 .build()
@@ -202,77 +202,77 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内初始化四家座位、洗牌发牌并开启首回合出牌倒计时。
      */
     suspend fun handleMjRoomCreate(
-        actor: MjRoomActor,
-        request: MjRoomCreateAsk,
+        mjRoomActor: MjRoomActor,
+        mjRoomCreateAsk: MjRoomCreateAsk,
     ): MjRoomCreateAnswer {
-        return mjRoomLifecycleManager.handleCreate(actor, request)
+        return mjRoomLifecycleManager.handleCreate(mjRoomActor, mjRoomCreateAsk)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内恢复重连玩家路由、解除托管并私发防透视全量快照。
      */
     fun handleMjRoomPlayerReconnect(
-        actor: MjRoomActor,
-        request: MjRoomPlayerReconnectAsk,
+        mjRoomActor: MjRoomActor,
+        mjRoomPlayerReconnectAsk: MjRoomPlayerReconnectAsk,
     ): MjRoomPlayerReconnectAnswer {
-        return mjRoomLifecycleManager.handleReconnect(actor, request)
+        return mjRoomLifecycleManager.handleReconnect(mjRoomActor, mjRoomPlayerReconnectAsk)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内标记玩家离线并开启托管代打。
      */
     fun handleMjRoomPlayerOffline(
-        actor: MjRoomActor,
-        request: MjRoomPlayerOfflineAsk,
+        mjRoomActor: MjRoomActor,
+        mjRoomPlayerOfflineAsk: MjRoomPlayerOfflineAsk,
     ): MjRoomPlayerOfflineAnswer {
-        return mjRoomLifecycleManager.handleOffline(actor, request)
+        return mjRoomLifecycleManager.handleOffline(mjRoomActor, mjRoomPlayerOfflineAsk)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内校验并执行玩家出牌逻辑。
      */
     fun handleMjRoomDiscard(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
-        request: MjDiscardReq,
+        mjDiscardReq: MjDiscardReq,
     ): MjDiscardResp {
-        return mjRoomPlayManager.handleDiscard(actor, playerId, request)
+        return mjRoomPlayManager.handleDiscard(mjRoomActor, playerId, mjDiscardReq)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内校验并执行玩家吃牌逻辑。
      */
     fun handleMjRoomChi(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
-        request: MjChiReq,
+        mjChiReq: MjChiReq,
     ): MjChiResp {
-        return mjRoomClaimManager.handleChi(actor, playerId, request)
+        return mjRoomClaimManager.handleChi(mjRoomActor, playerId, mjChiReq)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内校验并执行玩家碰牌逻辑。
      */
     fun handleMjRoomPeng(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
     ): MjPengResp {
-        return mjRoomClaimManager.handlePeng(actor, playerId)
+        return mjRoomClaimManager.handlePeng(mjRoomActor, playerId)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内按当前阶段分流直杠（响应窗）与暗杠/补杠（出牌期）。
      */
     fun handleMjRoomGang(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
-        request: MjGangReq,
+        mjGangReq: MjGangReq,
     ): MjGangResp {
-        val phase = actor.state.phase
+        val phase = mjRoomActor.state.phase
         return if (phase == MjPhase.MjPhaseClaimWindow) {
-            mjRoomClaimManager.handleZhiGang(actor, playerId)
+            mjRoomClaimManager.handleZhiGang(mjRoomActor, playerId)
         } else {
-            mjRoomPlayManager.handleSelfGang(actor, playerId, request)
+            mjRoomPlayManager.handleSelfGang(mjRoomActor, playerId, mjGangReq)
         }
     }
 
@@ -280,14 +280,14 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内按当前阶段分流自摸胡（出牌期）与点炮胡/抢杠胡（响应窗）。
      */
     fun handleMjRoomHu(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
     ): MjHuResp {
-        val phase = actor.state.phase
+        val phase = mjRoomActor.state.phase
         return if (phase == MjPhase.MjPhaseWaitDiscard) {
-            mjRoomPlayManager.handleSelfHu(actor, playerId)
+            mjRoomPlayManager.handleSelfHu(mjRoomActor, playerId)
         } else {
-            mjRoomClaimManager.handleClaimHu(actor, playerId)
+            mjRoomClaimManager.handleClaimHu(mjRoomActor, playerId)
         }
     }
 
@@ -295,10 +295,10 @@ object MjRoomService : IService {
      功能：在 MjRoomActor 邮箱内校验并执行玩家过牌逻辑。
      */
     fun handleMjRoomPass(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         playerId: Long,
     ): MjPassResp {
-        return mjRoomClaimManager.handlePass(actor, playerId)
+        return mjRoomClaimManager.handlePass(mjRoomActor, playerId)
     }
 
     /*
@@ -307,9 +307,9 @@ object MjRoomService : IService {
     fun handleMjRoomTrustee(
         state: MjRoomActorState,
         playerId: Long,
-        request: MjTrusteeReq,
+        mjTrusteeReq: MjTrusteeReq,
     ): MjTrusteeResp {
-        return mjRoomPlayManager.handleTrustee(state, playerId, request)
+        return mjRoomPlayManager.handleTrustee(state, playerId, mjTrusteeReq)
     }
 
     /*
@@ -325,28 +325,28 @@ object MjRoomService : IService {
     fun handleMjRoomChatSend(
         state: MjRoomActorState,
         playerId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
-        return mjRoomLifecycleManager.handleRoomChatSend(state, playerId, request)
+        return mjRoomLifecycleManager.handleRoomChatSend(state, playerId, chatSendReq)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内处理轮次/响应窗口倒计时超时或托管代打消息。
      */
     fun handleMjRoomTurnTimeout(
-        actor: MjRoomActor,
+        mjRoomActor: MjRoomActor,
         turnSeq: Int,
     ) {
-        mjRoomTimerManager.handleTurnTimeout(actor, turnSeq)
+        mjRoomTimerManager.handleTurnTimeout(mjRoomActor, turnSeq)
     }
 
     /*
      功能：在 MjRoomActor 邮箱内取消倒计时任务并关闭当前房间 Actor。
      */
-    fun handleMjRoomShutdown(actor: MjRoomActor) {
-        if (actor.hasState()) {
-            actor.state.cancelTurnTimer()
+    fun handleMjRoomShutdown(mjRoomActor: MjRoomActor) {
+        if (mjRoomActor.hasState()) {
+            mjRoomActor.state.cancelTurnTimer()
         }
-        actor.close()
+        mjRoomActor.close()
     }
 }

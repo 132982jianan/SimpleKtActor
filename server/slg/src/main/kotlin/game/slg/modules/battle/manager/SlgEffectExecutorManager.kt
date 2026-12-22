@@ -80,48 +80,48 @@ class SlgEffectExecutorManager : IService {
         defender: SlgBattleUnit,
         factorX100: Int,
         isTrueDamage: Boolean,
-        multiTargetIdx: Int,
+        multiTargetIndex: Int,
         random: Random,
     ): Pair<Int, Boolean> {
         // 1. 校验攻守双方存活并计算双方即时有效属性与基础核心伤害
         if (!attacker.isAlive || !defender.isAlive) {
             return 0 to false
         }
-        val atkAttr = buffLifecycleManager.computeEffectiveAttr(attacker)
-        val defAttr = buffLifecycleManager.computeEffectiveAttr(defender)
+        val attackerAttr = buffLifecycleManager.computeEffectiveAttr(attacker)
+        val defenderAttr = buffLifecycleManager.computeEffectiveAttr(defender)
         val sqrtTroops = sqrt(attacker.currentTroops.coerceAtLeast(1).toDouble())
         val baseCore = if (isTrueDamage) {
-            sqrtTroops * (atkAttr.atk.toDouble() * factorX100 / 100.0) / 100.0
+            sqrtTroops * (attackerAttr.atk.toDouble() * factorX100 / 100.0) / 100.0
         } else {
-            sqrtTroops * (atkAttr.atk.toDouble() * factorX100 / 100.0) / (defAttr.def.toDouble() + 100.0)
+            sqrtTroops * (attackerAttr.atk.toDouble() * factorX100 / 100.0) / (defenderAttr.def.toDouble() + 100.0)
         }
         // 2. 叠加兵种克制、多队夹击、AOE 多目标衰减、增减伤、暴击与随机浮动系数
         val counterBp = classCounterBonusBp(attacker.unitClass, defender.unitClass)
         val flankBp = flankingBonusBp(state, defender)
-        val multiDecay = if (multiTargetIdx <= 0) {
+        val multiDecay = if (multiTargetIndex <= 0) {
             1.0
         } else {
-            (1.0 - 0.15 * multiTargetIdx).coerceAtLeast(0.40)
+            (1.0 - 0.15 * multiTargetIndex).coerceAtLeast(0.40)
         }
-        val dmgUpMult = (10000 + atkAttr.dmgUpPct + counterBp + flankBp).coerceAtLeast(2500) / 10000.0
-        val dmgDownMult = if (isTrueDamage) {
+        val damageUpMultiplier = (10000 + attackerAttr.dmgUpPct + counterBp + flankBp).coerceAtLeast(2500) / 10000.0
+        val damageDownMultiplier = if (isTrueDamage) {
             1.0
         } else {
-            (10000 - defAttr.dmgDownPct).coerceIn(2500, 15000) / 10000.0
+            (10000 - defenderAttr.dmgDownPct).coerceIn(2500, 15000) / 10000.0
         }
-        val isCrit = !isTrueDamage && random.nextInt(10000) < atkAttr.critRatePct
-        val critMult = if (isCrit) {
-            atkAttr.critDmgPct.coerceAtLeast(12000) / 10000.0
+        val isCrit = !isTrueDamage && random.nextInt(10000) < attackerAttr.critRatePct
+        val critMultiplier = if (isCrit) {
+            attackerAttr.critDmgPct.coerceAtLeast(12000) / 10000.0
         } else {
             1.0
         }
         val variance = 0.95 + random.nextDouble() * 0.10
-        val finalDmg = (baseCore * dmgUpMult * dmgDownMult * multiDecay * critMult * variance)
+        val finalDamage = (baseCore * damageUpMultiplier * damageDownMultiplier * multiDecay * critMultiplier * variance)
             .toInt()
             .coerceAtLeast(1)
 
         // 3. 非真伤优先由护盾吸收，再按三段战损配比扣减兵力并累计攻击方击杀统计
-        var remaining = finalDmg
+        var remaining = finalDamage
         if (!isTrueDamage && defender.shieldPool > 0) {
             val absorbed = minOf(defender.shieldPool, remaining)
             defender.shieldPool -= absorbed
@@ -134,7 +134,7 @@ class SlgEffectExecutorManager : IService {
             attacker.totalKills += actualLoss
             attacker.totalDamageDealt += actualLoss.toLong()
         }
-        return finalDmg to isCrit
+        return finalDamage to isCrit
     }
 
     /*
@@ -145,7 +145,7 @@ class SlgEffectExecutorManager : IService {
         caster: SlgBattleUnit,
         primaryTarget: SlgBattleUnit?,
         selectedTargets: List<SlgBattleUnit>,
-        skillCfg: SlgSkillConfig,
+        skillConfig: SlgSkillConfig,
         effects: List<SlgSkillEffectConfig>,
         events: MutableList<SlgBattleEventFrame>,
         random: Random,
@@ -166,14 +166,14 @@ class SlgEffectExecutorManager : IService {
                 ESlgEffectType.skill_damage,
                 ESlgEffectType.true_damage -> {
                     val isTrue = effect.effectType == ESlgEffectType.true_damage
-                    for ((idx, target) in resolvedTargets.withIndex()) {
-                        val (dmg, crit) = applyDamage(
+                    for ((targetIndex, target) in resolvedTargets.withIndex()) {
+                        val (damage, isCrit) = applyDamage(
                             state = state,
                             attacker = caster,
                             defender = target,
                             factorX100 = effect.factorX100.coerceAtLeast(10),
                             isTrueDamage = isTrue,
-                            multiTargetIdx = idx,
+                            multiTargetIndex = targetIndex,
                             random = random,
                         )
                         events.add(
@@ -181,11 +181,11 @@ class SlgEffectExecutorManager : IService {
                                 .setEventType(4)
                                 .setSourceId(caster.entityId)
                                 .setTargetId(target.entityId)
-                                .setSkillId(skillCfg.skillId)
-                                .setValue(dmg)
-                                .setCrit(crit)
-                                .setAoeRadiusX100(skillCfg.aoeRadiusX100)
-                                .setLabel(if (crit) "${skillCfg.name} 暴击" else skillCfg.name)
+                                .setSkillId(skillConfig.skillId)
+                                .setValue(damage)
+                                .setCrit(isCrit)
+                                .setAoeRadiusX100(skillConfig.aoeRadiusX100)
+                                .setLabel(if (isCrit) "${skillConfig.name} 暴击" else skillConfig.name)
                                 .build(),
                         )
                     }
@@ -200,10 +200,10 @@ class SlgEffectExecutorManager : IService {
                                 .setEventType(5)
                                 .setSourceId(caster.entityId)
                                 .setTargetId(target.entityId)
-                                .setSkillId(skillCfg.skillId)
+                                .setSkillId(skillConfig.skillId)
                                 .setValue(restored)
-                                .setAoeRadiusX100(skillCfg.aoeRadiusX100)
-                                .setLabel(skillCfg.name)
+                                .setAoeRadiusX100(skillConfig.aoeRadiusX100)
+                                .setLabel(skillConfig.name)
                                 .build(),
                         )
                     }
@@ -218,10 +218,10 @@ class SlgEffectExecutorManager : IService {
                                 .setEventType(6)
                                 .setSourceId(caster.entityId)
                                 .setTargetId(target.entityId)
-                                .setSkillId(skillCfg.skillId)
+                                .setSkillId(skillConfig.skillId)
                                 .setValue(shieldGain)
-                                .setAoeRadiusX100(skillCfg.aoeRadiusX100)
-                                .setLabel(skillCfg.name)
+                                .setAoeRadiusX100(skillConfig.aoeRadiusX100)
+                                .setLabel(skillConfig.name)
                                 .build(),
                         )
                     }
@@ -234,7 +234,7 @@ class SlgEffectExecutorManager : IService {
                                 .setEventType(4)
                                 .setSourceId(caster.entityId)
                                 .setTargetId(target.entityId)
-                                .setSkillId(skillCfg.skillId)
+                                .setSkillId(skillConfig.skillId)
                                 .setValue(effect.valueParam)
                                 .setLabel(if (effect.valueParam >= 0) "怒气+${effect.valueParam}" else "怒气${effect.valueParam}")
                                 .build(),
@@ -242,10 +242,10 @@ class SlgEffectExecutorManager : IService {
                     }
                 }
                 ESlgEffectType.apply_buff -> {
-                    val buffCfg = SlgSkillConfigModule.getBuff(effect.buffId)
-                    if (buffCfg != null) {
+                    val buffConfig = SlgSkillConfigModule.getBuff(effect.buffId)
+                    if (buffConfig != null) {
                         for (target in resolvedTargets) {
-                            buffLifecycleManager.applyBuff(caster, target, buffCfg, events)
+                            buffLifecycleManager.applyBuff(caster, target, buffConfig, events)
                         }
                     }
                 }
@@ -263,7 +263,7 @@ class SlgEffectExecutorManager : IService {
                                     .setEventType(4)
                                     .setSourceId(caster.entityId)
                                     .setTargetId(target.entityId)
-                                    .setSkillId(skillCfg.skillId)
+                                    .setSkillId(skillConfig.skillId)
                                     .setValue(count)
                                     .setLabel(if (removeDebuff) "净化" else "驱散")
                                     .build(),
@@ -273,13 +273,13 @@ class SlgEffectExecutorManager : IService {
                 }
                 ESlgEffectType.extra_attack -> {
                     for (target in resolvedTargets) {
-                        val (dmg, crit) = applyDamage(
+                        val (damage, isCrit) = applyDamage(
                             state = state,
                             attacker = caster,
                             defender = target,
                             factorX100 = effect.factorX100.coerceAtLeast(80),
                             isTrueDamage = false,
-                            multiTargetIdx = 0,
+                            multiTargetIndex = 0,
                             random = random,
                         )
                         events.add(
@@ -287,9 +287,9 @@ class SlgEffectExecutorManager : IService {
                                 .setEventType(1)
                                 .setSourceId(caster.entityId)
                                 .setTargetId(target.entityId)
-                                .setSkillId(skillCfg.skillId)
-                                .setValue(dmg)
-                                .setCrit(crit)
+                                .setSkillId(skillConfig.skillId)
+                                .setValue(damage)
+                                .setCrit(isCrit)
                                 .setLabel("连击")
                                 .build(),
                         )

@@ -13,7 +13,7 @@ class MsgGomokuMoveHandler : AbsPlayerRequestHandler<Player, GomokuMoveReq>() {
     private val gomokuService: GomokuService
         get() = SingletonFactory.getInst(GomokuService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: GomokuMoveReq) {
-        gomokuService.handleGomokuMove(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, gomokuMoveReq: GomokuMoveReq) {
+        gomokuService.handleGomokuMove(player, gomokuMoveReq)
     }
 }

@@ -32,15 +32,19 @@ object MobaMatchService : IService {
     /*
      功能：加入 5v5 真人公共匹配队列。
      */
-    suspend fun callMobaMatchActorJoinMatch(request: CenterMobaMatchStartAsk): CenterMobaMatchStartAnswer {
-        return mobaMatchActorManager.callMatchStart(request)
+    suspend fun callMobaMatchActorJoinMatch(
+        centerMobaMatchStartAsk: CenterMobaMatchStartAsk,
+    ): CenterMobaMatchStartAnswer {
+        return mobaMatchActorManager.callMatchStart(centerMobaMatchStartAsk)
     }
 
     /*
      功能：取消 5v5 真人公共匹配。
      */
-    suspend fun callMobaMatchActorCancelMatch(request: CenterMobaMatchCancelAsk): CenterMobaMatchCancelAnswer {
-        return mobaMatchActorManager.callMatchCancel(request)
+    suspend fun callMobaMatchActorCancelMatch(
+        centerMobaMatchCancelAsk: CenterMobaMatchCancelAsk,
+    ): CenterMobaMatchCancelAnswer {
+        return mobaMatchActorManager.callMatchCancel(centerMobaMatchCancelAsk)
     }
 
     // ==================== Actor 邮箱内部委托 ====================
@@ -48,38 +52,38 @@ object MobaMatchService : IService {
     /*
      功能：在 MobaMatchActor 邮箱内查询当前排队人数。
      */
-    fun handleMobaMatchModeStats(actor: MobaMatchActor): CenterMobaModeStatsAnswer {
-        return mobaMatchActorManager.handleModeStats(actor)
+    fun handleMobaMatchModeStats(mobaMatchActor: MobaMatchActor): CenterMobaModeStatsAnswer {
+        return mobaMatchActorManager.handleModeStats(mobaMatchActor)
     }
 
     /*
      功能：在 MobaMatchActor 邮箱内执行入队与成局分房。
      */
     suspend fun handleMobaMatchStart(
-        actor: MobaMatchActor,
-        request: CenterMobaMatchStartAsk,
+        mobaMatchActor: MobaMatchActor,
+        centerMobaMatchStartAsk: CenterMobaMatchStartAsk,
     ): CenterMobaMatchStartAnswer {
-        return mobaMatchActorManager.handleMatchStart(actor, request)
+        return mobaMatchActorManager.handleMatchStart(mobaMatchActor, centerMobaMatchStartAsk)
     }
 
     /*
      功能：在 MobaMatchActor 邮箱内执行退队取消匹配。
      */
     fun handleMobaMatchCancel(
-        actor: MobaMatchActor,
-        request: CenterMobaMatchCancelAsk,
+        mobaMatchActor: MobaMatchActor,
+        centerMobaMatchCancelAsk: CenterMobaMatchCancelAsk,
     ): CenterMobaMatchCancelAnswer {
-        return mobaMatchActorManager.handleMatchCancel(actor, request)
+        return mobaMatchActorManager.handleMatchCancel(mobaMatchActor, centerMobaMatchCancelAsk)
     }
 
     /*
      功能：在 MobaMatchActor 邮箱内执行配置化超时补 AI 检测。
      */
     suspend fun handleMobaMatchFillCheck(
-        actor: MobaMatchActor,
-        ask: MobaMatchFillCheckAsk,
+        mobaMatchActor: MobaMatchActor,
+        mobaMatchFillCheckAsk: MobaMatchFillCheckAsk,
     ): MobaMatchFillCheckAnswer {
-        mobaMatchActorManager.handleFillCheckTimeout(actor, ask.checkSeq)
+        mobaMatchActorManager.handleFillCheckTimeout(mobaMatchActor, mobaMatchFillCheckAsk.checkSeq)
         return MobaMatchFillCheckAnswer.newBuilder().setOk(true).build()
     }
 }

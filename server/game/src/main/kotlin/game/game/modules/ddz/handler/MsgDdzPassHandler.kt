@@ -13,7 +13,7 @@ class MsgDdzPassHandler : AbsPlayerRequestHandler<Player, DdzPassReq>() {
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: DdzPassReq) {
+    override suspend fun handlePlayerRequest(player: Player, ddzPassReq: DdzPassReq) {
         ddzService.handleDdzPass(player)
     }
 }

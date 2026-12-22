@@ -27,16 +27,16 @@ class GameClientHandler(
     /*
     连接 Game
      */
-    override fun channelActive(ctx: ChannelHandlerContext) {
+    override fun channelActive(channelHandlerContext: ChannelHandlerContext) {
         CallOrigin.withComponentOrigin("GameClientHandler.channelActive") {
-            sessionService.postSessionActorConnected(sessionId, ctx.channel())
+            sessionService.postSessionActorConnected(sessionId, channelHandlerContext.channel())
         }
     }
 
     /*
     断开连接
      */
-    override fun channelInactive(ctx: ChannelHandlerContext) {
+    override fun channelInactive(channelHandlerContext: ChannelHandlerContext) {
         CallOrigin.withComponentOrigin("GameClientHandler.channelInactive") {
             sessionService.postSessionActorDisconnected(sessionId)
         }
@@ -45,26 +45,26 @@ class GameClientHandler(
     /*
     收到客户端业务请求
      */
-    override fun channelRead0(ctx: ChannelHandlerContext, msg: ClientMsg) {
-        if (!ClientMsgProtocol.isRequest(msg.msgId)) {
-            logger.warn { "忽略非请求或未知客户端消息：session=$sessionId, msgId=${msg.msgIdValue}" }
+    override fun channelRead0(channelHandlerContext: ChannelHandlerContext, clientMsg: ClientMsg) {
+        if (!ClientMsgProtocol.isRequest(clientMsg.msgId)) {
+            logger.warn { "忽略非请求或未知客户端消息：session=$sessionId, msgId=${clientMsg.msgIdValue}" }
             return
         }
         sessionService.postSessionActorClientMsg(
             sessionId,
             SessionClientMsgAsk.newBuilder()
-                .setMsgId(msg.msgId)
-                .setBody(msg.body)
+                .setMsgId(clientMsg.msgId)
+                .setBody(clientMsg.body)
                 .build(),
         )
     }
 
-    override fun exceptionCaught(ctx: ChannelHandlerContext, cause: Throwable) {
+    override fun exceptionCaught(channelHandlerContext: ChannelHandlerContext, cause: Throwable) {
         if (cause is ReadTimeoutException || cause is WriteTimeoutException) {
             logger.info { "客户端连接超时断开: session=$sessionId, cause=${cause::class.simpleName}" }
         } else {
             logger.warn(cause) { "客户端连接异常: session=$sessionId" }
         }
-        ctx.close()
+        channelHandlerContext.close()
     }
 }

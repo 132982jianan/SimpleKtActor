@@ -52,8 +52,11 @@ object FriendService : IService {
         eventService.register(PlayerSyncModuleDataEventData::class.java, this, ::onPlayerSyncModuleData)
     }
 
-    private suspend fun onPlayerSyncModuleData(event: PlayerSyncModuleDataEventData) {
-        playerService.postToClient(event.player, FriendListPush.newBuilder().setList(queryFriendList(event.player)).build())
+    private suspend fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
+        playerService.postToClient(
+            playerSyncModuleDataEventData.player,
+            FriendListPush.newBuilder().setList(queryFriendList(playerSyncModuleDataEventData.player)).build(),
+        )
     }
 
     private val rankService: RankService
@@ -65,20 +68,20 @@ object FriendService : IService {
     /*
      功能：由 Center 确认成功送礼后，给送方发放奖励并同步余额。
      */
-    suspend fun handleFriendSendGift(player: Player, request: FriendSendGiftReq) {
+    suspend fun handleFriendSendGift(player: Player, friendSendGiftReq: FriendSendGiftReq) {
         // 1. 调用 Center 执行好友送礼校验与每日次数扣减
         val giftBeans = FriendConfigModule.friendGiftBeans
-        val sendGiftResponse = Cluster.callCenter { stub ->
-            stub.friendSendGift(
+        val centerFriendSendGiftAnswer = Cluster.callCenter { centerStub ->
+            centerStub.friendSendGift(
                 CenterFriendSendGiftAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setTargetPlayerId(request.targetPlayerId)
+                    .setTargetPlayerId(friendSendGiftReq.targetPlayerId)
                     .build(),
             )
         }
 
         // 2. 送礼成功后为送方发放回礼豆子，并同步排行榜、玩家摘要与任务事件
-        val addedBeans = if (sendGiftResponse?.code == ErrorCode.ErrOk) {
+        val addedBeans = if (centerFriendSendGiftAnswer?.code == ErrorCode.ErrOk) {
             giftBeans
         } else {
             0L
@@ -91,18 +94,18 @@ object FriendService : IService {
             playerService.postPlayerInfoSync(player)
         }
 
-        if (sendGiftResponse?.code == ErrorCode.ErrOk) {
+        if (centerFriendSendGiftAnswer?.code == ErrorCode.ErrOk) {
             eventService.sendEventData(PlayerSentGiftsEventData(player, 1, sentAtMillis))
         }
         // 3. 向客户端返回送礼结果及最新余额
         playerService.postToClient(
             player,
             FriendSendGiftResp.newBuilder()
-                .setCode(sendGiftResponse?.code ?: ErrorCode.ErrServerBusy)
-                .setTargetPlayerId(request.targetPlayerId)
+                .setCode(centerFriendSendGiftAnswer?.code ?: ErrorCode.ErrServerBusy)
+                .setTargetPlayerId(friendSendGiftReq.targetPlayerId)
                 .setAddedBeans(addedBeans)
                 .setRemainBeans(player.dbPlayer.beans)
-                .setSentTodayCount(sendGiftResponse?.sentTodayCount ?: 0)
+                .setSentTodayCount(centerFriendSendGiftAnswer?.sentTodayCount ?: 0)
                 .build(),
         )
     }
@@ -110,21 +113,21 @@ object FriendService : IService {
     /*
      功能：从 Center 确认实际领取份数，增加玩家余额并同步排行。
      */
-    suspend fun handleFriendClaimGift(player: Player, request: FriendClaimGiftReq) {
+    suspend fun handleFriendClaimGift(player: Player, friendClaimGiftReq: FriendClaimGiftReq) {
         // 1. 向 Center 确认可领取的好友礼物份数
-        val claimGiftResponse = Cluster.callCenter { stub ->
-            stub.friendClaimGift(
+        val centerFriendClaimGiftAnswer = Cluster.callCenter { centerStub ->
+            centerStub.friendClaimGift(
                 CenterFriendClaimGiftAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setFromPlayerId(request.fromPlayerId)
+                    .setFromPlayerId(friendClaimGiftReq.fromPlayerId)
                     .build(),
             )
         }
 
         // 2. 按确认份数发放豆子奖励并同步排行榜与资产信息
         var addedBeans = 0L
-        if (claimGiftResponse != null && claimGiftResponse.code == ErrorCode.ErrOk && claimGiftResponse.claimedCount > 0) {
-            addedBeans = claimGiftResponse.claimedCount.toLong() * FriendConfigModule.friendGiftBeans
+        if (centerFriendClaimGiftAnswer != null && centerFriendClaimGiftAnswer.code == ErrorCode.ErrOk && centerFriendClaimGiftAnswer.claimedCount > 0) {
+            addedBeans = centerFriendClaimGiftAnswer.claimedCount.toLong() * FriendConfigModule.friendGiftBeans
             player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + addedBeans)
 
             rankService.syncPlayerRank(player.dbPlayer)
@@ -136,11 +139,11 @@ object FriendService : IService {
         playerService.postToClient(
             player,
             FriendClaimGiftResp.newBuilder()
-                .setCode(claimGiftResponse?.code ?: ErrorCode.ErrServerBusy)
-                .setFromPlayerId(request.fromPlayerId)
+                .setCode(centerFriendClaimGiftAnswer?.code ?: ErrorCode.ErrServerBusy)
+                .setFromPlayerId(friendClaimGiftReq.fromPlayerId)
                 .setAddedBeans(addedBeans)
                 .setRemainBeans(player.dbPlayer.beans)
-                .setClaimedTodayCount(claimGiftResponse?.claimedTodayCount ?: 0)
+                .setClaimedTodayCount(centerFriendClaimGiftAnswer?.claimedTodayCount ?: 0)
                 .build(),
         )
     }
@@ -151,15 +154,15 @@ object FriendService : IService {
     suspend fun handleFriendOneKeyGift(player: Player) {
         // 1. 依次向 Center 发起一键领礼与一键送礼请求
         val giftBeans = FriendConfigModule.friendGiftBeans
-        val claimResp = Cluster.callCenter { stub ->
-            stub.friendOneKeyClaim(
+        val centerFriendOneKeyClaimAnswer = Cluster.callCenter { centerStub ->
+            centerStub.friendOneKeyClaim(
                 CenterFriendOneKeyClaimAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }
-        val sendResp = Cluster.callCenter { stub ->
-            stub.friendOneKeySend(
+        val centerFriendOneKeySendAnswer = Cluster.callCenter { centerStub ->
+            centerStub.friendOneKeySend(
                 CenterFriendOneKeySendAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setMaxSendCount(FriendConfigModule.friendDailySendLimit)
@@ -167,8 +170,8 @@ object FriendService : IService {
             )
         }
         // 2. 汇总实际领礼与送礼奖励豆子入账，同步资产、排行榜并派发送礼任务事件
-        val claimedCount = claimResp?.takeIf { it.code == ErrorCode.ErrOk }?.claimedCount ?: 0
-        val sentCount = sendResp?.takeIf { it.code == ErrorCode.ErrOk }?.sentCount ?: 0
+        val claimedCount = centerFriendOneKeyClaimAnswer?.takeIf { answer -> answer.code == ErrorCode.ErrOk }?.claimedCount ?: 0
+        val sentCount = centerFriendOneKeySendAnswer?.takeIf { answer -> answer.code == ErrorCode.ErrOk }?.sentCount ?: 0
         val sentAtMillis = GameClock.nowMillis()
         val claimedBeans = claimedCount.toLong() * giftBeans
         val sentRewardBeans = sentCount.toLong() * giftBeans
@@ -183,28 +186,28 @@ object FriendService : IService {
             eventService.sendEventData(PlayerSentGiftsEventData(player, sentCount, sentAtMillis))
         }
         // 3. 综合两步操作错误码并向客户端下发一键互赠结果
-        val code = when {
-            claimResp == null || sendResp == null -> {
+        val errorCode = when {
+            centerFriendOneKeyClaimAnswer == null || centerFriendOneKeySendAnswer == null -> {
                 ErrorCode.ErrServerBusy
             }
-            claimResp.code != ErrorCode.ErrOk && claimResp.code != ErrorCode.FriendGiftClaimLimit -> {
-                claimResp.code
+            centerFriendOneKeyClaimAnswer.code != ErrorCode.ErrOk && centerFriendOneKeyClaimAnswer.code != ErrorCode.FriendGiftClaimLimit -> {
+                centerFriendOneKeyClaimAnswer.code
             }
             else -> {
-                sendResp.code
+                centerFriendOneKeySendAnswer.code
             }
         }
         playerService.postToClient(
             player,
             FriendOneKeyGiftResp.newBuilder()
-                .setCode(code)
+                .setCode(errorCode)
                 .setClaimedCount(claimedCount)
                 .setClaimedBeans(claimedBeans)
                 .setSentCount(sentCount)
                 .setSentRewardBeans(sentRewardBeans)
                 .setRemainBeans(player.dbPlayer.beans)
-                .setSentTodayCount(sendResp?.sentTodayCount ?: 0)
-                .setClaimedTodayCount(claimResp?.claimedTodayCount ?: 0)
+                .setSentTodayCount(centerFriendOneKeySendAnswer?.sentTodayCount ?: 0)
+                .setClaimedTodayCount(centerFriendOneKeyClaimAnswer?.claimedTodayCount ?: 0)
                 .build(),
         )
     }
@@ -212,60 +215,60 @@ object FriendService : IService {
     /*
      功能：通过 Center 的 FriendApply RPC 处理发起好友申请，将结果返回当前玩家。
      */
-    suspend fun handleFriendApply(player: Player, request: FriendApplyReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.friendApply(
+    suspend fun handleFriendApply(player: Player, friendApplyReq: FriendApplyReq) {
+        val friendApplyResp = Cluster.callCenter { centerStub ->
+            centerStub.friendApply(
                 CenterFriendApplyAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(friendApplyReq)
                     .build(),
             )
         }?.response ?: FriendApplyResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, friendApplyResp)
     }
 
     /*
      功能：通过 Center 的 FriendApplyList RPC 处理获取好友申请列表，将结果返回当前玩家。
      */
     suspend fun handleFriendApplyList(player: Player) {
-        val response = Cluster.callCenter { stub ->
-            stub.friendApplyList(
+        val friendApplyListResp = Cluster.callCenter { centerStub ->
+            centerStub.friendApplyList(
                 CenterFriendApplyListAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }?.response ?: FriendApplyListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, friendApplyListResp)
     }
 
     /*
      功能：通过 Center 的 FriendDelete RPC 处理删除好友，将结果返回当前玩家。
      */
-    suspend fun handleFriendDelete(player: Player, request: FriendDeleteReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.friendDelete(
+    suspend fun handleFriendDelete(player: Player, friendDeleteReq: FriendDeleteReq) {
+        val friendDeleteResp = Cluster.callCenter { centerStub ->
+            centerStub.friendDelete(
                 CenterFriendDeleteAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(friendDeleteReq)
                     .build(),
             )
         }?.response ?: FriendDeleteResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, friendDeleteResp)
     }
 
     /*
      功能：通过 Center 的 FriendHandleApply RPC 处理审批好友申请，将结果返回当前玩家。
      */
-    suspend fun handleFriendHandleApply(player: Player, request: FriendHandleApplyReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.friendHandleApply(
+    suspend fun handleFriendHandleApply(player: Player, friendHandleApplyReq: FriendHandleApplyReq) {
+        val friendHandleApplyResp = Cluster.callCenter { centerStub ->
+            centerStub.friendHandleApply(
                 CenterFriendHandleApplyAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(friendHandleApplyReq)
                     .build(),
             )
         }?.response ?: FriendHandleApplyResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, friendHandleApplyResp)
     }
 
     /*
@@ -276,8 +279,8 @@ object FriendService : IService {
     }
 
     private suspend fun queryFriendList(player: Player): FriendListResp {
-        return Cluster.callCenter { stub ->
-            stub.friendList(
+        return Cluster.callCenter { centerStub ->
+            centerStub.friendList(
                 CenterFriendListAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
@@ -289,28 +292,28 @@ object FriendService : IService {
      功能：通过 Center 的 FriendRecommend RPC 处理获取推荐好友，将结果返回当前玩家。
      */
     suspend fun handleFriendRecommend(player: Player) {
-        val response = Cluster.callCenter { stub ->
-            stub.friendRecommend(
+        val friendRecommendResp = Cluster.callCenter { centerStub ->
+            centerStub.friendRecommend(
                 CenterFriendRecommendAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .build(),
             )
         }?.response ?: FriendRecommendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, friendRecommendResp)
     }
 
     /*
      功能：通过 Center 的 FriendSearch RPC 处理精准搜索玩家，将结果返回当前玩家。
      */
-    suspend fun handleFriendSearch(player: Player, request: FriendSearchReq) {
-        val response = Cluster.callCenter { stub ->
-            stub.friendSearch(
+    suspend fun handleFriendSearch(player: Player, friendSearchReq: FriendSearchReq) {
+        val friendSearchResp = Cluster.callCenter { centerStub ->
+            centerStub.friendSearch(
                 CenterFriendSearchAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(friendSearchReq)
                     .build(),
             )
         }?.response ?: FriendSearchResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, friendSearchResp)
     }
 }

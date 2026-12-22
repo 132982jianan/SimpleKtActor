@@ -21,64 +21,64 @@ object InsightMailManager : IService {
     /*
      功能：向指定玩家 ID 列表定向投递运维邮件。
      */
-    suspend fun sendPlayerMail(req: SendPlayerMailRequest): SendMailResponse {
+    suspend fun sendPlayerMail(sendPlayerMailRequest: SendPlayerMailRequest): SendMailResponse {
         // 1. 组装定向邮件请求与附件奖励列表
-        val askBuilder = CenterMailSendPlayerAsk.newBuilder()
-            .addAllTargetPlayerIds(req.targetPlayerIds)
-            .setTemplateKey(req.templateKey)
-            .setTitle(req.title)
-            .setContent(req.content)
-            .setExpireDays(req.expireDays)
-            .setShowOnly(req.showOnly)
-        for (reward in req.rewards) {
-            askBuilder.addRewards(
+        val centerMailSendPlayerAskBuilder = CenterMailSendPlayerAsk.newBuilder()
+            .addAllTargetPlayerIds(sendPlayerMailRequest.targetPlayerIds)
+            .setTemplateKey(sendPlayerMailRequest.templateKey)
+            .setTitle(sendPlayerMailRequest.title)
+            .setContent(sendPlayerMailRequest.content)
+            .setExpireDays(sendPlayerMailRequest.expireDays)
+            .setShowOnly(sendPlayerMailRequest.showOnly)
+        for (rewardPayload in sendPlayerMailRequest.rewards) {
+            centerMailSendPlayerAskBuilder.addRewards(
                 MailRewardItem.newBuilder()
-                    .setItemId(reward.itemId)
-                    .setCount(reward.count)
+                    .setItemId(rewardPayload.itemId)
+                    .setCount(rewardPayload.count)
                     .build(),
             )
         }
         // 2. 通过 Center RPC 执行邮件投递
-        val answer = Cluster.callCenter { stub ->
-            stub.mailSendPlayer(askBuilder.build())
+        val centerMailSendPlayerAnswer = Cluster.callCenter { stub ->
+            stub.mailSendPlayer(centerMailSendPlayerAskBuilder.build())
         } ?: return SendMailResponse(ok = false, message = "Center 节点不可用")
         // 3. 封装发送结果与实际投递数量返回
         return SendMailResponse(
-            ok = answer.ok,
-            message = answer.message,
-            sentCount = answer.sentCount,
+            ok = centerMailSendPlayerAnswer.ok,
+            message = centerMailSendPlayerAnswer.message,
+            sentCount = centerMailSendPlayerAnswer.sentCount,
         )
     }
 
     /*
      功能：发布全服邮件模板至 Center.MailManagerActor。
      */
-    suspend fun sendGlobalMail(req: SendGlobalMailRequest): SendMailResponse {
+    suspend fun sendGlobalMail(sendGlobalMailRequest: SendGlobalMailRequest): SendMailResponse {
         // 1. 组装全服邮件模板请求与附件奖励列表
-        val askBuilder = CenterMailSendGlobalAsk.newBuilder()
-            .setTitle(req.title)
-            .setContent(req.content)
-            .setExpireDays(req.expireDays)
-            .setMinPlayerCreatedAtMs(req.minPlayerCreatedAtMs)
-            .setMaxPlayerCreatedAtMs(req.maxPlayerCreatedAtMs)
-            .setOperator(req.operator)
-        for (reward in req.rewards) {
-            askBuilder.addRewards(
+        val centerMailSendGlobalAskBuilder = CenterMailSendGlobalAsk.newBuilder()
+            .setTitle(sendGlobalMailRequest.title)
+            .setContent(sendGlobalMailRequest.content)
+            .setExpireDays(sendGlobalMailRequest.expireDays)
+            .setMinPlayerCreatedAtMs(sendGlobalMailRequest.minPlayerCreatedAtMs)
+            .setMaxPlayerCreatedAtMs(sendGlobalMailRequest.maxPlayerCreatedAtMs)
+            .setOperator(sendGlobalMailRequest.operator)
+        for (rewardPayload in sendGlobalMailRequest.rewards) {
+            centerMailSendGlobalAskBuilder.addRewards(
                 MailRewardItem.newBuilder()
-                    .setItemId(reward.itemId)
-                    .setCount(reward.count)
+                    .setItemId(rewardPayload.itemId)
+                    .setCount(rewardPayload.count)
                     .build(),
             )
         }
         // 2. 调用 Center RPC 发布全服邮件模板
-        val answer = Cluster.callCenter { stub ->
-            stub.mailSendGlobal(askBuilder.build())
+        val centerMailSendGlobalAnswer = Cluster.callCenter { stub ->
+            stub.mailSendGlobal(centerMailSendGlobalAskBuilder.build())
         } ?: return SendMailResponse(ok = false, message = "Center 节点不可用")
         // 3. 封装发布结果与全服邮件 ID 返回
         return SendMailResponse(
-            ok = answer.ok,
-            message = answer.message,
-            globalMailId = answer.globalMailId,
+            ok = centerMailSendGlobalAnswer.ok,
+            message = centerMailSendGlobalAnswer.message,
+            globalMailId = centerMailSendGlobalAnswer.globalMailId,
         )
     }
 
@@ -87,19 +87,19 @@ object InsightMailManager : IService {
      */
     suspend fun listGlobalMails(): GlobalMailListResponse {
         // 1. 从 Center 查询全部有效全服邮件模板
-        val answer = Cluster.callCenter { stub ->
+        val centerMailListGlobalAnswer = Cluster.callCenter { stub ->
             stub.mailListGlobal(CenterMailListGlobalAsk.getDefaultInstance())
         } ?: return GlobalMailListResponse(mails = emptyList())
         // 2. 将 Protobuf 邮件列表转换为 HTTP 响应视图
-        val viewList = answer.mailsList.map { view ->
+        val viewList = centerMailListGlobalAnswer.mailsList.map { mailView ->
             GlobalMailViewResponse(
-                globalMailId = view.globalMailId,
-                title = view.title,
-                content = view.content,
-                rewards = view.rewardsList.map { item -> MailRewardPayload(item.itemId, item.count) },
-                createdAtMs = view.createdAtMs,
-                expireAtMs = view.expireAtMs,
-                operator = view.operator,
+                globalMailId = mailView.globalMailId,
+                title = mailView.title,
+                content = mailView.content,
+                rewards = mailView.rewardsList.map { rewardItem -> MailRewardPayload(rewardItem.itemId, rewardItem.count) },
+                createdAtMs = mailView.createdAtMs,
+                expireAtMs = mailView.expireAtMs,
+                operator = mailView.operator,
             )
         }
         return GlobalMailListResponse(mails = viewList)
@@ -110,7 +110,7 @@ object InsightMailManager : IService {
      */
     suspend fun deleteGlobalMail(globalMailId: Long): SendMailResponse {
         // 1. 调用 Center RPC 撤回目标全服邮件模板
-        val answer = Cluster.callCenter { stub ->
+        val centerMailDeleteGlobalAnswer = Cluster.callCenter { stub ->
             stub.mailDeleteGlobal(
                 CenterMailDeleteGlobalAsk.newBuilder()
                     .setGlobalMailId(globalMailId)
@@ -119,8 +119,8 @@ object InsightMailManager : IService {
         } ?: return SendMailResponse(ok = false, message = "Center 节点不可用")
         // 2. 返回撤回操作结果
         return SendMailResponse(
-            ok = answer.ok,
-            message = answer.message,
+            ok = centerMailDeleteGlobalAnswer.ok,
+            message = centerMailDeleteGlobalAnswer.message,
             globalMailId = globalMailId,
         )
     }

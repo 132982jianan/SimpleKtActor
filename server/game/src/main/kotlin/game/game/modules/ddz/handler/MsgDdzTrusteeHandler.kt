@@ -13,7 +13,7 @@ class MsgDdzTrusteeHandler : AbsPlayerRequestHandler<Player, DdzTrusteeReq>() {
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: DdzTrusteeReq) {
-        ddzService.handleDdzTrustee(player, request)
+    override suspend fun handlePlayerRequest(player: Player, ddzTrusteeReq: DdzTrusteeReq) {
+        ddzService.handleDdzTrustee(player, ddzTrusteeReq)
     }
 }

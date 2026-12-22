@@ -7,6 +7,7 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.common.time.IGameTimeListener
 import game.game.modules.account.AccountService
+import game.game.modules.player.PlayerService
 import game.game.modules.session.manager.SessionActorManager
 import game.game.modules.session.manager.SessionRouteManager
 import game.game.modules.session.actor.SessionActorId
@@ -32,6 +33,9 @@ object SessionService : IGameTimeListener {
     private val accountService: AccountService
         get() = SingletonFactory.getInst(AccountService::class.java)
 
+    private val playerService: PlayerService
+        get() = SingletonFactory.getInst(PlayerService::class.java)
+
     // 会话 Actor 生命周期与消息投递管理器
     private val sessionActorManager: SessionActorManager
         get() = SingletonFactory.getInst(SessionActorManager::class.java)
@@ -46,8 +50,8 @@ object SessionService : IGameTimeListener {
     /*
      功能：受理客户端上行业务 Protobuf 消息。
      */
-    fun postSessionActorClientMsg(sessionId: Long, req: SessionClientMsgAsk) {
-        sessionActorManager.postSessionActorClientMsg(sessionId, req)
+    fun postSessionActorClientMsg(sessionId: Long, sessionClientMsgAsk: SessionClientMsgAsk) {
+        sessionActorManager.postSessionActorClientMsg(sessionId, sessionClientMsgAsk)
     }
 
     /*
@@ -60,15 +64,15 @@ object SessionService : IGameTimeListener {
     /*
      功能：向指定客户端会话推送下行 Protobuf 消息。
      */
-    fun postSessionActorPush(request: SessionPushAsk): SessionPushAnswer {
-        return sessionActorManager.postSessionActorPush(request)
+    fun postSessionActorPush(sessionPushAsk: SessionPushAsk): SessionPushAnswer {
+        return sessionActorManager.postSessionActorPush(sessionPushAsk)
     }
 
     /*
      功能：踢出指定客户端会话并关闭连接。
      */
-    fun postSessionActorKick(request: SessionKickAsk) {
-        sessionActorManager.postSessionActorKick(request)
+    fun postSessionActorKick(sessionKickAsk: SessionKickAsk) {
+        sessionActorManager.postSessionActorKick(sessionKickAsk)
     }
 
     /*
@@ -82,38 +86,38 @@ object SessionService : IGameTimeListener {
      功能：校验账号登录并建立当前 Game 会话的账号绑定。
      */
     suspend fun handleAccountLogin(
-        actor: SessionActor,
-        request: AccountLoginReq,
+        sessionActor: SessionActor,
+        accountLoginReq: AccountLoginReq,
     ) {
-        sessionRouteManager.handleAccountLogin(actor, request)
+        sessionRouteManager.handleAccountLogin(sessionActor, accountLoginReq)
     }
 
     /*
      功能：处理该连接收到的客户端消息，并将已登录请求转给本机账号。
      */
     suspend fun dispatchSessionRequest(
-        actor: SessionActor,
-        req: SessionClientMsgAsk,
+        sessionActor: SessionActor,
+        sessionClientMsgAsk: SessionClientMsgAsk,
     ) {
-        sessionRouteManager.handleClientMsg(actor, req)
+        sessionRouteManager.handleClientMsg(sessionActor, sessionClientMsgAsk)
     }
 
     /*
      功能：释放断开连接的会话，并通知账号完成下线。
      */
-    suspend fun closeDisconnectedSession(actor: SessionActor) {
-        sessionRouteManager.handleDisconnected(actor)
+    suspend fun closeDisconnectedSession(sessionActor: SessionActor) {
+        sessionRouteManager.handleDisconnected(sessionActor)
     }
 
     /*
      功能：向被踢出的客户端发送登出原因并关闭连接。
      */
     fun kickConnectedClient(
-        actor: SessionActor,
-        reason: LogoutReason,
+        sessionActor: SessionActor,
+        logoutReason: LogoutReason,
         message: String,
     ) {
-        sessionRouteManager.handleKick(actor, reason, message)
+        sessionRouteManager.handleKick(sessionActor, logoutReason, message)
     }
 
     /*
@@ -126,37 +130,45 @@ object SessionService : IGameTimeListener {
     /*
      功能：向指定客户端会话推送当前服务端逻辑时间。
      */
-    fun pushGameTime(state: SessionActorState) {
-        val push = GameTimeSyncPush.newBuilder().setServerTime(GameClock.nowMillis()).build()
-        sessionRouteManager.writeClientMessage(state, push)
+    fun pushGameTime(sessionActorState: SessionActorState) {
+        val gameTimeSyncPush = GameTimeSyncPush.newBuilder().setServerTime(GameClock.nowMillis()).build()
+        sessionRouteManager.writeClientMessage(sessionActorState, gameTimeSyncPush)
     }
 
     /*
-     功能：回复客户端心跳和当前逻辑时间；已登录会话顺带通知 AccountActor 驱动玩家分钟级心跳检测。
+     功能：回复客户端心跳和当前逻辑时间；已进入角色时直投 PlayerActor 驱动分钟级心跳检测，未选服前兜底经 AccountActor 转发。
      */
-    fun handleHeartBeat(actor: SessionActor) {
-        val state = actor.state
-        val heartBeatResponse = HeartBeatResp.newBuilder()
+    fun handleHeartBeat(sessionActor: SessionActor) {
+        // 1. 立即回复当前逻辑时间戳心跳响应
+        val sessionActorState = sessionActor.state
+        val heartBeatResp = HeartBeatResp.newBuilder()
             .setServerTime(GameClock.nowMillis())
             .build()
-        sessionRouteManager.writeClientMessage(state, heartBeatResponse)
-        val accountId = state.accountId
-        if (accountId != null) {
-            accountService.postAccountActorHeartbeat(accountId, actor.actorId.sessionId)
+        sessionRouteManager.writeClientMessage(sessionActorState, heartBeatResp)
+
+        // 2. 已进入角色时直接投递 PlayerActor 心跳，未选服前兜底经 AccountActor 转发
+        val playerId = sessionActorState.playerId
+        if (playerId != null) {
+            playerService.postPlayerActorHeartbeat(playerId)
+        } else {
+            val accountId = sessionActorState.accountId
+            if (accountId != null) {
+                accountService.postAccountActorHeartbeat(accountId, sessionActor.actorId.sessionId)
+            }
         }
     }
 
     /*
      功能：在 SessionActor 邮箱内写出下行推送消息并同步会话标识。
      */
-    fun pushClientBytes(state: SessionActorState, request: SessionPushAsk) {
-        sessionRouteManager.handlePush(state, request)
+    fun pushClientBytes(sessionActorState: SessionActorState, sessionPushAsk: SessionPushAsk) {
+        sessionRouteManager.handlePush(sessionActorState, sessionPushAsk)
     }
 
     /*
      功能：将已封装的客户端协议写入当前 WebSocket 连接。
      */
-    fun writeClientMessage(state: SessionActorState, message: ClientMsg) {
-        sessionRouteManager.writeClientBytes(state, message.msgId, message.body)
+    fun writeClientMessage(sessionActorState: SessionActorState, clientMsg: ClientMsg) {
+        sessionRouteManager.writeClientBytes(sessionActorState, clientMsg.msgId, clientMsg.body)
     }
 }

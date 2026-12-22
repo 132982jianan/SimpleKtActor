@@ -68,23 +68,23 @@ object DdzRoomLifecycleManager : IService {
      功能：初始化三人斗地主纯内存房间、发牌并向三家分别推送防透视初始快照。
      */
     suspend fun handleCreate(
-        actor: DdzRoomActor,
-        req: DdzRoomCreateAsk,
+        ddzRoomActor: DdzRoomActor,
+        ddzRoomCreateAsk: DdzRoomCreateAsk,
     ): DdzRoomCreateAnswer {
         // 1. 校验参战人数与场次配置合法性，不合法时直接关闭房间 Actor
-        if (req.playersList.size != 3) {
-            actor.close()
+        if (ddzRoomCreateAsk.playersList.size != 3) {
+            ddzRoomActor.close()
             return DdzRoomCreateAnswer.newBuilder().setOk(false).setMessage("斗地主房间必须恰好包含 3 名玩家").build()
         }
-        val tierConfig = DdzConfigModule.getTierById(req.tierId)
+        val tierConfig = DdzConfigModule.getTierById(ddzRoomCreateAsk.tierId)
         if (tierConfig == null) {
-            actor.close()
-            return DdzRoomCreateAnswer.newBuilder().setOk(false).setMessage("未知斗地主场次: ${req.tierId}").build()
+            ddzRoomActor.close()
+            return DdzRoomCreateAnswer.newBuilder().setOk(false).setMessage("未知斗地主场次: ${ddzRoomCreateAsk.tierId}").build()
         }
 
         // 2. 初始化房间状态与三名玩家的座位映射表
         val state = DdzRoomActorState(
-            roomId = actor.actorId.roomId,
+            roomId = ddzRoomActor.actorId.roomId,
             replayId = idService.newDdzReplayId(),
             tierId = tierConfig.tierId,
             tierName = tierConfig.name,
@@ -93,7 +93,7 @@ object DdzRoomLifecycleManager : IService {
             scoreWinDelta = tierConfig.scoreWinDelta,
             scoreLoseDelta = tierConfig.scoreLoseDelta,
         )
-        for (initPlayer in req.playersList) {
+        for (initPlayer in ddzRoomCreateAsk.playersList) {
             val playerState = DdzRoomPlayerState(
                 seat = initPlayer.seat,
                 brief = initPlayer.brief,
@@ -104,7 +104,7 @@ object DdzRoomLifecycleManager : IService {
             state.seat2PlayerStateMap[playerState.seat] = playerState
             state.playerId2SeatMap[playerState.playerId] = playerState.seat
         }
-        actor.state = state
+        ddzRoomActor.state = state
 
         // 3. 随机选定首叫座位并执行首轮发牌与快照广播
         val firstBidSeat = Random.nextInt(3)
@@ -165,19 +165,19 @@ object DdzRoomLifecycleManager : IService {
      功能：处理玩家断线重连进入斗地主房间：更新最新 Game 节点、自动取消托管、通知他家在线并私发防透视全量快照。
      */
     fun handleReconnect(
-        actor: DdzRoomActor,
-        req: DdzRoomPlayerReconnectAsk,
+        ddzRoomActor: DdzRoomActor,
+        ddzRoomPlayerReconnectAsk: DdzRoomPlayerReconnectAsk,
     ): DdzRoomPlayerReconnectAnswer {
         // 1. 校验房间状态并定位重连玩家，刷新 Game 节点与在线状态
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ddzRoomActor.hasState() || ddzRoomActor.state.finished) {
             return DdzRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
         }
-        val state = actor.state
-        val player = state.getPlayerById(req.playerId)
+        val state = ddzRoomActor.state
+        val player = state.getPlayerById(ddzRoomPlayerReconnectAsk.playerId)
             ?: return DdzRoomPlayerReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
 
-        player.gameNodeId = NodeId(req.newGameNodeId)
-        player.brief = req.latestBrief
+        player.gameNodeId = NodeId(ddzRoomPlayerReconnectAsk.newGameNodeId)
+        player.brief = ddzRoomPlayerReconnectAsk.latestBrief
         player.online = true
 
         // 2. 重连自动解除托管并在轮到该玩家时重新按人工超时排期
@@ -202,7 +202,7 @@ object DdzRoomLifecycleManager : IService {
         }
 
         postGamePushToPlayer(player, buildSnapshotForPlayer(state, player))
-        logger.info { "斗地主玩家重连成功: roomId=${state.roomId}, playerId=${req.playerId}, newGame=${req.newGameNodeId}" }
+        logger.info { "斗地主玩家重连成功: roomId=${state.roomId}, playerId=${ddzRoomPlayerReconnectAsk.playerId}, newGame=${ddzRoomPlayerReconnectAsk.newGameNodeId}" }
         return DdzRoomPlayerReconnectAnswer.newBuilder().setOk(true).setCode(ErrorCode.ErrOk).build()
     }
 
@@ -210,15 +210,15 @@ object DdzRoomLifecycleManager : IService {
      功能：处理玩家断线离线：标记离线、通知他家并立即开启托管代打。
      */
     fun handleOffline(
-        actor: DdzRoomActor,
-        req: DdzRoomPlayerOfflineAsk,
+        ddzRoomActor: DdzRoomActor,
+        ddzRoomPlayerOfflineAsk: DdzRoomPlayerOfflineAsk,
     ): DdzRoomPlayerOfflineAnswer {
         // 1. 校验房间状态并定位离线玩家，标记其离线状态
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ddzRoomActor.hasState() || ddzRoomActor.state.finished) {
             return DdzRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
         }
-        val state = actor.state
-        val player = state.getPlayerById(req.playerId)
+        val state = ddzRoomActor.state
+        val player = state.getPlayerById(ddzRoomPlayerOfflineAsk.playerId)
             ?: return DdzRoomPlayerOfflineAnswer.newBuilder().setOk(false).setCode(ErrorCode.DdzRoomNotFound).build()
 
         player.online = false
@@ -237,7 +237,7 @@ object DdzRoomLifecycleManager : IService {
 
         // 3. 立即为离线玩家开启自动托管代打
         ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = true)
-        logger.info { "斗地主玩家离线并切入托管: roomId=${state.roomId}, playerId=${req.playerId}" }
+        logger.info { "斗地主玩家离线并切入托管: roomId=${state.roomId}, playerId=${ddzRoomPlayerOfflineAsk.playerId}" }
         return DdzRoomPlayerOfflineAnswer.newBuilder().setOk(true).setCode(ErrorCode.ErrOk).build()
     }
 
@@ -247,13 +247,13 @@ object DdzRoomLifecycleManager : IService {
     fun handleRoomChatSend(
         state: DdzRoomActorState,
         playerId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
         // 1. 校验发言玩家归属与聊天内容非空及长度限制
         val player = state.getPlayerById(playerId)
             ?: return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
 
-        val content = request.content.trim()
+        val content = chatSendReq.content.trim()
         if (content.isEmpty()) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
         }
@@ -262,7 +262,7 @@ object DdzRoomLifecycleManager : IService {
         }
 
         // 2. 组装聊天消息并追加至定长最近聊天队列
-        val chatMsg = ChatMessage.newBuilder()
+        val chatMessage = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatRoom)
             .setSenderId(playerId)
@@ -272,13 +272,13 @@ object DdzRoomLifecycleManager : IService {
             .setTimestamp(GameClock.nowMillis())
             .build()
 
-        state.recentChats.addLast(chatMsg)
+        state.recentChats.addLast(chatMessage)
         while (state.recentChats.size > ChatConfigModule.chatHistoryLimit) {
             state.recentChats.removeFirst()
         }
 
         // 3. 向全桌在线玩家广播消息并返回成功
-        val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
+        val push = ChatMessagePush.newBuilder().setMessage(chatMessage).build()
         broadcastToOnlinePlayers(state, push)
         return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -299,12 +299,12 @@ object DdzRoomLifecycleManager : IService {
      功能：结束斗地主牌局，注册 onClose 异步执行两阶段豆子守恒结算、归档 DbDdzReplay 与终局广播，随后关闭 Actor。
      */
     fun finishGame(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         winnerSeat: Int,
         springType: DdzSpringType,
     ) {
         // 1. 幂等标记对局结束、取消回合计时器并记录终局时间
-        val state = actor.state
+        val state = ddzRoomActor.state
         if (state.finished) {
             return
         }
@@ -313,10 +313,10 @@ object DdzRoomLifecycleManager : IService {
         val endedAt = GameClock.now()
 
         // 2. 注册 onClose 结算归档钩子并触发关闭房间 Actor
-        actor.onClose {
+        ddzRoomActor.onClose {
             settleAndArchiveFinishedRoom(state, winnerSeat, springType, endedAt)
         }
-        actor.close()
+        ddzRoomActor.close()
     }
 
     /*
@@ -448,7 +448,7 @@ object DdzRoomLifecycleManager : IService {
             } else {
                 unitBeans
             }
-            val settleResp = Cluster.callGame(loser.gameNodeId) { stub ->
+            val settleAnswer = Cluster.callGame(loser.gameNodeId) { stub ->
                 stub.notifyDdzGameSettle(
                     GameDdzSettleAsk.newBuilder()
                         .setPlayerId(loser.playerId)
@@ -469,11 +469,11 @@ object DdzRoomLifecycleManager : IService {
             val newBeans: Long
             val newScore: Int
             val bankrupt: Boolean
-            if (settleResp != null && settleResp.ok) {
-                actualDelta = settleResp.actualBeansDelta
-                newBeans = settleResp.newBeans
-                newScore = settleResp.newScore
-                bankrupt = settleResp.bankrupt
+            if (settleAnswer != null && settleAnswer.ok) {
+                actualDelta = settleAnswer.actualBeansDelta
+                newBeans = settleAnswer.newBeans
+                newScore = settleAnswer.newScore
+                bankrupt = settleAnswer.bankrupt
             } else {
                 val fallbackDeduct = minOf(loser.brief.beans.coerceAtLeast(0L), plannedDeduct)
                 actualDelta = -fallbackDeduct
@@ -505,7 +505,7 @@ object DdzRoomLifecycleManager : IService {
         )
         for (winner in winners) {
             val actualGain = seat2RewardMap[winner.seat] ?: 0L
-            val settleResp = Cluster.callGame(winner.gameNodeId) { stub ->
+            val settleAnswer = Cluster.callGame(winner.gameNodeId) { stub ->
                 stub.notifyDdzGameSettle(
                     GameDdzSettleAsk.newBuilder()
                         .setPlayerId(winner.playerId)
@@ -522,13 +522,13 @@ object DdzRoomLifecycleManager : IService {
                         .build(),
                 )
             }
-            val newBeans = if (settleResp != null && settleResp.ok) {
-                settleResp.newBeans
+            val newBeans = if (settleAnswer != null && settleAnswer.ok) {
+                settleAnswer.newBeans
             } else {
                 winner.brief.beans + actualGain
             }
-            val newScore = if (settleResp != null && settleResp.ok) {
-                settleResp.newScore
+            val newScore = if (settleAnswer != null && settleAnswer.ok) {
+                settleAnswer.newScore
             } else {
                 winner.brief.score + state.scoreWinDelta
             }
@@ -606,11 +606,11 @@ object DdzRoomLifecycleManager : IService {
             try {
                 ddzReplayArchiveService.archiveFinishedGame(finishedReplay)
                 return
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
+            } catch (cancellationException: CancellationException) {
+                throw cancellationException
+            } catch (exception: Exception) {
                 // 2. 记录异常日志并在未达重试上限前按线性退避延迟重试
-                logger.error(failure) { "斗地主回放归档失败: replayId=${finishedReplay._id}, attempt=$attempt" }
+                logger.error(exception) { "斗地主回放归档失败: replayId=${finishedReplay._id}, attempt=$attempt" }
                 if (attempt < 3) {
                     delay(250L * attempt)
                 }

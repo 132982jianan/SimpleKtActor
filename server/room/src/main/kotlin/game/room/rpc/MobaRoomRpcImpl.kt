@@ -39,84 +39,84 @@ class MobaRoomRpcImpl : MobaRoomRpcServiceGrpcKt.MobaRoomRpcServiceCoroutineImpl
     /*
      功能：受理 Center 创建英雄峡谷对局房间请求。
      */
-    override suspend fun createMobaRoom(request: MobaRoomCreateAsk): MobaRoomCreateAnswer {
-        return mobaRoomService.callMobaRoomCreate(request)
+    override suspend fun createMobaRoom(mobaRoomCreateAsk: MobaRoomCreateAsk): MobaRoomCreateAnswer {
+        return mobaRoomService.callMobaRoomCreate(mobaRoomCreateAsk)
     }
 
     /*
      功能：受理玩家断线重连恢复英雄峡谷房间请求。
      */
-    override suspend fun playerReconnect(request: MobaRoomPlayerReconnectAsk): MobaRoomPlayerReconnectAnswer {
-        return mobaRoomService.callMobaRoomPlayerReconnect(request)
+    override suspend fun playerReconnect(mobaRoomPlayerReconnectAsk: MobaRoomPlayerReconnectAsk): MobaRoomPlayerReconnectAnswer {
+        return mobaRoomService.callMobaRoomPlayerReconnect(mobaRoomPlayerReconnectAsk)
     }
 
     /*
      功能：受理玩家断线离线通知请求。
      */
-    override suspend fun playerOffline(request: MobaRoomPlayerOfflineAsk): MobaRoomPlayerOfflineAnswer {
-        return mobaRoomService.callMobaRoomPlayerOffline(request)
+    override suspend fun playerOffline(mobaRoomPlayerOfflineAsk: MobaRoomPlayerOfflineAsk): MobaRoomPlayerOfflineAnswer {
+        return mobaRoomService.callMobaRoomPlayerOffline(mobaRoomPlayerOfflineAsk)
     }
 
     /*
      功能：受理盲选阶段选英雄与锁定请求。
      */
-    override suspend fun pickHero(request: MobaRoomPickHeroAsk): MobaRoomPickHeroAnswer {
-        return mobaRoomService.callMobaRoomPickHero(request)
+    override suspend fun pickHero(mobaRoomPickHeroAsk: MobaRoomPickHeroAsk): MobaRoomPickHeroAnswer {
+        return mobaRoomService.callMobaRoomPickHero(mobaRoomPickHeroAsk)
     }
 
     /*
      功能：受理 3D 场景加载进度上报请求。
      */
-    override suspend fun reportLoadProgress(request: MobaRoomLoadProgressAsk): MobaRoomLoadProgressAnswer {
-        return mobaRoomService.callMobaRoomLoadProgress(request)
+    override suspend fun reportLoadProgress(mobaRoomLoadProgressAsk: MobaRoomLoadProgressAsk): MobaRoomLoadProgressAnswer {
+        return mobaRoomService.callMobaRoomLoadProgress(mobaRoomLoadProgressAsk)
     }
 
     /*
      功能：受理局内确定性帧同步操作指令提交请求。
      */
-    override suspend fun submitFrameInput(request: MobaRoomFrameInputAsk): MobaRoomFrameInputAnswer {
-        return mobaRoomService.callMobaRoomFrameInput(request)
+    override suspend fun submitFrameInput(mobaRoomFrameInputAsk: MobaRoomFrameInputAsk): MobaRoomFrameInputAnswer {
+        return mobaRoomService.callMobaRoomFrameInput(mobaRoomFrameInputAsk)
     }
 
     /*
      功能：受理逻辑核状态哈希抽检上报请求。
      */
-    override suspend fun reportStateHash(request: MobaRoomStateHashAsk): MobaRoomStateHashAnswer {
-        return mobaRoomService.callMobaRoomStateHash(request)
+    override suspend fun reportStateHash(mobaRoomStateHashAsk: MobaRoomStateHashAsk): MobaRoomStateHashAnswer {
+        return mobaRoomService.callMobaRoomStateHash(mobaRoomStateHashAsk)
     }
 
     /*
      功能：受理重连或补帧分页拉取稀疏历史帧流请求。
      */
-    override suspend fun syncFrames(request: MobaRoomSyncFramesAsk): MobaRoomSyncFramesAnswer {
-        return mobaRoomService.callMobaRoomSyncFrames(request)
+    override suspend fun syncFrames(mobaRoomSyncFramesAsk: MobaRoomSyncFramesAsk): MobaRoomSyncFramesAnswer {
+        return mobaRoomService.callMobaRoomSyncFrames(mobaRoomSyncFramesAsk)
     }
 
     /*
      功能：受理发起投降、投降表决或人机主动认输请求。
      */
-    override suspend fun surrender(request: MobaRoomSurrenderAsk): MobaRoomSurrenderAnswer {
-        return mobaRoomService.callMobaRoomSurrender(request)
+    override suspend fun surrender(mobaRoomSurrenderAsk: MobaRoomSurrenderAsk): MobaRoomSurrenderAnswer {
+        return mobaRoomService.callMobaRoomSurrender(mobaRoomSurrenderAsk)
     }
 
     /*
      功能：受理客户端终局结果与战绩上报请求。
      */
-    override suspend fun reportResult(request: MobaRoomReportResultAsk): MobaRoomReportResultAnswer {
-        return mobaRoomService.callMobaRoomReportResult(request)
+    override suspend fun reportResult(mobaRoomReportResultAsk: MobaRoomReportResultAsk): MobaRoomReportResultAnswer {
+        return mobaRoomService.callMobaRoomReportResult(mobaRoomReportResultAsk)
     }
 
     /*
      功能：受理读取英雄峡谷房间全员或队内聊天历史请求。
      */
-    override suspend fun mobaRoomChatHistory(request: MobaRoomChatHistoryAsk): MobaRoomChatHistoryAnswer {
-        return mobaRoomService.callMobaRoomChatHistory(request)
+    override suspend fun mobaRoomChatHistory(mobaRoomChatHistoryAsk: MobaRoomChatHistoryAsk): MobaRoomChatHistoryAnswer {
+        return mobaRoomService.callMobaRoomChatHistory(mobaRoomChatHistoryAsk)
     }
 
     /*
      功能：受理发送英雄峡谷房间全员或队内聊天消息请求。
      */
-    override suspend fun mobaRoomChatSend(request: MobaRoomChatSendAsk): MobaRoomChatSendAnswer {
-        return mobaRoomService.callMobaRoomChatSend(request)
+    override suspend fun mobaRoomChatSend(mobaRoomChatSendAsk: MobaRoomChatSendAsk): MobaRoomChatSendAnswer {
+        return mobaRoomService.callMobaRoomChatSend(mobaRoomChatSendAsk)
     }
 }

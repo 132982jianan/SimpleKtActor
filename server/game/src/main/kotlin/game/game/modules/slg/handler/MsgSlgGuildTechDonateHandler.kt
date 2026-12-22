@@ -13,7 +13,7 @@ class MsgSlgGuildTechDonateHandler : AbsPlayerRequestHandler<Player, SlgGuildTec
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgGuildTechDonateReq) {
-        slgService.handleGuildTechDonate(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgGuildTechDonateReq: SlgGuildTechDonateReq) {
+        slgService.handleGuildTechDonate(player, slgGuildTechDonateReq)
     }
 }

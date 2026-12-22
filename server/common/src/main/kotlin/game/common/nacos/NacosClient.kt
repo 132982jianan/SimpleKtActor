@@ -52,7 +52,7 @@ object NacosClient {
                 null
             }
         }
-        val props = Properties().apply {
+        val properties = Properties().apply {
             setProperty(PropertyKeyConst.SERVER_ADDR, config.serverAddr())
             setProperty(PropertyKeyConst.NAMESPACE, config.namespace)
             if (config.username.isNotBlank()) {
@@ -62,12 +62,12 @@ object NacosClient {
                 setProperty(PropertyKeyConst.PASSWORD, config.password)
             }
         }
-        val naming = awaitStartup("创建注册客户端") { NacosFactory.createNamingService(props) }
-        namingService = naming
-        val configs = awaitStartup("创建配置客户端") { NacosFactory.createConfigService(props) }
-        configService = configs
+        val createdNamingService = awaitStartup("创建注册客户端") { NacosFactory.createNamingService(properties) }
+        namingService = createdNamingService
+        val createdConfigService = awaitStartup("创建配置客户端") { NacosFactory.createConfigService(properties) }
+        configService = createdConfigService
         awaitStartup("等待配置和注册服务") {
-            if (configs.serverStatus == "UP" && naming.serverStatus == "UP") {
+            if (createdConfigService.serverStatus == "UP" && createdNamingService.serverStatus == "UP") {
                 Unit
             } else {
                 null
@@ -84,9 +84,9 @@ object NacosClient {
                 if (result != null) {
                     return result
                 }
-            } catch (ex: NacosException) {
-                if (ex.errCode != NacosException.CLIENT_DISCONNECT) {
-                    throw ex
+            } catch (nacosException: NacosException) {
+                if (nacosException.errCode != NacosException.CLIENT_DISCONNECT) {
+                    throw nacosException
                 }
             }
             logger.info { "Nacos 尚未就绪，5 秒后重试（$operation）" }
@@ -95,9 +95,9 @@ object NacosClient {
     }
 
     suspend fun registerCurrentNode(nodeInfo: NodeInfo) {
-        val naming = namingService ?: throw IllegalStateException("Nacos NamingService 未初始化")
+        val activeNamingService = namingService ?: throw IllegalStateException("Nacos NamingService 未初始化")
         awaitStartup("注册节点 ${nodeInfo.processName}") {
-            naming.registerInstance(nodeInfo.kind.name, config.group, nodeInfo.toNacosInstance())
+            activeNamingService.registerInstance(nodeInfo.kind.name, config.group, nodeInfo.toNacosInstance())
         }
         currentNodeRef.set(nodeInfo)
         logger.info {
@@ -108,35 +108,35 @@ object NacosClient {
     }
 
     fun deregisterCurrentNode() {
-        val node = currentNodeRef.getAndSet(null) ?: return
-        val naming = namingService ?: return
+        val registeredNode = currentNodeRef.getAndSet(null) ?: return
+        val activeNamingService = namingService ?: return
         try {
-            naming.deregisterInstance(node.kind.name, config.group, node.toNacosInstance())
-            logger.info { "Nacos 节点已注销: kind=${node.kind}, nodeId=${node.nodeId}" }
-        } catch (ex: Exception) {
-            logger.warn(ex) { "Nacos 节点注销失败: ${node.processName}" }
+            activeNamingService.deregisterInstance(registeredNode.kind.name, config.group, registeredNode.toNacosInstance())
+            logger.info { "Nacos 节点已注销: kind=${registeredNode.kind}, nodeId=${registeredNode.nodeId}" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "Nacos 节点注销失败: ${registeredNode.processName}" }
         }
     }
 
     fun tryGetConfig(dataId: String): String? {
-        val svc = configService ?: return null
+        val activeConfigService = configService ?: return null
         return try {
-            svc.getConfig(dataId, config.group, 3000L)
-        } catch (ex: Exception) {
-            logger.debug(ex) { "拉取 Nacos 远程配置失败（将使用本地配置）: dataId=$dataId" }
+            activeConfigService.getConfig(dataId, config.group, 3000L)
+        } catch (exception: Exception) {
+            logger.debug(exception) { "拉取 Nacos 远程配置失败（将使用本地配置）: dataId=$dataId" }
             null
         }
     }
 
     fun tryPublishDefaultConfig(dataId: String, content: String) {
-        val svc = configService ?: return
+        val activeConfigService = configService ?: return
         try {
-            val existingConfigContent = svc.getConfig(dataId, config.group, 2000L)
+            val existingConfigContent = activeConfigService.getConfig(dataId, config.group, 2000L)
             if (existingConfigContent.isNullOrBlank()) {
-                svc.publishConfig(dataId, config.group, content, "yaml")
+                activeConfigService.publishConfig(dataId, config.group, content, "yaml")
             }
-        } catch (ex: Exception) {
-            logger.debug(ex) { "发布默认配置到 Nacos 失败（可忽略）: dataId=$dataId" }
+        } catch (exception: Exception) {
+            logger.debug(exception) { "发布默认配置到 Nacos 失败（可忽略）: dataId=$dataId" }
         }
     }
 
@@ -147,15 +147,15 @@ object NacosClient {
         // 释放服务注册与发现客户端。
         try {
             namingService?.shutDown()
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 Nacos NamingService 异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 Nacos NamingService 异常" }
         }
 
         // 释放配置客户端。
         try {
             configService?.shutDown()
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 Nacos ConfigService 异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 Nacos ConfigService 异常" }
         }
     }
 }

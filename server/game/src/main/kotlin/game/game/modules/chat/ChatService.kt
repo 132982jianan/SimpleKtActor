@@ -36,10 +36,15 @@ object ChatService : IService {
         eventService.register(PlayerSyncModuleDataEventData::class.java, this, ::onPlayerSyncModuleData)
     }
 
-    private suspend fun onPlayerSyncModuleData(event: PlayerSyncModuleDataEventData) {
-        if (event.login) {
-            val request = ChatHistoryReq.newBuilder().setChannel(ChatChannel.ChatWorld).build()
-            playerService.postToClient(event.player, WorldChatHistoryPush.newBuilder().setHistory(queryCenterHistory(event.player, request)).build())
+    private suspend fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
+        if (playerSyncModuleDataEventData.login) {
+            val chatHistoryReq = ChatHistoryReq.newBuilder().setChannel(ChatChannel.ChatWorld).build()
+            playerService.postToClient(
+                playerSyncModuleDataEventData.player,
+                WorldChatHistoryPush.newBuilder()
+                    .setHistory(queryCenterHistory(playerSyncModuleDataEventData.player, chatHistoryReq))
+                    .build(),
+            )
         }
     }
 
@@ -70,9 +75,9 @@ object ChatService : IService {
     /*
      功能：通过 Center 的 ChatHistory RPC 处理读取世界或私聊聊天历史，将结果返回当前玩家。
      */
-    suspend fun handleChatHistory(player: Player, request: ChatHistoryReq) {
+    suspend fun handleChatHistory(player: Player, chatHistoryReq: ChatHistoryReq) {
         // 1. 按频道将房间、队伍与公会聊天历史查询路由至对应子服务
-        when (request.channel) {
+        when (chatHistoryReq.channel) {
             ChatChannel.ChatRoom -> {
                 when (player.activeGameType) {
                     GameType.GameDdz -> {
@@ -110,55 +115,55 @@ object ChatService : IService {
         }
 
         // 2. 世界与私聊频道统一向 Center 拉取历史记录并回发客户端
-        playerService.postToClient(player, queryCenterHistory(player, request))
+        playerService.postToClient(player, queryCenterHistory(player, chatHistoryReq))
     }
 
-    private suspend fun queryCenterHistory(player: Player, request: ChatHistoryReq): ChatHistoryResp {
+    private suspend fun queryCenterHistory(player: Player, chatHistoryReq: ChatHistoryReq): ChatHistoryResp {
         return Cluster.callCenter { stub ->
             stub.chatHistory(
                 CenterChatHistoryAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(chatHistoryReq)
                     .build(),
             )
-        }?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrServerBusy).setChannel(request.channel).build()
+        }?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrServerBusy).setChannel(chatHistoryReq.channel).build()
     }
 
     /*
      功能：通过 Center 的 ChatSend RPC 处理发送世界或私聊聊天消息，将结果返回当前玩家。
      */
-    suspend fun handleChatSend(player: Player, request: ChatSendReq) {
+    suspend fun handleChatSend(player: Player, chatSendReq: ChatSendReq) {
         // 1. 按频道将房间、队伍与公会聊天发送请求路由至对应子服务
-        when (request.channel) {
+        when (chatSendReq.channel) {
             ChatChannel.ChatRoom -> {
                 when (player.activeGameType) {
                     GameType.GameDdz -> {
-                        ddzService.handleDdzRoomChatSend(player, request)
+                        ddzService.handleDdzRoomChatSend(player, chatSendReq)
                     }
                     GameType.GameMahjong -> {
-                        mjService.handleMjRoomChatSend(player, request)
+                        mjService.handleMjRoomChatSend(player, chatSendReq)
                     }
                     GameType.GameFishing -> {
-                        fishService.handleFishRoomChatSend(player, request)
+                        fishService.handleFishRoomChatSend(player, chatSendReq)
                     }
                     GameType.GameMoba -> {
-                        mobaService.handleMobaRoomChatSend(player, request)
+                        mobaService.handleMobaRoomChatSend(player, chatSendReq)
                     }
                     GameType.GameBall -> {
-                        ballService.handleBallRoomChatSend(player, request)
+                        ballService.handleBallRoomChatSend(player, chatSendReq)
                     }
                     else -> {
-                        gomokuService.handleGomokuRoomChatSend(player, request)
+                        gomokuService.handleGomokuRoomChatSend(player, chatSendReq)
                     }
                 }
                 return
             }
             ChatChannel.ChatTeam -> {
-                mobaService.handleMobaRoomChatSend(player, request)
+                mobaService.handleMobaRoomChatSend(player, chatSendReq)
                 return
             }
             ChatChannel.ChatGuild -> {
-                guildService.handleGuildChatSend(player, request)
+                guildService.handleGuildChatSend(player, chatSendReq)
                 return
             }
             else -> {
@@ -167,14 +172,14 @@ object ChatService : IService {
         }
 
         // 2. 世界与私聊频道转发至 Center 处理并回发发送结果
-        val response = Cluster.callCenter { stub ->
+        val chatSendResp = Cluster.callCenter { stub ->
             stub.chatSend(
                 CenterChatSendAsk.newBuilder()
                     .setPlayerId(player.playerId)
-                    .setRequest(request)
+                    .setRequest(chatSendReq)
                     .build(),
             )
         }?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, chatSendResp)
     }
 }

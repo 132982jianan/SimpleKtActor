@@ -13,7 +13,7 @@ class MsgSlgMarchRedirectHandler : AbsPlayerRequestHandler<Player, SlgMarchRedir
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgMarchRedirectReq) {
-        slgService.handleMarchRedirect(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgMarchRedirectReq: SlgMarchRedirectReq) {
+        slgService.handleMarchRedirect(player, slgMarchRedirectReq)
     }
 }

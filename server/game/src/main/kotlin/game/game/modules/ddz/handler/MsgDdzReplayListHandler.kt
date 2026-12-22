@@ -13,7 +13,7 @@ class MsgDdzReplayListHandler : AbsPlayerRequestHandler<Player, DdzReplayListReq
     private val ddzService: DdzService
         get() = SingletonFactory.getInst(DdzService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: DdzReplayListReq) {
+    override suspend fun handlePlayerRequest(player: Player, ddzReplayListReq: DdzReplayListReq) {
         ddzService.handleDdzReplayList(player)
     }
 }

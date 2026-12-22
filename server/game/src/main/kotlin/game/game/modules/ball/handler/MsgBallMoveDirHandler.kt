@@ -13,7 +13,7 @@ object MsgBallMoveDirHandler : AbsPlayerRequestHandler<Player, BallMoveDirReq>()
     private val ballService: BallService
         get() = SingletonFactory.getInst(BallService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: BallMoveDirReq) {
-        ballService.handleMoveDir(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, ballMoveDirReq: BallMoveDirReq) {
+        ballService.handleMoveDir(player, ballMoveDirReq)
     }
 }

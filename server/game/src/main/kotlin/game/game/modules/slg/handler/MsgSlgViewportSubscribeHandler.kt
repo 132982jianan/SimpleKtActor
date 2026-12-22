@@ -13,7 +13,7 @@ class MsgSlgViewportSubscribeHandler : AbsPlayerRequestHandler<Player, SlgViewpo
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgViewportSubscribeReq) {
-        slgService.handleViewportSubscribe(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgViewportSubscribeReq: SlgViewportSubscribeReq) {
+        slgService.handleViewportSubscribe(player, slgViewportSubscribeReq)
     }
 }

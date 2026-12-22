@@ -25,7 +25,7 @@ object ListNodesController : IResourceHandler<ListNodesController.Path, Unit, Li
     /*
      功能：处理查询集群节点列表的 HTTP 请求并返回各节点运行状态。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): List<ClusterNodeStatusResponse> {
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, requestBody: Unit): List<ClusterNodeStatusResponse> {
         return insightClusterService.callAllDaemonNodeStatus()
     }
 }

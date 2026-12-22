@@ -13,7 +13,7 @@ class MsgFishJoinRoomHandler : AbsPlayerRequestHandler<Player, FishJoinRoomReq>(
     private val fishService: FishService
         get() = SingletonFactory.getInst(FishService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: FishJoinRoomReq) {
-        fishService.handleFishJoinRoom(player, request)
+    override suspend fun handlePlayerRequest(player: Player, fishJoinRoomReq: FishJoinRoomReq) {
+        fishService.handleFishJoinRoom(player, fishJoinRoomReq)
     }
 }

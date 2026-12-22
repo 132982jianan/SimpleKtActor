@@ -30,16 +30,20 @@ object BallRoomRouteService : IService {
     /*
      功能：向 BallRoomMgrActor 登记新建球球房间路由。
      */
-    suspend fun callBallRoomMgrActorRegisterRoom(ask: BallRoomMgrRegisterAsk): BallRoomMgrRegisterAnswer {
-        return actorManagerService.callProto(BallRoomMgrActorId, ask)
+    suspend fun callBallRoomMgrActorRegisterRoom(
+        ballRoomMgrRegisterAsk: BallRoomMgrRegisterAsk,
+    ): BallRoomMgrRegisterAnswer {
+        return actorManagerService.callProto(BallRoomMgrActorId, ballRoomMgrRegisterAsk)
             ?: BallRoomMgrRegisterAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：向 BallRoomMgrActor 查询指定玩家是否处于活跃球球房间中。
      */
-    suspend fun callBallRoomMgrActorQueryPlayerRoom(ask: BallRoomMgrQueryPlayerAsk): BallRoomMgrQueryPlayerAnswer {
-        return actorManagerService.callProto(BallRoomMgrActorId, ask)
+    suspend fun callBallRoomMgrActorQueryPlayerRoom(
+        ballRoomMgrQueryPlayerAsk: BallRoomMgrQueryPlayerAsk,
+    ): BallRoomMgrQueryPlayerAnswer {
+        return actorManagerService.callProto(BallRoomMgrActorId, ballRoomMgrQueryPlayerAsk)
             ?: BallRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
     }
 
@@ -54,51 +58,67 @@ object BallRoomRouteService : IService {
     /*
      功能：玩家主动退房时从球球路由表注销该玩家。
      */
-    suspend fun callBallRoomMgrActorPlayerLeftRoom(ask: CenterBallPlayerLeftRoomAsk): CenterBallPlayerLeftRoomAnswer {
-        return actorManagerService.callProto(BallRoomMgrActorId, ask)
+    suspend fun callBallRoomMgrActorPlayerLeftRoom(
+        centerBallPlayerLeftRoomAsk: CenterBallPlayerLeftRoomAsk,
+    ): CenterBallPlayerLeftRoomAnswer {
+        return actorManagerService.callProto(BallRoomMgrActorId, centerBallPlayerLeftRoomAsk)
             ?: CenterBallPlayerLeftRoomAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：球球房间结束时注销房间与玩家路由。
      */
-    suspend fun callBallRoomMgrActorRoomFinished(ask: CenterBallRoomFinishedAsk): CenterBallRoomFinishedAnswer {
-        return actorManagerService.callProto(BallRoomMgrActorId, ask)
+    suspend fun callBallRoomMgrActorRoomFinished(
+        centerBallRoomFinishedAsk: CenterBallRoomFinishedAsk,
+    ): CenterBallRoomFinishedAnswer {
+        return actorManagerService.callProto(BallRoomMgrActorId, centerBallRoomFinishedAsk)
             ?: CenterBallRoomFinishedAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：在 BallRoomMgrActor 邮箱内登记新建球球房间。
      */
-    fun handleBallRoomMgrRegister(actor: BallRoomMgrActor, ask: BallRoomMgrRegisterAsk): BallRoomMgrRegisterAnswer {
-        return manager.handleRegisterRoom(actor, ask)
+    fun handleBallRoomMgrRegister(
+        ballRoomMgrActor: BallRoomMgrActor,
+        ballRoomMgrRegisterAsk: BallRoomMgrRegisterAsk,
+    ): BallRoomMgrRegisterAnswer {
+        return manager.handleRegisterRoom(ballRoomMgrActor, ballRoomMgrRegisterAsk)
     }
 
     /*
      功能：在 BallRoomMgrActor 邮箱内查询玩家所在球球房间。
      */
-    fun handleBallRoomMgrQueryPlayer(actor: BallRoomMgrActor, ask: BallRoomMgrQueryPlayerAsk): BallRoomMgrQueryPlayerAnswer {
-        return manager.handleQueryPlayer(actor, ask)
+    fun handleBallRoomMgrQueryPlayer(
+        ballRoomMgrActor: BallRoomMgrActor,
+        ballRoomMgrQueryPlayerAsk: BallRoomMgrQueryPlayerAsk,
+    ): BallRoomMgrQueryPlayerAnswer {
+        return manager.handleQueryPlayer(ballRoomMgrActor, ballRoomMgrQueryPlayerAsk)
     }
 
     /*
      功能：在 BallRoomMgrActor 邮箱内注销主动离房玩家路由。
      */
-    fun handleBallRoomMgrPlayerLeft(actor: BallRoomMgrActor, ask: CenterBallPlayerLeftRoomAsk): CenterBallPlayerLeftRoomAnswer {
-        return manager.handlePlayerLeftRoom(actor, ask)
+    fun handleBallRoomMgrPlayerLeft(
+        ballRoomMgrActor: BallRoomMgrActor,
+        centerBallPlayerLeftRoomAsk: CenterBallPlayerLeftRoomAsk,
+    ): CenterBallPlayerLeftRoomAnswer {
+        return manager.handlePlayerLeftRoom(ballRoomMgrActor, centerBallPlayerLeftRoomAsk)
     }
 
     /*
      功能：在 BallRoomMgrActor 邮箱内注销终局球球房间路由。
      */
-    fun handleBallRoomMgrRoomFinished(actor: BallRoomMgrActor, ask: CenterBallRoomFinishedAsk): CenterBallRoomFinishedAnswer {
-        return manager.handleRoomFinished(actor, ask)
+    fun handleBallRoomMgrRoomFinished(
+        ballRoomMgrActor: BallRoomMgrActor,
+        centerBallRoomFinishedAsk: CenterBallRoomFinishedAsk,
+    ): CenterBallRoomFinishedAnswer {
+        return manager.handleRoomFinished(ballRoomMgrActor, centerBallRoomFinishedAsk)
     }
 
     /*
      功能：在 BallRoomMgrActor 邮箱内汇总各场次在玩真人人数。
      */
-    fun handleBallRoomMgrTierPlayingStats(actor: BallRoomMgrActor): BallRoomMgrTierPlayingStatsAnswer {
-        return manager.handleTierPlayingStats(actor)
+    fun handleBallRoomMgrTierPlayingStats(ballRoomMgrActor: BallRoomMgrActor): BallRoomMgrTierPlayingStatsAnswer {
+        return manager.handleTierPlayingStats(ballRoomMgrActor)
     }
 }

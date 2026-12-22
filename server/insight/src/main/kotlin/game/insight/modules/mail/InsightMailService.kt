@@ -18,15 +18,15 @@ object InsightMailService : IService {
     /*
      功能：定向向指定玩家列表发送运维邮件。
      */
-    suspend fun sendPlayerMail(req: SendPlayerMailRequest): SendMailResponse {
-        return insightMailManager.sendPlayerMail(req)
+    suspend fun sendPlayerMail(sendPlayerMailRequest: SendPlayerMailRequest): SendMailResponse {
+        return insightMailManager.sendPlayerMail(sendPlayerMailRequest)
     }
 
     /*
      功能：发布全服邮件模板。
      */
-    suspend fun sendGlobalMail(req: SendGlobalMailRequest): SendMailResponse {
-        return insightMailManager.sendGlobalMail(req)
+    suspend fun sendGlobalMail(sendGlobalMailRequest: SendGlobalMailRequest): SendMailResponse {
+        return insightMailManager.sendGlobalMail(sendGlobalMailRequest)
     }
 
     /*

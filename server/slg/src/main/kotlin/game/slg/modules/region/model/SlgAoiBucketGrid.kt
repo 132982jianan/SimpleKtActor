@@ -18,8 +18,8 @@ class SlgAoiBucketGrid(
     val cellsPerSide: Int = regionSize / cellSize
     private val minWorldX: Int = regionX * regionSize
     private val minWorldY: Int = regionY * regionSize
-    private val cells: Array<SlgAoiCell> = Array(cellsPerSide * cellsPerSide) { idx ->
-        SlgAoiCell(idx % cellsPerSide, idx / cellsPerSide)
+    private val cells: Array<SlgAoiCell> = Array(cellsPerSide * cellsPerSide) { cellIndex ->
+        SlgAoiCell(cellIndex % cellsPerSide, cellIndex / cellsPerSide)
     }
 
     // playerId -> 当前在该 Region 订阅的桶索引集合
@@ -35,9 +35,9 @@ class SlgAoiBucketGrid(
     fun cellIndexForWorld(worldX: Int, worldY: Int): Int {
         val localX = (worldX - minWorldX).coerceIn(0, regionSize - 1)
         val localY = (worldY - minWorldY).coerceIn(0, regionSize - 1)
-        val cx = localX / cellSize
-        val cy = localY / cellSize
-        return cy * cellsPerSide + cx
+        val cellX = localX / cellSize
+        val cellY = localY / cellSize
+        return cellY * cellsPerSide + cellX
     }
 
     fun getCell(cellIndex: Int): SlgAoiCell {
@@ -50,23 +50,23 @@ class SlgAoiBucketGrid(
 
     /** 列出指定世界矩形视口（含 +10 格滞后缓冲）与本 Region 相交的全部桶索引。 */
     fun resolveCoveredCellIndices(minX: Int, minY: Int, maxX: Int, maxY: Int): Set<Int> {
-        val rMaxX = minWorldX + regionSize - 1
-        val rMaxY = minWorldY + regionSize - 1
+        val regionMaxX = minWorldX + regionSize - 1
+        val regionMaxY = minWorldY + regionSize - 1
         val clampMinX = maxOf(minX, minWorldX)
         val clampMinY = maxOf(minY, minWorldY)
-        val clampMaxX = minOf(maxX, rMaxX)
-        val clampMaxY = minOf(maxY, rMaxY)
+        val clampMaxX = minOf(maxX, regionMaxX)
+        val clampMaxY = minOf(maxY, regionMaxY)
         if (clampMinX > clampMaxX || clampMinY > clampMaxY) {
             return emptySet()
         }
-        val cMinX = (clampMinX - minWorldX) / cellSize
-        val cMaxX = (clampMaxX - minWorldX) / cellSize
-        val cMinY = (clampMinY - minWorldY) / cellSize
-        val cMaxY = (clampMaxY - minWorldY) / cellSize
-        val result = LinkedHashSet<Int>((cMaxX - cMinX + 1) * (cMaxY - cMinY + 1))
-        for (cy in cMinY..cMaxY) {
-            for (cx in cMinX..cMaxX) {
-                result.add(cy * cellsPerSide + cx)
+        val cellMinX = (clampMinX - minWorldX) / cellSize
+        val cellMaxX = (clampMaxX - minWorldX) / cellSize
+        val cellMinY = (clampMinY - minWorldY) / cellSize
+        val cellMaxY = (clampMaxY - minWorldY) / cellSize
+        val result = LinkedHashSet<Int>((cellMaxX - cellMinX + 1) * (cellMaxY - cellMinY + 1))
+        for (cellY in cellMinY..cellMaxY) {
+            for (cellX in cellMinX..cellMaxX) {
+                result.add(cellY * cellsPerSide + cellX)
             }
         }
         return result
@@ -77,28 +77,28 @@ class SlgAoiBucketGrid(
         if (waypoints.isEmpty()) {
             return emptySet()
         }
-        val rMaxX = minWorldX + regionSize - 1
-        val rMaxY = minWorldY + regionSize - 1
+        val regionMaxX = minWorldX + regionSize - 1
+        val regionMaxY = minWorldY + regionSize - 1
         val covered = LinkedHashSet<Int>()
         if (waypoints.size == 1) {
-            val pt = waypoints[0]
-            if (pt.x in minWorldX..rMaxX && pt.y in minWorldY..rMaxY) {
-                covered.add(cellIndexForWorld(pt.x, pt.y))
+            val point = waypoints[0]
+            if (point.x in minWorldX..regionMaxX && point.y in minWorldY..regionMaxY) {
+                covered.add(cellIndexForWorld(point.x, point.y))
             }
             return covered
         }
         for (i in 0 until waypoints.size - 1) {
-            val a = waypoints[i]
-            val b = waypoints[i + 1]
-            val steps = maxOf(abs(b.x - a.x), abs(b.y - a.y), 1)
+            val startPoint = waypoints[i]
+            val endPoint = waypoints[i + 1]
+            val steps = maxOf(abs(endPoint.x - startPoint.x), abs(endPoint.y - startPoint.y), 1)
             val stepIncrement = maxOf(1, cellSize / 4)
             var step = 0
             while (step <= steps) {
-                val t = step.toDouble() / steps.toDouble()
-                val wx = (a.x + (b.x - a.x) * t).toInt()
-                val wy = (a.y + (b.y - a.y) * t).toInt()
-                if (wx in minWorldX..rMaxX && wy in minWorldY..rMaxY) {
-                    covered.add(cellIndexForWorld(wx, wy))
+                val ratio = step.toDouble() / steps.toDouble()
+                val worldX = (startPoint.x + (endPoint.x - startPoint.x) * ratio).toInt()
+                val worldY = (startPoint.y + (endPoint.y - startPoint.y) * ratio).toInt()
+                if (worldX in minWorldX..regionMaxX && worldY in minWorldY..regionMaxY) {
+                    covered.add(cellIndexForWorld(worldX, worldY))
                 }
                 if (step == steps) {
                     break
@@ -113,11 +113,11 @@ class SlgAoiBucketGrid(
     fun upsertPassingLine(overlay: SlgLineOverlay): Pair<Set<Long>, Set<Long>> {
         val oldCells = troopId2LineCellSetMap[overlay.troopId] ?: emptySet()
         val newCells = rasterizeLineCellsInRegion(overlay.waypoints)
-        for (idx in oldCells - newCells) {
-            cells[idx].passingLineIds.remove(overlay.troopId)
+        for (cellIndex in oldCells - newCells) {
+            cells[cellIndex].passingLineIds.remove(overlay.troopId)
         }
-        for (idx in newCells - oldCells) {
-            cells[idx].passingLineIds.add(overlay.troopId)
+        for (cellIndex in newCells - oldCells) {
+            cells[cellIndex].passingLineIds.add(overlay.troopId)
         }
         if (newCells.isEmpty()) {
             troopId2LineOverlayMap.remove(overlay.troopId)
@@ -136,8 +136,8 @@ class SlgAoiBucketGrid(
         val oldCells = troopId2LineCellSetMap.remove(troopId) ?: return emptySet()
         troopId2LineOverlayMap.remove(troopId)
         val watchers = collectWatchers(oldCells)
-        for (idx in oldCells) {
-            cells[idx].passingLineIds.remove(troopId)
+        for (cellIndex in oldCells) {
+            cells[cellIndex].passingLineIds.remove(troopId)
         }
         return watchers
     }
@@ -147,8 +147,8 @@ class SlgAoiBucketGrid(
             return emptySet()
         }
         val watchers = LinkedHashSet<Long>()
-        for (idx in cellIndices) {
-            watchers.addAll(cells[idx].watcherPlayerIds)
+        for (cellIndex in cellIndices) {
+            watchers.addAll(cells[cellIndex].watcherPlayerIds)
         }
         return watchers
     }

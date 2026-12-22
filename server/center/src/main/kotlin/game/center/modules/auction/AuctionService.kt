@@ -40,119 +40,123 @@ object AuctionService : IService {
     /*
      功能：向 AuctionActor 查询拍卖市场、我的挂单与公共成交记录。
      */
-    suspend fun callAuctionActorList(request: CenterAuctionListAsk): CenterAuctionListAnswer {
-        return auctionActorManager.callAuctionActorList(request)
+    suspend fun callAuctionActorList(centerAuctionListAsk: CenterAuctionListAsk): CenterAuctionListAnswer {
+        return auctionActorManager.callAuctionActorList(centerAuctionListAsk)
     }
 
     /*
      功能：向 AuctionActor 登记上架积分商品。
      */
-    suspend fun callAuctionActorCreate(request: CenterAuctionCreateAsk): CenterAuctionCreateAnswer {
-        return auctionActorManager.callAuctionActorCreate(request)
+    suspend fun callAuctionActorCreate(centerAuctionCreateAsk: CenterAuctionCreateAsk): CenterAuctionCreateAnswer {
+        return auctionActorManager.callAuctionActorCreate(centerAuctionCreateAsk)
     }
 
     /*
      功能：向 AuctionActor 申请下架卖家自己的在售商品。
      */
-    suspend fun callAuctionActorCancel(request: CenterAuctionCancelAsk): CenterAuctionCancelAnswer {
-        return auctionActorManager.callAuctionActorCancel(request)
+    suspend fun callAuctionActorCancel(centerAuctionCancelAsk: CenterAuctionCancelAsk): CenterAuctionCancelAnswer {
+        return auctionActorManager.callAuctionActorCancel(centerAuctionCancelAsk)
     }
 
     /*
      功能：向 AuctionActor 原子购买商品并在成交后触发在线卖家自动到账派发。
      */
-    suspend fun callAuctionActorBuy(request: CenterAuctionBuyAsk): CenterAuctionBuyAnswer {
-        return auctionActorManager.callAuctionActorBuy(request)
+    suspend fun callAuctionActorBuy(centerAuctionBuyAsk: CenterAuctionBuyAsk): CenterAuctionBuyAnswer {
+        return auctionActorManager.callAuctionActorBuy(centerAuctionBuyAsk)
     }
 
     /*
      功能：向 AuctionActor 认领卖家离线期间尚未入账的成交收益列表。
      */
-    suspend fun callAuctionActorClaimPending(request: CenterAuctionClaimPendingAsk): CenterAuctionClaimPendingAnswer {
-        return auctionActorManager.callAuctionActorClaimPending(request)
+    suspend fun callAuctionActorClaimPending(
+        centerAuctionClaimPendingAsk: CenterAuctionClaimPendingAsk,
+    ): CenterAuctionClaimPendingAnswer {
+        return auctionActorManager.callAuctionActorClaimPending(centerAuctionClaimPendingAsk)
     }
 
     /*
      功能：向 AuctionActor 确认离线收益入账结果。
      */
-    suspend fun callAuctionActorConfirmPending(request: CenterAuctionConfirmPendingAsk): CenterAuctionConfirmPendingAnswer {
-        return auctionActorManager.callAuctionActorConfirmPending(request)
+    suspend fun callAuctionActorConfirmPending(
+        centerAuctionConfirmPendingAsk: CenterAuctionConfirmPendingAsk,
+    ): CenterAuctionConfirmPendingAnswer {
+        return auctionActorManager.callAuctionActorConfirmPending(centerAuctionConfirmPendingAsk)
     }
 
     /*
      功能：在 AuctionActor 邮箱内加载 MongoDB 拍卖行状态。
      */
-    suspend fun handleAuctionInit(actor: AuctionActor): AuctionInitAnswer {
-        return auctionActorManager.handleAuctionInit(actor)
+    suspend fun handleAuctionInit(auctionActor: AuctionActor): AuctionInitAnswer {
+        return auctionActorManager.handleAuctionInit(auctionActor)
     }
 
     /*
      功能：在 AuctionActor 邮箱内处理查询拍卖行列表与成交记录。
      */
     suspend fun handleAuctionList(
-        actor: AuctionActor,
-        request: CenterAuctionListAsk,
+        auctionActor: AuctionActor,
+        centerAuctionListAsk: CenterAuctionListAsk,
     ): CenterAuctionListAnswer {
-        return auctionActorManager.handleAuctionList(actor, request)
+        return auctionActorManager.handleAuctionList(auctionActor, centerAuctionListAsk)
     }
 
     /*
      功能：在 AuctionActor 邮箱内处理上架积分商品。
      */
     suspend fun handleAuctionCreate(
-        actor: AuctionActor,
-        request: CenterAuctionCreateAsk,
+        auctionActor: AuctionActor,
+        centerAuctionCreateAsk: CenterAuctionCreateAsk,
     ): CenterAuctionCreateAnswer {
-        return auctionActorManager.handleAuctionCreate(actor, request)
+        return auctionActorManager.handleAuctionCreate(auctionActor, centerAuctionCreateAsk)
     }
 
     /*
      功能：在 AuctionActor 邮箱内处理主动下架商品。
      */
     suspend fun handleAuctionCancel(
-        actor: AuctionActor,
-        request: CenterAuctionCancelAsk,
+        auctionActor: AuctionActor,
+        centerAuctionCancelAsk: CenterAuctionCancelAsk,
     ): CenterAuctionCancelAnswer {
-        return auctionActorManager.handleAuctionCancel(actor, request)
+        return auctionActorManager.handleAuctionCancel(auctionActor, centerAuctionCancelAsk)
     }
 
     /*
      功能：在 AuctionActor 邮箱内处理一口价购买积分商品。
      */
     suspend fun handleAuctionBuy(
-        actor: AuctionActor,
-        request: CenterAuctionBuyAsk,
+        auctionActor: AuctionActor,
+        centerAuctionBuyAsk: CenterAuctionBuyAsk,
     ): CenterAuctionBuyAnswer {
-        return auctionActorManager.handleAuctionBuy(actor, request)
+        return auctionActorManager.handleAuctionBuy(auctionActor, centerAuctionBuyAsk)
     }
 
     /*
      功能：在 AuctionActor 邮箱内处理玩家登录认领离线未结算收益。
      */
     suspend fun handleAuctionClaimPending(
-        actor: AuctionActor,
-        request: CenterAuctionClaimPendingAsk,
+        auctionActor: AuctionActor,
+        centerAuctionClaimPendingAsk: CenterAuctionClaimPendingAsk,
     ): CenterAuctionClaimPendingAnswer {
-        return auctionActorManager.handleAuctionClaimPending(actor, request)
+        return auctionActorManager.handleAuctionClaimPending(auctionActor, centerAuctionClaimPendingAsk)
     }
 
     /*
      功能：在 AuctionActor 邮箱内处理离线收益入账确认。
      */
     suspend fun handleAuctionConfirmPending(
-        actor: AuctionActor,
-        request: CenterAuctionConfirmPendingAsk,
+        auctionActor: AuctionActor,
+        centerAuctionConfirmPendingAsk: CenterAuctionConfirmPendingAsk,
     ): CenterAuctionConfirmPendingAnswer {
-        return auctionActorManager.handleAuctionConfirmPending(actor, request)
+        return auctionActorManager.handleAuctionConfirmPending(auctionActor, centerAuctionConfirmPendingAsk)
     }
 
     /*
      功能：在 AuctionActor 邮箱内处理在线收益派发结果回写。
      */
     suspend fun handleAuctionFinishPayout(
-        actor: AuctionActor,
-        request: AuctionFinishPayoutAsk,
+        auctionActor: AuctionActor,
+        auctionFinishPayoutAsk: AuctionFinishPayoutAsk,
     ): AuctionFinishPayoutAnswer {
-        return auctionActorManager.handleAuctionFinishPayout(actor, request)
+        return auctionActorManager.handleAuctionFinishPayout(auctionActor, auctionFinishPayoutAsk)
     }
 }

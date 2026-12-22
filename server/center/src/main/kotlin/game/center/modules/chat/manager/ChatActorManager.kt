@@ -37,24 +37,24 @@ object ChatActorManager : IService {
     private val friendService: FriendService
         get() = SingletonFactory.getInst(FriendService::class.java)
 
-    private fun ensureState(actor: ChatActor): ChatActorState {
-        if (!actor.hasState()) {
-            actor.state = ChatActorState()
+    private fun ensureState(chatActor: ChatActor): ChatActorState {
+        if (!chatActor.hasState()) {
+            chatActor.state = ChatActorState()
         }
-        return actor.state
+        return chatActor.state
     }
 
     /*
      功能：校验频道和发送内容，保存聊天记录并推送给接收玩家。
      */
     suspend fun handleChatSend(
-        actor: ChatActor,
+        chatActor: ChatActor,
         senderId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
         // 1. 校验聊天内容非空且不超过配置长度上限
-        val state = ensureState(actor)
-        val content = request.content.trim()
+        val chatActorState = ensureState(chatActor)
+        val content = chatSendReq.content.trim()
         if (content.isEmpty()) {
             return ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build()
         }
@@ -66,52 +66,52 @@ object ChatActorManager : IService {
         val senderBrief = centerPlayerService.getOrLoadBrief(senderId)
         val senderName = senderBrief?.nickname ?: senderId.toString()
         val senderSectorId = if (senderBrief != null && senderBrief.sectorId > 0) senderBrief.sectorId else 1
-        val now = GameClock.nowMillis()
+        val nowMillis = GameClock.nowMillis()
 
         // 3. 按频道分别写入对应环形历史缓存并向目标在线范围推送消息
-        when (request.channel) {
+        when (chatSendReq.channel) {
             ChatChannel.ChatWorld -> {
-                val chatMsg = ChatMessage.newBuilder()
+                val chatMessage = ChatMessage.newBuilder()
                     .setMsgUid(idService.newChatId())
                     .setChannel(ChatChannel.ChatWorld)
                     .setSenderId(senderId)
                     .setSenderName(senderName)
                     .setTargetId(0L)
                     .setContent(content)
-                    .setTimestamp(now)
+                    .setTimestamp(nowMillis)
                     .setSectorId(senderSectorId)
                     .build()
 
-                val sectorDeque = state.sectorId2WorldHistoryMap.computeIfAbsent(senderSectorId) { ArrayDeque() }
-                appendRing(sectorDeque, chatMsg)
+                val sectorDeque = chatActorState.sectorId2WorldHistoryMap.computeIfAbsent(senderSectorId) { ArrayDeque() }
+                appendRing(sectorDeque, chatMessage)
                 centerPlayerService.postSectorBroadcastOnline(
                     senderSectorId,
-                    ChatMessagePush.newBuilder().setMessage(chatMsg).build(),
+                    ChatMessagePush.newBuilder().setMessage(chatMessage).build(),
                 )
                 return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
             }
 
             ChatChannel.ChatCrossBlock -> {
-                val chatMsg = ChatMessage.newBuilder()
+                val chatMessage = ChatMessage.newBuilder()
                     .setMsgUid(idService.newChatId())
                     .setChannel(ChatChannel.ChatCrossBlock)
                     .setSenderId(senderId)
                     .setSenderName(senderName)
                     .setTargetId(0L)
                     .setContent(content)
-                    .setTimestamp(now)
+                    .setTimestamp(nowMillis)
                     .setSectorId(senderSectorId)
                     .build()
 
-                appendRing(state.crossBlockHistory, chatMsg)
+                appendRing(chatActorState.crossBlockHistory, chatMessage)
                 centerPlayerService.postAllGameBroadcastOnline(
-                    ChatMessagePush.newBuilder().setMessage(chatMsg).build(),
+                    ChatMessagePush.newBuilder().setMessage(chatMessage).build(),
                 )
                 return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
             }
 
             ChatChannel.ChatPrivate -> {
-                val targetId = request.targetId
+                val targetId = chatSendReq.targetId
                 if (targetId == 0L || targetId == senderId) {
                     return ChatSendResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
                 }
@@ -120,25 +120,25 @@ object ChatActorManager : IService {
                     return ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotFriend).build()
                 }
 
-                val chatMsg = ChatMessage.newBuilder()
+                val chatMessage = ChatMessage.newBuilder()
                     .setMsgUid(idService.newChatId())
                     .setChannel(ChatChannel.ChatPrivate)
                     .setSenderId(senderId)
                     .setSenderName(senderName)
                     .setTargetId(targetId)
                     .setContent(content)
-                    .setTimestamp(now)
+                    .setTimestamp(nowMillis)
                     .build()
 
                 val sessionPairKey = privateSessionKey(senderId, targetId)
-                val privateHistoryDeque = state.playerPair2PrivateHistoryMap.computeIfAbsent(sessionPairKey) { ArrayDeque() }
-                appendRing(privateHistoryDeque, chatMsg)
-                state.playerId2PrivatePeerIdSetMap.getOrPut(senderId) { mutableSetOf() }.add(targetId)
-                state.playerId2PrivatePeerIdSetMap.getOrPut(targetId) { mutableSetOf() }.add(senderId)
+                val privateHistoryDeque = chatActorState.playerPair2PrivateHistoryMap.computeIfAbsent(sessionPairKey) { ArrayDeque() }
+                appendRing(privateHistoryDeque, chatMessage)
+                chatActorState.playerId2PrivatePeerIdSetMap.getOrPut(senderId) { mutableSetOf() }.add(targetId)
+                chatActorState.playerId2PrivatePeerIdSetMap.getOrPut(targetId) { mutableSetOf() }.add(senderId)
 
-                val push = ChatMessagePush.newBuilder().setMessage(chatMsg).build()
-                centerPlayerService.postGamePushToPlayer(senderId, push)
-                centerPlayerService.postGamePushToPlayer(targetId, push)
+                val chatMessagePush = ChatMessagePush.newBuilder().setMessage(chatMessage).build()
+                centerPlayerService.postGamePushToPlayer(senderId, chatMessagePush)
+                centerPlayerService.postGamePushToPlayer(targetId, chatMessagePush)
 
                 return ChatSendResp.newBuilder().setCode(ErrorCode.ErrOk).build()
             }
@@ -153,22 +153,22 @@ object ChatActorManager : IService {
      功能：按频道读取本服世界聊天、跨服战区聊天或指定私聊会话的最近消息。
      */
     suspend fun handleChatHistory(
-        actor: ChatActor,
+        chatActor: ChatActor,
         playerId: Long,
-        request: ChatHistoryReq,
+        chatHistoryReq: ChatHistoryReq,
     ): ChatHistoryResp {
         // 1. 获取聊天 Actor 状态并按请求频道分流查询历史记录
-        val state = ensureState(actor)
-        return when (request.channel) {
+        val chatActorState = ensureState(chatActor)
+        return when (chatHistoryReq.channel) {
             ChatChannel.ChatWorld -> {
                 // 2. 世界频道：定位玩家所在区服并返回该服历史队列
-                val brief = try {
+                val playerBrief = try {
                     centerPlayerService.getOrLoadBrief(playerId)
                 } catch (_: Exception) {
                     null
                 }
-                val sectorId = if (brief != null && brief.sectorId > 0) brief.sectorId else 1
-                val history = state.sectorId2WorldHistoryMap[sectorId] ?: emptyList()
+                val sectorId = if (playerBrief != null && playerBrief.sectorId > 0) playerBrief.sectorId else 1
+                val history = chatActorState.sectorId2WorldHistoryMap[sectorId] ?: emptyList()
                 ChatHistoryResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
                     .setChannel(ChatChannel.ChatWorld)
@@ -181,16 +181,16 @@ object ChatActorManager : IService {
                 ChatHistoryResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
                     .setChannel(ChatChannel.ChatCrossBlock)
-                    .addAllMessages(state.crossBlockHistory)
+                    .addAllMessages(chatActorState.crossBlockHistory)
                     .build()
             }
 
             ChatChannel.ChatPrivate -> {
                 // 2. 私聊频道：targetId 为 0 时返回各会话最新一条，否则返回指定双方完整历史
-                val targetId = request.targetId
+                val targetId = chatHistoryReq.targetId
                 if (targetId == 0L) {
-                    val latestPrivateMessages = state.playerId2PrivatePeerIdSetMap[playerId].orEmpty().mapNotNull { peerId ->
-                        state.playerPair2PrivateHistoryMap[privateSessionKey(playerId, peerId)]?.lastOrNull()
+                    val latestPrivateMessages = chatActorState.playerId2PrivatePeerIdSetMap[playerId].orEmpty().mapNotNull { peerId ->
+                        chatActorState.playerPair2PrivateHistoryMap[privateSessionKey(playerId, peerId)]?.lastOrNull()
                     }
                     return ChatHistoryResp.newBuilder()
                         .setChannel(ChatChannel.ChatPrivate)
@@ -199,7 +199,7 @@ object ChatActorManager : IService {
                         .build()
                 }
                 val sessionPairKey = privateSessionKey(playerId, targetId)
-                val privateMessages = state.playerPair2PrivateHistoryMap[sessionPairKey] ?: emptyList()
+                val privateMessages = chatActorState.playerPair2PrivateHistoryMap[sessionPairKey] ?: emptyList()
                 ChatHistoryResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
                     .setChannel(ChatChannel.ChatPrivate)
@@ -217,8 +217,8 @@ object ChatActorManager : IService {
     /*
      功能：追加聊天消息，并按配置的历史条数移除最早记录。
      */
-    private fun appendRing(deque: ArrayDeque<ChatMessage>, msg: ChatMessage) {
-        deque.addLast(msg)
+    private fun appendRing(deque: ArrayDeque<ChatMessage>, chatMessage: ChatMessage) {
+        deque.addLast(chatMessage)
         while (deque.size > ChatConfigModule.chatHistoryLimit) {
             deque.removeFirst()
         }

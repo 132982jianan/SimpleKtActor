@@ -13,7 +13,7 @@ object MsgBallTierListHandler : AbsPlayerRequestHandler<Player, BallTierListReq>
     private val ballService: BallService
         get() = SingletonFactory.getInst(BallService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: BallTierListReq) {
-        ballService.handleTierList(owner)
+    override suspend fun handlePlayerRequest(player: Player, ballTierListReq: BallTierListReq) {
+        ballService.handleTierList(player)
     }
 }

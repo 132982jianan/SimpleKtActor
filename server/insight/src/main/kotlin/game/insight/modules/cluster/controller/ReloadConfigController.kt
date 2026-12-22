@@ -25,7 +25,7 @@ object ReloadConfigController : IResourceHandler<ReloadConfigController.Path, Un
     /*
      功能：处理触发全集群配置热重载的 HTTP 请求并返回逐节点结果。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: Unit): List<NodeConfigReloadResponse> {
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, requestBody: Unit): List<NodeConfigReloadResponse> {
         return insightClusterService.callAllDaemonReloadConfig()
     }
 }

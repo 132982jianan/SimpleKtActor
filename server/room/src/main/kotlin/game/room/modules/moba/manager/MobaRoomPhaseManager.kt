@@ -47,7 +47,7 @@ object MobaRoomPhaseManager : IService {
      功能：启动 25 秒盲选阶段，自动为两队 AI 席位按五路互补预选英雄并向两队推送各自盲选快照。
      */
     fun enterHeroSelect(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         val selectSec = MobaConfigModule.heroSelectSec
@@ -59,17 +59,17 @@ object MobaRoomPhaseManager : IService {
         assignBotHeroesForTeam(state, team = 2)
 
         pushHeroSelectSnapshotToAll(state)
-        schedulePhaseTimeout(actor, state, selectSec * 1000L)
+        schedulePhaseTimeout(mobaRoomActor, state, selectSec * 1000L)
     }
 
     /*
      功能：处理盲选阶段玩家选英雄、切换召唤师技能或确认锁定请求。
      */
     fun handlePickHero(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
-        request: MobaPickHeroReq,
+        mobaPickHeroReq: MobaPickHeroReq,
     ): MobaPickHeroResp {
         // 1. 校验盲选阶段、玩家归属与未锁定状态
         if (state.phase != MobaRoomPhase.HERO_SELECT) {
@@ -82,7 +82,7 @@ object MobaRoomPhaseManager : IService {
         }
 
         // 2. 校验目标英雄合法性与同队去重（若与同队 AI 撞车则自动替 AI 换英雄）
-        val targetHeroId = if (request.heroId > 0) request.heroId else seatState.heroId
+        val targetHeroId = if (mobaPickHeroReq.heroId > 0) mobaPickHeroReq.heroId else seatState.heroId
         if (targetHeroId > 0) {
             if (!MobaConfigModule.isValidHero(targetHeroId)) {
                 return MobaPickHeroResp.newBuilder().setCode(ErrorCode.MobaHeroNotFound).build()
@@ -108,17 +108,17 @@ object MobaRoomPhaseManager : IService {
         }
 
         // 3. 更新召唤师技能与锁定状态，推送本队盲选快照并在全员锁定时转入加载阶段
-        if (request.summonerD in 1..2) {
-            seatState.summonerD = request.summonerD
+        if (mobaPickHeroReq.summonerD in 1..2) {
+            seatState.summonerD = mobaPickHeroReq.summonerD
         }
-        if (request.summonerF in 1..2) {
-            seatState.summonerF = request.summonerF
+        if (mobaPickHeroReq.summonerF in 1..2) {
+            seatState.summonerF = mobaPickHeroReq.summonerF
         }
         if (seatState.summonerD == seatState.summonerF) {
             seatState.summonerF = if (seatState.summonerD == 1) 2 else 1
         }
 
-        if (request.lockIn) {
+        if (mobaPickHeroReq.lockIn) {
             if (seatState.heroId <= 0) {
                 val usedHeroSet = state.seats
                     .filter { it.team == seatState.team && it.heroId > 0 }
@@ -133,7 +133,7 @@ object MobaRoomPhaseManager : IService {
         // 全员真人均已锁定，立即进入 3D 场景加载阶段
         val allHumansLocked = state.humanSeats().all { it.locked }
         if (allHumansLocked) {
-            enterLoading(actor, state)
+            enterLoading(mobaRoomActor, state)
         }
         return MobaPickHeroResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -142,7 +142,7 @@ object MobaRoomPhaseManager : IService {
      功能：自动补齐未选英雄的席位并进入最长 15 秒的 3D 场景加载同步屏障。
      */
     fun enterLoading(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         // 1. 校验当前处于盲选阶段并取消盲选超时定时任务
@@ -180,17 +180,17 @@ object MobaRoomPhaseManager : IService {
         state.phaseDeadlineMs = GameClock.nowMillis() + loadSec * 1000L
 
         pushLoadingSnapshotToAll(state)
-        schedulePhaseTimeout(actor, state, loadSec * 1000L)
+        schedulePhaseTimeout(mobaRoomActor, state, loadSec * 1000L)
     }
 
     /*
      功能：处理客户端 3D 场景加载进度上报；全员就绪后即刻从第 0 帧开战。
      */
     fun handleLoadProgress(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         playerId: Long,
-        request: MobaLoadProgressReq,
+        mobaLoadProgressReq: MobaLoadProgressReq,
     ): MobaLoadProgressResp {
         // 1. 校验加载阶段与玩家归属，单调更新其加载百分比与就绪标记
         if (state.phase != MobaRoomPhase.LOADING) {
@@ -199,11 +199,11 @@ object MobaRoomPhaseManager : IService {
         val seatState = state.findSeatByPlayerId(playerId)
             ?: return MobaLoadProgressResp.newBuilder().setCode(ErrorCode.MobaRoomNotFound).build()
 
-        val clampedProgress = request.progress.coerceIn(0, 100)
+        val clampedProgress = mobaLoadProgressReq.progress.coerceIn(0, 100)
         if (clampedProgress > seatState.loadProgress) {
             seatState.loadProgress = clampedProgress
         }
-        if (request.ready || seatState.loadProgress >= 100) {
+        if (mobaLoadProgressReq.ready || seatState.loadProgress >= 100) {
             seatState.loadProgress = 100
             seatState.ready = true
         }
@@ -213,7 +213,7 @@ object MobaRoomPhaseManager : IService {
 
         val onlineHumans = state.onlineHumanSeats()
         if (onlineHumans.isNotEmpty() && onlineHumans.all { it.ready }) {
-            startBattle(actor, state)
+            startBattle(mobaRoomActor, state)
         }
         return MobaLoadProgressResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -222,7 +222,7 @@ object MobaRoomPhaseManager : IService {
      功能：处理盲选阶段或加载屏障阶段超时，自动推进至下一阶段。
      */
     fun handlePhaseTimeout(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         phaseSeq: Int,
     ) {
@@ -233,10 +233,10 @@ object MobaRoomPhaseManager : IService {
         // 2. 按当前阶段自动推进至加载屏障或正式开战
         when (state.phase) {
             MobaRoomPhase.HERO_SELECT -> {
-                enterLoading(actor, state)
+                enterLoading(mobaRoomActor, state)
             }
             MobaRoomPhase.LOADING -> {
-                startBattle(actor, state)
+                startBattle(mobaRoomActor, state)
             }
             else -> {
                 // 其余阶段忽略
@@ -248,7 +248,7 @@ object MobaRoomPhaseManager : IService {
      功能：正式进入 20Hz 确定性帧同步运行阶段，下发 MobaBattleStartPush 并启动第 0 帧时钟。
      */
     fun startBattle(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
     ) {
         // 1. 校验处于 LOADING 阶段，取消加载计时器并切入 RUNNING 帧同步阶段
@@ -267,7 +267,7 @@ object MobaRoomPhaseManager : IService {
             .setMatchInit(state.buildMatchInitProto())
             .build()
         mobaRoomBroadcastManager.broadcastToAllHumans(state, battleStartPush)
-        mobaLockstepTickManager.scheduleNextTick(actor, MobaLockstepTickManager.TICK_INTERVAL_MS)
+        mobaLockstepTickManager.scheduleNextTick(mobaRoomActor, MobaLockstepTickManager.TICK_INTERVAL_MS)
         logger.info {
             "英雄峡谷正式开战(Frame=0): roomId=${state.roomId}, replayId=${state.replayId}, mode=${state.modeType}, seed=${state.matchSeed}"
         }
@@ -375,7 +375,7 @@ object MobaRoomPhaseManager : IService {
     }
 
     private fun schedulePhaseTimeout(
-        actor: MobaRoomActor,
+        mobaRoomActor: MobaRoomActor,
         state: MobaRoomActorState,
         delayMs: Long,
     ) {

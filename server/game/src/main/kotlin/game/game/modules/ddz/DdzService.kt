@@ -45,8 +45,8 @@ object DdzService : IService {
     /*
      功能：处理开始指定场次斗地主匹配请求。
      */
-    suspend fun handleDdzMatchStart(player: Player, request: DdzMatchStartReq) {
-        ddzMatchManager.handleDdzMatchStart(player, request)
+    suspend fun handleDdzMatchStart(player: Player, ddzMatchStartReq: DdzMatchStartReq) {
+        ddzMatchManager.handleDdzMatchStart(player, ddzMatchStartReq)
     }
 
     /*
@@ -60,24 +60,24 @@ object DdzService : IService {
      功能：将匹配成功的斗地主房间绑定到在线玩家并推送给客户端。
      */
     fun applyDdzMatchAssignment(
-        actor: PlayerActor,
-        req: GameDdzMatchSuccessAsk,
+        playerActor: PlayerActor,
+        gameDdzMatchSuccessAsk: GameDdzMatchSuccessAsk,
     ) {
-        ddzMatchManager.applyDdzMatchAssignment(actor, req)
+        ddzMatchManager.applyDdzMatchAssignment(playerActor, gameDdzMatchSuccessAsk)
     }
 
     /*
      功能：转发叫分请求至所在斗地主房间。
      */
-    suspend fun handleDdzBid(player: Player, request: DdzBidReq) {
-        ddzRoomProxyManager.handleDdzBid(player, request)
+    suspend fun handleDdzBid(player: Player, ddzBidReq: DdzBidReq) {
+        ddzRoomProxyManager.handleDdzBid(player, ddzBidReq)
     }
 
     /*
      功能：转发出牌请求至所在斗地主房间。
      */
-    suspend fun handleDdzPlay(player: Player, request: DdzPlayReq) {
-        ddzRoomProxyManager.handleDdzPlay(player, request)
+    suspend fun handleDdzPlay(player: Player, ddzPlayReq: DdzPlayReq) {
+        ddzRoomProxyManager.handleDdzPlay(player, ddzPlayReq)
     }
 
     /*
@@ -90,8 +90,8 @@ object DdzService : IService {
     /*
      功能：转发托管切换请求至所在斗地主房间。
      */
-    suspend fun handleDdzTrustee(player: Player, request: DdzTrusteeReq) {
-        ddzRoomProxyManager.handleDdzTrustee(player, request)
+    suspend fun handleDdzTrustee(player: Player, ddzTrusteeReq: DdzTrusteeReq) {
+        ddzRoomProxyManager.handleDdzTrustee(player, ddzTrusteeReq)
     }
 
     /*
@@ -104,25 +104,25 @@ object DdzService : IService {
     /*
      功能：转发发送斗地主房间聊天消息请求。
      */
-    suspend fun handleDdzRoomChatSend(player: Player, request: ChatSendReq) {
-        ddzRoomProxyManager.handleDdzRoomChatSend(player, request)
+    suspend fun handleDdzRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+        ddzRoomProxyManager.handleDdzRoomChatSend(player, chatSendReq)
     }
 
     /*
      功能：处理在线玩家的斗地主终局两阶段结算。
      */
     suspend fun applyOnlineDdzSettlement(
-        actor: PlayerActor,
-        req: GameDdzSettleAsk,
+        playerActor: PlayerActor,
+        gameDdzSettleAsk: GameDdzSettleAsk,
     ): GameDdzSettleAnswer {
-        return ddzSettleManager.applyOnlineDdzSettlement(actor, req)
+        return ddzSettleManager.applyOnlineDdzSettlement(playerActor, gameDdzSettleAsk)
     }
 
     /*
      功能：处理离线玩家的斗地主终局结算落库兜底。
      */
-    suspend fun applyOfflineDdzSettlement(req: GameDdzSettleAsk): GameDdzSettleAnswer {
-        return ddzSettleManager.applyOfflineDdzSettlement(req)
+    suspend fun applyOfflineDdzSettlement(gameDdzSettleAsk: GameDdzSettleAsk): GameDdzSettleAnswer {
+        return ddzSettleManager.applyOfflineDdzSettlement(gameDdzSettleAsk)
     }
 
     /*
@@ -135,7 +135,7 @@ object DdzService : IService {
     /*
      功能：校验并下发单局斗地主完整明牌回放。
      */
-    suspend fun handleDdzReplayPlay(player: Player, request: DdzReplayPlayReq) {
-        ddzReplayManager.handleDdzReplayPlay(player, request)
+    suspend fun handleDdzReplayPlay(player: Player, ddzReplayPlayReq: DdzReplayPlayReq) {
+        ddzReplayManager.handleDdzReplayPlay(player, ddzReplayPlayReq)
     }
 }

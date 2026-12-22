@@ -13,7 +13,7 @@ class MsgMjReplayListHandler : AbsPlayerRequestHandler<Player, MjReplayListReq>(
     private val mjService: MjService
         get() = SingletonFactory.getInst(MjService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MjReplayListReq) {
+    override suspend fun handlePlayerRequest(player: Player, mjReplayListReq: MjReplayListReq) {
         mjService.handleMjReplayList(player)
     }
 }

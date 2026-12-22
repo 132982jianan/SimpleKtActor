@@ -53,85 +53,85 @@ class MjRoomActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）执行麻将出牌。
-            protoRequest<MjRoomDiscardAsk, MjRoomDiscardAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomDiscard(actor, playerId, request)
+            protoRequest<MjRoomDiscardAsk, MjRoomDiscardAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomDiscard(mjRoomActor, playerId, request)
                 MjRoomDiscardAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）执行麻将吃牌。
-            protoRequest<MjRoomChiAsk, MjRoomChiAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomChi(actor, playerId, request)
+            protoRequest<MjRoomChiAsk, MjRoomChiAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomChi(mjRoomActor, playerId, request)
                 MjRoomChiAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）执行麻将碰牌。
-            protoRequest<MjRoomPengAsk, MjRoomPengAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomPeng(actor, playerId)
+            protoRequest<MjRoomPengAsk, MjRoomPengAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomPeng(mjRoomActor, playerId)
                 MjRoomPengAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）执行麻将杠牌（直杠/补杠/暗杠）。
-            protoRequest<MjRoomGangAsk, MjRoomGangAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomGang(actor, playerId, request)
+            protoRequest<MjRoomGangAsk, MjRoomGangAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomGang(mjRoomActor, playerId, request)
                 MjRoomGangAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）执行麻将胡牌（自摸/点炮/抢杠胡）。
-            protoRequest<MjRoomHuAsk, MjRoomHuAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomHu(actor, playerId)
+            protoRequest<MjRoomHuAsk, MjRoomHuAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomHu(mjRoomActor, playerId)
                 MjRoomHuAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）执行麻将过牌。
-            protoRequest<MjRoomPassAsk, MjRoomPassAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomPass(actor, playerId)
+            protoRequest<MjRoomPassAsk, MjRoomPassAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomPass(mjRoomActor, playerId)
                 MjRoomPassAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）切换麻将玩家托管状态。
-            protoRequest<MjRoomTrusteeAsk, MjRoomTrusteeAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomTrustee(actor.state, playerId, request)
+            protoRequest<MjRoomTrusteeAsk, MjRoomTrusteeAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomTrustee(mjRoomActor.state, playerId, request)
                 MjRoomTrusteeAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）读取麻将房间聊天历史。
-            protoRequest<MjRoomChatHistoryAsk, MjRoomChatHistoryAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomChatHistory(actor.state)
+            protoRequest<MjRoomChatHistoryAsk, MjRoomChatHistoryAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomChatHistory(mjRoomActor.state)
                 MjRoomChatHistoryAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）发送麻将房间聊天消息。
-            protoRequest<MjRoomChatSendAsk, MjRoomChatSendAnswer> { actor ->
-                val response = mjRoomService.handleMjRoomChatSend(actor.state, playerId, request)
+            protoRequest<MjRoomChatSendAsk, MjRoomChatSendAnswer> { mjRoomActor ->
+                val response = mjRoomService.handleMjRoomChatSend(mjRoomActor.state, playerId, request)
                 MjRoomChatSendAnswer.newBuilder().setResponse(response).build()
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.MjMatchActor -> Room.MjRoomActor）创建麻将房间，初始化四家座位、洗牌发牌并开启首轮出牌倒计时。
-            protoSpawn<MjRoomCreateAsk, MjRoomCreateAnswer> { actor ->
-                mjRoomService.handleMjRoomCreate(actor, this)
+            protoSpawn<MjRoomCreateAsk, MjRoomCreateAnswer> { mjRoomActor ->
+                mjRoomService.handleMjRoomCreate(mjRoomActor, this)
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）恢复重连玩家的 Game 路由、取消托管并私发防透视快照。
-            protoRequest<MjRoomPlayerReconnectAsk, MjRoomPlayerReconnectAnswer> { actor ->
-                mjRoomService.handleMjRoomPlayerReconnect(actor, this)
+            protoRequest<MjRoomPlayerReconnectAsk, MjRoomPlayerReconnectAnswer> { mjRoomActor ->
+                mjRoomService.handleMjRoomPlayerReconnect(mjRoomActor, this)
             }
 
             //功能：（Game.PlayerActor -> Room.MjRoomActor）标记玩家离线并切入托管代打。
-            protoRequest<MjRoomPlayerOfflineAsk, MjRoomPlayerOfflineAnswer> { actor ->
-                mjRoomService.handleMjRoomPlayerOffline(actor, this)
+            protoRequest<MjRoomPlayerOfflineAsk, MjRoomPlayerOfflineAnswer> { mjRoomActor ->
+                mjRoomService.handleMjRoomPlayerOffline(mjRoomActor, this)
             }
 
             //功能：（Room.MjRoomTimerManager -> Room.MjRoomActor）处理出牌或响应窗口倒计时超时与托管自动代打。
-            protoRequest<MjRoomTurnTimeoutAsk, MjRoomTurnTimeoutAnswer> { actor ->
-                mjRoomService.handleMjRoomTurnTimeout(actor, turnSeq)
+            protoRequest<MjRoomTurnTimeoutAsk, MjRoomTurnTimeoutAnswer> { mjRoomActor ->
+                mjRoomService.handleMjRoomTurnTimeout(mjRoomActor, turnSeq)
                 MjRoomTurnTimeoutAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Room.RoomStart.stop -> Room.MjRoomActor）取消倒计时并关闭本麻将房间 Actor。
-            protoRequest<MjRoomShutdownAsk, MjRoomShutdownAnswer> { actor ->
-                mjRoomService.handleMjRoomShutdown(actor)
+            protoRequest<MjRoomShutdownAsk, MjRoomShutdownAnswer> { mjRoomActor ->
+                mjRoomService.handleMjRoomShutdown(mjRoomActor)
                 MjRoomShutdownAnswer.newBuilder().setOk(true).build()
             }
         }

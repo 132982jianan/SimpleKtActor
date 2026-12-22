@@ -26,7 +26,7 @@ object SlgGmGrantController : IResourceHandler<SlgGmGrantController.Path, SlgGmG
     /*
      功能：处理运维发放 SLG 资源与道具的 HTTP 请求并返回发放结果。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: SlgGmGrantRequest): SlgGmGrantResponse {
-        return slgInsightService.grantItems(req)
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, slgGmGrantRequest: SlgGmGrantRequest): SlgGmGrantResponse {
+        return slgInsightService.grantItems(slgGmGrantRequest)
     }
 }

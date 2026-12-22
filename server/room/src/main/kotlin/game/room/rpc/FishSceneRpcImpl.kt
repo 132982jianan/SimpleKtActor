@@ -39,84 +39,84 @@ class FishSceneRpcImpl : FishSceneRpcServiceGrpcKt.FishSceneRpcServiceCoroutineI
     /*
      功能：受理 Center 通知创建纯内存捕鱼场景房间请求。
      */
-    override suspend fun createFishRoom(request: FishRoomCreateAsk): FishRoomCreateAnswer {
-        return fishSceneService.callFishSceneCreate(request)
+    override suspend fun createFishRoom(fishRoomCreateAsk: FishRoomCreateAsk): FishRoomCreateAnswer {
+        return fishSceneService.callFishSceneCreate(fishRoomCreateAsk)
     }
 
     /*
      功能：受理 Game 玩家以观战态加入捕鱼房间请求。
      */
-    override suspend fun joinFishRoom(request: FishRoomJoinAsk): FishRoomJoinAnswer {
-        return fishSceneService.callFishSceneJoin(request)
+    override suspend fun joinFishRoom(fishRoomJoinAsk: FishRoomJoinAsk): FishRoomJoinAnswer {
+        return fishSceneService.callFishSceneJoin(fishRoomJoinAsk)
     }
 
     /*
      功能：受理 Game 玩家离开捕鱼房间请求。
      */
-    override suspend fun leaveFishRoom(request: FishRoomLeaveAsk): FishRoomLeaveAnswer {
-        return fishSceneService.callFishSceneLeave(request)
+    override suspend fun leaveFishRoom(fishRoomLeaveAsk: FishRoomLeaveAsk): FishRoomLeaveAnswer {
+        return fishSceneService.callFishSceneLeave(fishRoomLeaveAsk)
     }
 
     /*
      功能：受理 Game 玩家断线重连恢复捕鱼房间请求。
      */
-    override suspend fun playerReconnect(request: FishRoomPlayerReconnectAsk): FishRoomPlayerReconnectAnswer {
-        return fishSceneService.callFishSceneReconnect(request)
+    override suspend fun playerReconnect(fishRoomPlayerReconnectAsk: FishRoomPlayerReconnectAsk): FishRoomPlayerReconnectAnswer {
+        return fishSceneService.callFishSceneReconnect(fishRoomPlayerReconnectAsk)
     }
 
     /*
      功能：受理 Game 玩家断线事件通知。
      */
-    override suspend fun playerOffline(request: FishRoomPlayerOfflineAsk): FishRoomPlayerOfflineAnswer {
-        return fishSceneService.callFishSceneOffline(request)
+    override suspend fun playerOffline(fishRoomPlayerOfflineAsk: FishRoomPlayerOfflineAsk): FishRoomPlayerOfflineAnswer {
+        return fishSceneService.callFishSceneOffline(fishRoomPlayerOfflineAsk)
     }
 
     /*
      功能：受理 Game 玩家入座或换座请求。
      */
-    override suspend fun sitDown(request: FishRoomSitDownAsk): FishRoomSitDownAnswer {
-        return fishSceneService.callFishSceneSitDown(request)
+    override suspend fun sitDown(fishRoomSitDownAsk: FishRoomSitDownAsk): FishRoomSitDownAnswer {
+        return fishSceneService.callFishSceneSitDown(fishRoomSitDownAsk)
     }
 
     /*
      功能：受理 Game 在座玩家主动离座转为观战请求。
      */
-    override suspend fun standUp(request: FishRoomStandUpAsk): FishRoomStandUpAnswer {
-        return fishSceneService.callFishSceneStandUp(request)
+    override suspend fun standUp(fishRoomStandUpAsk: FishRoomStandUpAsk): FishRoomStandUpAnswer {
+        return fishSceneService.callFishSceneStandUp(fishRoomStandUpAsk)
     }
 
     /*
      功能：受理 Game 切换炮台倍率请求。
      */
-    override suspend fun switchCannon(request: FishRoomSwitchCannonAsk): FishRoomSwitchCannonAnswer {
-        return fishSceneService.callFishSceneSwitchCannon(request)
+    override suspend fun switchCannon(fishRoomSwitchCannonAsk: FishRoomSwitchCannonAsk): FishRoomSwitchCannonAnswer {
+        return fishSceneService.callFishSceneSwitchCannon(fishRoomSwitchCannonAsk)
     }
 
     /*
      功能：受理 Game 发射炮弹请求。
      */
-    override suspend fun fire(request: FishRoomFireAsk): FishRoomFireAnswer {
-        return fishSceneService.callFishSceneFire(request)
+    override suspend fun fire(fishRoomFireAsk: FishRoomFireAsk): FishRoomFireAnswer {
+        return fishSceneService.callFishSceneFire(fishRoomFireAsk)
     }
 
     /*
      功能：受理 Game 在座玩家房内购弹直充座位弹夹请求。
      */
-    override suspend fun addSeatBullets(request: FishRoomAddSeatBulletsAsk): FishRoomAddSeatBulletsAnswer {
-        return fishSceneService.callFishSceneAddSeatBullets(request)
+    override suspend fun addSeatBullets(fishRoomAddSeatBulletsAsk: FishRoomAddSeatBulletsAsk): FishRoomAddSeatBulletsAnswer {
+        return fishSceneService.callFishSceneAddSeatBullets(fishRoomAddSeatBulletsAsk)
     }
 
     /*
      功能：受理 Game 读取捕鱼房间聊天历史请求。
      */
-    override suspend fun fishRoomChatHistory(request: FishRoomChatHistoryAsk): FishRoomChatHistoryAnswer {
-        return fishSceneService.callFishSceneChatHistory(request)
+    override suspend fun fishRoomChatHistory(fishRoomChatHistoryAsk: FishRoomChatHistoryAsk): FishRoomChatHistoryAnswer {
+        return fishSceneService.callFishSceneChatHistory(fishRoomChatHistoryAsk)
     }
 
     /*
      功能：受理 Game 发送捕鱼房间聊天消息请求。
      */
-    override suspend fun fishRoomChatSend(request: FishRoomChatSendAsk): FishRoomChatSendAnswer {
-        return fishSceneService.callFishSceneChatSend(request)
+    override suspend fun fishRoomChatSend(fishRoomChatSendAsk: FishRoomChatSendAsk): FishRoomChatSendAnswer {
+        return fishSceneService.callFishSceneChatSend(fishRoomChatSendAsk)
     }
 }

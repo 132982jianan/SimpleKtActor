@@ -13,7 +13,7 @@ object MsgBallLeaveRoomHandler : AbsPlayerRequestHandler<Player, BallLeaveRoomRe
     private val ballService: BallService
         get() = SingletonFactory.getInst(BallService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: BallLeaveRoomReq) {
-        ballService.handleLeaveRoom(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, ballLeaveRoomReq: BallLeaveRoomReq) {
+        ballService.handleLeaveRoom(player, ballLeaveRoomReq)
     }
 }

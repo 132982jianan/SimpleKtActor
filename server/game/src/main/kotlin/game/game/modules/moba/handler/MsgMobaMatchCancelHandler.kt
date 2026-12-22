@@ -13,7 +13,7 @@ class MsgMobaMatchCancelHandler : AbsPlayerRequestHandler<Player, MobaMatchCance
     private val mobaService: MobaService
         get() = SingletonFactory.getInst(MobaService::class.java)
 
-    override suspend fun handlePlayerRequest(player: Player, request: MobaMatchCancelReq) {
+    override suspend fun handlePlayerRequest(player: Player, mobaMatchCancelReq: MobaMatchCancelReq) {
         mobaService.handleMatchCancel(player)
     }
 }

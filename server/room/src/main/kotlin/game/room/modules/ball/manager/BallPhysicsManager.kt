@@ -62,8 +62,8 @@ object BallPhysicsManager : IService {
     fun computeSpeed(mass: Float): Float {
         val baseSpeed = BallConfigModule.baseSpeed.toFloat()
         val minSpeed = BallConfigModule.minSpeed.toFloat()
-        val denom = 1.0 + 0.32 * ln(1.0 + mass.coerceAtLeast(1f).toDouble() / 20.0)
-        return (baseSpeed / denom.toFloat()).coerceAtLeast(minSpeed)
+        val denominator = 1.0 + 0.32 * ln(1.0 + mass.coerceAtLeast(1f).toDouble() / 20.0)
+        return (baseSpeed / denominator.toFloat()).coerceAtLeast(minSpeed)
     }
 
     /*
@@ -131,22 +131,22 @@ object BallPhysicsManager : IService {
 
         // 2. 随机采样 12 个候选点，挑选距最近敌方分身边缘最远的坐标
         for (sample in 0 until 12) {
-            val sx = minCoord + random.nextFloat() * (maxCoord - minCoord)
-            val sy = minCoord + random.nextFloat() * (maxCoord - minCoord)
-            var minDistToThreat = Float.MAX_VALUE
+            val sampleX = minCoord + random.nextFloat() * (maxCoord - minCoord)
+            val sampleY = minCoord + random.nextFloat() * (maxCoord - minCoord)
+            var minDistanceToThreat = Float.MAX_VALUE
             for (cell in state.entityId2CellMap.values) {
                 if (cell.ownerId == ownerId) {
                     continue
                 }
-                val dist = hypot(sx - cell.x, sy - cell.y) - cell.radius
-                if (dist < minDistToThreat) {
-                    minDistToThreat = dist
+                val distance = hypot(sampleX - cell.x, sampleY - cell.y) - cell.radius
+                if (distance < minDistanceToThreat) {
+                    minDistanceToThreat = distance
                 }
             }
-            if (minDistToThreat > bestClearance) {
-                bestClearance = minDistToThreat
-                bestX = sx
-                bestY = sy
+            if (minDistanceToThreat > bestClearance) {
+                bestClearance = minDistanceToThreat
+                bestX = sampleX
+                bestY = sampleY
             }
         }
         return bestX to bestY
@@ -212,14 +212,14 @@ object BallPhysicsManager : IService {
         val margin = 240f
         val span = (state.mapSize.toFloat() - margin * 2f).coerceAtLeast(200f)
         for (index in 0 until spawnCount) {
-            val vx = margin + random.nextFloat() * span
-            val vy = margin + random.nextFloat() * span
+            val virusX = margin + random.nextFloat() * span
+            val virusY = margin + random.nextFloat() * span
             val virus = BallStaticEntity(
                 entityId = state.allocateEntityId(),
                 type = BallEntityType.BallEntityVirus,
                 colorIndex = 0,
-                x = vx,
-                y = vy,
+                x = virusX,
+                y = virusY,
                 mass = VIRUS_MASS,
                 radius = VIRUS_RADIUS,
             )
@@ -253,9 +253,9 @@ object BallPhysicsManager : IService {
             .mapNotNull { state.entityId2CellMap[it] }
             .sortedByDescending { it.massFloat }
 
-        val dirLen = hypot(playerEntity.dirX, playerEntity.dirY)
-        val dx = if (dirLen > 0.001f) playerEntity.dirX / dirLen else 1f
-        val dy = if (dirLen > 0.001f) playerEntity.dirY / dirLen else 0f
+        val directionLength = hypot(playerEntity.dirX, playerEntity.dirY)
+        val dx = if (directionLength > 0.001f) playerEntity.dirX / directionLength else 1f
+        val dy = if (directionLength > 0.001f) playerEntity.dirY / directionLength else 0f
 
         var splitCount = 0
         val newCells = ArrayList<BallCellEntity>()
@@ -272,9 +272,9 @@ object BallPhysicsManager : IService {
             val mergeAt = nowMs + computeMergeCooldownMs(halfMass)
             cell.mergeAtMs = mergeAt
 
-            val spawnDist = cell.radius * 0.85f
-            val childX = (cell.x + dx * spawnDist).coerceIn(cell.radius, state.mapSize - cell.radius)
-            val childY = (cell.y + dy * spawnDist).coerceIn(cell.radius, state.mapSize - cell.radius)
+            val spawnDistance = cell.radius * 0.85f
+            val childX = (cell.x + dx * spawnDistance).coerceIn(cell.radius, state.mapSize - cell.radius)
+            val childY = (cell.y + dy * spawnDistance).coerceIn(cell.radius, state.mapSize - cell.radius)
             val child = BallCellEntity(
                 entityId = state.allocateEntityId(),
                 ownerId = playerEntity.playerId,
@@ -320,9 +320,9 @@ object BallPhysicsManager : IService {
         if (nowMs - playerEntity.lastEjectMs < EJECT_COOLDOWN_MS) {
             return ErrorCode.BallEjectCooldown to 0
         }
-        val dirLen = hypot(playerEntity.dirX, playerEntity.dirY)
-        val dx = if (dirLen > 0.001f) playerEntity.dirX / dirLen else 1f
-        val dy = if (dirLen > 0.001f) playerEntity.dirY / dirLen else 0f
+        val directionLength = hypot(playerEntity.dirX, playerEntity.dirY)
+        val dx = if (directionLength > 0.001f) playerEntity.dirX / directionLength else 1f
+        val dy = if (directionLength > 0.001f) playerEntity.dirY / directionLength else 0f
 
         // 2. 遍历满足质量条件的分身球，扣除质量并沿方向喷射滑行孢子
         var ejected = 0
@@ -367,12 +367,12 @@ object BallPhysicsManager : IService {
      */
     fun stepPhysicsTick(
         state: BallRoomActorState,
-        dtSec: Float,
+        deltaSeconds: Float,
         nowMs: Long,
         onPlayerWiped: (victim: BallPlayerEntity, killerName: String) -> Unit,
         random: Random = Random.Default,
     ) {
-        val mapSizeF = state.mapSize.toFloat()
+        val mapSizeFloat = state.mapSize.toFloat()
 
         // 1. 推进全部玩家分身球移动、弹射阻尼、大球自然衰减与边界限制
         for (playerEntity in state.playerId2EntityMap.values) {
@@ -398,29 +398,29 @@ object BallPhysicsManager : IService {
             playerEntity.lastCenterX = centerX
             playerEntity.lastCenterY = centerY
 
-            val targetDist = 420f * playerEntity.speedRatio.coerceIn(0f, 1f)
-            val targetX = centerX + playerEntity.dirX * targetDist
-            val targetY = centerY + playerEntity.dirY * targetDist
+            val targetDistance = 420f * playerEntity.speedRatio.coerceIn(0f, 1f)
+            val targetX = centerX + playerEntity.dirX * targetDistance
+            val targetY = centerY + playerEntity.dirY * targetDistance
 
             for (cell in cells) {
                 // 大球自然质量衰减（M > 150 每秒蒸发 (M - 150) * 0.002）
                 if (cell.massFloat > 150f) {
-                    val decay = (cell.massFloat - 150f) * 0.002f * dtSec
+                    val decay = (cell.massFloat - 150f) * 0.002f * deltaSeconds
                     cell.massFloat = (cell.massFloat - decay).coerceAtLeast(150f)
                     cell.refreshRadius()
                 }
 
                 val toTargetX = targetX - cell.x
                 val toTargetY = targetY - cell.y
-                val dist = hypot(toTargetX, toTargetY)
+                val distance = hypot(toTargetX, toTargetY)
                 val maxSpeed = computeSpeed(cell.massFloat)
-                val moveRatio = (dist / 80f).coerceIn(0f, 1f)
-                val baseVx = if (dist > 1f) (toTargetX / dist) * maxSpeed * moveRatio else 0f
-                val baseVy = if (dist > 1f) (toTargetY / dist) * maxSpeed * moveRatio else 0f
+                val moveRatio = (distance / 80f).coerceIn(0f, 1f)
+                val baseVx = if (distance > 1f) (toTargetX / distance) * maxSpeed * moveRatio else 0f
+                val baseVy = if (distance > 1f) (toTargetY / distance) * maxSpeed * moveRatio else 0f
 
                 // 指数阻尼衰减弹射速度
                 if (nowMs < cell.dashEndMs) {
-                    val damping = exp(-6.0 * dtSec).toFloat()
+                    val damping = exp(-6.0 * deltaSeconds).toFloat()
                     cell.dashVx *= damping
                     cell.dashVy *= damping
                 } else {
@@ -430,21 +430,21 @@ object BallPhysicsManager : IService {
 
                 cell.vx = baseVx + cell.dashVx
                 cell.vy = baseVy + cell.dashVy
-                cell.x = (cell.x + cell.vx * dtSec).coerceIn(cell.radius, mapSizeF - cell.radius)
-                cell.y = (cell.y + cell.vy * dtSec).coerceIn(cell.radius, mapSizeF - cell.radius)
+                cell.x = (cell.x + cell.vx * deltaSeconds).coerceIn(cell.radius, mapSizeFloat - cell.radius)
+                cell.y = (cell.y + cell.vy * deltaSeconds).coerceIn(cell.radius, mapSizeFloat - cell.radius)
                 aoiGridManager.updateCellPosition(state, cell)
             }
 
             // 2. 同主分身软排斥或冷却到期自动合体
-            resolveOwnCellsInteraction(state, cells, dtSec, nowMs, mapSizeF)
+            resolveOwnCellsInteraction(state, cells, deltaSeconds, nowMs, mapSizeFloat)
         }
 
         // 3. 推进飞行中孢子与分裂刺球滑行
         val movingStatics = state.entityId2StaticMap.values.filter { it.isMoving(nowMs) }
         for (entity in movingStatics) {
-            val damping = exp(-5.0 * dtSec).toFloat()
-            entity.x = (entity.x + entity.vx * dtSec).coerceIn(entity.radius, mapSizeF - entity.radius)
-            entity.y = (entity.y + entity.vy * dtSec).coerceIn(entity.radius, mapSizeF - entity.radius)
+            val damping = exp(-5.0 * deltaSeconds).toFloat()
+            entity.x = (entity.x + entity.vx * deltaSeconds).coerceIn(entity.radius, mapSizeFloat - entity.radius)
+            entity.y = (entity.y + entity.vy * deltaSeconds).coerceIn(entity.radius, mapSizeFloat - entity.radius)
             entity.vx *= damping
             entity.vy *= damping
             if (nowMs >= entity.stopAtMs || hypot(entity.vx, entity.vy) < 15f) {
@@ -472,9 +472,9 @@ object BallPhysicsManager : IService {
     private fun resolveOwnCellsInteraction(
         state: BallRoomActorState,
         cells: List<BallCellEntity>,
-        dtSec: Float,
+        deltaSeconds: Float,
         nowMs: Long,
-        mapSizeF: Float,
+        mapSizeFloat: Float,
     ) {
         // 1. 单球无需处理交互，初始化本拍已合体销毁的分身集合
         if (cells.size <= 1) {
@@ -484,55 +484,55 @@ object BallPhysicsManager : IService {
 
         // 2. 两两检测同主分身：冷却到期则吸引/融合，冷却中则施加弹性软排斥
         for (i in cells.indices) {
-            val a = cells[i]
-            if (a.entityId in mergedRemoved) continue
+            val firstCell = cells[i]
+            if (firstCell.entityId in mergedRemoved) continue
             for (j in i + 1 until cells.size) {
-                val b = cells[j]
-                if (b.entityId in mergedRemoved) continue
-                val dx = b.x - a.x
-                val dy = b.y - a.y
-                val dist = hypot(dx, dy)
-                val minDist = a.radius + b.radius
+                val secondCell = cells[j]
+                if (secondCell.entityId in mergedRemoved) continue
+                val dx = secondCell.x - firstCell.x
+                val dy = secondCell.y - firstCell.y
+                val distance = hypot(dx, dy)
+                val minDistance = firstCell.radius + secondCell.radius
 
-                val canMerge = nowMs >= a.mergeAtMs && nowMs >= b.mergeAtMs && nowMs >= a.dashEndMs && nowMs >= b.dashEndMs
+                val canMerge = nowMs >= firstCell.mergeAtMs && nowMs >= secondCell.mergeAtMs && nowMs >= firstCell.dashEndMs && nowMs >= secondCell.dashEndMs
                 if (canMerge) {
                     // 冷却结束：互相吸引，覆盖足够深时自动融合为 1 球
-                    val mergeThreshold = maxOf(a.radius, b.radius) - 0.25f * min(a.radius, b.radius)
-                    if (dist <= mergeThreshold) {
-                        val totalMass = a.massFloat + b.massFloat
-                        val keep = if (a.massFloat >= b.massFloat) a else b
-                        val drop = if (keep === a) b else a
-                        keep.x = ((a.x * a.massFloat + b.x * b.massFloat) / totalMass).coerceIn(keep.radius, mapSizeF - keep.radius)
-                        keep.y = ((a.y * a.massFloat + b.y * b.massFloat) / totalMass).coerceIn(keep.radius, mapSizeF - keep.radius)
-                        keep.massFloat = totalMass
-                        keep.refreshRadius()
-                        aoiGridManager.updateCellPosition(state, keep)
-                        aoiGridManager.removeCell(state, drop)
-                        mergedRemoved.add(drop.entityId)
-                        if (keep === b) break
-                    } else if (dist > 1f) {
-                        val pull = 95f * dtSec
-                        val nx = dx / dist
-                        val ny = dy / dist
-                        a.x = (a.x + nx * pull).coerceIn(a.radius, mapSizeF - a.radius)
-                        a.y = (a.y + ny * pull).coerceIn(a.radius, mapSizeF - a.radius)
-                        b.x = (b.x - nx * pull).coerceIn(b.radius, mapSizeF - b.radius)
-                        b.y = (b.y - ny * pull).coerceIn(b.radius, mapSizeF - b.radius)
-                        aoiGridManager.updateCellPosition(state, a)
-                        aoiGridManager.updateCellPosition(state, b)
+                    val mergeThreshold = maxOf(firstCell.radius, secondCell.radius) - 0.25f * min(firstCell.radius, secondCell.radius)
+                    if (distance <= mergeThreshold) {
+                        val totalMass = firstCell.massFloat + secondCell.massFloat
+                        val keepCell = if (firstCell.massFloat >= secondCell.massFloat) firstCell else secondCell
+                        val dropCell = if (keepCell === firstCell) secondCell else firstCell
+                        keepCell.x = ((firstCell.x * firstCell.massFloat + secondCell.x * secondCell.massFloat) / totalMass).coerceIn(keepCell.radius, mapSizeFloat - keepCell.radius)
+                        keepCell.y = ((firstCell.y * firstCell.massFloat + secondCell.y * secondCell.massFloat) / totalMass).coerceIn(keepCell.radius, mapSizeFloat - keepCell.radius)
+                        keepCell.massFloat = totalMass
+                        keepCell.refreshRadius()
+                        aoiGridManager.updateCellPosition(state, keepCell)
+                        aoiGridManager.removeCell(state, dropCell)
+                        mergedRemoved.add(dropCell.entityId)
+                        if (keepCell === secondCell) break
+                    } else if (distance > 1f) {
+                        val pull = 95f * deltaSeconds
+                        val normalX = dx / distance
+                        val normalY = dy / distance
+                        firstCell.x = (firstCell.x + normalX * pull).coerceIn(firstCell.radius, mapSizeFloat - firstCell.radius)
+                        firstCell.y = (firstCell.y + normalY * pull).coerceIn(firstCell.radius, mapSizeFloat - firstCell.radius)
+                        secondCell.x = (secondCell.x - normalX * pull).coerceIn(secondCell.radius, mapSizeFloat - secondCell.radius)
+                        secondCell.y = (secondCell.y - normalY * pull).coerceIn(secondCell.radius, mapSizeFloat - secondCell.radius)
+                        aoiGridManager.updateCellPosition(state, firstCell)
+                        aoiGridManager.updateCellPosition(state, secondCell)
                     }
-                } else if (dist < minDist) {
+                } else if (distance < minDistance) {
                     // 合体冷却中：施加弹性软排斥防止重叠穿模
-                    val overlap = minDist - dist
-                    val nx = if (dist > 0.01f) dx / dist else 1f
-                    val ny = if (dist > 0.01f) dy / dist else 0f
+                    val overlap = minDistance - distance
+                    val normalX = if (distance > 0.01f) dx / distance else 1f
+                    val normalY = if (distance > 0.01f) dy / distance else 0f
                     val push = overlap * 0.45f
-                    a.x = (a.x - nx * push).coerceIn(a.radius, mapSizeF - a.radius)
-                    a.y = (a.y - ny * push).coerceIn(a.radius, mapSizeF - a.radius)
-                    b.x = (b.x + nx * push).coerceIn(b.radius, mapSizeF - b.radius)
-                    b.y = (b.y + ny * push).coerceIn(b.radius, mapSizeF - b.radius)
-                    aoiGridManager.updateCellPosition(state, a)
-                    aoiGridManager.updateCellPosition(state, b)
+                    firstCell.x = (firstCell.x - normalX * push).coerceIn(firstCell.radius, mapSizeFloat - firstCell.radius)
+                    firstCell.y = (firstCell.y - normalY * push).coerceIn(firstCell.radius, mapSizeFloat - firstCell.radius)
+                    secondCell.x = (secondCell.x + normalX * push).coerceIn(secondCell.radius, mapSizeFloat - secondCell.radius)
+                    secondCell.y = (secondCell.y + normalY * push).coerceIn(secondCell.radius, mapSizeFloat - secondCell.radius)
+                    aoiGridManager.updateCellPosition(state, firstCell)
+                    aoiGridManager.updateCellPosition(state, secondCell)
                 }
             }
         }
@@ -560,8 +560,8 @@ object BallPhysicsManager : IService {
                 if (otherId == virus.entityId || otherId in removedStatics) continue
                 val spore = state.entityId2StaticMap[otherId] ?: continue
                 if (spore.type != BallEntityType.BallEntitySpore) continue
-                val dist = hypot(virus.x - spore.x, virus.y - spore.y)
-                if (dist < virus.radius + spore.radius * 0.5f) {
+                val distance = hypot(virus.x - spore.x, virus.y - spore.y)
+                if (distance < virus.radius + spore.radius * 0.5f) {
                     removedStatics.add(spore.entityId)
                     aoiGridManager.removeStatic(state, spore)
                     virus.fedSporeCount++
@@ -569,18 +569,18 @@ object BallPhysicsManager : IService {
                     if (virus.fedSporeCount >= VIRUS_FEED_SPLIT_COUNT) {
                         virus.fedSporeCount = 0
                         virus.radius = VIRUS_RADIUS
-                        val sLen = hypot(spore.vx, spore.vy)
-                        val shootDx = if (sLen > 1f) spore.vx / sLen else {
+                        val speedLength = hypot(spore.vx, spore.vy)
+                        val shootDx = if (speedLength > 1f) spore.vx / speedLength else {
                             val fallbackDx = virus.x - spore.x
                             val fallbackDy = virus.y - spore.y
-                            val fbLen = hypot(fallbackDx, fallbackDy)
-                            if (fbLen > 0.1f) fallbackDx / fbLen else 1f
+                            val fallbackLength = hypot(fallbackDx, fallbackDy)
+                            if (fallbackLength > 0.1f) fallbackDx / fallbackLength else 1f
                         }
-                        val shootDy = if (sLen > 1f) spore.vy / sLen else {
+                        val shootDy = if (speedLength > 1f) spore.vy / speedLength else {
                             val fallbackDx = virus.x - spore.x
                             val fallbackDy = virus.y - spore.y
-                            val fbLen = hypot(fallbackDx, fallbackDy)
-                            if (fbLen > 0.1f) fallbackDy / fbLen else 0f
+                            val fallbackLength = hypot(fallbackDx, fallbackDy)
+                            if (fallbackLength > 0.1f) fallbackDy / fallbackLength else 0f
                         }
                         val newVirus = BallStaticEntity(
                             entityId = state.allocateEntityId(),
@@ -627,8 +627,8 @@ object BallPhysicsManager : IService {
                 if (staticEntity != null) {
                     when (staticEntity.type) {
                         BallEntityType.BallEntityFood -> {
-                            val dist = hypot(cell.x - staticEntity.x, cell.y - staticEntity.y)
-                            if (dist < cell.radius + 0.5f * staticEntity.radius) {
+                            val distance = hypot(cell.x - staticEntity.x, cell.y - staticEntity.y)
+                            if (distance < cell.radius + 0.5f * staticEntity.radius) {
                                 removedStatics.add(staticEntity.entityId)
                                 aoiGridManager.removeStatic(state, staticEntity)
                                 cell.massFloat += staticEntity.mass.toFloat()
@@ -640,8 +640,8 @@ object BallPhysicsManager : IService {
                             if (staticEntity.ownerId == cell.ownerId && nowMs < staticEntity.protectOwnerUntilMs) {
                                 continue
                             }
-                            val dist = hypot(cell.x - staticEntity.x, cell.y - staticEntity.y)
-                            if (dist < cell.radius + 0.5f * staticEntity.radius) {
+                            val distance = hypot(cell.x - staticEntity.x, cell.y - staticEntity.y)
+                            if (distance < cell.radius + 0.5f * staticEntity.radius) {
                                 removedStatics.add(staticEntity.entityId)
                                 aoiGridManager.removeStatic(state, staticEntity)
                                 cell.massFloat += staticEntity.mass.toFloat()
@@ -651,8 +651,8 @@ object BallPhysicsManager : IService {
                         BallEntityType.BallEntityVirus -> {
                             // 大球（M >= 125）覆盖绿刺中心触发炸裂，小球可自由穿行庇护
                             if (cell.massFloat >= VIRUS_BURST_MIN_MASS) {
-                                val dist = hypot(cell.x - staticEntity.x, cell.y - staticEntity.y)
-                                if (dist < cell.radius - 0.2f * staticEntity.radius) {
+                                val distance = hypot(cell.x - staticEntity.x, cell.y - staticEntity.y)
+                                if (distance < cell.radius - 0.2f * staticEntity.radius) {
                                     removedStatics.add(staticEntity.entityId)
                                     aoiGridManager.removeStatic(state, staticEntity)
                                     burstCellOnVirus(state, ownerEntity, cell, nowMs, random)
@@ -687,8 +687,8 @@ object BallPhysicsManager : IService {
                 if (cell.massFloat < enemyCell.massFloat * EAT_MASS_RATIO) {
                     continue
                 }
-                val dist = hypot(cell.x - enemyCell.x, cell.y - enemyCell.y)
-                if (dist < cell.radius - EAT_COVER_FACTOR * enemyCell.radius) {
+                val distance = hypot(cell.x - enemyCell.x, cell.y - enemyCell.y)
+                if (distance < cell.radius - EAT_COVER_FACTOR * enemyCell.radius) {
                     val gainedMass = enemyCell.massFloat
                     removedCells.add(enemyCell.entityId)
                     aoiGridManager.removeCell(state, enemyCell)
@@ -744,8 +744,8 @@ object BallPhysicsManager : IService {
             return
         }
         val baseAngle = random.nextDouble() * PI * 2.0
-        for (idx in 0 until extraPieces) {
-            val angle = baseAngle + (PI * 2.0 * idx / extraPieces)
+        for (pieceIndex in 0 until extraPieces) {
+            val angle = baseAngle + (PI * 2.0 * pieceIndex / extraPieces)
             val dx = cos(angle).toFloat()
             val dy = sin(angle).toFloat()
             val spawnX = (cell.x + dx * cell.radius * 0.9f).coerceIn(cell.radius, state.mapSize - cell.radius)

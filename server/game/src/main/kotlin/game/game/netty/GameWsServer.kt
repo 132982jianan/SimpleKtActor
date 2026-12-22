@@ -73,9 +73,9 @@ class GameWsServer(
             .childOption(ChannelOption.ALLOCATOR, PooledByteBufAllocator.DEFAULT)
             .childOption(ChannelOption.WRITE_BUFFER_WATER_MARK, WriteBufferWaterMark(128 * 1024, 256 * 1024))
             .childHandler(object : ChannelInitializer<SocketChannel>() {
-                override fun initChannel(ch: SocketChannel) {
+                override fun initChannel(socketChannel: SocketChannel) {
                     val sessionId = sessionIdGroup.genId()
-                    ch.pipeline()
+                    socketChannel.pipeline()
                         .addLast("httpCodec", HttpServerCodec())
                         .addLast("httpAggregator", HttpObjectAggregator(65536))
                         .addLast("wsProtocol", WebSocketServerProtocolHandler("/ws", null, true, 65536))
@@ -104,8 +104,8 @@ class GameWsServer(
         // 先关闭监听端口，停止接受新连接。
         try {
             serverChannel?.close()?.sync()
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 Game 监听端口异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 Game 监听端口异常" }
         }
 
         serverChannel = null
@@ -115,15 +115,15 @@ class GameWsServer(
         // [BUGFIX] 等待 Netty EventLoopGroup 优雅终止完成，避免停服后续关闭 DB/Redis/Dispatcher 时仍有 IO 线程活跃触发回调。
         try {
             bossEventLoopGroup?.shutdownGracefully()?.syncUninterruptibly()
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 Game Boss EventLoopGroup 异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 Game Boss EventLoopGroup 异常" }
         } finally {
             bossEventLoopGroup = null
         }
         try {
             workerEventLoopGroup?.shutdownGracefully()?.syncUninterruptibly()
-        } catch (ex: Exception) {
-            logger.warn(ex) { "关闭 Game Worker EventLoopGroup 异常" }
+        } catch (exception: Exception) {
+            logger.warn(exception) { "关闭 Game Worker EventLoopGroup 异常" }
         } finally {
             workerEventLoopGroup = null
         }

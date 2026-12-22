@@ -35,12 +35,12 @@ fun main(args: Array<String>) = runBlocking {
         fullName = "kind",
         description = "可用节点类型",
     ).required()
-    val idArg by parser.option(
+    val nodeIdValue by parser.option(
         ArgType.Int,
         fullName = "id",
         description = "同类型节点编号（从 1 开始自增，决定端口偏移）",
     ).default(1)
-    val mapIdArg by parser.option(
+    val mapIdValue by parser.option(
         ArgType.Int,
         fullName = "map-id",
         description = "SLG 节点承载的大地图 ID（默认与 --id 相同，跨服 KvK 战场传 10001）",
@@ -49,11 +49,11 @@ fun main(args: Array<String>) = runBlocking {
     parser.parse(args)
 
     // step2: 根据节点类型选择对应的节点启动器
-    val nodeId = NodeId(idArg)
+    val nodeId = NodeId(nodeIdValue)
     if (kind == NodeKind.slg) {
         val resolvedMapId = when {
-            mapIdArg > 0 -> mapIdArg
-            else -> System.getenv("SLG_MAP_ID")?.toIntOrNull()?.takeIf { it > 0 } ?: idArg
+            mapIdValue > 0 -> mapIdValue
+            else -> System.getenv("SLG_MAP_ID")?.toIntOrNull()?.takeIf { it > 0 } ?: nodeIdValue
         }
         SlgStart.configureMapId(resolvedMapId)
     }
@@ -74,11 +74,11 @@ fun main(args: Array<String>) = runBlocking {
             runBlocking {
                 try {
                     starter.stop()
-                } catch (ex: Throwable) {
-                    if (ex is CancellationException) {
+                } catch (throwable: Throwable) {
+                    if (throwable is CancellationException) {
                         ensureActive()
                     }
-                    logger.error(ex) { "节点关闭过程发生异常" }
+                    logger.error(throwable) { "节点关闭过程发生异常" }
                 }
             }
 
@@ -99,8 +99,8 @@ fun main(args: Array<String>) = runBlocking {
 
         //阻塞不退出主方法,通过kill -15等触发钩子函数
         shutdownSignal.await()
-    } catch (ex: Throwable) {
-        logger.error(ex) { "节点启动失败: kind=$kind, id=$nodeId" }
+    } catch (throwable: Throwable) {
+        logger.error(throwable) { "节点启动失败: kind=$kind, id=$nodeId" }
 
         //启动失败,触发钩子函数
         exitProcess(1)

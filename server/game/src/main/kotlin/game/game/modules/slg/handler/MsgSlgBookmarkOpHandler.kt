@@ -13,7 +13,7 @@ class MsgSlgBookmarkOpHandler : AbsPlayerRequestHandler<Player, SlgBookmarkOpReq
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgBookmarkOpReq) {
-        slgService.handleBookmarkOp(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgBookmarkOpReq: SlgBookmarkOpReq) {
+        slgService.handleBookmarkOp(player, slgBookmarkOpReq)
     }
 }

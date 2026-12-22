@@ -92,17 +92,17 @@ object BallRoomLifecycleManager : IService {
      功能：创建纯内存球球房间，生成真人（首命应用质量加成）与自动补位 AI、初始化食物与绿刺并启动 20Hz Tick。
      */
     fun handleCreateRoom(
-        actor: BallRoomActor,
-        ask: BallRoomCreateAsk,
+        ballRoomActor: BallRoomActor,
+        ballRoomCreateAsk: BallRoomCreateAsk,
         startTickLoop: Boolean = true,
         random: Random = Random.Default,
     ): BallRoomCreateAnswer {
-        val tierConfig = BallConfigModule.getEnabledTier(ask.tierId)
+        val tierConfig = BallConfigModule.getEnabledTier(ballRoomCreateAsk.tierId)
             ?: return BallRoomCreateAnswer.newBuilder().setOk(false).setMessage("球球场次不存在或未开放").build()
         val nowMs = System.currentTimeMillis()
         val endMs = nowMs + tierConfig.roundDurationSec * 1000L
         val state = BallRoomActorState(
-            roomId = ask.roomId,
+            roomId = ballRoomCreateAsk.roomId,
             tierId = tierConfig.tierId,
             tierName = tierConfig.tierName,
             mapSize = tierConfig.mapSize,
@@ -113,8 +113,8 @@ object BallRoomLifecycleManager : IService {
             endPhysicalMs = endMs,
             aoiGrid = BallAoiGrid(tierConfig.mapSize),
         )
-        actor.state = state
-        actor.onClose {
+        ballRoomActor.state = state
+        ballRoomActor.onClose {
             state.tickJob?.cancel()
             state.tickJob = null
         }
@@ -125,12 +125,12 @@ object BallRoomLifecycleManager : IService {
 
         // 2. 生成全部参战真人玩家（首命应用开局质量加成券）
         val baseMass = BallConfigModule.baseMass.toFloat()
-        for ((idx, participant) in ask.participantsList.withIndex()) {
+        for ((index, participant) in ballRoomCreateAsk.participantsList.withIndex()) {
             val brief = participant.brief
             val playerEntity = BallPlayerEntity(
                 playerId = brief.playerId,
                 nickname = brief.nickname,
-                colorIndex = (idx + random.nextInt(16)) % 16,
+                colorIndex = (index + random.nextInt(16)) % 16,
                 isBot = false,
                 aiPersonality = 2,
                 online = true,
@@ -145,15 +145,15 @@ object BallRoomLifecycleManager : IService {
         }
 
         // 3. 房内纯内存 AI 自动补位至 targetPlayerCount
-        val botCount = (tierConfig.targetPlayerCount - ask.participantsCount).coerceAtLeast(0)
-        for (botIdx in 0 until botCount) {
-            val botId = -(botIdx + 1L)
+        val botCount = (tierConfig.targetPlayerCount - ballRoomCreateAsk.participantsCount).coerceAtLeast(0)
+        for (botIndex in 0 until botCount) {
+            val botId = -(botIndex + 1L)
             val botEntity = BallPlayerEntity(
                 playerId = botId,
-                nickname = botAiManager.botNameForIndex(botIdx),
-                colorIndex = (botIdx * 3 + 5) % 16,
+                nickname = botAiManager.botNameForIndex(botIndex),
+                colorIndex = (botIndex * 3 + 5) % 16,
                 isBot = true,
-                aiPersonality = botIdx % 3,
+                aiPersonality = botIndex % 3,
                 online = false,
                 aiTakeover = false,
                 gameNodeId = null,
@@ -170,11 +170,11 @@ object BallRoomLifecycleManager : IService {
                     syncManager.pushFullSnapshot(state, playerEntity, nowMs)
                 }
             }
-            scheduleNextTick(actor, state)
+            scheduleNextTick(ballRoomActor, state)
         }
 
         logger.info {
-            "球球房间创建完成: roomId=${state.roomId}, tierId=${state.tierId}, humans=${ask.participantsCount}, bots=$botCount, mapSize=${state.mapSize}"
+            "球球房间创建完成: roomId=${state.roomId}, tierId=${state.tierId}, humans=${ballRoomCreateAsk.participantsCount}, bots=$botCount, mapSize=${state.mapSize}"
         }
         return BallRoomCreateAnswer.newBuilder().setOk(true).build()
     }
@@ -182,17 +182,17 @@ object BallRoomLifecycleManager : IService {
     /*
      功能：处理 20Hz 防积压物理拍（物理推进、4分片 AI、碰撞与复活、10Hz AOI 同步、1Hz 榜单同步与局终结算）。
      */
-    suspend fun handleTick(actor: BallRoomActor, ask: BallRoomTickAsk) {
-        if (!actor.hasState()) {
+    suspend fun handleTick(ballRoomActor: BallRoomActor, ballRoomTickAsk: BallRoomTickAsk) {
+        if (!ballRoomActor.hasState()) {
             return
         }
-        val state = actor.state
-        if (state.finished || ask.tickSeq != state.tickSeq) {
+        val state = ballRoomActor.state
+        if (state.finished || ballRoomTickAsk.tickSeq != state.tickSeq) {
             return
         }
         val nowMs = System.currentTimeMillis()
         if (nowMs >= state.endPhysicalMs) {
-            finishRoundAndSettle(actor, state, nowMs)
+            finishRoundAndSettle(ballRoomActor, state, nowMs)
             return
         }
 
@@ -203,7 +203,7 @@ object BallRoomLifecycleManager : IService {
         // 2. 权威物理与网格碰撞判定
         physicsManager.stepPhysicsTick(
             state = state,
-            dtSec = DT_SEC,
+            deltaSeconds = DT_SEC,
             nowMs = nowMs,
             onPlayerWiped = { victim, killerName ->
                 if (!victim.isBot && victim.online) {
@@ -236,47 +236,47 @@ object BallRoomLifecycleManager : IService {
             syncManager.pushRankSyncToOnlineHumans(state, nowMs)
         }
 
-        scheduleNextTick(actor, state)
+        scheduleNextTick(ballRoomActor, state)
     }
 
     /*
      功能：处理玩家高频转向输入 BallRoomMoveDirAsk。
      */
-    fun handleMoveDir(actor: BallRoomActor, ask: BallRoomMoveDirAsk): BallRoomMoveDirAnswer {
+    fun handleMoveDir(ballRoomActor: BallRoomActor, ballRoomMoveDirAsk: BallRoomMoveDirAsk): BallRoomMoveDirAnswer {
         // 1. 校验房间状态与目标玩家归属
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished) {
             return BallRoomMoveDirAnswer.newBuilder().setCode(ErrorCode.BallRoomNotFound).build()
         }
-        val playerEntity = actor.state.playerId2EntityMap[ask.playerId]
+        val playerEntity = ballRoomActor.state.playerId2EntityMap[ballRoomMoveDirAsk.playerId]
             ?: return BallRoomMoveDirAnswer.newBuilder().setCode(ErrorCode.BallRoomNotFound).build()
 
         // 2. 归一化方向向量并更新玩家移动速度比例
-        val len = hypot(ask.dirX, ask.dirY)
-        if (len > 0.001f) {
-            playerEntity.dirX = ask.dirX / len
-            playerEntity.dirY = ask.dirY / len
+        val directionLength = hypot(ballRoomMoveDirAsk.dirX, ballRoomMoveDirAsk.dirY)
+        if (directionLength > 0.001f) {
+            playerEntity.dirX = ballRoomMoveDirAsk.dirX / directionLength
+            playerEntity.dirY = ballRoomMoveDirAsk.dirY / directionLength
         }
-        playerEntity.speedRatio = ask.speedRatio.coerceIn(0f, 1f)
+        playerEntity.speedRatio = ballRoomMoveDirAsk.speedRatio.coerceIn(0f, 1f)
         return BallRoomMoveDirAnswer.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
 
     /*
      功能：处理玩家 Space 分身弹射请求。
      */
-    fun handleSplit(actor: BallRoomActor, ask: BallRoomSplitAsk): BallRoomSplitAnswer {
+    fun handleSplit(ballRoomActor: BallRoomActor, ballRoomSplitAsk: BallRoomSplitAsk): BallRoomSplitAnswer {
         // 1. 校验房间状态并定位玩家实体
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished) {
             return BallRoomSplitAnswer.newBuilder()
                 .setResponse(BallSplitResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
                 .build()
         }
-        val playerEntity = actor.state.playerId2EntityMap[ask.playerId]
+        val playerEntity = ballRoomActor.state.playerId2EntityMap[ballRoomSplitAsk.playerId]
             ?: return BallRoomSplitAnswer.newBuilder()
                 .setResponse(BallSplitResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
                 .build()
 
         // 2. 委托物理引擎执行分裂并封装响应结果
-        val (code, newCount) = physicsManager.handleSplit(actor.state, playerEntity, System.currentTimeMillis())
+        val (code, newCount) = physicsManager.handleSplit(ballRoomActor.state, playerEntity, System.currentTimeMillis())
         return BallRoomSplitAnswer.newBuilder()
             .setResponse(BallSplitResp.newBuilder().setCode(code).setNewCellCount(newCount).build())
             .build()
@@ -285,20 +285,20 @@ object BallRoomLifecycleManager : IService {
     /*
      功能：处理玩家 W 吐孢子请求。
      */
-    fun handleEject(actor: BallRoomActor, ask: BallRoomEjectAsk): BallRoomEjectAnswer {
+    fun handleEject(ballRoomActor: BallRoomActor, ballRoomEjectAsk: BallRoomEjectAsk): BallRoomEjectAnswer {
         // 1. 校验房间状态并定位玩家实体
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished) {
             return BallRoomEjectAnswer.newBuilder()
                 .setResponse(BallEjectResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
                 .build()
         }
-        val playerEntity = actor.state.playerId2EntityMap[ask.playerId]
+        val playerEntity = ballRoomActor.state.playerId2EntityMap[ballRoomEjectAsk.playerId]
             ?: return BallRoomEjectAnswer.newBuilder()
                 .setResponse(BallEjectResp.newBuilder().setCode(ErrorCode.BallRoomNotFound).build())
                 .build()
 
         // 2. 委托物理引擎喷射孢子并封装响应结果
-        val (code, ejectedCount) = physicsManager.handleEject(actor.state, playerEntity, System.currentTimeMillis())
+        val (code, ejectedCount) = physicsManager.handleEject(ballRoomActor.state, playerEntity, System.currentTimeMillis())
         return BallRoomEjectAnswer.newBuilder()
             .setResponse(BallEjectResp.newBuilder().setCode(code).setEjectedCount(ejectedCount).build())
             .build()
@@ -307,17 +307,17 @@ object BallRoomLifecycleManager : IService {
     /*
      功能：处理玩家主动退出球球房间（放弃本局奖励、移除场上分身并注销 Center 路由；无真人剩余时自动提前销毁房间）。
      */
-    suspend fun handleLeaveRoom(actor: BallRoomActor, ask: BallRoomLeaveAsk): BallRoomLeaveAnswer {
+    suspend fun handleLeaveRoom(ballRoomActor: BallRoomActor, ballRoomLeaveAsk: BallRoomLeaveAsk): BallRoomLeaveAnswer {
         // 1. 校验房间状态，若已结束则幂等返回成功
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished) {
             return BallRoomLeaveAnswer.newBuilder()
                 .setResponse(BallLeaveRoomResp.newBuilder().setCode(ErrorCode.ErrOk).build())
                 .build()
         }
-        val state = actor.state
+        val state = ballRoomActor.state
 
         // 2. 移除玩家所有场上分身并通知 Center 注销其房间路由
-        val playerEntity = state.playerId2EntityMap.remove(ask.playerId)
+        val playerEntity = state.playerId2EntityMap.remove(ballRoomLeaveAsk.playerId)
         if (playerEntity != null) {
             for (cellId in playerEntity.cellIdSet.toList()) {
                 val cell = state.entityId2CellMap[cellId] ?: continue
@@ -327,7 +327,7 @@ object BallRoomLifecycleManager : IService {
                 stub.ballPlayerLeftRoom(
                     CenterBallPlayerLeftRoomAsk.newBuilder()
                         .setRoomId(state.roomId)
-                        .setPlayerId(ask.playerId)
+                        .setPlayerId(ballRoomLeaveAsk.playerId)
                         .build(),
                 )
             }
@@ -346,7 +346,7 @@ object BallRoomLifecycleManager : IService {
                         .build(),
                 )
             }
-            actor.close()
+            ballRoomActor.close()
         }
         return BallRoomLeaveAnswer.newBuilder()
             .setResponse(BallLeaveRoomResp.newBuilder().setCode(ErrorCode.ErrOk).build())
@@ -356,17 +356,17 @@ object BallRoomLifecycleManager : IService {
     /*
      功能：处理玩家断线重连恢复球球房间：刷新 gameNodeId、解除 AI 托管并下发全量 AOI 视野快照。
      */
-    fun handleReconnect(actor: BallRoomActor, ask: BallRoomReconnectAsk): BallRoomReconnectAnswer {
+    fun handleReconnect(ballRoomActor: BallRoomActor, ballRoomReconnectAsk: BallRoomReconnectAsk): BallRoomReconnectAnswer {
         // 1. 校验房间状态并查找重连玩家实体
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished) {
             return BallRoomReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.BallRoomNotFound).build()
         }
-        val state = actor.state
-        val playerEntity = state.playerId2EntityMap[ask.playerId]
+        val state = ballRoomActor.state
+        val playerEntity = state.playerId2EntityMap[ballRoomReconnectAsk.playerId]
             ?: return BallRoomReconnectAnswer.newBuilder().setOk(false).setCode(ErrorCode.BallRoomNotFound).build()
 
         // 2. 刷新节点路由、解除 AI 托管并重推全量 AOI 快照
-        playerEntity.gameNodeId = NodeId(ask.newGameNodeId)
+        playerEntity.gameNodeId = NodeId(ballRoomReconnectAsk.newGameNodeId)
         playerEntity.online = true
         playerEntity.aiTakeover = false
         playerEntity.lastVisibleEntityIdSet = hashSetOf()
@@ -377,11 +377,11 @@ object BallRoomLifecycleManager : IService {
     /*
      功能：处理玩家断线通知：不毁房，立即切入 AI 保命托管模式保留当前质量与排名。
      */
-    fun handleDisconnect(actor: BallRoomActor, ask: BallRoomDisconnectAsk): BallRoomDisconnectAnswer {
-        if (!actor.hasState() || actor.state.finished) {
+    fun handleDisconnect(ballRoomActor: BallRoomActor, ballRoomDisconnectAsk: BallRoomDisconnectAsk): BallRoomDisconnectAnswer {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished) {
             return BallRoomDisconnectAnswer.newBuilder().setOk(true).build()
         }
-        val playerEntity = actor.state.playerId2EntityMap[ask.playerId]
+        val playerEntity = ballRoomActor.state.playerId2EntityMap[ballRoomDisconnectAsk.playerId]
         if (playerEntity != null) {
             playerEntity.online = false
             playerEntity.aiTakeover = true
@@ -392,9 +392,9 @@ object BallRoomLifecycleManager : IService {
     /*
      功能：读取球球房间最近 50 条房间聊天记录。
      */
-    fun handleChatHistory(actor: BallRoomActor, ask: BallRoomChatHistoryAsk): BallRoomChatHistoryAnswer {
+    fun handleChatHistory(ballRoomActor: BallRoomActor, ballRoomChatHistoryAsk: BallRoomChatHistoryAsk): BallRoomChatHistoryAnswer {
         // 1. 校验房间状态与玩家是否在房内
-        if (!actor.hasState() || actor.state.finished || !actor.state.playerId2EntityMap.containsKey(ask.playerId)) {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished || !ballRoomActor.state.playerId2EntityMap.containsKey(ballRoomChatHistoryAsk.playerId)) {
             return BallRoomChatHistoryAnswer.newBuilder()
                 .setResponse(
                     ChatHistoryResp.newBuilder()
@@ -406,30 +406,30 @@ object BallRoomLifecycleManager : IService {
         }
 
         // 2. 组装并返回房间聊天历史列表
-        val resp = ChatHistoryResp.newBuilder()
+        val chatHistoryResp = ChatHistoryResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setChannel(ChatChannel.ChatRoom)
-            .addAllMessages(actor.state.chatHistory)
+            .addAllMessages(ballRoomActor.state.chatHistory)
             .build()
-        return BallRoomChatHistoryAnswer.newBuilder().setResponse(resp).build()
+        return BallRoomChatHistoryAnswer.newBuilder().setResponse(chatHistoryResp).build()
     }
 
     /*
      功能：在球球房间频道发言并向房内全部在线真人广播。
      */
-    fun handleChatSend(actor: BallRoomActor, ask: BallRoomChatSendAsk): BallRoomChatSendAnswer {
+    fun handleChatSend(ballRoomActor: BallRoomActor, ballRoomChatSendAsk: BallRoomChatSendAsk): BallRoomChatSendAnswer {
         // 1. 校验房间状态、发言玩家归属与聊天内容长度
-        if (!actor.hasState() || actor.state.finished) {
+        if (!ballRoomActor.hasState() || ballRoomActor.state.finished) {
             return BallRoomChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build())
                 .build()
         }
-        val state = actor.state
-        val sender = state.playerId2EntityMap[ask.playerId]
+        val state = ballRoomActor.state
+        val sender = state.playerId2EntityMap[ballRoomChatSendAsk.playerId]
             ?: return BallRoomChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build())
                 .build()
-        val content = ask.request.content.trim()
+        val content = ballRoomChatSendAsk.request.content.trim()
         if (content.isEmpty()) {
             return BallRoomChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build())
@@ -466,15 +466,15 @@ object BallRoomLifecycleManager : IService {
     /*
      功能：Room 节点优雅停服时安全销毁球球房，对赏金场未完局玩家全额退回门票豆与加成券（离线玩家走系统退费邮件）。
      */
-    suspend fun handleShutdown(actor: BallRoomActor, ask: BallRoomShutdownAsk) {
+    suspend fun handleShutdown(ballRoomActor: BallRoomActor, ballRoomShutdownAsk: BallRoomShutdownAsk) {
         // 1. 校验房间状态并标记结束，取消后续物理 Tick 调度
-        if (!actor.hasState()) {
-            actor.close()
+        if (!ballRoomActor.hasState()) {
+            ballRoomActor.close()
             return
         }
-        val state = actor.state
+        val state = ballRoomActor.state
         if (state.finished) {
-            actor.close()
+            ballRoomActor.close()
             return
         }
         state.finished = true
@@ -488,7 +488,7 @@ object BallRoomLifecycleManager : IService {
             var deliveredOnline = false
             val gameNodeId = human.gameNodeId
             if (human.online && gameNodeId != null) {
-                val settleAns = Cluster.callGame(gameNodeId) { stub ->
+                val settleAnswer = Cluster.callGame(gameNodeId) { stub ->
                     stub.notifyBallGameSettle(
                         GameBallSettleAsk.newBuilder()
                             .setPlayerId(human.playerId)
@@ -502,14 +502,14 @@ object BallRoomLifecycleManager : IService {
                             .build(),
                     )
                 }
-                deliveredOnline = settleAns != null && settleAns.online
+                deliveredOnline = settleAnswer != null && settleAnswer.online
             }
             if (!deliveredOnline && (human.entryBeans > 0L || human.boostMass > 0)) {
-                val mailAsk = CenterMailSendPlayerAsk.newBuilder()
+                val mailAskBuilder = CenterMailSendPlayerAsk.newBuilder()
                     .addTargetPlayerIds(human.playerId)
                     .setTemplateKey(MailConfigModule.TEMPLATE_BALL_SHUTDOWN_REFUND)
                 if (human.entryBeans > 0L) {
-                    mailAsk.addRewards(
+                    mailAskBuilder.addRewards(
                         MailRewardItem.newBuilder()
                             .setItemId(ItemConfigModule.ITEM_BEANS)
                             .setCount(human.entryBeans)
@@ -517,14 +517,14 @@ object BallRoomLifecycleManager : IService {
                     )
                 }
                 if (human.boostMass > 0) {
-                    mailAsk.addRewards(
+                    mailAskBuilder.addRewards(
                         MailRewardItem.newBuilder()
                             .setItemId(BallConfigModule.BOOST_VOUCHER_ITEM_ID)
                             .setCount(1L)
                             .build(),
                     )
                 }
-                Cluster.callCenter { stub -> stub.mailSendPlayer(mailAsk.build()) }
+                Cluster.callCenter { stub -> stub.mailSendPlayer(mailAskBuilder.build()) }
             }
         }
 
@@ -537,11 +537,11 @@ object BallRoomLifecycleManager : IService {
                     .build(),
             )
         }
-        logger.info { "球球房间停服安全退费关闭: roomId=${state.roomId}, reason=${ask.reason}" }
-        actor.close()
+        logger.info { "球球房间停服安全退费关闭: roomId=${state.roomId}, reason=${ballRoomShutdownAsk.reason}" }
+        ballRoomActor.close()
     }
 
-    private suspend fun finishRoundAndSettle(actor: BallRoomActor, state: BallRoomActorState, nowMs: Long) {
+    private suspend fun finishRoundAndSettle(ballRoomActor: BallRoomActor, state: BallRoomActorState, nowMs: Long) {
         // 1. 幂等标记对局结束并停止物理 Tick，生成最终排名榜单
         if (state.finished) {
             return
@@ -568,7 +568,7 @@ object BallRoomLifecycleManager : IService {
             var settledOnline = false
             val gameNodeId = playerEntity.gameNodeId
             if (playerEntity.online && gameNodeId != null) {
-                val settleAns = Cluster.callGame(gameNodeId) { stub ->
+                val settleAnswer = Cluster.callGame(gameNodeId) { stub ->
                     stub.notifyBallGameSettle(
                         GameBallSettleAsk.newBuilder()
                             .setPlayerId(playerEntity.playerId)
@@ -590,7 +590,7 @@ object BallRoomLifecycleManager : IService {
                             .build(),
                     )
                 }
-                settledOnline = settleAns != null && settleAns.online
+                settledOnline = settleAnswer != null && settleAnswer.online
             }
 
             if (!settledOnline && (rewardRule.rewardBeans > 0L || (rewardRule.rewardItemId > 0 && rewardRule.rewardItemCount > 0L))) {
@@ -634,7 +634,7 @@ object BallRoomLifecycleManager : IService {
         logger.info {
             "球球大作战对局结束并完成双通道结算: roomId=${state.roomId}, tierId=${state.tierId}, humans=${humanIds.size}, elapsedMs=${nowMs - state.startPhysicalMs}"
         }
-        actor.close()
+        ballRoomActor.close()
     }
 
     private fun processRespawns(state: BallRoomActorState, nowMs: Long) {
@@ -646,13 +646,13 @@ object BallRoomLifecycleManager : IService {
         }
     }
 
-    private fun scheduleNextTick(actor: BallRoomActor, state: BallRoomActorState) {
+    private fun scheduleNextTick(ballRoomActor: BallRoomActor, state: BallRoomActorState) {
         // 1. 房间已结束则停止调度，否则捕获当前期望帧序号
         if (state.finished) {
             return
         }
         val expectedTickSeq = state.tickSeq
-        val roomActorId = actor.actorId
+        val roomActorId = ballRoomActor.actorId
 
         // 2. 启动单次延迟协程，在 50ms 后向房间 Actor 投递下一拍 Tick 消息
         state.tickJob = CoroutineScope(Dispatcher.Scheduler).launch(

@@ -24,51 +24,55 @@ object DdzRoomRouteService : IService {
     /*
      功能：向 DdzRoomMgrActor 投递登记斗地主房间路由的请求。
      */
-    suspend fun callDdzRoomMgrActorRegisterRoom(request: DdzRoomMgrRegisterAsk): DdzRoomMgrRegisterAnswer {
-        return ddzRoomMgrActorManager.callDdzRoomMgrActorRegisterRoom(request)
+    suspend fun callDdzRoomMgrActorRegisterRoom(ddzRoomMgrRegisterAsk: DdzRoomMgrRegisterAsk): DdzRoomMgrRegisterAnswer {
+        return ddzRoomMgrActorManager.callDdzRoomMgrActorRegisterRoom(ddzRoomMgrRegisterAsk)
     }
 
     /*
      功能：向 DdzRoomMgrActor 投递终局斗地主房间路由清理请求。
      */
-    suspend fun callDdzRoomMgrActorFinishRoom(request: CenterDdzRoomFinishedAsk): CenterDdzRoomFinishedAnswer {
-        return ddzRoomMgrActorManager.callDdzRoomMgrActorFinishRoom(request)
+    suspend fun callDdzRoomMgrActorFinishRoom(
+        centerDdzRoomFinishedAsk: CenterDdzRoomFinishedAsk,
+    ): CenterDdzRoomFinishedAnswer {
+        return ddzRoomMgrActorManager.callDdzRoomMgrActorFinishRoom(centerDdzRoomFinishedAsk)
     }
 
     /*
      功能：向 DdzRoomMgrActor 投递查询玩家当前所在斗地主房间的请求。
      */
-    suspend fun callDdzRoomMgrActorQueryPlayerRoom(request: DdzRoomMgrQueryPlayerAsk): DdzRoomMgrQueryPlayerAnswer {
-        return ddzRoomMgrActorManager.callDdzRoomMgrActorQueryPlayerRoom(request)
+    suspend fun callDdzRoomMgrActorQueryPlayerRoom(
+        ddzRoomMgrQueryPlayerAsk: DdzRoomMgrQueryPlayerAsk,
+    ): DdzRoomMgrQueryPlayerAnswer {
+        return ddzRoomMgrActorManager.callDdzRoomMgrActorQueryPlayerRoom(ddzRoomMgrQueryPlayerAsk)
     }
 
     /*
      功能：在 DdzRoomMgrActor 邮箱内登记斗地主房间与三方玩家的路由映射。
      */
     fun handleDdzRoomRouteRegister(
-        actor: DdzRoomMgrActor,
-        request: DdzRoomMgrRegisterAsk,
+        ddzRoomMgrActor: DdzRoomMgrActor,
+        ddzRoomMgrRegisterAsk: DdzRoomMgrRegisterAsk,
     ): DdzRoomMgrRegisterAnswer {
-        return ddzRoomMgrActorManager.handleDdzRoomRouteRegister(actor, request)
+        return ddzRoomMgrActorManager.handleDdzRoomRouteRegister(ddzRoomMgrActor, ddzRoomMgrRegisterAsk)
     }
 
     /*
      功能：在 DdzRoomMgrActor 邮箱内移除已终局斗地主房间的玩家路由映射。
      */
     fun handleDdzRoomRouteRemove(
-        actor: DdzRoomMgrActor,
-        request: CenterDdzRoomFinishedAsk,
+        ddzRoomMgrActor: DdzRoomMgrActor,
+        centerDdzRoomFinishedAsk: CenterDdzRoomFinishedAsk,
     ): CenterDdzRoomFinishedAnswer {
-        return ddzRoomMgrActorManager.handleDdzRoomRouteRemove(actor, request)
+        return ddzRoomMgrActorManager.handleDdzRoomRouteRemove(ddzRoomMgrActor, centerDdzRoomFinishedAsk)
     }
 
     /*
      功能：在 DdzRoomMgrActor 邮箱内查询玩家是否处于未结束的斗地主房间中。
      */
     fun handleDdzRoomRouteQueryPlayer(
-        actor: DdzRoomMgrActor,
-        request: DdzRoomMgrQueryPlayerAsk,
+        ddzRoomMgrActor: DdzRoomMgrActor,
+        ddzRoomMgrQueryPlayerAsk: DdzRoomMgrQueryPlayerAsk,
     ): DdzRoomMgrQueryPlayerAnswer {
-        return ddzRoomMgrActorManager.handleDdzRoomRouteQueryPlayer(actor, request)
+        return ddzRoomMgrActorManager.handleDdzRoomRouteQueryPlayer(ddzRoomMgrActor, ddzRoomMgrQueryPlayerAsk)
     }
 }

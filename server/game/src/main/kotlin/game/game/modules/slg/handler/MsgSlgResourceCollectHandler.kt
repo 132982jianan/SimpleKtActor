@@ -13,7 +13,7 @@ class MsgSlgResourceCollectHandler : AbsPlayerRequestHandler<Player, SlgResource
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgResourceCollectReq) {
-        slgService.handleResourceCollect(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, slgResourceCollectReq: SlgResourceCollectReq) {
+        slgService.handleResourceCollect(player, slgResourceCollectReq)
     }
 }

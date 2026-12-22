@@ -26,7 +26,7 @@ object SlgKvkPhaseController : IResourceHandler<SlgKvkPhaseController.Path, SlgK
     /*
      功能：处理更新 SLG 跨服 KvK 赛季阶段的 HTTP 请求并返回变更结果。
      */
-    override suspend fun handlerCall(ctx: RoutingContext, path: Path, req: SlgKvkPhaseRequest): SlgKvkPhaseResponse {
-        return slgInsightService.updateKvkPhase(req)
+    override suspend fun handlerCall(routingContext: RoutingContext, path: Path, slgKvkPhaseRequest: SlgKvkPhaseRequest): SlgKvkPhaseResponse {
+        return slgInsightService.updateKvkPhase(slgKvkPhaseRequest)
     }
 }

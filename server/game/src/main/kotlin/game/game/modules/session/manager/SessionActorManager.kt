@@ -26,8 +26,8 @@ object SessionActorManager : IService {
     /*
      功能：投递客户端上行 Protobuf 消息至对应 SessionActor。
      */
-    fun postSessionActorClientMsg(sessionId: Long, req: SessionClientMsgAsk) {
-        actorManagerService.postProto(SessionActorId(sessionId), req)
+    fun postSessionActorClientMsg(sessionId: Long, sessionClientMsgAsk: SessionClientMsgAsk) {
+        actorManagerService.postProto(SessionActorId(sessionId), sessionClientMsgAsk)
     }
 
     /*
@@ -43,16 +43,16 @@ object SessionActorManager : IService {
     /*
      功能：直接透传 SessionPushAsk Protobuf 向指定客户端连接推送消息。
      */
-    fun postSessionActorPush(request: SessionPushAsk): SessionPushAnswer {
-        val ok = actorManagerService.postProto(SessionActorId(request.sessionId), request) != null
+    fun postSessionActorPush(sessionPushAsk: SessionPushAsk): SessionPushAnswer {
+        val ok = actorManagerService.postProto(SessionActorId(sessionPushAsk.sessionId), sessionPushAsk) != null
         return SessionPushAnswer.newBuilder().setOk(ok).build()
     }
 
     /*
      功能：直接透传 SessionKickAsk Protobuf 踢出指定客户端会话。
      */
-    fun postSessionActorKick(request: SessionKickAsk) {
-        actorManagerService.postProto(SessionActorId(request.sessionId), request)
+    fun postSessionActorKick(sessionKickAsk: SessionKickAsk) {
+        actorManagerService.postProto(SessionActorId(sessionKickAsk.sessionId), sessionKickAsk)
     }
 
     /*

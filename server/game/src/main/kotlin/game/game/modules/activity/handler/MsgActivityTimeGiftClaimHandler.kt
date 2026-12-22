@@ -13,7 +13,7 @@ class MsgActivityTimeGiftClaimHandler : AbsPlayerRequestHandler<Player, Activity
     private val activityService: ActivityService
         get() = SingletonFactory.getInst(ActivityService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: ActivityTimeGiftClaimReq) {
-        activityService.handleActivityTimeGiftClaim(owner, request)
+    override suspend fun handlePlayerRequest(player: Player, activityTimeGiftClaimReq: ActivityTimeGiftClaimReq) {
+        activityService.handleActivityTimeGiftClaim(player, activityTimeGiftClaimReq)
     }
 }

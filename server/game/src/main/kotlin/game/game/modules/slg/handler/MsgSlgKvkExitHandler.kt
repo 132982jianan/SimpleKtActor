@@ -13,7 +13,7 @@ class MsgSlgKvkExitHandler : AbsPlayerRequestHandler<Player, SlgKvkExitReq>() {
     private val slgService: SlgService
         get() = SingletonFactory.getInst(SlgService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: SlgKvkExitReq) {
-        slgService.handleKvkExit(owner)
+    override suspend fun handlePlayerRequest(player: Player, slgKvkExitReq: SlgKvkExitReq) {
+        slgService.handleKvkExit(player)
     }
 }

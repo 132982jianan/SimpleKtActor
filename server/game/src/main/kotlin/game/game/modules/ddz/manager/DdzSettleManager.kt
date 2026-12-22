@@ -44,45 +44,45 @@ object DdzSettleManager : IService {
      功能：在在线玩家 PlayerActor 邮箱内串行执行斗地主实扣/入账、积分与战绩更新。
      */
     suspend fun applyOnlineDdzSettlement(
-        actor: PlayerActor,
-        req: GameDdzSettleAsk,
+        playerActor: PlayerActor,
+        gameDdzSettleAsk: GameDdzSettleAsk,
     ): GameDdzSettleAnswer {
         // 1. 校验玩家 Actor 在线态，清理斗地主房间绑定与排队标记
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return GameDdzSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state.player
-        if (state.roomId == req.roomId && state.activeGameType == GameType.GameDdz) {
-            state.roomId = null
-            state.roomNodeId = null
-            state.activeGameType = GameType.GameUnknown
+        val player = playerActor.state.player
+        if (player.roomId == gameDdzSettleAsk.roomId && player.activeGameType == GameType.GameDdz) {
+            player.roomId = null
+            player.roomNodeId = null
+            player.activeGameType = GameType.GameUnknown
         }
-        if (state.matchingGameType == GameType.GameDdz) {
-            state.matchingGameType = GameType.GameUnknown
-            state.matchingTierId = 0
+        if (player.matchingGameType == GameType.GameDdz) {
+            player.matchingGameType = GameType.GameUnknown
+            player.matchingTierId = 0
         }
 
         // 2. 计算防负豆结算后的档案并派发对局结算任务事件
-        val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(state.dbPlayer, req)
-        state.dbPlayer = settledPlayer
+        val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(player.dbPlayer, gameDdzSettleAsk)
+        player.dbPlayer = settledPlayer
 
         eventService.sendEventData(
             PlayerGameSettledEventData(
-                player = state,
+                player = player,
                 gameType = EGameType.ddz,
-                replayId = req.replayId,
-                endedAtMillis = req.endedAtMillis,
-                outcome = if (req.won) 1 else 2,
-                eligible = req.replayId > 0L && req.endedAtMillis > 0L,
+                replayId = gameDdzSettleAsk.replayId,
+                endedAtMillis = gameDdzSettleAsk.endedAtMillis,
+                outcome = if (gameDdzSettleAsk.won) 1 else 2,
+                eligible = gameDdzSettleAsk.replayId > 0L && gameDdzSettleAsk.endedAtMillis > 0L,
                 nowMillis = GameClock.nowMillis(),
             ),
         )
 
         // 3. 同步排行榜、Center 玩家摘要及客户端资产，返回实际结算结果
-        val latestPlayer = state.dbPlayer
+        val latestPlayer = player.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(state)
+        playerService.postPlayerInfoSync(player)
 
         return GameDdzSettleAnswer.newBuilder()
             .setOk(true)
@@ -96,17 +96,17 @@ object DdzSettleManager : IService {
     /*
      功能：离线玩家斗地主结算兜底落库，保持与在线完全一致的防负豆、战绩、榜单与任务逻辑。
      */
-    suspend fun applyOfflineDdzSettlement(req: GameDdzSettleAsk): GameDdzSettleAnswer {
+    suspend fun applyOfflineDdzSettlement(gameDdzSettleAsk: GameDdzSettleAsk): GameDdzSettleAnswer {
         // 1. 从 MongoDB 加载离线玩家档案
-        val storedPlayer = Db.dbPlayer.findOne(req.playerId)
+        val storedPlayer = Db.dbPlayer.findOne(gameDdzSettleAsk.playerId)
         if (storedPlayer == null) {
-            logger.warn { "离线斗地主结算找不到玩家文档: playerId=${req.playerId}" }
+            logger.warn { "离线斗地主结算找不到玩家文档: playerId=${gameDdzSettleAsk.playerId}" }
             return GameDdzSettleAnswer.newBuilder().setOk(false).build()
         }
 
         // 2. 计算结算档案、补记离线任务进度并持久化至数据库
-        val (baseSettledPlayer, actualDelta, bankrupt) = computeSettledProfile(storedPlayer, req)
-        val settledPlayer = taskService.recordOfflineDdzSettlement(baseSettledPlayer, req)
+        val (baseSettledPlayer, actualDelta, bankrupt) = computeSettledProfile(storedPlayer, gameDdzSettleAsk)
+        val settledPlayer = taskService.recordOfflineDdzSettlement(baseSettledPlayer, gameDdzSettleAsk)
         Db.dbPlayer.replace(settledPlayer)
         // 3. 刷新排行榜与 Center 离线玩家摘要后返回实际结算结果
         rankService.syncPlayerRank(settledPlayer)
@@ -129,11 +129,11 @@ object DdzSettleManager : IService {
 
     private fun computeSettledProfile(
         playerBefore: DbPlayer,
-        req: GameDdzSettleAsk,
+        gameDdzSettleAsk: GameDdzSettleAsk,
     ): Triple<DbPlayer, Long, Boolean> {
         // 1. 按当前余额执行防负豆保护，计算实际豆子变动量与破产标记
         val currentBeans = playerBefore.beans
-        val plannedDelta = req.plannedBeansDelta
+        val plannedDelta = gameDdzSettleAsk.plannedBeansDelta
         val actualDelta: Long
         val bankrupt: Boolean
         if (plannedDelta < 0L) {
@@ -148,8 +148,8 @@ object DdzSettleManager : IService {
 
         // 2. 更新结算后的豆子余额、积分与斗地主战绩统计
         val newBeans = (currentBeans + actualDelta).coerceAtLeast(0L)
-        val newScore = (playerBefore.score + req.scoreDelta).coerceAtLeast(0)
-        val updatedStats = updateDdzStats(playerBefore.ddzStats, req)
+        val newScore = (playerBefore.score + gameDdzSettleAsk.scoreDelta).coerceAtLeast(0)
+        val updatedStats = updateDdzStats(playerBefore.ddzStats, gameDdzSettleAsk)
         val updatedProfile = playerBefore.withBeans(newBeans).copy(
             score = newScore,
             ddzStats = updatedStats,
@@ -157,16 +157,16 @@ object DdzSettleManager : IService {
         return Triple(updatedProfile, actualDelta, bankrupt)
     }
 
-    private fun updateDdzStats(stats: DdzPlayerStats, req: GameDdzSettleAsk): DdzPlayerStats {
-        return stats.copy(
-            wins = if (req.won) stats.wins + 1 else stats.wins,
-            losses = if (!req.won) stats.losses + 1 else stats.losses,
-            landlordWins = if (req.isLandlord && req.won) stats.landlordWins + 1 else stats.landlordWins,
-            landlordGames = if (req.isLandlord) stats.landlordGames + 1 else stats.landlordGames,
-            farmerWins = if (!req.isLandlord && req.won) stats.farmerWins + 1 else stats.farmerWins,
-            farmerGames = if (!req.isLandlord) stats.farmerGames + 1 else stats.farmerGames,
-            springCount = if (req.springTriggered) stats.springCount + 1 else stats.springCount,
-            maxMultiplier = maxOf(stats.maxMultiplier, req.finalMultiplier),
+    private fun updateDdzStats(ddzPlayerStats: DdzPlayerStats, gameDdzSettleAsk: GameDdzSettleAsk): DdzPlayerStats {
+        return ddzPlayerStats.copy(
+            wins = if (gameDdzSettleAsk.won) ddzPlayerStats.wins + 1 else ddzPlayerStats.wins,
+            losses = if (!gameDdzSettleAsk.won) ddzPlayerStats.losses + 1 else ddzPlayerStats.losses,
+            landlordWins = if (gameDdzSettleAsk.isLandlord && gameDdzSettleAsk.won) ddzPlayerStats.landlordWins + 1 else ddzPlayerStats.landlordWins,
+            landlordGames = if (gameDdzSettleAsk.isLandlord) ddzPlayerStats.landlordGames + 1 else ddzPlayerStats.landlordGames,
+            farmerWins = if (!gameDdzSettleAsk.isLandlord && gameDdzSettleAsk.won) ddzPlayerStats.farmerWins + 1 else ddzPlayerStats.farmerWins,
+            farmerGames = if (!gameDdzSettleAsk.isLandlord) ddzPlayerStats.farmerGames + 1 else ddzPlayerStats.farmerGames,
+            springCount = if (gameDdzSettleAsk.springTriggered) ddzPlayerStats.springCount + 1 else ddzPlayerStats.springCount,
+            maxMultiplier = maxOf(ddzPlayerStats.maxMultiplier, gameDdzSettleAsk.finalMultiplier),
         )
     }
 }

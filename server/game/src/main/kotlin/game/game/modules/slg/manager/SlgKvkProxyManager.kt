@@ -47,31 +47,31 @@ object SlgKvkProxyManager : IService {
     suspend fun handleKvkInfo(player: Player): SlgKvkInfoResp {
         // 1. 初始化内城状态并向 Center 查询当前 KvK 赛季阶段与积分
         slgCityManager.ensureInitialized(player)
-        val db = player.dbPlayer
-        val centerAns = Cluster.callCenter { stub ->
+        val dbPlayer = player.dbPlayer
+        val centerSlgKvkGetInfoAnswer = Cluster.callCenter { stub ->
             stub.slgKvkGetInfo(
                 CenterSlgKvkGetInfoAsk.newBuilder()
-                    .setPlayerId(db._id)
-                    .setSectorId(db.sectorId)
+                    .setPlayerId(dbPlayer._id)
+                    .setSectorId(dbPlayer.sectorId)
                     .build(),
             )
         }
         // 2. 结合默认配置与背包传送令数量组装 KvK 赛程响应
-        val kvkMapId = centerAns?.kvkMapId?.takeIf { it > 0 } ?: SlgKvkConfigModule.defaultSeasonConfig.kvkMapId
-        val builder = SlgKvkInfoResp.newBuilder()
+        val kvkMapId = centerSlgKvkGetInfoAnswer?.kvkMapId?.takeIf { it > 0 } ?: SlgKvkConfigModule.defaultSeasonConfig.kvkMapId
+        val slgKvkInfoRespBuilder = SlgKvkInfoResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setSeasonId(centerAns?.seasonId ?: SlgKvkConfigModule.defaultSeasonConfig.seasonId)
-            .setSeasonName(centerAns?.seasonName?.ifEmpty { SlgKvkConfigModule.defaultSeasonConfig.name } ?: SlgKvkConfigModule.defaultSeasonConfig.name)
-            .setPhase(centerAns?.phase ?: 0)
-            .setPhaseEndTimeMs(centerAns?.phaseEndTimeMs ?: 0L)
+            .setSeasonId(centerSlgKvkGetInfoAnswer?.seasonId ?: SlgKvkConfigModule.defaultSeasonConfig.seasonId)
+            .setSeasonName(centerSlgKvkGetInfoAnswer?.seasonName?.ifEmpty { SlgKvkConfigModule.defaultSeasonConfig.name } ?: SlgKvkConfigModule.defaultSeasonConfig.name)
+            .setPhase(centerSlgKvkGetInfoAnswer?.phase ?: 0)
+            .setPhaseEndTimeMs(centerSlgKvkGetInfoAnswer?.phaseEndTimeMs ?: 0L)
             .setKvkMapId(kvkMapId)
-            .setInKvkMap(db.effectiveMapId == kvkMapId)
+            .setInKvkMap(dbPlayer.effectiveMapId == kvkMapId)
             .setTeleportItemCount(itemService.getItemCount(player, SlgConfigModule.kvkTeleportItemId))
-            .setMyKvkScore(centerAns?.myKvkScore ?: 0L)
-        if (centerAns != null) {
-            builder.addAllSectorScores(centerAns.sectorScoresList)
+            .setMyKvkScore(centerSlgKvkGetInfoAnswer?.myKvkScore ?: 0L)
+        if (centerSlgKvkGetInfoAnswer != null) {
+            slgKvkInfoRespBuilder.addAllSectorScores(centerSlgKvkGetInfoAnswer.sectorScoresList)
         }
-        return builder.build()
+        return slgKvkInfoRespBuilder.build()
     }
 
     /*
@@ -82,36 +82,36 @@ object SlgKvkProxyManager : IService {
             return SlgKvkEnterResp.newBuilder().setCode(ErrorCode.SlgMigrateBusy).build()
         }
         slgCityManager.settleCompletedQueuesAndStamina(player)
-        val db = player.dbPlayer
-        val centerAns = Cluster.callCenter { stub ->
+        val dbPlayer = player.dbPlayer
+        val centerSlgKvkGetInfoAnswer = Cluster.callCenter { stub ->
             stub.slgKvkGetInfo(
                 CenterSlgKvkGetInfoAsk.newBuilder()
-                    .setPlayerId(db._id)
-                    .setSectorId(db.sectorId)
+                    .setPlayerId(dbPlayer._id)
+                    .setSectorId(dbPlayer.sectorId)
                     .build(),
             )
         } ?: return SlgKvkEnterResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
 
         // phase == 3 表示 Fighting 激战期
-        if (centerAns.phase != 3) {
+        if (centerSlgKvkGetInfoAnswer.phase != 3) {
             return SlgKvkEnterResp.newBuilder().setCode(ErrorCode.SlgKvkNotFighting).build()
         }
-        val kvkMapId = centerAns.kvkMapId
-        if (db.effectiveMapId == kvkMapId) {
+        val kvkMapId = centerSlgKvkGetInfoAnswer.kvkMapId
+        if (dbPlayer.effectiveMapId == kvkMapId) {
             return SlgKvkEnterResp.newBuilder().setCode(ErrorCode.SlgKvkAlreadyIn).build()
         }
-        if (db.slgData.activeTroopIds.isNotEmpty()) {
+        if (dbPlayer.slgData.activeTroopIds.isNotEmpty()) {
             return SlgKvkEnterResp.newBuilder().setCode(ErrorCode.SlgMigrateHasMarch).build()
         }
 
-        val homeSlgNode = slgMapProxyManager.resolveSlgNodeId(db.sectorId)
+        val homeSlgNode = slgMapProxyManager.resolveSlgNodeId(dbPlayer.sectorId)
         val kvkSlgNode = slgMapProxyManager.resolveSlgNodeId(kvkMapId)
         if (homeSlgNode == null || kvkSlgNode == null) {
             return SlgKvkEnterResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         }
 
-        val tpItemId = SlgConfigModule.kvkTeleportItemId
-        if (!itemService.costItems(player, mapOf(tpItemId to 1L))) {
+        val teleportItemId = SlgConfigModule.kvkTeleportItemId
+        if (!itemService.costItems(player, mapOf(teleportItemId to 1L))) {
             return SlgKvkEnterResp.newBuilder().setCode(ErrorCode.SlgKvkItemNotEnough).build()
         }
 
@@ -122,28 +122,28 @@ object SlgKvkProxyManager : IService {
             Cluster.callSlgMap(homeSlgNode) { stub ->
                 stub.toggleCrossShadow(
                     SlgToggleCrossShadowAsk.newBuilder()
-                        .setMapId(db.sectorId)
-                        .setPlayerId(db._id)
+                        .setMapId(dbPlayer.sectorId)
+                        .setPlayerId(dbPlayer._id)
                         .setShadowOn(true)
                         .build(),
                 )
             }
-            slgMapProxyManager.unsubscribeViewport(player, db.sectorId)
+            slgMapProxyManager.unsubscribeViewport(player, dbPlayer.sectorId)
 
             // 2. 跨服地图按本服阵营分出生区建临时城
             val wallLevel = player.dbPlayer.slgData.buildings[13]?.level ?: 1
             val maxWallHp = SlgBuildingConfigModule.getConfig(13, wallLevel)?.wallHp ?: 5000
-            val spawnAns = Cluster.callSlgMap(kvkSlgNode) { stub ->
+            val slgSpawnCityAnswer = Cluster.callSlgMap(kvkSlgNode) { stub ->
                 stub.spawnCity(
                     SlgSpawnCityAsk.newBuilder()
                         .setMapId(kvkMapId)
-                        .setPlayerId(db._id)
-                        .setNickname(db.nickname)
+                        .setPlayerId(dbPlayer._id)
+                        .setNickname(dbPlayer.nickname)
                         .setCastleLevel(player.dbPlayer.slgData.castleLevel)
                         .setPower(player.dbPlayer.slgData.totalPower)
-                        .setGuildId(db.guildId)
-                        .setGuildName(db.guildName)
-                        .setHomeSectorId(db.sectorId)
+                        .setGuildId(dbPlayer.guildId)
+                        .setGuildName(dbPlayer.guildName)
+                        .setHomeSectorId(dbPlayer.sectorId)
                         .setSpawnZoneMode(1)
                         .setShieldEndTimeMs(player.dbPlayer.slgData.shieldEndTimeMs)
                         .setWallHp(player.dbPlayer.slgData.wallHp)
@@ -151,39 +151,39 @@ object SlgKvkProxyManager : IService {
                         .build(),
                 )
             }
-            if (spawnAns == null || spawnAns.code != ErrorCode.ErrOk || spawnAns.cityObjId <= 0L) {
+            if (slgSpawnCityAnswer == null || slgSpawnCityAnswer.code != ErrorCode.ErrOk || slgSpawnCityAnswer.cityObjId <= 0L) {
                 // 回滚原服虚影与传送令
                 Cluster.postSlgMap(homeSlgNode) { stub ->
                     stub.toggleCrossShadow(
                         SlgToggleCrossShadowAsk.newBuilder()
-                            .setMapId(db.sectorId)
-                            .setPlayerId(db._id)
+                            .setMapId(dbPlayer.sectorId)
+                            .setPlayerId(dbPlayer._id)
                             .setShadowOn(false)
                             .build(),
                     )
                 }
-                itemService.addItems(player, mapOf(tpItemId to 1L))
+                itemService.addItems(player, mapOf(teleportItemId to 1L))
                 return SlgKvkEnterResp.newBuilder()
-                    .setCode(spawnAns?.code ?: ErrorCode.SlgMapNodeUnavailable)
+                    .setCode(slgSpawnCityAnswer?.code ?: ErrorCode.SlgMapNodeUnavailable)
                     .build()
             }
 
             player.dbPlayer = player.dbPlayer.copy(
                 currentMapId = kvkMapId,
-                crossCityObjId = spawnAns.cityObjId,
-                slgData = player.dbPlayer.slgData.copy(cityX = spawnAns.x, cityY = spawnAns.y),
+                crossCityObjId = slgSpawnCityAnswer.cityObjId,
+                slgData = player.dbPlayer.slgData.copy(cityX = slgSpawnCityAnswer.x, cityY = slgSpawnCityAnswer.y),
             )
             player.saveProfile { Db.dbPlayer.replace(it) }
             playerService.postToClient(
                 player,
                 SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
             )
-            logger.info { "玩家进入跨服 KvK 战场: playerId=${db._id}, homeSector=${db.sectorId}, kvkPos=(${spawnAns.x},${spawnAns.y})" }
+            logger.info { "玩家进入跨服 KvK 战场: playerId=${dbPlayer._id}, homeSector=${dbPlayer.sectorId}, kvkPos=(${slgSpawnCityAnswer.x},${slgSpawnCityAnswer.y})" }
             return SlgKvkEnterResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setKvkMapId(kvkMapId)
-                .setNewX(spawnAns.x)
-                .setNewY(spawnAns.y)
+                .setNewX(slgSpawnCityAnswer.x)
+                .setNewY(slgSpawnCityAnswer.y)
                 .build()
         } finally {
             player.slgMigrating = false
@@ -195,13 +195,13 @@ object SlgKvkProxyManager : IService {
      */
     suspend fun handleKvkExit(player: Player): SlgKvkExitResp {
         // 1. 校验玩家当前位于跨服地图并解析跨服与本服 SLG 节点
-        val db = player.dbPlayer
-        if (db.effectiveMapId == db.sectorId) {
+        val dbPlayer = player.dbPlayer
+        if (dbPlayer.effectiveMapId == dbPlayer.sectorId) {
             return SlgKvkExitResp.newBuilder().setCode(ErrorCode.SlgKvkNotIn).build()
         }
-        val kvkMapId = db.effectiveMapId
+        val kvkMapId = dbPlayer.effectiveMapId
         val kvkSlgNode = slgMapProxyManager.resolveSlgNodeId(kvkMapId)
-        val homeSlgNode = slgMapProxyManager.resolveSlgNodeId(db.sectorId)
+        val homeSlgNode = slgMapProxyManager.resolveSlgNodeId(dbPlayer.sectorId)
 
         // 2. 销毁跨服地图临时主城并取消跨服视口订阅
         if (kvkSlgNode != null) {
@@ -209,7 +209,7 @@ object SlgKvkProxyManager : IService {
                 stub.removeCityForMigrate(
                     SlgRemoveCityForMigrateAsk.newBuilder()
                         .setMapId(kvkMapId)
-                        .setPlayerId(db._id)
+                        .setPlayerId(dbPlayer._id)
                         .setForceRemove(true)
                         .build(),
                 )
@@ -218,27 +218,27 @@ object SlgKvkProxyManager : IService {
         }
 
         // 3. 解除原服主城的跨服保护虚影并取回本服坐标
-        var homeX = db.slgData.cityX
-        var homeY = db.slgData.cityY
+        var homeX = dbPlayer.slgData.cityX
+        var homeY = dbPlayer.slgData.cityY
         if (homeSlgNode != null) {
-            val shadowAns = Cluster.callSlgMap(homeSlgNode) { stub ->
+            val slgToggleCrossShadowAnswer = Cluster.callSlgMap(homeSlgNode) { stub ->
                 stub.toggleCrossShadow(
                     SlgToggleCrossShadowAsk.newBuilder()
-                        .setMapId(db.sectorId)
-                        .setPlayerId(db._id)
+                        .setMapId(dbPlayer.sectorId)
+                        .setPlayerId(dbPlayer._id)
                         .setShadowOn(false)
                         .build(),
                 )
             }
-            if (shadowAns != null && shadowAns.code == ErrorCode.ErrOk) {
-                homeX = shadowAns.homeX
-                homeY = shadowAns.homeY
+            if (slgToggleCrossShadowAnswer != null && slgToggleCrossShadowAnswer.code == ErrorCode.ErrOk) {
+                homeX = slgToggleCrossShadowAnswer.homeX
+                homeY = slgToggleCrossShadowAnswer.homeY
             }
         }
 
         // 4. 切回本服地图状态、立即落库并推送主城快照给客户端
         player.dbPlayer = player.dbPlayer.copy(
-            currentMapId = db.sectorId,
+            currentMapId = dbPlayer.sectorId,
             crossCityObjId = 0L,
             slgData = player.dbPlayer.slgData.copy(cityX = homeX, cityY = homeY),
         )
@@ -249,7 +249,7 @@ object SlgKvkProxyManager : IService {
         )
         return SlgKvkExitResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setHomeMapId(db.sectorId)
+            .setHomeMapId(dbPlayer.sectorId)
             .setHomeX(homeX)
             .setHomeY(homeY)
             .build()
@@ -258,7 +258,7 @@ object SlgKvkProxyManager : IService {
     /*
      功能：受理 Center KvK 结算期强制返乡回调（在线玩家切回本服并解除虚影）。
      */
-    suspend fun applyForceReturn(player: Player, ask: GameSlgKvkForceReturnAsk): GameSlgKvkForceReturnAnswer {
+    suspend fun applyForceReturn(player: Player, gameSlgKvkForceReturnAsk: GameSlgKvkForceReturnAsk): GameSlgKvkForceReturnAnswer {
         if (player.dbPlayer.effectiveMapId != player.dbPlayer.sectorId) {
             handleKvkExit(player)
         }

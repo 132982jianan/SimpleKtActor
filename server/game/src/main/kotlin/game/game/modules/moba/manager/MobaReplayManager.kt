@@ -28,8 +28,10 @@ object MobaReplayManager : IService {
      功能：查询本人最近 72 逻辑小时内的全部英雄峡谷对局摘要列表。
      */
     suspend fun handleReplayList(player: Player) {
-        val replayDocs = mobaReplayArchiveService.listForPlayer(player.playerId)
-        val summaries = replayDocs.map { mobaProtoManager.buildReplaySummary(it, player.playerId) }
+        val replayDocuments = mobaReplayArchiveService.listForPlayer(player.playerId)
+        val summaries = replayDocuments.map { replayDocument ->
+            mobaProtoManager.buildReplaySummary(replayDocument, player.playerId)
+        }
         playerService.postToClient(
             player,
             MobaReplayListResp.newBuilder()
@@ -42,10 +44,10 @@ object MobaReplayManager : IService {
     /*
      功能：校验参与者身份与 72 小时有效期后，解压并返回指定回放的开局快照与全量稀疏帧流。
      */
-    suspend fun handleReplayPlay(player: Player, request: MobaReplayPlayReq) {
+    suspend fun handleReplayPlay(player: Player, mobaReplayPlayReq: MobaReplayPlayReq) {
         // 1. 按玩家权限与 72 小时有效期查询回放文档
-        val replayDoc = mobaReplayArchiveService.findForPlayer(player.playerId, request.replayId)
-        if (replayDoc == null) {
+        val replayDocument = mobaReplayArchiveService.findForPlayer(player.playerId, mobaReplayPlayReq.replayId)
+        if (replayDocument == null) {
             playerService.postToClient(
                 player,
                 MobaReplayPlayResp.newBuilder().setCode(ErrorCode.MobaReplayUnavailable).build(),
@@ -53,21 +55,21 @@ object MobaReplayManager : IService {
             return
         }
         // 2. 解压稀疏帧流并组装完整回放播放响应
-        val sparseFrames = mobaReplayArchiveService.decompressSparseFrames(replayDoc.sparseFramesPayload)
-        val resp = MobaReplayPlayResp.newBuilder()
+        val sparseFrames = mobaReplayArchiveService.decompressSparseFrames(replayDocument.sparseFramesPayload)
+        val mobaReplayPlayResp = MobaReplayPlayResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setMatchInit(mobaProtoManager.buildReplayMatchInit(replayDoc))
-            .setTotalFrames(replayDoc.totalFrames)
-            .setDurationSec(replayDoc.durationSec)
-            .setWinnerTeam(replayDoc.winnerTeam)
-            .setEndReason(MobaEndReason.forNumber(replayDoc.endReason) ?: MobaEndReason.MobaEndUnknown)
-            .setFinishedAtMs(replayDoc.finishedAt.toEpochMilliseconds())
-            .setMvpPlayerId(replayDoc.mvpPlayerId)
-            .setMvpSeat(replayDoc.mvpSeat)
-            .addAllSettleList(replayDoc.settleList.sortedBy { it.seat }.map { it.toProto() })
+            .setMatchInit(mobaProtoManager.buildReplayMatchInit(replayDocument))
+            .setTotalFrames(replayDocument.totalFrames)
+            .setDurationSec(replayDocument.durationSec)
+            .setWinnerTeam(replayDocument.winnerTeam)
+            .setEndReason(MobaEndReason.forNumber(replayDocument.endReason) ?: MobaEndReason.MobaEndUnknown)
+            .setFinishedAtMs(replayDocument.finishedAt.toEpochMilliseconds())
+            .setMvpPlayerId(replayDocument.mvpPlayerId)
+            .setMvpSeat(replayDocument.mvpSeat)
+            .addAllSettleList(replayDocument.settleList.sortedBy { it.seat }.map { it.toProto() })
             .addAllSparseFrames(sparseFrames)
             .build()
         // 3. 推送回放详情给客户端
-        playerService.postToClient(player, resp)
+        playerService.postToClient(player, mobaReplayPlayResp)
     }
 }

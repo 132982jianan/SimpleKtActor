@@ -43,12 +43,12 @@ object DdzRoomPlayManager : IService {
      功能：处理玩家主动叫分请求。
      */
     suspend fun handleBid(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         playerId: Long,
-        request: DdzBidReq,
+        ddzBidReq: DdzBidReq,
     ): DdzBidResp {
         // 1. 校验对局阶段、玩家归属、当前行动轮次与叫分数值合法性
-        val state = actor.state
+        val state = ddzRoomActor.state
         if (state.finished || state.turnState.phase != DdzPhase.DdzPhaseBidding) {
             return DdzBidResp.newBuilder().setCode(ErrorCode.DdzInvalidPhase).build()
         }
@@ -57,7 +57,7 @@ object DdzRoomPlayManager : IService {
         if (player.seat != state.turnState.currentTurnSeat) {
             return DdzBidResp.newBuilder().setCode(ErrorCode.DdzNotYourTurn).build()
         }
-        val score = request.score
+        val score = ddzBidReq.score
         if (!isValidBidScore(score, state.turnState.highestBid)) {
             return DdzBidResp.newBuilder().setCode(ErrorCode.DdzInvalidBid).build()
         }
@@ -66,7 +66,7 @@ object DdzRoomPlayManager : IService {
         if (player.trustee) {
             ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
         }
-        executeBid(actor, player, score, autoTrustee = false)
+        executeBid(ddzRoomActor, player, score, autoTrustee = false)
         return DdzBidResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
 
@@ -74,12 +74,12 @@ object DdzRoomPlayManager : IService {
      功能：执行已校验的叫分动作（玩家手动与托管代打共用）。
      */
     suspend fun executeBid(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         player: DdzRoomPlayerState,
         bidScore: Int,
         autoTrustee: Boolean,
     ) {
-        val state = actor.state
+        val state = ddzRoomActor.state
         val turnState = state.turnState
         player.bidScore = bidScore
         player.lastActionKind = DdzLastActionKind.DdzActionBid
@@ -142,12 +142,12 @@ object DdzRoomPlayManager : IService {
      功能：处理玩家主动出牌请求。
      */
     suspend fun handlePlay(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         playerId: Long,
-        request: DdzPlayReq,
+        ddzPlayReq: DdzPlayReq,
     ): DdzPlayResp {
         // 1. 校验出牌阶段、玩家归属、当前轮次与手牌持有合法性
-        val state = actor.state
+        val state = ddzRoomActor.state
         if (state.finished || state.turnState.phase != DdzPhase.DdzPhasePlaying) {
             return DdzPlayResp.newBuilder().setCode(ErrorCode.DdzInvalidPhase).build()
         }
@@ -157,7 +157,7 @@ object DdzRoomPlayManager : IService {
             return DdzPlayResp.newBuilder().setCode(ErrorCode.DdzNotYourTurn).build()
         }
 
-        val cards = request.cardsList
+        val cards = ddzPlayReq.cardsList
         if (!ddzCardRuleManager.containsAllCards(player.handCards, cards)) {
             return DdzPlayResp.newBuilder().setCode(ErrorCode.DdzInvalidCards).build()
         }
@@ -180,7 +180,7 @@ object DdzRoomPlayManager : IService {
         if (player.trustee) {
             ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
         }
-        executePlay(actor, player, identifiedPattern.cards, autoTrustee = false, preIdentifiedPattern = identifiedPattern)
+        executePlay(ddzRoomActor, player, identifiedPattern.cards, autoTrustee = false, preIdentifiedPattern = identifiedPattern)
         return DdzPlayResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
 
@@ -188,14 +188,14 @@ object DdzRoomPlayManager : IService {
      功能：执行已校验的出牌动作（玩家手动与托管代打共用）。
      */
     suspend fun executePlay(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         player: DdzRoomPlayerState,
         cards: List<Int>,
         autoTrustee: Boolean,
         preIdentifiedPattern: game.room.modules.ddz.model.DdzPlayPattern? = null,
     ) {
         // 1. 解析牌型、从手牌扣除打出牌张并更新炸弹倍率、桌面控制权与回放流水
-        val state = actor.state
+        val state = ddzRoomActor.state
         val turnState = state.turnState
         val activeLastPattern = if (turnState.lastPlaySeat == -1 || turnState.lastPlaySeat == player.seat) {
             null
@@ -259,7 +259,7 @@ object DdzRoomPlayManager : IService {
                 .build()
             ddzRoomLifecycleManager.broadcastToOnlinePlayers(state, playPush)
 
-            ddzRoomLifecycleManager.finishGame(actor, winnerSeat = player.seat, springType = springType)
+            ddzRoomLifecycleManager.finishGame(ddzRoomActor, winnerSeat = player.seat, springType = springType)
             return
         }
 
@@ -293,11 +293,11 @@ object DdzRoomPlayManager : IService {
      功能：处理玩家主动不出/过牌请求。
      */
     fun handlePass(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         playerId: Long,
     ): DdzPassResp {
         // 1. 校验出牌阶段、玩家归属、当前轮次以及非自由首出约束
-        val state = actor.state
+        val state = ddzRoomActor.state
         if (state.finished || state.turnState.phase != DdzPhase.DdzPhasePlaying) {
             return DdzPassResp.newBuilder().setCode(ErrorCode.DdzInvalidPhase).build()
         }
@@ -314,7 +314,7 @@ object DdzRoomPlayManager : IService {
         if (player.trustee) {
             ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = false)
         }
-        executePass(actor, player, autoTrustee = false)
+        executePass(ddzRoomActor, player, autoTrustee = false)
         return DdzPassResp.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
 
@@ -322,12 +322,12 @@ object DdzRoomPlayManager : IService {
      功能：执行已校验的不出/过牌动作（玩家手动与托管代打共用）。
      */
     fun executePass(
-        actor: DdzRoomActor,
+        ddzRoomActor: DdzRoomActor,
         player: DdzRoomPlayerState,
         autoTrustee: Boolean,
     ) {
         // 1. 记录过牌动作并累加连续过牌次数，判定是否触发新一轮自由出牌
-        val state = actor.state
+        val state = ddzRoomActor.state
         val turnState = state.turnState
         player.lastActionKind = DdzLastActionKind.DdzActionPass
         player.lastActionPlay = null
@@ -388,7 +388,7 @@ object DdzRoomPlayManager : IService {
     fun handleTrustee(
         state: DdzRoomActorState,
         playerId: Long,
-        request: DdzTrusteeReq,
+        ddzTrusteeReq: DdzTrusteeReq,
     ): DdzTrusteeResp {
         // 1. 校验房间未结束并查找对应玩家状态
         if (state.finished) {
@@ -398,7 +398,7 @@ object DdzRoomPlayManager : IService {
             ?: return DdzTrusteeResp.newBuilder().setCode(ErrorCode.DdzRoomNotFound).build()
 
         // 2. 更新托管状态并返回生效结果
-        ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = request.enabled)
+        ddzRoomTimerManager.setPlayerTrustee(state, player, enabled = ddzTrusteeReq.enabled)
         return DdzTrusteeResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setEnabled(player.trustee)

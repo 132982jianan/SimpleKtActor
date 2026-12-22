@@ -55,40 +55,40 @@ object MjRoomProxyManager : IService {
     /*
      功能：将玩家出牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjDiscard(player: Player, request: MjDiscardReq) {
-        val response = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjDiscard(player: Player, mjDiscardReq: MjDiscardReq) {
+        val mjDiscardResp = callCurrentMjRoom(player) { roomId ->
             mjDiscard(
                 MjRoomDiscardAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(mjDiscardReq)
                     .build(),
             )
         }?.response ?: MjDiscardResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mjDiscardResp)
     }
 
     /*
      功能：将玩家吃牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjChi(player: Player, request: MjChiReq) {
-        val response = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjChi(player: Player, mjChiReq: MjChiReq) {
+        val mjChiResp = callCurrentMjRoom(player) { roomId ->
             mjChi(
                 MjRoomChiAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(mjChiReq)
                     .build(),
             )
         }?.response ?: MjChiResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mjChiResp)
     }
 
     /*
      功能：将玩家碰牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
     suspend fun handleMjPeng(player: Player) {
-        val response = callCurrentMjRoom(player) { roomId ->
+        val mjPengResp = callCurrentMjRoom(player) { roomId ->
             mjPeng(
                 MjRoomPengAsk.newBuilder()
                     .setPlayerId(player.playerId)
@@ -96,30 +96,30 @@ object MjRoomProxyManager : IService {
                     .build(),
             )
         }?.response ?: MjPengResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mjPengResp)
     }
 
     /*
      功能：将玩家杠牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjGang(player: Player, request: MjGangReq) {
-        val response = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjGang(player: Player, mjGangReq: MjGangReq) {
+        val mjGangResp = callCurrentMjRoom(player) { roomId ->
             mjGang(
                 MjRoomGangAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(mjGangReq)
                     .build(),
             )
         }?.response ?: MjGangResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mjGangResp)
     }
 
     /*
      功能：将玩家胡牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
     suspend fun handleMjHu(player: Player) {
-        val response = callCurrentMjRoom(player) { roomId ->
+        val mjHuResp = callCurrentMjRoom(player) { roomId ->
             mjHu(
                 MjRoomHuAsk.newBuilder()
                     .setPlayerId(player.playerId)
@@ -127,14 +127,14 @@ object MjRoomProxyManager : IService {
                     .build(),
             )
         }?.response ?: MjHuResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mjHuResp)
     }
 
     /*
      功能：将玩家过牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
     suspend fun handleMjPass(player: Player) {
-        val response = callCurrentMjRoom(player) { roomId ->
+        val mjPassResp = callCurrentMjRoom(player) { roomId ->
             mjPass(
                 MjRoomPassAsk.newBuilder()
                     .setPlayerId(player.playerId)
@@ -142,30 +142,30 @@ object MjRoomProxyManager : IService {
                     .build(),
             )
         }?.response ?: MjPassResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mjPassResp)
     }
 
     /*
      功能：将玩家托管切换请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjTrustee(player: Player, request: MjTrusteeReq) {
-        val response = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjTrustee(player: Player, mjTrusteeReq: MjTrusteeReq) {
+        val mjTrusteeResp = callCurrentMjRoom(player) { roomId ->
             mjTrustee(
                 MjRoomTrusteeAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(mjTrusteeReq)
                     .build(),
             )
         }?.response ?: MjTrusteeResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, mjTrusteeResp)
     }
 
     /*
      功能：将读取麻将房间聊天历史请求转发至所在 Room 节点，并将结果返回客户端。
      */
     suspend fun handleMjRoomChatHistory(player: Player) {
-        val response = callCurrentMjRoom(player) { roomId ->
+        val chatHistoryResp = callCurrentMjRoom(player) { roomId ->
             mjRoomChatHistory(
                 MjRoomChatHistoryAsk.newBuilder()
                     .setPlayerId(player.playerId)
@@ -173,22 +173,22 @@ object MjRoomProxyManager : IService {
                     .build(),
             )
         }?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, chatHistoryResp)
     }
 
     /*
      功能：将发送麻将房间聊天消息请求转发至所在 Room 节点，并将结果返回客户端。
      */
-    suspend fun handleMjRoomChatSend(player: Player, request: ChatSendReq) {
-        val response = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+        val chatSendResp = callCurrentMjRoom(player) { roomId ->
             mjRoomChatSend(
                 MjRoomChatSendAsk.newBuilder()
                     .setPlayerId(player.playerId)
                     .setRoomId(roomId)
-                    .setRequest(request)
+                    .setRequest(chatSendReq)
                     .build(),
             )
         }?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
-        playerService.postToClient(player, response)
+        playerService.postToClient(player, chatSendResp)
     }
 }

@@ -55,22 +55,22 @@ object GomokuRoomService : IService {
     /*
      功能：创建纯内存五子棋对局房间。
      */
-    suspend fun callGomokuRoomActorCreate(request: GomokuRoomCreateAsk): GomokuRoomCreateAnswer {
-        return gomokuRoomActorManager.callGomokuRoomActorCreate(request)
+    suspend fun callGomokuRoomActorCreate(gomokuRoomCreateAsk: GomokuRoomCreateAsk): GomokuRoomCreateAnswer {
+        return gomokuRoomActorManager.callGomokuRoomActorCreate(gomokuRoomCreateAsk)
     }
 
     /*
      功能：处理五子棋玩家断线重连进入房间。
      */
-    suspend fun callGomokuRoomActorPlayerReconnect(request: GomokuRoomPlayerReconnectAsk): GomokuRoomPlayerReconnectAnswer {
-        return gomokuRoomActorManager.callGomokuRoomActorPlayerReconnect(request)
+    suspend fun callGomokuRoomActorPlayerReconnect(gomokuRoomPlayerReconnectAsk: GomokuRoomPlayerReconnectAsk): GomokuRoomPlayerReconnectAnswer {
+        return gomokuRoomActorManager.callGomokuRoomActorPlayerReconnect(gomokuRoomPlayerReconnectAsk)
     }
 
     /*
      功能：处理五子棋房间内玩家离线状态同步。
      */
-    suspend fun callGomokuRoomActorPlayerOffline(request: GomokuRoomPlayerOfflineAsk): GomokuRoomPlayerOfflineAnswer {
-        return gomokuRoomActorManager.callGomokuRoomActorPlayerOffline(request)
+    suspend fun callGomokuRoomActorPlayerOffline(gomokuRoomPlayerOfflineAsk: GomokuRoomPlayerOfflineAsk): GomokuRoomPlayerOfflineAnswer {
+        return gomokuRoomActorManager.callGomokuRoomActorPlayerOffline(gomokuRoomPlayerOfflineAsk)
     }
 
     /*
@@ -93,9 +93,9 @@ object GomokuRoomService : IService {
     fun handleGomokuRoomChatSend(
         state: GomokuRoomActorState,
         playerId: Long,
-        request: ChatSendReq,
+        chatSendReq: ChatSendReq,
     ): ChatSendResp {
-        return gomokuRoomGameManager.handleGomokuRoomChatSend(state, playerId, request)
+        return gomokuRoomGameManager.handleGomokuRoomChatSend(state, playerId, chatSendReq)
     }
 
     /*
@@ -109,76 +109,76 @@ object GomokuRoomService : IService {
      功能：处理对手的求和答复，同意时按和棋结算。
      */
     suspend fun handleGomokuDrawRespond(
-        actor: GomokuRoomActor,
+        gomokuRoomActor: GomokuRoomActor,
         playerId: Long,
-        request: GomokuDrawRespondReq,
+        gomokuDrawRespondReq: GomokuDrawRespondReq,
     ): GomokuDrawRespondResp {
-        return gomokuRoomGameManager.handleGomokuDrawRespond(actor, playerId, request)
+        return gomokuRoomGameManager.handleGomokuDrawRespond(gomokuRoomActor, playerId, gomokuDrawRespondReq)
     }
 
     /*
      功能：校验轮次和落子位置，更新棋盘并检查终局。
      */
     suspend fun handleGomokuMove(
-        actor: GomokuRoomActor,
+        gomokuRoomActor: GomokuRoomActor,
         playerId: Long,
-        request: GomokuMoveReq,
+        gomokuMoveReq: GomokuMoveReq,
     ): GomokuMoveResp {
-        return gomokuRoomGameManager.handleGomokuMove(actor, playerId, request)
+        return gomokuRoomGameManager.handleGomokuMove(gomokuRoomActor, playerId, gomokuMoveReq)
     }
 
     /*
      功能：处理认输并按对手获胜结算对局。
      */
     suspend fun handleGomokuResign(
-        actor: GomokuRoomActor,
+        gomokuRoomActor: GomokuRoomActor,
         playerId: Long,
     ): GomokuResignResp {
-        return gomokuRoomGameManager.handleGomokuResign(actor, playerId)
+        return gomokuRoomGameManager.handleGomokuResign(gomokuRoomActor, playerId)
     }
 
     /*
      功能：根据匹配结果初始化五子棋房间玩家、执棋颜色和棋盘。
      */
     suspend fun handleGomokuRoomCreate(
-        actor: GomokuRoomActor,
-        req: GomokuRoomCreateAsk,
+        gomokuRoomActor: GomokuRoomActor,
+        gomokuRoomCreateAsk: GomokuRoomCreateAsk,
     ): GomokuRoomCreateAnswer {
-        return gomokuRoomGameManager.handleCreate(actor, req)
+        return gomokuRoomGameManager.handleCreate(gomokuRoomActor, gomokuRoomCreateAsk)
     }
 
     /*
      功能：标记五子棋房间玩家离线，保留棋盘并通知对手。
      */
     fun handleGomokuRoomPlayerOffline(
-        actor: GomokuRoomActor,
-        req: GomokuRoomPlayerOfflineAsk,
+        gomokuRoomActor: GomokuRoomActor,
+        gomokuRoomPlayerOfflineAsk: GomokuRoomPlayerOfflineAsk,
     ): GomokuRoomPlayerOfflineAnswer {
-        return gomokuRoomGameManager.handleOffline(actor, req)
+        return gomokuRoomGameManager.handleOffline(gomokuRoomActor, gomokuRoomPlayerOfflineAsk)
     }
 
     /*
      功能：更新玩家的 Game 节点，推送当前棋盘快照。
      */
     fun handleGomokuRoomPlayerReconnect(
-        actor: GomokuRoomActor,
-        req: GomokuRoomPlayerReconnectAsk,
+        gomokuRoomActor: GomokuRoomActor,
+        gomokuRoomPlayerReconnectAsk: GomokuRoomPlayerReconnectAsk,
     ): GomokuRoomPlayerReconnectAnswer {
-        return gomokuRoomGameManager.handleReconnect(actor, req)
+        return gomokuRoomGameManager.handleReconnect(gomokuRoomActor, gomokuRoomPlayerReconnectAsk)
     }
 
     /*
      功能：关闭当前五子棋房间 Actor。
      */
-    fun handleGomokuRoomShutdown(actor: GomokuRoomActor) {
-        actor.close()
+    fun handleGomokuRoomShutdown(gomokuRoomActor: GomokuRoomActor) {
+        gomokuRoomActor.close()
     }
 
     /*
      功能：将读取五子棋房间聊天历史交给 GomokuRoomActor 串行处理。
      */
-    suspend fun callGomokuRoomActorChatHistory(request: GomokuRoomChatHistoryAsk): GomokuRoomChatHistoryAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorChatHistory(gomokuRoomChatHistoryAsk: GomokuRoomChatHistoryAsk): GomokuRoomChatHistoryAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomChatHistoryAsk.roomId), gomokuRoomChatHistoryAsk)
             ?: GomokuRoomChatHistoryAnswer.newBuilder()
                 .setResponse(ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom))
                 .build()
@@ -187,8 +187,8 @@ object GomokuRoomService : IService {
     /*
      功能：将发送五子棋房间聊天消息交给 GomokuRoomActor 串行处理。
      */
-    suspend fun callGomokuRoomActorChatSend(request: GomokuRoomChatSendAsk): GomokuRoomChatSendAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorChatSend(gomokuRoomChatSendAsk: GomokuRoomChatSendAsk): GomokuRoomChatSendAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomChatSendAsk.roomId), gomokuRoomChatSendAsk)
             ?: GomokuRoomChatSendAnswer.newBuilder()
                 .setResponse(ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom))
                 .build()
@@ -197,8 +197,8 @@ object GomokuRoomService : IService {
     /*
      功能：将发起求和交给 GomokuRoomActor 串行处理。
      */
-    suspend fun callGomokuRoomActorDrawOffer(request: GomokuRoomDrawOfferAsk): GomokuRoomDrawOfferAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorDrawOffer(gomokuRoomDrawOfferAsk: GomokuRoomDrawOfferAsk): GomokuRoomDrawOfferAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomDrawOfferAsk.roomId), gomokuRoomDrawOfferAsk)
             ?: GomokuRoomDrawOfferAnswer.newBuilder()
                 .setResponse(GomokuDrawOfferResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound))
                 .build()
@@ -207,8 +207,8 @@ object GomokuRoomService : IService {
     /*
      功能：将回应求和交给 GomokuRoomActor 串行处理。
      */
-    suspend fun callGomokuRoomActorDrawRespond(request: GomokuRoomDrawRespondAsk): GomokuRoomDrawRespondAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorDrawRespond(gomokuRoomDrawRespondAsk: GomokuRoomDrawRespondAsk): GomokuRoomDrawRespondAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomDrawRespondAsk.roomId), gomokuRoomDrawRespondAsk)
             ?: GomokuRoomDrawRespondAnswer.newBuilder()
                 .setResponse(GomokuDrawRespondResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound))
                 .build()
@@ -217,8 +217,8 @@ object GomokuRoomService : IService {
     /*
      功能：将落子交给 GomokuRoomActor 串行处理。
      */
-    suspend fun callGomokuRoomActorMove(request: GomokuRoomMoveAsk): GomokuRoomMoveAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorMove(gomokuRoomMoveAsk: GomokuRoomMoveAsk): GomokuRoomMoveAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomMoveAsk.roomId), gomokuRoomMoveAsk)
             ?: GomokuRoomMoveAnswer.newBuilder()
                 .setResponse(GomokuMoveResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound))
                 .build()
@@ -227,8 +227,8 @@ object GomokuRoomService : IService {
     /*
      功能：将认输交给 GomokuRoomActor 串行处理。
      */
-    suspend fun callGomokuRoomActorResign(request: GomokuRoomResignAsk): GomokuRoomResignAnswer {
-        return actorManagerService.callProto(GomokuRoomActorId(request.roomId), request)
+    suspend fun callGomokuRoomActorResign(gomokuRoomResignAsk: GomokuRoomResignAsk): GomokuRoomResignAnswer {
+        return actorManagerService.callProto(GomokuRoomActorId(gomokuRoomResignAsk.roomId), gomokuRoomResignAsk)
             ?: GomokuRoomResignAnswer.newBuilder()
                 .setResponse(GomokuResignResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound))
                 .build()

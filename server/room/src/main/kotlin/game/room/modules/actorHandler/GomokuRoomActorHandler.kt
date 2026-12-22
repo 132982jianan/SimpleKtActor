@@ -45,61 +45,61 @@ class GomokuRoomActorHandler : IActorHandler {
             /*******************玩家请求*******************/
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）读取五子棋房间聊天历史。
-            protoRequest<GomokuRoomChatHistoryAsk, GomokuRoomChatHistoryAnswer> { actor ->
-                val response = gomokuRoomService.handleGomokuRoomChatHistory(actor.state)
+            protoRequest<GomokuRoomChatHistoryAsk, GomokuRoomChatHistoryAnswer> { gomokuRoomActor ->
+                val response = gomokuRoomService.handleGomokuRoomChatHistory(gomokuRoomActor.state)
                 GomokuRoomChatHistoryAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）发送五子棋房间聊天消息。
-            protoRequest<GomokuRoomChatSendAsk, GomokuRoomChatSendAnswer> { actor ->
-                val response = gomokuRoomService.handleGomokuRoomChatSend(actor.state, playerId, request)
+            protoRequest<GomokuRoomChatSendAsk, GomokuRoomChatSendAnswer> { gomokuRoomActor ->
+                val response = gomokuRoomService.handleGomokuRoomChatSend(gomokuRoomActor.state, playerId, request)
                 GomokuRoomChatSendAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）发起求和。
-            protoRequest<GomokuRoomDrawOfferAsk, GomokuRoomDrawOfferAnswer> { actor ->
-                val response = gomokuRoomService.handleGomokuDrawOffer(actor.state, playerId)
+            protoRequest<GomokuRoomDrawOfferAsk, GomokuRoomDrawOfferAnswer> { gomokuRoomActor ->
+                val response = gomokuRoomService.handleGomokuDrawOffer(gomokuRoomActor.state, playerId)
                 GomokuRoomDrawOfferAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）回应求和。
-            protoRequest<GomokuRoomDrawRespondAsk, GomokuRoomDrawRespondAnswer> { actor ->
-                val response = gomokuRoomService.handleGomokuDrawRespond(actor, playerId, request)
+            protoRequest<GomokuRoomDrawRespondAsk, GomokuRoomDrawRespondAnswer> { gomokuRoomActor ->
+                val response = gomokuRoomService.handleGomokuDrawRespond(gomokuRoomActor, playerId, request)
                 GomokuRoomDrawRespondAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）落子。
-            protoRequest<GomokuRoomMoveAsk, GomokuRoomMoveAnswer> { actor ->
-                val response = gomokuRoomService.handleGomokuMove(actor, playerId, request)
+            protoRequest<GomokuRoomMoveAsk, GomokuRoomMoveAnswer> { gomokuRoomActor ->
+                val response = gomokuRoomService.handleGomokuMove(gomokuRoomActor, playerId, request)
                 GomokuRoomMoveAnswer.newBuilder().setResponse(response).build()
             }
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）认输。
-            protoRequest<GomokuRoomResignAsk, GomokuRoomResignAnswer> { actor ->
-                val response = gomokuRoomService.handleGomokuResign(actor, playerId)
+            protoRequest<GomokuRoomResignAsk, GomokuRoomResignAnswer> { gomokuRoomActor ->
+                val response = gomokuRoomService.handleGomokuResign(gomokuRoomActor, playerId)
                 GomokuRoomResignAnswer.newBuilder().setResponse(response).build()
             }
 
             /*******************非玩家请求*******************/
 
             //功能：（Center.GomokuMatchActor -> Room.GomokuRoomActor）创建五子棋对局 Actor，初始化棋盘、双方玩家和执棋顺序。
-            protoSpawn<GomokuRoomCreateAsk, GomokuRoomCreateAnswer> { actor ->
-                gomokuRoomService.handleGomokuRoomCreate(actor, this)
+            protoSpawn<GomokuRoomCreateAsk, GomokuRoomCreateAnswer> { gomokuRoomActor ->
+                gomokuRoomService.handleGomokuRoomCreate(gomokuRoomActor, this)
             }
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）恢复玩家在房间的在线状态和 Game 路由，向重连客户端发送对局快照。
-            protoRequest<GomokuRoomPlayerReconnectAsk, GomokuRoomPlayerReconnectAnswer> { actor ->
-                gomokuRoomService.handleGomokuRoomPlayerReconnect(actor, this)
+            protoRequest<GomokuRoomPlayerReconnectAsk, GomokuRoomPlayerReconnectAnswer> { gomokuRoomActor ->
+                gomokuRoomService.handleGomokuRoomPlayerReconnect(gomokuRoomActor, this)
             }
 
             //功能：（Game.PlayerActor -> Room.GomokuRoomActor）标记玩家离线并通知对手，保留对局供重连。
-            protoRequest<GomokuRoomPlayerOfflineAsk, GomokuRoomPlayerOfflineAnswer> { actor ->
-                gomokuRoomService.handleGomokuRoomPlayerOffline(actor, this)
+            protoRequest<GomokuRoomPlayerOfflineAsk, GomokuRoomPlayerOfflineAnswer> { gomokuRoomActor ->
+                gomokuRoomService.handleGomokuRoomPlayerOffline(gomokuRoomActor, this)
             }
 
             //功能：（Room.RoomStart.stop -> Room.GomokuRoomActor）关闭本五子棋房间 Actor，结束其邮箱处理。
-            protoRequest<GomokuRoomShutdownAsk, GomokuRoomShutdownAnswer> { actor ->
-                gomokuRoomService.handleGomokuRoomShutdown(actor)
+            protoRequest<GomokuRoomShutdownAsk, GomokuRoomShutdownAnswer> { gomokuRoomActor ->
+                gomokuRoomService.handleGomokuRoomShutdown(gomokuRoomActor)
                 GomokuRoomShutdownAnswer.newBuilder().setOk(true).build()
             }
         }

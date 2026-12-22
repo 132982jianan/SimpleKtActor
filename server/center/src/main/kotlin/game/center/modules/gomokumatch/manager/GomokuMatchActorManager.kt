@@ -70,32 +70,32 @@ object GomokuMatchActorManager : IService {
     private val ballRoomRouteService: BallRoomRouteService
         get() = SingletonFactory.getInst(BallRoomRouteService::class.java)
 
-    private fun ensureState(actor: GomokuMatchActor): GomokuMatchActorState {
-        if (!actor.hasState()) {
-            actor.state = GomokuMatchActorState()
+    private fun ensureState(gomokuMatchActor: GomokuMatchActor): GomokuMatchActorState {
+        if (!gomokuMatchActor.hasState()) {
+            gomokuMatchActor.state = GomokuMatchActorState()
         }
-        return actor.state
+        return gomokuMatchActor.state
     }
 
     /*
      功能：将玩家加入五子棋全局匹配队列并尝试配对。
      */
     suspend fun handleGomokuMatchJoinQueue(
-        actor: GomokuMatchActor,
-        request: CenterJoinGomokuMatchAsk,
+        gomokuMatchActor: GomokuMatchActor,
+        centerJoinGomokuMatchAsk: CenterJoinGomokuMatchAsk,
     ): CenterJoinGomokuMatchAnswer {
-        return handleJoin(ensureState(actor), request)
+        return handleJoin(ensureState(gomokuMatchActor), centerJoinGomokuMatchAsk)
     }
 
     /*
      功能：将玩家移出五子棋匹配队列，返回实际移除结果供 Game 判定退款。
      */
     fun handleGomokuMatchCancelQueue(
-        actor: GomokuMatchActor,
-        request: CenterCancelGomokuMatchAsk,
+        gomokuMatchActor: GomokuMatchActor,
+        centerCancelGomokuMatchAsk: CenterCancelGomokuMatchAsk,
     ): CenterCancelGomokuMatchAnswer {
-        val state = ensureState(actor)
-        val removedFromQueue = state.playerId2MatchEntryMap.remove(request.playerId) != null
+        val gomokuMatchActorState = ensureState(gomokuMatchActor)
+        val removedFromQueue = gomokuMatchActorState.playerId2MatchEntryMap.remove(centerCancelGomokuMatchAsk.playerId) != null
         return CenterCancelGomokuMatchAnswer.newBuilder()
             .setCode(if (removedFromQueue) ErrorCode.ErrOk else ErrorCode.MatchNotInQueue)
             .setRemoved(removedFromQueue)
@@ -105,25 +105,32 @@ object GomokuMatchActorManager : IService {
     /*
      功能：使用 Protobuf 投递玩家加入五子棋匹配队列请求。
      */
-    suspend fun callGomokuMatchActorJoinMatch(request: CenterJoinGomokuMatchAsk): CenterJoinGomokuMatchAnswer {
-        return actorManagerService.callProto(GomokuMatchActorId, request)
+    suspend fun callGomokuMatchActorJoinMatch(
+        centerJoinGomokuMatchAsk: CenterJoinGomokuMatchAsk,
+    ): CenterJoinGomokuMatchAnswer {
+        return actorManagerService.callProto(GomokuMatchActorId, centerJoinGomokuMatchAsk)
             ?: CenterJoinGomokuMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
     }
 
     /*
      功能：使用 Protobuf 投递玩家取消五子棋匹配请求。
      */
-    suspend fun callGomokuMatchActorCancelMatch(request: CenterCancelGomokuMatchAsk): CenterCancelGomokuMatchAnswer {
-        return actorManagerService.callProto(GomokuMatchActorId, request)
+    suspend fun callGomokuMatchActorCancelMatch(
+        centerCancelGomokuMatchAsk: CenterCancelGomokuMatchAsk,
+    ): CenterCancelGomokuMatchAnswer {
+        return actorManagerService.callProto(GomokuMatchActorId, centerCancelGomokuMatchAsk)
             ?: CenterCancelGomokuMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setRemoved(false).build()
     }
 
     /*
      功能：检查是否在任一玩法房间或队列中，再将玩家加入先进先出队列。
      */
-    private suspend fun handleJoin(state: GomokuMatchActorState, req: CenterJoinGomokuMatchAsk): CenterJoinGomokuMatchAnswer {
+    private suspend fun handleJoin(
+        gomokuMatchActorState: GomokuMatchActorState,
+        centerJoinGomokuMatchAsk: CenterJoinGomokuMatchAsk,
+    ): CenterJoinGomokuMatchAnswer {
         // 1. 执行六玩法单向只读互斥检查，防止跨玩法重复进房
-        val playerId = req.brief.playerId
+        val playerId = centerJoinGomokuMatchAsk.brief.playerId
 
         val gomokuRoomQuery = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
             GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build(),
@@ -131,7 +138,7 @@ object GomokuMatchActorManager : IService {
         if (gomokuRoomQuery.inRoom) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
-                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
                 .build()
         }
         val ddzRoomQuery = ddzRoomRouteService.callDdzRoomMgrActorQueryPlayerRoom(
@@ -140,7 +147,7 @@ object GomokuMatchActorManager : IService {
         if (ddzRoomQuery.inRoom) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
-                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
                 .build()
         }
         val mjRoomQuery = mjRoomRouteService.callMjRoomMgrActorQueryPlayerRoom(
@@ -149,7 +156,7 @@ object GomokuMatchActorManager : IService {
         if (mjRoomQuery.inRoom) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
-                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
                 .build()
         }
         val fishRoomQuery = fishRoomRouteService.callFishRoomMgrActorQueryPlayerRoom(
@@ -158,7 +165,7 @@ object GomokuMatchActorManager : IService {
         if (fishRoomQuery.inRoom) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
-                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
                 .build()
         }
         val mobaRoomQuery = mobaRoomRouteService.callMobaRoomMgrActorQueryPlayerRoom(
@@ -167,7 +174,7 @@ object GomokuMatchActorManager : IService {
         if (mobaRoomQuery.inRoom || mobaRoomQuery.inCustomLobby) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
-                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
                 .build()
         }
         val ballRoomQuery = ballRoomRouteService.callBallRoomMgrActorQueryPlayerRoom(
@@ -176,38 +183,38 @@ object GomokuMatchActorManager : IService {
         if (ballRoomQuery.inRoom) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInRoom)
-                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
                 .build()
         }
         // 2. 校验未重复排队后将玩家写入全局 FIFO 匹配队列
-        if (state.playerId2MatchEntryMap.containsKey(playerId)) {
+        if (gomokuMatchActorState.playerId2MatchEntryMap.containsKey(playerId)) {
             return CenterJoinGomokuMatchAnswer.newBuilder()
                 .setCode(ErrorCode.MatchAlreadyInQueue)
-                .setQueueSize(state.playerId2MatchEntryMap.size)
+                .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
                 .build()
         }
 
-        state.playerId2MatchEntryMap[playerId] = GomokuMatchEntry(
-            brief = req.brief,
-            gameNodeId = NodeId(req.gameNodeId),
+        gomokuMatchActorState.playerId2MatchEntryMap[playerId] = GomokuMatchEntry(
+            brief = centerJoinGomokuMatchAsk.brief,
+            gameNodeId = NodeId(centerJoinGomokuMatchAsk.gameNodeId),
             joinAt = GameClock.nowMillis(),
         )
-        logger.info { "玩家进入五子棋匹配队列: playerId=$playerId, queueSize=${state.playerId2MatchEntryMap.size}" }
+        logger.info { "玩家进入五子棋匹配队列: playerId=$playerId, queueSize=${gomokuMatchActorState.playerId2MatchEntryMap.size}" }
 
         // 3. 队列满 2 人时立即尝试配对开房并返回当前排队人数
-        if (state.playerId2MatchEntryMap.size >= 2) {
-            tryPairTopTwo(state)
+        if (gomokuMatchActorState.playerId2MatchEntryMap.size >= 2) {
+            tryPairTopTwo(gomokuMatchActorState)
         }
         return CenterJoinGomokuMatchAnswer.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setQueueSize(state.playerId2MatchEntryMap.size)
+            .setQueueSize(gomokuMatchActorState.playerId2MatchEntryMap.size)
             .build()
     }
 
     /*
      功能：取队首两人并分配黑白方，在可用 Room 节点创建五子棋对局。
      */
-    private suspend fun tryPairTopTwo(state: GomokuMatchActorState) {
+    private suspend fun tryPairTopTwo(gomokuMatchActorState: GomokuMatchActorState) {
         // 1. 轮询选取可用 Room 节点，并从队头取出 2 名匹配玩家随机分配黑白方
         val roomNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.room)
         if (roomNode == null) {
@@ -215,7 +222,7 @@ object GomokuMatchActorManager : IService {
             return
         }
 
-        val iterator = state.playerId2MatchEntryMap.entries.iterator()
+        val iterator = gomokuMatchActorState.playerId2MatchEntryMap.entries.iterator()
         val firstMatchEntry = iterator.next().value
         iterator.remove()
         val secondMatchEntry = iterator.next().value
@@ -227,7 +234,7 @@ object GomokuMatchActorManager : IService {
         val roomId = idService.newGomokuRoomId()
 
         // 2. 调用目标 Room 节点创建五子棋对局，失败则放回队列
-        val createResp = Cluster.callGomokuRoom(roomNode.nodeId) { stub ->
+        val gomokuRoomCreateAnswer = Cluster.callGomokuRoom(roomNode.nodeId) { stub ->
             stub.createGomokuRoom(
                 GomokuRoomCreateAsk.newBuilder()
                     .setRoomId(roomId)
@@ -249,10 +256,10 @@ object GomokuMatchActorManager : IService {
             )
         }
 
-        if (createResp == null || !createResp.ok) {
-            logger.error { "Room.CreateGomokuRoom 失败，放回匹配队列: roomId=$roomId, msg=${createResp?.message}" }
-            state.playerId2MatchEntryMap[firstMatchEntry.brief.playerId] = firstMatchEntry
-            state.playerId2MatchEntryMap[secondMatchEntry.brief.playerId] = secondMatchEntry
+        if (gomokuRoomCreateAnswer == null || !gomokuRoomCreateAnswer.ok) {
+            logger.error { "Room.CreateGomokuRoom 失败，放回匹配队列: roomId=$roomId, msg=${gomokuRoomCreateAnswer?.message}" }
+            gomokuMatchActorState.playerId2MatchEntryMap[firstMatchEntry.brief.playerId] = firstMatchEntry
+            gomokuMatchActorState.playerId2MatchEntryMap[secondMatchEntry.brief.playerId] = secondMatchEntry
             return
         }
 
@@ -290,21 +297,21 @@ object GomokuMatchActorManager : IService {
      功能：将五子棋匹配成功的房间信息发送给玩家所在的 Game 节点。
      */
     private fun postGameGomokuMatchSuccess(
-        self: GomokuMatchEntry,
-        opponent: GomokuMatchEntry,
+        selfMatchEntry: GomokuMatchEntry,
+        opponentMatchEntry: GomokuMatchEntry,
         roomId: Long,
         roomNodeId: Int,
         myColor: Int,
     ) {
         // 1. 组装匹配成功通知并异步投递给玩家所在的 Game 节点
-        Cluster.postGame(self.gameNodeId) { stub ->
+        Cluster.postGame(selfMatchEntry.gameNodeId) { stub ->
             stub.notifyGomokuMatchSuccess(
                 GameGomokuMatchSuccessAsk.newBuilder()
-                    .setPlayerId(self.brief.playerId)
+                    .setPlayerId(selfMatchEntry.brief.playerId)
                     .setRoomId(roomId)
                     .setRoomNodeId(roomNodeId)
-                    .setOpponentId(opponent.brief.playerId)
-                    .setOpponentName(opponent.brief.nickname)
+                    .setOpponentId(opponentMatchEntry.brief.playerId)
+                    .setOpponentName(opponentMatchEntry.brief.nickname)
                     .setMyColor(myColor)
                     .build(),
             )

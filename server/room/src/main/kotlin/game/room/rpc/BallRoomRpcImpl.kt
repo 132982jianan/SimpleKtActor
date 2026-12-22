@@ -33,63 +33,63 @@ class BallRoomRpcImpl : BallRoomRpcServiceGrpcKt.BallRoomRpcServiceCoroutineImpl
     /*
      功能：受理 Center 创建球球大作战纯内存房间请求。
      */
-    override suspend fun createBallRoom(request: BallRoomCreateAsk): BallRoomCreateAnswer {
-        return ballRoomService.callCreateRoom(request)
+    override suspend fun createBallRoom(ballRoomCreateAsk: BallRoomCreateAsk): BallRoomCreateAnswer {
+        return ballRoomService.callCreateRoom(ballRoomCreateAsk)
     }
 
     /*
      功能：受理 Game 转发的玩家球球移动方向输入请求。
      */
-    override suspend fun moveDir(request: BallRoomMoveDirAsk): BallRoomMoveDirAnswer {
-        return ballRoomService.callMoveDir(request)
+    override suspend fun moveDir(ballRoomMoveDirAsk: BallRoomMoveDirAsk): BallRoomMoveDirAnswer {
+        return ballRoomService.callMoveDir(ballRoomMoveDirAsk)
     }
 
     /*
      功能：受理 Game 转发的玩家 Space 分身弹射请求。
      */
-    override suspend fun split(request: BallRoomSplitAsk): BallRoomSplitAnswer {
-        return ballRoomService.callSplit(request)
+    override suspend fun split(ballRoomSplitAsk: BallRoomSplitAsk): BallRoomSplitAnswer {
+        return ballRoomService.callSplit(ballRoomSplitAsk)
     }
 
     /*
      功能：受理 Game 转发的玩家 W 吐孢子请求。
      */
-    override suspend fun eject(request: BallRoomEjectAsk): BallRoomEjectAnswer {
-        return ballRoomService.callEject(request)
+    override suspend fun eject(ballRoomEjectAsk: BallRoomEjectAsk): BallRoomEjectAnswer {
+        return ballRoomService.callEject(ballRoomEjectAsk)
     }
 
     /*
      功能：受理 Game 转发的玩家主动退出球球房间请求。
      */
-    override suspend fun leaveRoom(request: BallRoomLeaveAsk): BallRoomLeaveAnswer {
-        return ballRoomService.callLeaveRoom(request)
+    override suspend fun leaveRoom(ballRoomLeaveAsk: BallRoomLeaveAsk): BallRoomLeaveAnswer {
+        return ballRoomService.callLeaveRoom(ballRoomLeaveAsk)
     }
 
     /*
      功能：受理 Game 转发的玩家断线重连恢复球球房间请求。
      */
-    override suspend fun playerReconnect(request: BallRoomReconnectAsk): BallRoomReconnectAnswer {
-        return ballRoomService.callReconnect(request)
+    override suspend fun playerReconnect(ballRoomReconnectAsk: BallRoomReconnectAsk): BallRoomReconnectAnswer {
+        return ballRoomService.callReconnect(ballRoomReconnectAsk)
     }
 
     /*
      功能：受理 Game 转发的玩家断线切入 AI 保命托管通知。
      */
-    override suspend fun playerDisconnect(request: BallRoomDisconnectAsk): BallRoomDisconnectAnswer {
-        return ballRoomService.callDisconnect(request)
+    override suspend fun playerDisconnect(ballRoomDisconnectAsk: BallRoomDisconnectAsk): BallRoomDisconnectAnswer {
+        return ballRoomService.callDisconnect(ballRoomDisconnectAsk)
     }
 
     /*
      功能：受理 Game 转发的查询球球房间聊天历史请求。
      */
-    override suspend fun ballRoomChatHistory(request: BallRoomChatHistoryAsk): BallRoomChatHistoryAnswer {
-        return ballRoomService.callChatHistory(request)
+    override suspend fun ballRoomChatHistory(ballRoomChatHistoryAsk: BallRoomChatHistoryAsk): BallRoomChatHistoryAnswer {
+        return ballRoomService.callChatHistory(ballRoomChatHistoryAsk)
     }
 
     /*
      功能：受理 Game 转发的发送球球房间聊天消息请求。
      */
-    override suspend fun ballRoomChatSend(request: BallRoomChatSendAsk): BallRoomChatSendAnswer {
-        return ballRoomService.callChatSend(request)
+    override suspend fun ballRoomChatSend(ballRoomChatSendAsk: BallRoomChatSendAsk): BallRoomChatSendAnswer {
+        return ballRoomService.callChatSend(ballRoomChatSendAsk)
     }
 }

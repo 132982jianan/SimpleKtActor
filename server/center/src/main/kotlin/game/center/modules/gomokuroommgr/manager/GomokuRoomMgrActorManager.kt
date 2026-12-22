@@ -27,27 +27,33 @@ object GomokuRoomMgrActorManager : IService {
     // 模块日志
     private val logger = KotlinLogging.logger {}
 
-    private fun ensureState(actor: GomokuRoomMgrActor): GomokuRoomMgrActorState {
-        if (!actor.hasState()) {
-            actor.state = GomokuRoomMgrActorState()
+    private fun ensureState(gomokuRoomMgrActor: GomokuRoomMgrActor): GomokuRoomMgrActorState {
+        if (!gomokuRoomMgrActor.hasState()) {
+            gomokuRoomMgrActor.state = GomokuRoomMgrActorState()
         }
-        return actor.state
+        return gomokuRoomMgrActor.state
     }
 
     /*
      功能：登记五子棋房间与参赛玩家的路由，用于断线重连。
      */
     fun handleGomokuRoomRouteRegister(
-        actor: GomokuRoomMgrActor,
-        request: GomokuRoomMgrRegisterAsk,
+        gomokuRoomMgrActor: GomokuRoomMgrActor,
+        gomokuRoomMgrRegisterAsk: GomokuRoomMgrRegisterAsk,
     ): GomokuRoomMgrRegisterAnswer {
-        val state = ensureState(actor)
-        val roomRoute = GomokuRoomRouteInfo(request.roomId, NodeId(request.roomNodeId), request.playerIdsList)
-        state.roomId2RoomRouteInfoMap[request.roomId] = roomRoute
-        for (playerId in request.playerIdsList) {
-            state.playerId2RoomIdMap[playerId] = request.roomId
+        val gomokuRoomMgrActorState = ensureState(gomokuRoomMgrActor)
+        val roomRoute = GomokuRoomRouteInfo(
+            gomokuRoomMgrRegisterAsk.roomId,
+            NodeId(gomokuRoomMgrRegisterAsk.roomNodeId),
+            gomokuRoomMgrRegisterAsk.playerIdsList,
+        )
+        gomokuRoomMgrActorState.roomId2RoomRouteInfoMap[gomokuRoomMgrRegisterAsk.roomId] = roomRoute
+        for (playerId in gomokuRoomMgrRegisterAsk.playerIdsList) {
+            gomokuRoomMgrActorState.playerId2RoomIdMap[playerId] = gomokuRoomMgrRegisterAsk.roomId
         }
-        logger.info { "登记五子棋房间路由: roomId=${request.roomId}, roomNode=${request.roomNodeId}, players=${request.playerIdsList}" }
+        logger.info {
+            "登记五子棋房间路由: roomId=${gomokuRoomMgrRegisterAsk.roomId}, roomNode=${gomokuRoomMgrRegisterAsk.roomNodeId}, players=${gomokuRoomMgrRegisterAsk.playerIdsList}"
+        }
         return GomokuRoomMgrRegisterAnswer.newBuilder().setOk(true).build()
     }
 
@@ -55,20 +61,20 @@ object GomokuRoomMgrActorManager : IService {
      功能：清除已结束五子棋房间的玩家路由。
      */
     fun handleGomokuRoomRouteRemove(
-        actor: GomokuRoomMgrActor,
-        request: CenterGomokuRoomFinishedAsk,
+        gomokuRoomMgrActor: GomokuRoomMgrActor,
+        centerGomokuRoomFinishedAsk: CenterGomokuRoomFinishedAsk,
     ): CenterGomokuRoomFinishedAnswer {
         // 1. 移除终局五子棋房间路由并获取关联玩家列表
-        val state = ensureState(actor)
-        val removedRoomRoute = state.roomId2RoomRouteInfoMap.remove(request.roomId)
-        val playerIdsToRemove = removedRoomRoute?.playerIds ?: request.playerIdsList
+        val gomokuRoomMgrActorState = ensureState(gomokuRoomMgrActor)
+        val removedRoomRoute = gomokuRoomMgrActorState.roomId2RoomRouteInfoMap.remove(centerGomokuRoomFinishedAsk.roomId)
+        val playerIdsToRemove = removedRoomRoute?.playerIds ?: centerGomokuRoomFinishedAsk.playerIdsList
         // 2. 清理仍指向该房间的玩家反向路由映射
         for (playerId in playerIdsToRemove) {
-            if (state.playerId2RoomIdMap[playerId] == request.roomId) {
-                state.playerId2RoomIdMap.remove(playerId)
+            if (gomokuRoomMgrActorState.playerId2RoomIdMap[playerId] == centerGomokuRoomFinishedAsk.roomId) {
+                gomokuRoomMgrActorState.playerId2RoomIdMap.remove(playerId)
             }
         }
-        logger.info { "清理终局五子棋房间路由: roomId=${request.roomId}, players=$playerIdsToRemove" }
+        logger.info { "清理终局五子棋房间路由: roomId=${centerGomokuRoomFinishedAsk.roomId}, players=$playerIdsToRemove" }
         return CenterGomokuRoomFinishedAnswer.newBuilder().setOk(true).build()
     }
 
@@ -76,14 +82,14 @@ object GomokuRoomMgrActorManager : IService {
      功能：按玩家 ID 查询未结束五子棋对局的房间及 Room 节点。
      */
     fun handleGomokuRoomRouteQueryPlayer(
-        actor: GomokuRoomMgrActor,
-        request: GomokuRoomMgrQueryPlayerAsk,
+        gomokuRoomMgrActor: GomokuRoomMgrActor,
+        gomokuRoomMgrQueryPlayerAsk: GomokuRoomMgrQueryPlayerAsk,
     ): GomokuRoomMgrQueryPlayerAnswer {
         // 1. 通过玩家反向索引查找活跃房间 ID 及路由信息
-        val state = ensureState(actor)
-        val roomId = state.playerId2RoomIdMap[request.playerId]
+        val gomokuRoomMgrActorState = ensureState(gomokuRoomMgrActor)
+        val roomId = gomokuRoomMgrActorState.playerId2RoomIdMap[gomokuRoomMgrQueryPlayerAsk.playerId]
         val roomRoute = if (roomId != null) {
-            state.roomId2RoomRouteInfoMap[roomId]
+            gomokuRoomMgrActorState.roomId2RoomRouteInfoMap[roomId]
         } else {
             null
         }
@@ -102,24 +108,30 @@ object GomokuRoomMgrActorManager : IService {
     /*
      功能：使用 Protobuf 登记新建五子棋对局房间路由。
      */
-    suspend fun callGomokuRoomMgrActorRegisterRoom(request: GomokuRoomMgrRegisterAsk): GomokuRoomMgrRegisterAnswer {
-        return actorManagerService.callProto(GomokuRoomMgrActorId, request)
+    suspend fun callGomokuRoomMgrActorRegisterRoom(
+        gomokuRoomMgrRegisterAsk: GomokuRoomMgrRegisterAsk,
+    ): GomokuRoomMgrRegisterAnswer {
+        return actorManagerService.callProto(GomokuRoomMgrActorId, gomokuRoomMgrRegisterAsk)
             ?: GomokuRoomMgrRegisterAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：使用 Protobuf 清理终局五子棋房间路由。
      */
-    suspend fun callGomokuRoomMgrActorFinishRoom(request: CenterGomokuRoomFinishedAsk): CenterGomokuRoomFinishedAnswer {
-        return actorManagerService.callProto(GomokuRoomMgrActorId, request)
+    suspend fun callGomokuRoomMgrActorFinishRoom(
+        centerGomokuRoomFinishedAsk: CenterGomokuRoomFinishedAsk,
+    ): CenterGomokuRoomFinishedAnswer {
+        return actorManagerService.callProto(GomokuRoomMgrActorId, centerGomokuRoomFinishedAsk)
             ?: CenterGomokuRoomFinishedAnswer.newBuilder().setOk(false).build()
     }
 
     /*
      功能：使用 Protobuf 查询玩家当前活跃五子棋房间路由。
      */
-    suspend fun callGomokuRoomMgrActorQueryPlayerRoom(request: GomokuRoomMgrQueryPlayerAsk): GomokuRoomMgrQueryPlayerAnswer {
-        return actorManagerService.callProto(GomokuRoomMgrActorId, request)
+    suspend fun callGomokuRoomMgrActorQueryPlayerRoom(
+        gomokuRoomMgrQueryPlayerAsk: GomokuRoomMgrQueryPlayerAsk,
+    ): GomokuRoomMgrQueryPlayerAnswer {
+        return actorManagerService.callProto(GomokuRoomMgrActorId, gomokuRoomMgrQueryPlayerAsk)
             ?: GomokuRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build()
     }
 }

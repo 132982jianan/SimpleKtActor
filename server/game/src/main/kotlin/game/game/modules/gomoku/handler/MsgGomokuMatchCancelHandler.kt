@@ -13,7 +13,7 @@ class MsgGomokuMatchCancelHandler : AbsPlayerRequestHandler<Player, GomokuMatchC
     private val gomokuService: GomokuService
         get() = SingletonFactory.getInst(GomokuService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: Player, request: GomokuMatchCancelReq) {
-        gomokuService.handleGomokuMatchCancel(owner)
+    override suspend fun handlePlayerRequest(player: Player, gomokuMatchCancelReq: GomokuMatchCancelReq) {
+        gomokuService.handleGomokuMatchCancel(player)
     }
 }
