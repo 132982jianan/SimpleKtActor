@@ -3,4 +3,4 @@ port: 38848
 namespace: "public"
 group: "DEFAULT_GROUP"
 username: "nacos"
-password: "nacos123abc#"
+password: "nacos123"

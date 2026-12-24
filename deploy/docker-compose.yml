@@ -7,7 +7,7 @@ services:
       - PREFER_HOST_MODE=hostname
       - MODE=standalone
       - NACOS_AUTH_IDENTITY_KEY=nacos
-      - NACOS_AUTH_IDENTITY_VALUE=nacos123abc#
+      - NACOS_AUTH_IDENTITY_VALUE=nacos123
       - NACOS_AUTH_TOKEN=VGhpc0lzTXlDdXN0b21TZWNyZXRLZXkwMTIzNDU2Nzg=
     volumes:
       - ./logs/nacos:/home/nacos/logs

@@ -12,7 +12,7 @@ data class NacosConfig(
     val namespace: String = "public",
     val group: String = "DEFAULT_GROUP",
     val username: String = "nacos",
-    val password: String = "nacos123abc#",
+    val password: String = "nacos123",
 ) {
     fun withEnvOverrides(): NacosConfig {
         val envHost = System.getenv("NACOS_HOST")?.takeIf { it.isNotBlank() } ?: host
