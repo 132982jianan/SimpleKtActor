@@ -296,7 +296,7 @@ object MobaRoomMgrActorManager : IService {
             humanPlayerIds = setOf(playerId),
         )
 
-        Cluster.callGame(NodeId(centerMobaStartBotAsk.gameNodeId)) { stub ->
+        Cluster.postGame(NodeId(centerMobaStartBotAsk.gameNodeId)) { stub ->
             stub.notifyMobaMatchSuccess(
                 GameMobaMatchSuccessAsk.newBuilder()
                     .setPlayerId(playerId)

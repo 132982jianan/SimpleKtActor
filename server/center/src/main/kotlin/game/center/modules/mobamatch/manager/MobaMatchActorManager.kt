@@ -389,7 +389,7 @@ object MobaMatchActorManager : IService {
 
         for ((seatIndex, entry) in seatIndex2HumanMap) {
             val team = if (seatIndex < 5) 1 else 2
-            Cluster.callGame(entry.gameNodeId) { stub ->
+            Cluster.postGame(entry.gameNodeId) { stub ->
                 stub.notifyMobaMatchSuccess(
                     GameMobaMatchSuccessAsk.newBuilder()
                         .setPlayerId(entry.playerId)

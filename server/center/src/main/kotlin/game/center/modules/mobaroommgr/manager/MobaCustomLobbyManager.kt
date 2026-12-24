@@ -537,10 +537,10 @@ object MobaCustomLobbyManager : IService {
             humanPlayerIds = humanPlayerIds,
         )
 
-        // 逐个通知所有真人绑定 Room 并切入 25s 盲选
+        // 异步逐个通知所有真人绑定 Room 并切入 25s 盲选，避免与发起开局的 Game.PlayerActor 形成同步重入死锁
         for (entry in humanEntries) {
             val team = if (entry.seat < 5) 1 else 2
-            Cluster.callGame(entry.gameNodeId) { stub ->
+            Cluster.postGame(entry.gameNodeId) { stub ->
                 stub.notifyMobaMatchSuccess(
                     GameMobaMatchSuccessAsk.newBuilder()
                         .setPlayerId(entry.playerId)
