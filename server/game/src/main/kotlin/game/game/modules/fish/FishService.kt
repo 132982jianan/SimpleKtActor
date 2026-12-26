@@ -1,12 +1,10 @@
 package game.game.modules.fish
 
-import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.fish.manager.FishRoomProxyManager
 import game.game.modules.fish.manager.FishSettleManager
 import game.game.modules.fish.manager.FishShopManager
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatSendReq
 import game.proto.FishBuyBulletReq
@@ -36,85 +34,85 @@ object FishService : IService {
     /*
      功能：查询捕鱼场次列表与各场次活跃房间/人数概览。
      */
-    suspend fun handleFishTierList(player: Player) {
-        fishRoomProxyManager.handleFishTierList(player)
+    suspend fun handleFishTierList(playerActor: PlayerActor) {
+        fishRoomProxyManager.handleFishTierList(playerActor)
     }
 
     /*
      功能：查询指定捕鱼场次的活跃房间列表。
      */
-    suspend fun handleFishRoomList(player: Player, fishRoomListReq: FishRoomListReq) {
-        fishRoomProxyManager.handleFishRoomList(player, fishRoomListReq)
+    suspend fun handleFishRoomList(playerActor: PlayerActor, fishRoomListReq: FishRoomListReq) {
+        fishRoomProxyManager.handleFishRoomList(playerActor, fishRoomListReq)
     }
 
     /*
      功能：处理玩家快速进房或加入指定捕鱼房间请求（默认观战态）。
      */
-    suspend fun handleFishJoinRoom(player: Player, fishJoinRoomReq: FishJoinRoomReq) {
-        fishRoomProxyManager.handleFishJoinRoom(player, fishJoinRoomReq)
+    suspend fun handleFishJoinRoom(playerActor: PlayerActor, fishJoinRoomReq: FishJoinRoomReq) {
+        fishRoomProxyManager.handleFishJoinRoom(playerActor, fishJoinRoomReq)
     }
 
     /*
      功能：处理玩家主动退出捕鱼房间请求。
      */
-    suspend fun handleFishLeaveRoom(player: Player) {
-        fishRoomProxyManager.handleFishLeaveRoom(player)
+    suspend fun handleFishLeaveRoom(playerActor: PlayerActor) {
+        fishRoomProxyManager.handleFishLeaveRoom(playerActor)
     }
 
     /*
      功能：处理玩家入座、一键入座或换座请求（含 Seat-Escrow 子弹托管与失败回滚）。
      */
-    suspend fun handleFishSitDown(player: Player, fishSitDownReq: FishSitDownReq) {
-        fishRoomProxyManager.handleFishSitDown(player, fishSitDownReq)
+    suspend fun handleFishSitDown(playerActor: PlayerActor, fishSitDownReq: FishSitDownReq) {
+        fishRoomProxyManager.handleFishSitDown(playerActor, fishSitDownReq)
     }
 
     /*
      功能：处理在座玩家主动离座转为观战请求。
      */
-    suspend fun handleFishStandUp(player: Player) {
-        fishRoomProxyManager.handleFishStandUp(player)
+    suspend fun handleFishStandUp(playerActor: PlayerActor) {
+        fishRoomProxyManager.handleFishStandUp(playerActor)
     }
 
     /*
      功能：处理在座玩家切换炮台倍率请求。
      */
-    suspend fun handleFishSwitchCannon(player: Player, fishSwitchCannonReq: FishSwitchCannonReq) {
-        fishRoomProxyManager.handleFishSwitchCannon(player, fishSwitchCannonReq)
+    suspend fun handleFishSwitchCannon(playerActor: PlayerActor, fishSwitchCannonReq: FishSwitchCannonReq) {
+        fishRoomProxyManager.handleFishSwitchCannon(playerActor, fishSwitchCannonReq)
     }
 
     /*
      功能：处理在座玩家发射炮弹请求。
      */
-    suspend fun handleFishFire(player: Player, fishFireReq: FishFireReq) {
-        fishRoomProxyManager.handleFishFire(player, fishFireReq)
+    suspend fun handleFishFire(playerActor: PlayerActor, fishFireReq: FishFireReq) {
+        fishRoomProxyManager.handleFishFire(playerActor, fishFireReq)
     }
 
     /*
      功能：查询捕鱼弹药商店货架与当前子弹余额。
      */
-    fun handleFishShopList(player: Player) {
-        fishShopManager.handleFishShopList(player)
+    fun handleFishShopList(playerActor: PlayerActor) {
+        fishShopManager.handleFishShopList(playerActor)
     }
 
     /*
      功能：消耗大厅豆子购买炮塔子弹包。
      */
-    suspend fun handleFishBuyBullet(player: Player, fishBuyBulletReq: FishBuyBulletReq) {
-        fishShopManager.handleFishBuyBullet(player, fishBuyBulletReq)
+    suspend fun handleFishBuyBullet(playerActor: PlayerActor, fishBuyBulletReq: FishBuyBulletReq) {
+        fishShopManager.handleFishBuyBullet(playerActor, fishBuyBulletReq)
     }
 
     /*
      功能：读取捕鱼房间聊天历史。
      */
-    suspend fun handleFishRoomChatHistory(player: Player) {
-        fishRoomProxyManager.handleFishRoomChatHistory(player)
+    suspend fun handleFishRoomChatHistory(playerActor: PlayerActor) {
+        fishRoomProxyManager.handleFishRoomChatHistory(playerActor)
     }
 
     /*
      功能：发送捕鱼房间聊天消息。
      */
-    suspend fun handleFishRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
-        fishRoomProxyManager.handleFishRoomChatSend(player, chatSendReq)
+    suspend fun handleFishRoomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
+        fishRoomProxyManager.handleFishRoomChatSend(playerActor, chatSendReq)
     }
 
     /*

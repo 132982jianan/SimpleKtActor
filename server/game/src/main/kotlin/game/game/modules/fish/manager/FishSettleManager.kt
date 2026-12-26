@@ -1,6 +1,5 @@
 package game.game.modules.fish.manager
 
-import game.common.actor.Actor
 import game.common.db.DbPlayer
 import game.common.db.model.FishPlayerStats
 import game.common.modules.event.EventService
@@ -11,8 +10,8 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.modules.event.model.PlayerFishCaughtEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
 import game.proto.FishSeatChangeReason
@@ -55,9 +54,9 @@ object FishSettleManager : IService {
         if (!playerActor.hasState()) {
             return GameFishRewardBatchAnswer.newBuilder().setOk(false).build()
         }
-        val player = playerActor.state.player
-        player.dbPlayer = applyRewardStatsToProfile(
-            profile = player.dbPlayer,
+        val playerActorState = playerActor.state
+        playerActorState.dbPlayer = applyRewardStatsToProfile(
+            profile = playerActorState.dbPlayer,
             returnedBullets = 0L,
             beansEarned = gameFishRewardBatchAsk.beansEarned,
             caughtCount = gameFishRewardBatchAsk.caughtCount,
@@ -70,7 +69,7 @@ object FishSettleManager : IService {
         if (gameFishRewardBatchAsk.caughtCount > 0 || gameFishRewardBatchAsk.bossCaughtCount > 0) {
             eventService.sendEventData(
                 PlayerFishCaughtEventData(
-                    player = player,
+                    playerActorState = playerActorState,
                     caughtCount = gameFishRewardBatchAsk.caughtCount,
                     bossCaughtCount = gameFishRewardBatchAsk.bossCaughtCount,
                     earnedBeans = gameFishRewardBatchAsk.beansEarned,
@@ -80,10 +79,10 @@ object FishSettleManager : IService {
         }
 
         // 3. 同步排行榜、Center 玩家摘要及客户端资产并返回最新豆子余额
-        val latestPlayer = player.dbPlayer
+        val latestPlayer = playerActorState.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(player)
+        playerService.postPlayerInfoSync(playerActorState)
 
         return GameFishRewardBatchAnswer.newBuilder()
             .setOk(true)
@@ -145,14 +144,14 @@ object FishSettleManager : IService {
         if (!playerActor.hasState()) {
             return GameFishSeatLeaveSettleAnswer.newBuilder().setOk(false).build()
         }
-        val player = playerActor.state.player
-        if (player.activeGameType == GameType.GameFishing && player.roomId == gameFishSeatLeaveSettleAsk.roomId) {
-            player.fishSeat = -1
-            player.fishEscrowBullets = 0L
+        val playerActorState = playerActor.state
+        if (playerActorState.activeGameType == GameType.GameFishing && playerActorState.roomId == gameFishSeatLeaveSettleAsk.roomId) {
+            playerActorState.fishSeat = -1
+            playerActorState.fishEscrowBullets = 0L
             if (gameFishSeatLeaveSettleAsk.leftRoom) {
-                player.roomId = null
-                player.roomNodeId = null
-                player.activeGameType = GameType.GameUnknown
+                playerActorState.roomId = null
+                playerActorState.roomNodeId = null
+                playerActorState.activeGameType = GameType.GameUnknown
             }
         }
 
@@ -167,7 +166,7 @@ object FishSettleManager : IService {
             .build()
 
         applySeatLeaveSettlement(
-            player = player,
+            playerActorState = playerActorState,
             roomId = gameFishSeatLeaveSettleAsk.roomId,
             reason = gameFishSeatLeaveSettleAsk.reason,
             returnedBullets = gameFishSeatLeaveSettleAsk.returnedBullets,
@@ -183,8 +182,8 @@ object FishSettleManager : IService {
         // 3. 返回结算后的最新子弹与豆子余额
         return GameFishSeatLeaveSettleAnswer.newBuilder()
             .setOk(true)
-            .setCurrentBullets(player.dbPlayer.fishBullets)
-            .setCurrentBeans(player.dbPlayer.beans)
+            .setCurrentBullets(playerActorState.dbPlayer.fishBullets)
+            .setCurrentBeans(playerActorState.dbPlayer.beans)
             .build()
     }
 
@@ -239,7 +238,7 @@ object FishSettleManager : IService {
      功能：在线玩家主动起立、主动退房、挂机踢座共用结清入口：归还托管子弹与未结清收益、立存主档并下发本场战报。
      */
     suspend fun applySeatLeaveSettlement(
-        player: Player,
+        playerActorState: PlayerActorState,
         roomId: Long,
         reason: FishSeatChangeReason,
         returnedBullets: Long,
@@ -252,8 +251,8 @@ object FishSettleManager : IService {
         happenedAtMillis: Long = GameClock.nowMillis(),
     ) {
         // 1. 将归还子弹与未结清收益合入玩家主档并派发捕鱼任务事件
-        player.dbPlayer = applyRewardStatsToProfile(
-            profile = player.dbPlayer,
+        playerActorState.dbPlayer = applyRewardStatsToProfile(
+            profile = playerActorState.dbPlayer,
             returnedBullets = returnedBullets,
             beansEarned = pendingBeans,
             caughtCount = pendingCaught,
@@ -265,7 +264,7 @@ object FishSettleManager : IService {
         if (pendingCaught > 0 || pendingBossCaught > 0) {
             eventService.sendEventData(
                 PlayerFishCaughtEventData(
-                    player = player,
+                    playerActorState = playerActorState,
                     caughtCount = pendingCaught,
                     bossCaughtCount = pendingBossCaught,
                     earnedBeans = pendingBeans,
@@ -275,14 +274,14 @@ object FishSettleManager : IService {
         }
 
         // 2. 立即存盘并同步排行榜、Center 玩家摘要及客户端资产
-        playerService.saveChangedProfile(player)
-        rankService.syncPlayerRank(player.dbPlayer)
-        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
-        playerService.postPlayerInfoSync(player)
+        playerService.saveChangedProfile(playerActorState)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
+        playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
+        playerService.postPlayerInfoSync(playerActorState)
 
         // 3. 向客户端推送本场捕鱼结算战报
         playerService.postToClient(
-            player,
+            playerActorState,
             FishSessionSummaryPush.newBuilder()
                 .setRoomId(roomId)
                 .setTierId(sessionStats.tierId)
@@ -293,8 +292,8 @@ object FishSettleManager : IService {
                 .setBossCaught(sessionStats.bossCaught)
                 .setBeansEarned(sessionStats.beansEarned)
                 .setReturnedBullets(returnedBullets.coerceAtLeast(0L))
-                .setCurrentBullets(player.dbPlayer.fishBullets)
-                .setCurrentBeans(player.dbPlayer.beans)
+                .setCurrentBullets(playerActorState.dbPlayer.fishBullets)
+                .setCurrentBeans(playerActorState.dbPlayer.beans)
                 .build(),
         )
     }

@@ -8,7 +8,7 @@ import game.common.mongo.Db
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ErrorCode
 import game.proto.RankEntry
 import game.proto.RankListReq
@@ -28,9 +28,10 @@ object RankService : IService {
     /*
      功能：查询指定类型的排行榜与玩家自己的排名，返回排行结果。
      */
-    suspend fun handleRankList(player: Player, rankListReq: RankListReq) {
-        val rankListResp = queryRankList(player.dbPlayer, rankListReq.rankType, rankListReq.topN)
-        playerService.postToClient(player, rankListResp)
+    suspend fun handleRankList(playerActor: PlayerActor, rankListReq: RankListReq) {
+        val playerActorState = playerActor.state
+        val rankListResp = queryRankList(playerActorState.dbPlayer, rankListReq.rankType, rankListReq.topN)
+        playerService.postToClient(playerActorState, rankListResp)
     }
 
     /*

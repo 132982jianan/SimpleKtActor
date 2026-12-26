@@ -5,7 +5,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.xls.EItemType
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.rank.RankService
 import game.game.modules.slg.SlgService
 import game.proto.ErrorCode
@@ -34,7 +34,7 @@ object ItemUseManager : IService {
      功能：在 PlayerActor 邮箱内串行校验并执行道具使用逻辑，返回结果响应。
      */
     suspend fun handleUseItem(
-        player: Player,
+        playerActorState: PlayerActorState,
         itemUseReq: ItemUseReq,
         random: Random = Random.Default,
         syncRemote: Boolean = true,
@@ -43,30 +43,30 @@ object ItemUseManager : IService {
         val itemId = itemUseReq.itemId
         val useCount = itemUseReq.count
         val itemConfig = ItemConfigModule.getItemConfig(itemId)
-            ?: return failResp(itemId, ErrorCode.ItemNotFound, player)
+            ?: return failResp(itemId, ErrorCode.ItemNotFound, playerActorState)
         if (!itemConfig.usable || itemConfig.itemType == EItemType.collectible || itemConfig.itemType == EItemType.currency) {
-            return failResp(itemId, ErrorCode.ItemNotUsable, player)
+            return failResp(itemId, ErrorCode.ItemNotUsable, playerActorState)
         }
         if (useCount <= 0L || useCount > 10_000L) {
-            return failResp(itemId, ErrorCode.ErrInvalidParam, player)
+            return failResp(itemId, ErrorCode.ErrInvalidParam, playerActorState)
         }
-        val ownedCount = itemInventoryManager.getItemCount(player, itemId)
+        val ownedCount = itemInventoryManager.getItemCount(playerActorState, itemId)
         if (ownedCount < useCount) {
-            return failResp(itemId, ErrorCode.ItemNotEnough, player)
+            return failResp(itemId, ErrorCode.ItemNotEnough, playerActorState)
         }
 
         if (itemConfig.itemType == EItemType.ball_mass_boost) {
             if (useCount != 1L) {
-                return failResp(itemId, ErrorCode.ErrInvalidParam, player)
+                return failResp(itemId, ErrorCode.ErrInvalidParam, playerActorState)
             }
-            if (player.dbPlayer.pendingBallBoostMass > 0) {
-                return failResp(itemId, ErrorCode.ItemBallBoostAlreadyActive, player)
+            if (playerActorState.dbPlayer.pendingBallBoostMass > 0) {
+                return failResp(itemId, ErrorCode.ItemBallBoostAlreadyActive, playerActorState)
             }
         }
 
         // 2. 先扣除被使用道具，再按道具类型执行对应效果（开箱/加弹/加成/SLG 道具）
-        if (!itemInventoryManager.costItems(player, mapOf(itemId to useCount), pushClient = syncRemote)) {
-            return failResp(itemId, ErrorCode.ItemNotEnough, player)
+        if (!itemInventoryManager.costItems(playerActorState, mapOf(itemId to useCount), pushClient = syncRemote)) {
+            return failResp(itemId, ErrorCode.ItemNotEnough, playerActorState)
         }
 
         var gainedBeans = 0L
@@ -87,17 +87,17 @@ object ItemUseManager : IService {
                     totalBeans += rolledBeans
                 }
                 gainedBeans = totalBeans
-                itemInventoryManager.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to gainedBeans), pushClient = syncRemote)
+                itemInventoryManager.addItems(playerActorState, mapOf(ItemConfigModule.ITEM_BEANS to gainedBeans), pushClient = syncRemote)
             }
             EItemType.fish_bullet_pack -> {
                 gainedFishBullets = itemConfig.effectParam1 * useCount
-                itemInventoryManager.addItems(player, mapOf(ItemConfigModule.ITEM_FISH_BULLETS to gainedFishBullets), pushClient = syncRemote)
+                itemInventoryManager.addItems(playerActorState, mapOf(ItemConfigModule.ITEM_FISH_BULLETS to gainedFishBullets), pushClient = syncRemote)
             }
             EItemType.ball_mass_boost -> {
                 val boostMass = itemConfig.effectParam1.toInt()
-                player.dbPlayer = player.dbPlayer.copy(pendingBallBoostMass = boostMass)
+                playerActorState.dbPlayer = playerActorState.dbPlayer.copy(pendingBallBoostMass = boostMass)
                 if (syncRemote) {
-                    itemInventoryManager.pushItemUpdate(player, emptyList())
+                    itemInventoryManager.pushItemUpdate(playerActorState, emptyList())
                 }
             }
             EItemType.composite_chest -> {
@@ -117,51 +117,51 @@ object ItemUseManager : IService {
                     )
                 }
                 if (rewardMap.isNotEmpty()) {
-                    itemInventoryManager.addItems(player, rewardMap, pushClient = syncRemote)
+                    itemInventoryManager.addItems(playerActorState, rewardMap, pushClient = syncRemote)
                 }
             }
             EItemType.slg_stamina -> {
                 val gainedStamina = (itemConfig.effectParam1 * useCount).toInt()
-                slgService.useStaminaPotion(player, gainedStamina)
+                slgService.useStaminaPotion(playerActorState, gainedStamina)
             }
             EItemType.slg_shield -> {
                 val durationSeconds = itemConfig.effectParam1 * useCount
-                slgService.usePeaceShieldItem(player, durationSeconds, syncRemote = syncRemote)
+                slgService.usePeaceShieldItem(playerActorState, durationSeconds, syncRemote = syncRemote)
             }
             else -> {
-                itemInventoryManager.addItems(player, mapOf(itemId to useCount), pushClient = syncRemote)
-                return failResp(itemId, ErrorCode.ItemNotUsable, player)
+                itemInventoryManager.addItems(playerActorState, mapOf(itemId to useCount), pushClient = syncRemote)
+                return failResp(itemId, ErrorCode.ItemNotUsable, playerActorState)
             }
         }
 
         // 3. 组装使用结果响应并按需同步客户端资料、Center 摘要与豆子榜
-        val remainCount = itemInventoryManager.getItemCount(player, itemId)
+        val remainCount = itemInventoryManager.getItemCount(playerActorState, itemId)
         val itemUseResp = ItemUseResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setItemId(itemId)
             .setRemainCount(remainCount)
             .setGainedBeans(gainedBeans)
             .setGainedFishBullets(gainedFishBullets)
-            .setActiveBallBoostMass(player.dbPlayer.pendingBallBoostMass)
+            .setActiveBallBoostMass(playerActorState.dbPlayer.pendingBallBoostMass)
             .addAllGainedItems(gainedSubItems)
             .build()
 
         if (syncRemote) {
-            playerService.postPlayerInfoSync(player)
-            playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+            playerService.postPlayerInfoSync(playerActorState)
+            playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
             if (gainedBeans > 0L) {
-                rankService.syncPlayerRank(player.dbPlayer)
+                rankService.syncPlayerRank(playerActorState.dbPlayer)
             }
         }
         return itemUseResp
     }
 
-    private fun failResp(itemId: Int, errorCode: ErrorCode, player: Player): ItemUseResp {
+    private fun failResp(itemId: Int, errorCode: ErrorCode, playerActorState: PlayerActorState): ItemUseResp {
         return ItemUseResp.newBuilder()
             .setCode(errorCode)
             .setItemId(itemId)
-            .setRemainCount(itemInventoryManager.getItemCount(player, itemId))
-            .setActiveBallBoostMass(player.dbPlayer.pendingBallBoostMass)
+            .setRemainCount(itemInventoryManager.getItemCount(playerActorState, itemId))
+            .setActiveBallBoostMass(playerActorState.dbPlayer.pendingBallBoostMass)
             .build()
     }
 }

@@ -6,7 +6,6 @@ import game.game.modules.ball.manager.BallMatchManager
 import game.game.modules.ball.manager.BallPlayManager
 import game.game.modules.ball.manager.BallSettleManager
 import game.game.modules.player.actor.PlayerActor
-import game.game.modules.player.model.Player
 import game.proto.BallEjectReq
 import game.proto.BallLeaveRoomReq
 import game.proto.BallMatchStartReq
@@ -33,64 +32,64 @@ object BallService : IService {
     /*
      功能：处理客户端查询球球大作战场次列表与实时人数请求。
      */
-    suspend fun handleTierList(player: Player) {
-        ballMatchManager.handleTierList(player)
+    suspend fun handleTierList(playerActor: PlayerActor) {
+        ballMatchManager.handleTierList(playerActor)
     }
 
     /*
      功能：处理客户端加入球球大作战匹配队列请求。
      */
-    suspend fun handleMatchStart(player: Player, ballMatchStartReq: BallMatchStartReq) {
-        ballMatchManager.handleMatchStart(player, ballMatchStartReq)
+    suspend fun handleMatchStart(playerActor: PlayerActor, ballMatchStartReq: BallMatchStartReq) {
+        ballMatchManager.handleMatchStart(playerActor, ballMatchStartReq)
     }
 
     /*
      功能：处理客户端取消球球大作战匹配请求。
      */
-    suspend fun handleMatchCancel(player: Player) {
-        ballMatchManager.handleMatchCancel(player)
+    suspend fun handleMatchCancel(playerActor: PlayerActor) {
+        ballMatchManager.handleMatchCancel(playerActor)
     }
 
     /*
      功能：处理客户端高频球球移动方向向量上报请求。
      */
-    fun handleMoveDir(player: Player, ballMoveDirReq: BallMoveDirReq) {
-        ballPlayManager.handleMoveDir(player, ballMoveDirReq)
+    fun handleMoveDir(playerActor: PlayerActor, ballMoveDirReq: BallMoveDirReq) {
+        ballPlayManager.handleMoveDir(playerActor, ballMoveDirReq)
     }
 
     /*
      功能：处理客户端触发 Space 分身弹射请求。
      */
-    suspend fun handleSplit(player: Player, ballSplitReq: BallSplitReq) {
-        ballPlayManager.handleSplit(player, ballSplitReq)
+    suspend fun handleSplit(playerActor: PlayerActor, ballSplitReq: BallSplitReq) {
+        ballPlayManager.handleSplit(playerActor, ballSplitReq)
     }
 
     /*
      功能：处理客户端触发 W 吐孢子请求。
      */
-    suspend fun handleEject(player: Player, ballEjectReq: BallEjectReq) {
-        ballPlayManager.handleEject(player, ballEjectReq)
+    suspend fun handleEject(playerActor: PlayerActor, ballEjectReq: BallEjectReq) {
+        ballPlayManager.handleEject(playerActor, ballEjectReq)
     }
 
     /*
      功能：处理客户端主动退出球球房间请求。
      */
-    suspend fun handleLeaveRoom(player: Player, ballLeaveRoomReq: BallLeaveRoomReq) {
-        ballPlayManager.handleLeaveRoom(player, ballLeaveRoomReq)
+    suspend fun handleLeaveRoom(playerActor: PlayerActor, ballLeaveRoomReq: BallLeaveRoomReq) {
+        ballPlayManager.handleLeaveRoom(playerActor, ballLeaveRoomReq)
     }
 
     /*
      功能：处理查询球球房间聊天历史请求。
      */
-    suspend fun handleBallRoomChatHistory(player: Player) {
-        ballPlayManager.handleRoomChatHistory(player)
+    suspend fun handleBallRoomChatHistory(playerActor: PlayerActor) {
+        ballPlayManager.handleRoomChatHistory(playerActor)
     }
 
     /*
      功能：处理发送球球房间聊天消息请求。
      */
-    suspend fun handleBallRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
-        ballPlayManager.handleRoomChatSend(player, chatSendReq)
+    suspend fun handleBallRoomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
+        ballPlayManager.handleRoomChatSend(playerActor, chatSendReq)
     }
 
     /*

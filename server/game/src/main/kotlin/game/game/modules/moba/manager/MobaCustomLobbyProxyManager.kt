@@ -1,13 +1,11 @@
 package game.game.modules.moba.manager
 
-import game.common.actor.Actor
 import game.common.context.NodeContext
 import game.common.nacos.NodeId
 import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatHistoryResp
 import game.proto.ChatSendReq
@@ -49,21 +47,22 @@ object MobaCustomLobbyProxyManager : IService {
     /*
      功能：校验五玩法空闲态后向 Center 创建好友约战备战厅并标记本地 roomId=lobbyId（roomNodeId=null 标识约战厅态）。
      */
-    suspend fun handleCustomCreate(player: Player, mobaCustomCreateReq: MobaCustomCreateReq) {
+    suspend fun handleCustomCreate(playerActor: PlayerActor, mobaCustomCreateReq: MobaCustomCreateReq) {
         // 1. 校验玩家当前未处于任何匹配队列或对局房间内
-        if (player.isInAnyMatchQueue) {
-            playerService.postToClient(player, MobaCustomCreateResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
+        val playerActorState = playerActor.state
+        if (playerActorState.isInAnyMatchQueue) {
+            playerService.postToClient(playerActorState, MobaCustomCreateResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
             return
         }
-        if (player.roomId != null) {
-            playerService.postToClient(player, MobaCustomCreateResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
+        if (playerActorState.roomId != null) {
+            playerService.postToClient(playerActorState, MobaCustomCreateResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
             return
         }
         // 2. 请求 Center 创建好友约战备战厅
         val centerMobaCustomCreateAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomCreate(
                 CenterMobaCustomCreateAsk.newBuilder()
-                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setBrief(playerActorState.dbPlayer.toBrief(online = true))
                     .setGameNodeId(NodeContext.selfNodeIdValue)
                     .setAiDifficulty(mobaCustomCreateReq.aiDifficulty)
                     .build(),
@@ -73,48 +72,50 @@ object MobaCustomLobbyProxyManager : IService {
         val mobaCustomCreateResp = centerMobaCustomCreateAnswer?.response
             ?: MobaCustomCreateResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (mobaCustomCreateResp.code == ErrorCode.ErrOk && mobaCustomCreateResp.hasLobby()) {
-            player.activeGameType = GameType.GameMoba
-            player.roomId = mobaCustomCreateResp.lobby.lobbyId
-            player.roomNodeId = null
+            playerActorState.activeGameType = GameType.GameMoba
+            playerActorState.roomId = mobaCustomCreateResp.lobby.lobbyId
+            playerActorState.roomNodeId = null
         }
-        playerService.postToClient(player, mobaCustomCreateResp)
+        playerService.postToClient(playerActorState, mobaCustomCreateResp)
     }
 
     /*
      功能：向 Center 发起邀请指定在线好友加入约战房。
      */
-    suspend fun handleCustomInvite(player: Player, mobaCustomInviteReq: MobaCustomInviteReq) {
+    suspend fun handleCustomInvite(playerActor: PlayerActor, mobaCustomInviteReq: MobaCustomInviteReq) {
+        val playerActorState = playerActor.state
         val centerMobaCustomInviteAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomInvite(
                 CenterMobaCustomInviteAsk.newBuilder()
-                    .setInviterPlayerId(player.playerId)
+                    .setInviterPlayerId(playerActorState.playerId)
                     .setTargetPlayerId(mobaCustomInviteReq.targetPlayerId)
                     .build(),
             )
         }
         val mobaCustomInviteResp = centerMobaCustomInviteAnswer?.response
             ?: MobaCustomInviteResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, mobaCustomInviteResp)
+        playerService.postToClient(playerActorState, mobaCustomInviteResp)
     }
 
     /*
      功能：校验五玩法空闲态后加入好友约战房。
      */
-    suspend fun handleCustomJoin(player: Player, mobaCustomJoinReq: MobaCustomJoinReq) {
+    suspend fun handleCustomJoin(playerActor: PlayerActor, mobaCustomJoinReq: MobaCustomJoinReq) {
         // 1. 校验玩家当前处于空闲态（未排队且未在房间内）
-        if (player.isInAnyMatchQueue) {
-            playerService.postToClient(player, MobaCustomJoinResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
+        val playerActorState = playerActor.state
+        if (playerActorState.isInAnyMatchQueue) {
+            playerService.postToClient(playerActorState, MobaCustomJoinResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
             return
         }
-        if (player.roomId != null) {
-            playerService.postToClient(player, MobaCustomJoinResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
+        if (playerActorState.roomId != null) {
+            playerService.postToClient(playerActorState, MobaCustomJoinResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
             return
         }
         // 2. 请求 Center 加入目标约战备战厅
         val centerMobaCustomJoinAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomJoin(
                 CenterMobaCustomJoinAsk.newBuilder()
-                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setBrief(playerActorState.dbPlayer.toBrief(online = true))
                     .setGameNodeId(NodeContext.selfNodeIdValue)
                     .setLobbyId(mobaCustomJoinReq.lobbyId)
                     .build(),
@@ -124,78 +125,82 @@ object MobaCustomLobbyProxyManager : IService {
         val mobaCustomJoinResp = centerMobaCustomJoinAnswer?.response
             ?: MobaCustomJoinResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (mobaCustomJoinResp.code == ErrorCode.ErrOk && mobaCustomJoinResp.hasLobby()) {
-            player.activeGameType = GameType.GameMoba
-            player.roomId = mobaCustomJoinResp.lobby.lobbyId
-            player.roomNodeId = null
+            playerActorState.activeGameType = GameType.GameMoba
+            playerActorState.roomId = mobaCustomJoinResp.lobby.lobbyId
+            playerActorState.roomNodeId = null
         }
-        playerService.postToClient(player, mobaCustomJoinResp)
+        playerService.postToClient(playerActorState, mobaCustomJoinResp)
     }
 
     /*
      功能：主动退出好友约战备战厅并清空本地约战态。
      */
-    suspend fun handleCustomLeave(player: Player) {
+    suspend fun handleCustomLeave(playerActor: PlayerActor) {
         // 1. 通知 Center 将玩家移出约战备战厅
+        val playerActorState = playerActor.state
         val centerMobaCustomLeaveAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomLeave(
                 CenterMobaCustomLeaveAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
         // 2. 清理本地约战厅绑定态并回传退房响应
         val mobaCustomLeaveResp = centerMobaCustomLeaveAnswer?.response
             ?: MobaCustomLeaveResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        if (player.activeGameType == GameType.GameMoba && player.roomNodeId == null) {
-            player.activeGameType = GameType.GameUnknown
-            player.roomId = null
+        if (playerActorState.activeGameType == GameType.GameMoba && playerActorState.roomNodeId == null) {
+            playerActorState.activeGameType = GameType.GameUnknown
+            playerActorState.roomId = null
         }
-        playerService.postToClient(player, mobaCustomLeaveResp)
+        playerService.postToClient(playerActorState, mobaCustomLeaveResp)
     }
 
     /*
      功能：约战房内自由切换蓝/红阵营指定空位。
      */
-    suspend fun handleCustomSwitchSeat(player: Player, mobaCustomSwitchSeatReq: MobaCustomSwitchSeatReq) {
+    suspend fun handleCustomSwitchSeat(playerActor: PlayerActor, mobaCustomSwitchSeatReq: MobaCustomSwitchSeatReq) {
+        val playerActorState = playerActor.state
         val centerMobaCustomSwitchSeatAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomSwitchSeat(
                 CenterMobaCustomSwitchSeatAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setTargetSeat(mobaCustomSwitchSeatReq.targetSeat)
                     .build(),
             )
         }
         val mobaCustomSwitchSeatResp = centerMobaCustomSwitchSeatAnswer?.response
             ?: MobaCustomSwitchSeatResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, mobaCustomSwitchSeatResp)
+        playerService.postToClient(playerActorState, mobaCustomSwitchSeatResp)
     }
 
     /*
      功能：房主调整约战房 AI 难度、踢人或移交房主。
      */
-    suspend fun handleCustomSetting(player: Player, mobaCustomSettingReq: MobaCustomSettingReq) {
+    suspend fun handleCustomSetting(playerActor: PlayerActor, mobaCustomSettingReq: MobaCustomSettingReq) {
+        val playerActorState = playerActor.state
         val centerMobaCustomSettingAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomSetting(
                 CenterMobaCustomSettingAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(mobaCustomSettingReq)
                     .build(),
             )
         }
         val mobaCustomSettingResp = centerMobaCustomSettingAnswer?.response
             ?: MobaCustomSettingResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, mobaCustomSettingResp)
+        playerService.postToClient(playerActorState, mobaCustomSettingResp)
     }
 
     /*
      功能：房主启动好友约战（空位自动补 AI 并创建正式 MobaRoomActor）。
      */
-    suspend fun handleCustomStart(player: Player) {
+    suspend fun handleCustomStart(playerActor: PlayerActor) {
         // 1. 请求 Center 启动约战并分配正式 MOBA 房间
+        val playerActorState = playerActor.state
         val centerMobaCustomStartAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomStart(
                 CenterMobaCustomStartAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
@@ -203,44 +208,46 @@ object MobaCustomLobbyProxyManager : IService {
         val mobaCustomStartResp = centerMobaCustomStartAnswer?.response
             ?: MobaCustomStartResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (mobaCustomStartResp.code == ErrorCode.ErrOk && mobaCustomStartResp.roomId > 0L && centerMobaCustomStartAnswer != null && centerMobaCustomStartAnswer.roomNodeId > 0) {
-            player.activeGameType = GameType.GameMoba
-            player.roomId = mobaCustomStartResp.roomId
-            player.roomNodeId = NodeId(centerMobaCustomStartAnswer.roomNodeId)
+            playerActorState.activeGameType = GameType.GameMoba
+            playerActorState.roomId = mobaCustomStartResp.roomId
+            playerActorState.roomNodeId = NodeId(centerMobaCustomStartAnswer.roomNodeId)
         }
-        playerService.postToClient(player, mobaCustomStartResp)
+        playerService.postToClient(playerActorState, mobaCustomStartResp)
     }
 
     /*
      功能：在约战备战厅态读取全员聊天历史。
      */
-    suspend fun handleCustomChatHistory(player: Player) {
+    suspend fun handleCustomChatHistory(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
         val centerMobaCustomChatHistoryAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomChatHistory(
                 CenterMobaCustomChatHistoryAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
         val chatHistoryResp = centerMobaCustomChatHistoryAnswer?.response
             ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, chatHistoryResp)
+        playerService.postToClient(playerActorState, chatHistoryResp)
     }
 
     /*
      功能：在约战备战厅态发送全员聊天。
      */
-    suspend fun handleCustomChatSend(player: Player, chatSendReq: ChatSendReq) {
+    suspend fun handleCustomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
+        val playerActorState = playerActor.state
         val centerMobaCustomChatSendAnswer = Cluster.callCenter { stub ->
             stub.mobaCustomChatSend(
                 CenterMobaCustomChatSendAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(chatSendReq)
                     .build(),
             )
         }
         val chatSendResp = centerMobaCustomChatSendAnswer?.response
             ?: ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, chatSendResp)
+        playerService.postToClient(playerActorState, chatSendResp)
     }
 
     /*
@@ -250,12 +257,12 @@ object MobaCustomLobbyProxyManager : IService {
         if (!playerActor.hasState()) {
             return
         }
-        val player = playerActor.state.player
+        val playerActorState = playerActor.state
         // 若目标玩家此时已忙于对局或匹配，则静默忽略不打扰
-        if (player.isInAnyMatchQueue || player.roomId != null) {
+        if (playerActorState.isInAnyMatchQueue || playerActorState.roomId != null) {
             return
         }
-        playerService.postToClient(player, gameMobaInvitePushAsk.invite)
+        playerService.postToClient(playerActorState, gameMobaInvitePushAsk.invite)
     }
 
     /*
@@ -266,14 +273,14 @@ object MobaCustomLobbyProxyManager : IService {
         if (!playerActor.hasState()) {
             return
         }
-        val player = playerActor.state.player
-        if (player.activeGameType == GameType.GameMoba && player.roomNodeId == null && player.roomId == gameMobaCustomLobbyLeftAsk.lobbyId) {
-            player.activeGameType = GameType.GameUnknown
-            player.roomId = null
+        val playerActorState = playerActor.state
+        if (playerActorState.activeGameType == GameType.GameMoba && playerActorState.roomNodeId == null && playerActorState.roomId == gameMobaCustomLobbyLeftAsk.lobbyId) {
+            playerActorState.activeGameType = GameType.GameUnknown
+            playerActorState.roomId = null
         }
         // 2. 推送备战厅解散或被踢提示给客户端
         playerService.postToClient(
-            player,
+            playerActorState,
             MobaCustomLobbyPush.newBuilder()
                 .setDisbanded(true)
                 .setNotice(gameMobaCustomLobbyLeftAsk.notice)

@@ -46,7 +46,7 @@ object TaskCountManager : IService {
             }
             taskEventList.add(
                 TaskTypeCountEventData(
-                    player = eventData.player,
+                    playerActorState = eventData.playerActorState,
                     taskType = taskType,
                     taskTarget = resolvedTaskTarget,
                     count = eventCount,
@@ -60,7 +60,7 @@ object TaskCountManager : IService {
         for (stateCenter in taskEventTypeManager.getTaskStateCenterListByEventClass(eventClass)) {
             taskEventList.add(
                 TaskTypeCountEventData(
-                    player = eventData.player,
+                    playerActorState = eventData.playerActorState,
                     taskType = stateCenter.taskType,
                     taskTarget = resolvedTaskTarget,
                     count = 0L,

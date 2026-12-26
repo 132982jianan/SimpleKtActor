@@ -21,7 +21,6 @@ import game.game.modules.slg.SlgService
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.actor.PlayerActorId
 import game.game.modules.player.actor.PlayerActorState
-import game.game.modules.player.model.Player
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.GameType
@@ -388,23 +387,23 @@ object PlayerActorManager : IService {
                 createdAt = now,
                 lastLoginAt = now,
             )
-            playerActor.state = PlayerActorState(Player(dbPlayer = dbPlayer, sessionId = playerLoginAsk.sessionId))
+            playerActor.state = PlayerActorState(dbPlayer = dbPlayer, sessionId = playerLoginAsk.sessionId)
             if (storedPlayer == null) {
-                playerSaveManager.saveChangedProfile(playerActor.state.player)
+                playerSaveManager.saveChangedProfile(playerActor.state)
                 mailService.sendWelcomeMailForNewPlayer(playerId)
             }
             playerSaveManager.scheduleProfileSave(playerActor)
         } else {
             // 已在线的档案可能尚未存盘，重复进入区服时继续使用 Actor 内的最新值。
-            playerActor.state.player.dbPlayer = playerActor.state.player.dbPlayer.copy(lastLoginAt = now)
-            playerActor.state.player.sessionId = playerLoginAsk.sessionId
+            playerActor.state.dbPlayer = playerActor.state.dbPlayer.copy(lastLoginAt = now)
+            playerActor.state.sessionId = playerLoginAsk.sessionId
         }
-        val player = playerActor.state.player
+        val playerActorState = playerActor.state
         val selfGameId = NodeContext.selfNodeIdValue
 
         // 2. 写入在线状态、同步排行榜并向 Center 上报上线以恢复公会与在局信息
-        playerOnlineService.setPlayerOnline(player.dbPlayer._id, selfGameId)
-        rankService.syncPlayerRank(player.dbPlayer)
+        playerOnlineService.setPlayerOnline(playerActorState.dbPlayer._id, selfGameId)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
 
         var inRoom = false
         var roomId = 0L
@@ -414,14 +413,14 @@ object PlayerActorManager : IService {
         val centerPlayerOnlineAnswer = Cluster.callCenter { stub ->
             stub.playerOnline(
                 CenterPlayerOnlineAsk.newBuilder()
-                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setBrief(playerActorState.dbPlayer.toBrief(online = true))
                     .setGameNodeId(selfGameId)
                     .build(),
             )
         }
         if (centerPlayerOnlineAnswer != null) {
-            if (centerPlayerOnlineAnswer.guildId != player.dbPlayer.guildId || centerPlayerOnlineAnswer.guildName != player.dbPlayer.guildName) {
-                player.dbPlayer = player.dbPlayer.copy(
+            if (centerPlayerOnlineAnswer.guildId != playerActorState.dbPlayer.guildId || centerPlayerOnlineAnswer.guildName != playerActorState.dbPlayer.guildName) {
+                playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
                     guildId = centerPlayerOnlineAnswer.guildId,
                     guildName = centerPlayerOnlineAnswer.guildName,
                 )
@@ -435,30 +434,30 @@ object PlayerActorManager : IService {
                 } else {
                     GameType.GameGomoku
                 }
-                player.roomId = roomId
-                player.roomNodeId = roomNodeId
-                player.activeGameType = activeGameType
-                player.matchingGameType = GameType.GameUnknown
-                player.matchingTierId = 0
+                playerActorState.roomId = roomId
+                playerActorState.roomNodeId = roomNodeId
+                playerActorState.activeGameType = activeGameType
+                playerActorState.matchingGameType = GameType.GameUnknown
+                playerActorState.matchingTierId = 0
             }
         }
 
         // 3. 执行登录态跨天同步并下发登录成功与登录完成推送
-        playerDailyResetManager.synchronize(player, login = true)
-        val brief = player.dbPlayer.toBrief(online = true)
+        playerDailyResetManager.synchronize(playerActorState, login = true)
+        val brief = playerActorState.dbPlayer.toBrief(online = true)
         playerSyncManager.postToClient(
-            player,
+            playerActorState,
             PlayerLoginResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setPlayer(brief)
-                .setSectorId(player.dbPlayer.sectorId)
+                .setSectorId(playerActorState.dbPlayer.sectorId)
                 .setServerTime(GameClock.nowMillis())
                 .build(),
         )
         playerSyncManager.postToClient(
-            player,
+            playerActorState,
             PlayerLoginFinishPush.newBuilder()
-                .setPlayerId(player.dbPlayer._id)
+                .setPlayerId(playerActorState.dbPlayer._id)
                 .setInRoom(inRoom)
                 .setRoomId(roomId)
                 .setGameType(activeGameType)
@@ -473,7 +472,7 @@ object PlayerActorManager : IService {
                         stub.playerReconnect(
                             DdzRoomPlayerReconnectAsk.newBuilder()
                                 .setRoomId(roomId)
-                                .setPlayerId(player.dbPlayer._id)
+                                .setPlayerId(playerActorState.dbPlayer._id)
                                 .setNewGameNodeId(selfGameId)
                                 .setLatestBrief(brief)
                                 .build(),
@@ -486,7 +485,7 @@ object PlayerActorManager : IService {
                         stub.playerReconnect(
                             MjRoomPlayerReconnectAsk.newBuilder()
                                 .setRoomId(roomId)
-                                .setPlayerId(player.dbPlayer._id)
+                                .setPlayerId(playerActorState.dbPlayer._id)
                                 .setNewGameNodeId(selfGameId)
                                 .setLatestBrief(brief)
                                 .build(),
@@ -499,15 +498,15 @@ object PlayerActorManager : IService {
                         stub.playerReconnect(
                             FishRoomPlayerReconnectAsk.newBuilder()
                                 .setRoomId(roomId)
-                                .setPlayerId(player.dbPlayer._id)
+                                .setPlayerId(playerActorState.dbPlayer._id)
                                 .setNewGameNodeId(selfGameId)
                                 .setLatestBrief(brief)
                                 .build(),
                         )
                     }
                     if (fishRoomPlayerReconnectAnswer != null && fishRoomPlayerReconnectAnswer.ok) {
-                        player.fishSeat = fishRoomPlayerReconnectAnswer.seat
-                        player.fishEscrowBullets = fishRoomPlayerReconnectAnswer.seatBullets
+                        playerActorState.fishSeat = fishRoomPlayerReconnectAnswer.seat
+                        playerActorState.fishEscrowBullets = fishRoomPlayerReconnectAnswer.seatBullets
                         true
                     } else {
                         false
@@ -518,7 +517,7 @@ object PlayerActorManager : IService {
                         stub.playerReconnect(
                             MobaRoomPlayerReconnectAsk.newBuilder()
                                 .setRoomId(roomId)
-                                .setPlayerId(player.dbPlayer._id)
+                                .setPlayerId(playerActorState.dbPlayer._id)
                                 .setNewGameNodeId(selfGameId)
                                 .setLatestBrief(brief)
                                 .build(),
@@ -531,7 +530,7 @@ object PlayerActorManager : IService {
                         stub.playerReconnect(
                             BallRoomReconnectAsk.newBuilder()
                                 .setRoomId(roomId)
-                                .setPlayerId(player.dbPlayer._id)
+                                .setPlayerId(playerActorState.dbPlayer._id)
                                 .setNewGameNodeId(selfGameId)
                                 .setLatestBrief(brief)
                                 .build(),
@@ -544,7 +543,7 @@ object PlayerActorManager : IService {
                         stub.playerReconnect(
                             GomokuRoomPlayerReconnectAsk.newBuilder()
                                 .setRoomId(roomId)
-                                .setPlayerId(player.dbPlayer._id)
+                                .setPlayerId(playerActorState.dbPlayer._id)
                                 .setNewGameNodeId(selfGameId)
                                 .setLatestBrief(brief)
                                 .build(),
@@ -554,12 +553,12 @@ object PlayerActorManager : IService {
                 }
             }
             if (!reconnectOk) {
-                player.roomId = null
-                player.roomNodeId = null
-                player.activeGameType = GameType.GameUnknown
+                playerActorState.roomId = null
+                playerActorState.roomNodeId = null
+                playerActorState.activeGameType = GameType.GameUnknown
             }
         }
-        logger.info { "PlayerActor 登录完成: playerId=${player.dbPlayer._id}, inRoom=$inRoom, gameType=$activeGameType, roomId=$roomId" }
+        logger.info { "PlayerActor 登录完成: playerId=${playerActorState.dbPlayer._id}, inRoom=$inRoom, gameType=$activeGameType, roomId=$roomId" }
     }
 
     /*
@@ -571,8 +570,8 @@ object PlayerActorManager : IService {
             playerActor.close()
             return
         }
-        val player = playerActor.state.player
-        val playerId = player.dbPlayer._id
+        val playerActorState = playerActor.state
+        val playerId = playerActorState.dbPlayer._id
         val selfGameId = NodeContext.selfNodeIdValue
 
         //通知中心服，玩家下线了
@@ -588,36 +587,36 @@ object PlayerActorManager : IService {
         // 2. 处理退队退款（五子棋/MOBA/球球匹配预扣豆与增益道具返还）并重置排队态
         // 如果之前正在五子棋匹配，退还五子棋预扣的 50 豆（斗地主与麻将匹配不预扣豆）
         if (centerPlayerOfflineAnswer != null && centerPlayerOfflineAnswer.removedFromGomokuMatch) {
-            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
-            rankService.syncPlayerRank(player.dbPlayer)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.withBeans(playerActorState.dbPlayer.beans + GomokuConfigModule.matchEntryFee)
+            rankService.syncPlayerRank(playerActorState.dbPlayer)
             logger.info { "玩家下线时自动退出五子棋匹配队列并退还 ${GomokuConfigModule.matchEntryFee} 豆: playerId=$playerId" }
         }
         if (centerPlayerOfflineAnswer != null && centerPlayerOfflineAnswer.removedFromMobaMatch && centerPlayerOfflineAnswer.mobaMatchRefundBeans > 0L) {
-            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + centerPlayerOfflineAnswer.mobaMatchRefundBeans)
-            rankService.syncPlayerRank(player.dbPlayer)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.withBeans(playerActorState.dbPlayer.beans + centerPlayerOfflineAnswer.mobaMatchRefundBeans)
+            rankService.syncPlayerRank(playerActorState.dbPlayer)
             logger.info { "玩家下线时自动退出英雄峡谷 5v5 匹配并退还 ${centerPlayerOfflineAnswer.mobaMatchRefundBeans} 豆: playerId=$playerId" }
         }
         if (centerPlayerOfflineAnswer != null && centerPlayerOfflineAnswer.removedFromBallMatch) {
             if (centerPlayerOfflineAnswer.ballMatchRefundBeans > 0L) {
-                player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + centerPlayerOfflineAnswer.ballMatchRefundBeans)
-                rankService.syncPlayerRank(player.dbPlayer)
+                playerActorState.dbPlayer = playerActorState.dbPlayer.withBeans(playerActorState.dbPlayer.beans + centerPlayerOfflineAnswer.ballMatchRefundBeans)
+                rankService.syncPlayerRank(playerActorState.dbPlayer)
             }
             if (centerPlayerOfflineAnswer.ballMatchRefundBoost > 0) {
-                itemService.restorePendingBallBoost(player, centerPlayerOfflineAnswer.ballMatchRefundBoost)
+                itemService.restorePendingBallBoost(playerActorState, centerPlayerOfflineAnswer.ballMatchRefundBoost)
             }
             logger.info {
                 "玩家下线时自动退出球球大作战匹配并退还 ${centerPlayerOfflineAnswer.ballMatchRefundBeans} 豆 / boost=${centerPlayerOfflineAnswer.ballMatchRefundBoost}: playerId=$playerId"
             }
         }
-        player.matchingGameType = GameType.GameUnknown
-        player.matchingTierId = 0
+        playerActorState.matchingGameType = GameType.GameUnknown
+        playerActorState.matchingTierId = 0
 
         // 3. 若仍在对局房间中，按玩法通知对应房间节点切换为离线/托管状态
         // 如果之前在房间中，按玩法通知对应房间服务标记离线
-        val activeRoomId = player.roomId
-        val activeRoomNode = player.roomNodeId
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNode = playerActorState.roomNodeId
         if (activeRoomId != null && activeRoomNode != null) {
-            when (player.activeGameType) {
+            when (playerActorState.activeGameType) {
                 GameType.GameDdz -> {
                     Cluster.postDdzRoom(activeRoomNode) { stub ->
                         stub.playerOffline(
@@ -683,10 +682,10 @@ object PlayerActorManager : IService {
 
         // 4. 注销 SLG 视口订阅、强制保存玩家档案、清理在线索引并关闭 Actor
         // 注销 SLG 大地图视口订阅（部队仍在 SLG 节点持续持久化运行）
-        slgService.onPlayerLogout(player)
+        slgService.onPlayerLogout(playerActorState)
 
         //db落库
-        val saved = playerSaveManager.saveProfileOnLogout(player)
+        val saved = playerSaveManager.saveProfileOnLogout(playerActorState)
 
         //在线状态移除
         playerOnlineService.removePlayerOnline(playerId)

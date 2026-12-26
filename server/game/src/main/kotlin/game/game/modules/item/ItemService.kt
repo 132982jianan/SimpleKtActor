@@ -7,7 +7,8 @@ import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.item.manager.ItemInventoryManager
 import game.game.modules.item.manager.ItemUseManager
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.ItemEntry
 import game.proto.ItemUseReq
 import kotlin.random.Random
@@ -34,67 +35,69 @@ object ItemService : IService {
 
     private fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
         if (playerSyncModuleDataEventData.login) {
-            itemInventoryManager.pushFullItemList(playerSyncModuleDataEventData.player)
+            itemInventoryManager.pushFullItemList(playerSyncModuleDataEventData.playerActorState)
         }
     }
 
     /*
      功能：查询玩家持有的指定道具数量。
      */
-    fun getItemCount(player: Player, itemId: Int): Long {
-        return itemInventoryManager.getItemCount(player, itemId)
+    fun getItemCount(playerActorState: PlayerActorState, itemId: Int): Long {
+        return itemInventoryManager.getItemCount(playerActorState, itemId)
     }
 
     /*
      功能：校验玩家背包是否满足指定道具集合需求。
      */
-    fun checkItems(player: Player, itemId2CountMap: Map<Int, Long>): Boolean {
-        return itemInventoryManager.checkItems(player, itemId2CountMap)
+    fun checkItems(playerActorState: PlayerActorState, itemId2CountMap: Map<Int, Long>): Boolean {
+        return itemInventoryManager.checkItems(playerActorState, itemId2CountMap)
     }
 
     /*
      功能：向玩家背包串行发放道具并推送增量更新。
      */
     fun addItems(
-        player: Player,
+        playerActorState: PlayerActorState,
         itemId2CountMap: Map<Int, Long>,
         pushClient: Boolean = true,
     ): List<ItemEntry> {
-        return itemInventoryManager.addItems(player, itemId2CountMap, pushClient)
+        return itemInventoryManager.addItems(playerActorState, itemId2CountMap, pushClient)
     }
 
     /*
      功能：从玩家背包串行扣除指定道具并推送增量更新。
      */
-    fun costItems(player: Player, itemId2CountMap: Map<Int, Long>): Boolean {
-        return itemInventoryManager.costItems(player, itemId2CountMap)
+    fun costItems(playerActorState: PlayerActorState, itemId2CountMap: Map<Int, Long>): Boolean {
+        return itemInventoryManager.costItems(playerActorState, itemId2CountMap)
     }
 
     /*
      功能：处理客户端查询背包列表请求，下发 ItemListResp。
      */
-    fun handleItemList(player: Player) {
-        val itemListResp = itemInventoryManager.buildItemListResp(player)
-        playerService.postToClient(player, itemListResp)
+    fun handleItemList(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val itemListResp = itemInventoryManager.buildItemListResp(playerActorState)
+        playerService.postToClient(playerActorState, itemListResp)
     }
 
     /*
      功能：处理客户端使用道具请求，执行道具效果并下发 ItemUseResp。
      */
-    suspend fun handleItemUse(player: Player, itemUseReq: ItemUseReq, random: Random = Random.Default) {
-        val itemUseResp = itemUseManager.handleUseItem(player, itemUseReq, random)
-        playerService.postToClient(player, itemUseResp)
+    suspend fun handleItemUse(playerActor: PlayerActor, itemUseReq: ItemUseReq, random: Random = Random.Default) {
+        val playerActorState = playerActor.state
+        val itemUseResp = itemUseManager.handleUseItem(playerActorState, itemUseReq, random)
+        playerService.postToClient(playerActorState, itemUseResp)
     }
 
     /*
      功能：恢复玩家已激活的球球开局质量加成（用于取消匹配或异常停服回滚）。
      */
-    fun restorePendingBallBoost(player: Player, boostMass: Int) {
+    fun restorePendingBallBoost(playerActorState: PlayerActorState, boostMass: Int) {
         if (boostMass <= 0) {
             return
         }
-        val nextBoostMass = maxOf(player.dbPlayer.pendingBallBoostMass, boostMass)
-        player.dbPlayer = player.dbPlayer.copy(pendingBallBoostMass = nextBoostMass)
-        itemInventoryManager.pushItemUpdate(player, emptyList())
+        val nextBoostMass = maxOf(playerActorState.dbPlayer.pendingBallBoostMass, boostMass)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(pendingBallBoostMass = nextBoostMass)
+        itemInventoryManager.pushItemUpdate(playerActorState, emptyList())
     }
 }

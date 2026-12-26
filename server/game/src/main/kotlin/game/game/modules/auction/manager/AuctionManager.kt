@@ -1,6 +1,5 @@
 package game.game.modules.auction.manager
 
-import game.common.actor.Actor
 import game.common.modules.auction.config.AuctionConfigModule
 import game.common.modules.event.EventService
 import game.common.rpc.Cluster
@@ -8,8 +7,8 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.event.model.PlayerAuctionTradedEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.rank.RankService
 import game.proto.AuctionBuyReq
 import game.proto.AuctionBuyResp
@@ -49,9 +48,10 @@ object AuctionManager : IService {
     /*
      功能：查询全服在售列表、本人挂单与公共成交记录（匹配或对局中亦允许浏览）。
      */
-    suspend fun handleAuctionList(player: Player, auctionListReq: AuctionListReq) {
+    suspend fun handleAuctionList(playerActor: PlayerActor, auctionListReq: AuctionListReq) {
+        val playerActorState = playerActor.state
         val centerAuctionListAsk = CenterAuctionListAsk.newBuilder()
-            .setPlayerId(player.playerId)
+            .setPlayerId(playerActorState.playerId)
             .setRequest(auctionListReq)
             .build()
         val centerAuctionListAnswer = Cluster.callCenter { stub ->
@@ -59,20 +59,21 @@ object AuctionManager : IService {
         }
         val auctionListResp = centerAuctionListAnswer?.response
             ?: AuctionListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, auctionListResp)
+        playerService.postToClient(playerActorState, auctionListResp)
     }
 
     /*
      功能：校验状态与积分后预扣积分并请求 Center 登记上架，失败时自动回滚积分。
      */
-    suspend fun handleAuctionCreate(player: Player, auctionCreateReq: AuctionCreateReq) {
+    suspend fun handleAuctionCreate(playerActor: PlayerActor, auctionCreateReq: AuctionCreateReq) {
         // 1. 校验玩家当前不处于对局/匹配中，且上架积分在配置范围与持有余额内
-        if (isBusyInGame(player)) {
+        val playerActorState = playerActor.state
+        if (isBusyInGame(playerActorState)) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionCreateResp.newBuilder()
                     .setCode(ErrorCode.AuctionBusyInGame)
-                    .setCurrentScore(player.dbPlayer.score)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
                     .build(),
             )
             return
@@ -81,21 +82,21 @@ object AuctionManager : IService {
         val sellScore = auctionCreateReq.score
         if (sellScore !in AuctionConfigModule.minScore..AuctionConfigModule.maxScore) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionCreateResp.newBuilder()
                     .setCode(ErrorCode.AuctionScoreOutOfRange)
-                    .setCurrentScore(player.dbPlayer.score)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
                     .build(),
             )
             return
         }
 
-        if (player.dbPlayer.score < sellScore) {
+        if (playerActorState.dbPlayer.score < sellScore) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionCreateResp.newBuilder()
                     .setCode(ErrorCode.AuctionScoreNotEnough)
-                    .setCurrentScore(player.dbPlayer.score)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
                     .build(),
             )
             return
@@ -103,11 +104,11 @@ object AuctionManager : IService {
 
         // 2. 在 PlayerActor 内串行预扣积分并请求 Center 登记挂单，失败时原路回滚积分
         // 先在 PlayerActor 串行预扣积分，防止并发重复挂单导致积分超卖。
-        player.dbPlayer = player.dbPlayer.copy(score = player.dbPlayer.score - sellScore)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(score = playerActorState.dbPlayer.score - sellScore)
 
         val centerAuctionCreateAsk = CenterAuctionCreateAsk.newBuilder()
-            .setPlayerId(player.playerId)
-            .setNickname(player.dbPlayer.nickname)
+            .setPlayerId(playerActorState.playerId)
+            .setNickname(playerActorState.dbPlayer.nickname)
             .setScore(sellScore)
             .build()
         val centerAuctionCreateAnswer = Cluster.callCenter { stub ->
@@ -116,55 +117,56 @@ object AuctionManager : IService {
 
         if (centerAuctionCreateAnswer == null || centerAuctionCreateAnswer.code != ErrorCode.ErrOk) {
             // Center 校验失败或不可用，原路退回预扣积分。
-            player.dbPlayer = player.dbPlayer.copy(score = player.dbPlayer.score + sellScore)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(score = playerActorState.dbPlayer.score + sellScore)
             val failCode = centerAuctionCreateAnswer?.code ?: ErrorCode.ErrServerBusy
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionCreateResp.newBuilder()
                     .setCode(failCode)
-                    .setCurrentScore(player.dbPlayer.score)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
                     .build(),
             )
             return
         }
 
         // 3. 挂单成功后立即存盘、同步资产与排行榜并返回客户端响应
-        playerService.saveChangedProfile(player)
-        playerService.postPlayerInfoSync(player)
-        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+        playerService.saveChangedProfile(playerActorState)
+        playerService.postPlayerInfoSync(playerActorState)
+        playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
         playerService.postToClient(
-            player,
+            playerActorState,
             AuctionCreateResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setItem(centerAuctionCreateAnswer.item)
-                .setCurrentScore(player.dbPlayer.score)
+                .setCurrentScore(playerActorState.dbPlayer.score)
                 .build(),
         )
-        rankService.syncPlayerRank(player.dbPlayer)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
     }
 
     /*
      功能：请求 Center 原子下架本人商品，确认移除后将对应积分退回玩家主档并刷新积分榜。
      */
-    suspend fun handleAuctionCancel(player: Player, auctionCancelReq: AuctionCancelReq) {
+    suspend fun handleAuctionCancel(playerActor: PlayerActor, auctionCancelReq: AuctionCancelReq) {
         // 1. 校验玩家空闲状态与商品 ID 合法性
-        if (isBusyInGame(player)) {
+        val playerActorState = playerActor.state
+        if (isBusyInGame(playerActorState)) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionCancelResp.newBuilder()
                     .setCode(ErrorCode.AuctionBusyInGame)
                     .setItemId(auctionCancelReq.itemId)
-                    .setCurrentScore(player.dbPlayer.score)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
                     .build(),
             )
             return
         }
         if (auctionCancelReq.itemId <= 0L) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionCancelResp.newBuilder()
                     .setCode(ErrorCode.ErrInvalidParam)
-                    .setCurrentScore(player.dbPlayer.score)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
                     .build(),
             )
             return
@@ -172,7 +174,7 @@ object AuctionManager : IService {
 
         // 2. 请求 Center 原子下架该笔挂单
         val centerAuctionCancelAsk = CenterAuctionCancelAsk.newBuilder()
-            .setPlayerId(player.playerId)
+            .setPlayerId(playerActorState.playerId)
             .setItemId(auctionCancelReq.itemId)
             .build()
         val centerAuctionCancelAnswer = Cluster.callCenter { stub ->
@@ -181,69 +183,70 @@ object AuctionManager : IService {
         if (centerAuctionCancelAnswer == null || centerAuctionCancelAnswer.code != ErrorCode.ErrOk) {
             val failCode = centerAuctionCancelAnswer?.code ?: ErrorCode.ErrServerBusy
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionCancelResp.newBuilder()
                     .setCode(failCode)
                     .setItemId(auctionCancelReq.itemId)
-                    .setCurrentScore(player.dbPlayer.score)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
                     .build(),
             )
             return
         }
 
         // 3. 确认下架后退回积分、立即存盘并同步资产与积分榜
-        player.dbPlayer = player.dbPlayer.copy(score = player.dbPlayer.score + centerAuctionCancelAnswer.refundedScore)
-        playerService.saveChangedProfile(player)
-        playerService.postPlayerInfoSync(player)
-        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(score = playerActorState.dbPlayer.score + centerAuctionCancelAnswer.refundedScore)
+        playerService.saveChangedProfile(playerActorState)
+        playerService.postPlayerInfoSync(playerActorState)
+        playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
         playerService.postToClient(
-            player,
+            playerActorState,
             AuctionCancelResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setItemId(centerAuctionCancelAnswer.itemId)
                 .setRefundedScore(centerAuctionCancelAnswer.refundedScore)
-                .setCurrentScore(player.dbPlayer.score)
+                .setCurrentScore(playerActorState.dbPlayer.score)
                 .build(),
         )
-        rankService.syncPlayerRank(player.dbPlayer)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
     }
 
     /*
      功能：校验余额后预扣等额豆子并请求 Center 原子成交，失败回滚豆子，成功后增加积分、刷新双榜并推进交易任务。
      */
-    suspend fun handleAuctionBuy(player: Player, auctionBuyReq: AuctionBuyReq) {
+    suspend fun handleAuctionBuy(playerActor: PlayerActor, auctionBuyReq: AuctionBuyReq) {
         // 1. 校验玩家空闲状态、购买参数与豆子余额是否充足
-        if (isBusyInGame(player)) {
+        val playerActorState = playerActor.state
+        if (isBusyInGame(playerActorState)) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionBuyResp.newBuilder()
                     .setCode(ErrorCode.AuctionBusyInGame)
-                    .setCurrentScore(player.dbPlayer.score)
-                    .setCurrentBeans(player.dbPlayer.beans)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
+                    .setCurrentBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
         }
         if (auctionBuyReq.itemId <= 0L || auctionBuyReq.expectedScore <= 0) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionBuyResp.newBuilder()
                     .setCode(ErrorCode.ErrInvalidParam)
-                    .setCurrentScore(player.dbPlayer.score)
-                    .setCurrentBeans(player.dbPlayer.beans)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
+                    .setCurrentBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
         }
 
         val costBeans = auctionBuyReq.expectedScore.toLong()
-        if (player.dbPlayer.beans < costBeans) {
+        if (playerActorState.dbPlayer.beans < costBeans) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionBuyResp.newBuilder()
                     .setCode(ErrorCode.BeanNotEnough)
-                    .setCurrentScore(player.dbPlayer.score)
-                    .setCurrentBeans(player.dbPlayer.beans)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
+                    .setCurrentBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
@@ -251,11 +254,11 @@ object AuctionManager : IService {
 
         // 2. 串行预扣豆子并向 Center 发起原子购买，失败时回滚豆子
         // 先在 PlayerActor 串行预扣豆子，避免并发购买超支。
-        player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans - costBeans)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.withBeans(playerActorState.dbPlayer.beans - costBeans)
 
         val centerAuctionBuyAsk = CenterAuctionBuyAsk.newBuilder()
-            .setBuyerPlayerId(player.playerId)
-            .setBuyerNickname(player.dbPlayer.nickname)
+            .setBuyerPlayerId(playerActorState.playerId)
+            .setBuyerNickname(playerActorState.dbPlayer.nickname)
             .setItemId(auctionBuyReq.itemId)
             .setExpectedScore(auctionBuyReq.expectedScore)
             .build()
@@ -264,14 +267,14 @@ object AuctionManager : IService {
         }
 
         if (centerAuctionBuyAnswer == null || centerAuctionBuyAnswer.code != ErrorCode.ErrOk) {
-            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + costBeans)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.withBeans(playerActorState.dbPlayer.beans + costBeans)
             val failCode = centerAuctionBuyAnswer?.code ?: ErrorCode.ErrServerBusy
             playerService.postToClient(
-                player,
+                playerActorState,
                 AuctionBuyResp.newBuilder()
                     .setCode(failCode)
-                    .setCurrentScore(player.dbPlayer.score)
-                    .setCurrentBeans(player.dbPlayer.beans)
+                    .setCurrentScore(playerActorState.dbPlayer.score)
+                    .setCurrentBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
@@ -279,27 +282,27 @@ object AuctionManager : IService {
 
         // 3. 成交后增加买家积分、派发交易任务事件、立即存盘并同步客户端与双榜
         val soldRecord = centerAuctionBuyAnswer.record
-        player.dbPlayer = player.dbPlayer.copy(score = player.dbPlayer.score + soldRecord.score)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(score = playerActorState.dbPlayer.score + soldRecord.score)
         eventService.sendEventData(
             PlayerAuctionTradedEventData(
-                player = player,
+                playerActorState = playerActorState,
                 tradeCount = 1,
                 tradedAtMillis = soldRecord.soldAtMillis,
             ),
         )
-        playerService.saveChangedProfile(player)
-        playerService.postPlayerInfoSync(player)
-        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+        playerService.saveChangedProfile(playerActorState)
+        playerService.postPlayerInfoSync(playerActorState)
+        playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
         playerService.postToClient(
-            player,
+            playerActorState,
             AuctionBuyResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setRecord(soldRecord)
-                .setCurrentScore(player.dbPlayer.score)
-                .setCurrentBeans(player.dbPlayer.beans)
+                .setCurrentScore(playerActorState.dbPlayer.score)
+                .setCurrentBeans(playerActorState.dbPlayer.beans)
                 .build(),
         )
-        rankService.syncPlayerRank(player.dbPlayer)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
     }
 
     /*
@@ -313,46 +316,46 @@ object AuctionManager : IService {
         if (!playerActor.hasState()) {
             return GameAuctionSellerPayoutAnswer.newBuilder().setOk(false).build()
         }
-        val player = playerActor.state.player
+        val playerActorState = playerActor.state
         val soldRecord = gameAuctionSellerPayoutAsk.record
         if (soldRecord.beans <= 0L) {
             return GameAuctionSellerPayoutAnswer.newBuilder().setOk(true).build()
         }
 
         // 2. 为卖家发放豆子收益、触发交易事件并立即落库
-        player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + soldRecord.beans)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.withBeans(playerActorState.dbPlayer.beans + soldRecord.beans)
         eventService.sendEventData(
             PlayerAuctionTradedEventData(
-                player = player,
+                playerActorState = playerActorState,
                 tradeCount = 1,
                 tradedAtMillis = soldRecord.soldAtMillis,
             ),
         )
-        playerService.saveChangedProfile(player)
+        playerService.saveChangedProfile(playerActorState)
         // 3. 同步资产、推送售出通知并刷新排行榜
-        playerService.postPlayerInfoSync(player)
-        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+        playerService.postPlayerInfoSync(playerActorState)
+        playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
         playerService.postToClient(
-            player,
+            playerActorState,
             AuctionSoldPush.newBuilder()
                 .addRecords(soldRecord)
                 .setTotalBeans(soldRecord.beans)
                 .setOfflineSettled(false)
                 .build(),
         )
-        rankService.syncPlayerRank(player.dbPlayer)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
         return GameAuctionSellerPayoutAnswer.newBuilder().setOk(true).build()
     }
 
     /*
      功能：玩家登录同步完成后自动向 Center 认领离线期间售出的待结豆子收益并入账推送。
      */
-    suspend fun handleLoginClaimPendingPayout(player: Player) {
+    suspend fun handleLoginClaimPendingPayout(playerActorState: PlayerActorState) {
         // 1. 向 Center 认领该玩家离线期间产生的待结拍卖收益记录
         val centerAuctionClaimPendingAnswer = Cluster.callCenter { stub ->
             stub.auctionClaimPendingPayout(
                 CenterAuctionClaimPendingAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         } ?: return
@@ -366,23 +369,23 @@ object AuctionManager : IService {
         val recordIds = pendingRecords.map { it.recordId }
         val totalBeans = pendingRecords.sumOf { it.beans }
         try {
-            player.dbPlayer = player.dbPlayer.withBeans(player.dbPlayer.beans + totalBeans)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.withBeans(playerActorState.dbPlayer.beans + totalBeans)
             for (record in pendingRecords) {
                 eventService.sendEventData(
                     PlayerAuctionTradedEventData(
-                        player = player,
+                        playerActorState = playerActorState,
                         tradeCount = 1,
                         tradedAtMillis = record.soldAtMillis,
                     ),
                 )
             }
-            playerService.saveChangedProfile(player)
+            playerService.saveChangedProfile(playerActorState)
         } catch (exception: Exception) {
-            logger.warn(exception) { "离线拍卖收益入账失败，释放 Center 结算占用: playerId=${player.playerId}, recordIds=$recordIds" }
+            logger.warn(exception) { "离线拍卖收益入账失败，释放 Center 结算占用: playerId=${playerActorState.playerId}, recordIds=$recordIds" }
             Cluster.postCenter { stub ->
                 stub.auctionConfirmPendingPayout(
                     CenterAuctionConfirmPendingAsk.newBuilder()
-                        .setPlayerId(player.playerId)
+                        .setPlayerId(playerActorState.playerId)
                         .addAllRecordIds(recordIds)
                         .setSettled(false)
                         .build(),
@@ -395,31 +398,31 @@ object AuctionManager : IService {
         val centerAuctionConfirmPendingAnswer = Cluster.callCenter { stub ->
             stub.auctionConfirmPendingPayout(
                 CenterAuctionConfirmPendingAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .addAllRecordIds(recordIds)
                     .setSettled(true)
                     .build(),
             )
         }
         if (centerAuctionConfirmPendingAnswer?.ok != true) {
-            logger.warn { "确认离线拍卖收益已结算未收到成功回执: playerId=${player.playerId}, recordIds=$recordIds" }
+            logger.warn { "确认离线拍卖收益已结算未收到成功回执: playerId=${playerActorState.playerId}, recordIds=$recordIds" }
         }
 
         // 4. 同步资产与排行榜并向客户端推送离线成交到账通知
-        playerService.postPlayerInfoSync(player)
-        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+        playerService.postPlayerInfoSync(playerActorState)
+        playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
         playerService.postToClient(
-            player,
+            playerActorState,
             AuctionSoldPush.newBuilder()
                 .addAllRecords(pendingRecords)
                 .setTotalBeans(totalBeans)
                 .setOfflineSettled(true)
                 .build(),
         )
-        rankService.syncPlayerRank(player.dbPlayer)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
     }
 
-    private fun isBusyInGame(player: Player): Boolean {
-        return player.isInAnyMatchQueue || player.roomId != null
+    private fun isBusyInGame(playerActorState: PlayerActorState): Boolean {
+        return playerActorState.isInAnyMatchQueue || playerActorState.roomId != null
     }
 }

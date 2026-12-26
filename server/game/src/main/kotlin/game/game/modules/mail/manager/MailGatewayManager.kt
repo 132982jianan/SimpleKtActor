@@ -6,7 +6,8 @@ import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.ErrorCode
 import game.proto.MailDeleteReq
 import game.proto.MailDeleteResp
@@ -65,114 +66,119 @@ object MailGatewayManager : IService {
     /*
      功能：登录同步邮箱红点摘要（自动合并全服邮件并更新玩家拉取游标）。
      */
-    suspend fun syncSummaryOnLogin(player: Player) {
+    suspend fun syncSummaryOnLogin(playerActorState: PlayerActorState) {
         // 1. 携带创角时间与全服邮件游标向 Center 查询并合并邮件红点摘要
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         val centerMailSummaryAnswer = Cluster.callCenter { centerStub ->
             centerStub.mailSummary(
                 CenterMailSummaryAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setPlayerCreatedAtMs(dbPlayer.createdAt.toEpochMilliseconds())
                     .setLastPulledGlobalMailId(dbPlayer.lastPulledGlobalMailId)
                     .build(),
             )
         } ?: return
         // 2. 推进本地全服邮件拉取游标并下发邮箱红点摘要给客户端
-        if (centerMailSummaryAnswer.newLastPulledGlobalMailId > player.dbPlayer.lastPulledGlobalMailId) {
-            player.dbPlayer = player.dbPlayer.copy(lastPulledGlobalMailId = centerMailSummaryAnswer.newLastPulledGlobalMailId)
+        if (centerMailSummaryAnswer.newLastPulledGlobalMailId > playerActorState.dbPlayer.lastPulledGlobalMailId) {
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(lastPulledGlobalMailId = centerMailSummaryAnswer.newLastPulledGlobalMailId)
         }
         if (centerMailSummaryAnswer.hasSummary()) {
-            playerService.postToClient(player, centerMailSummaryAnswer.summary)
+            playerService.postToClient(playerActorState, centerMailSummaryAnswer.summary)
         }
     }
 
     /*
      功能：转发查询个人收件箱邮件列表请求至 Center，同步更新全服拉取游标并回包客户端。
      */
-    suspend fun handleMailList(player: Player) {
+    suspend fun handleMailList(playerActor: PlayerActor) {
         // 1. 向 Center 查询个人收件箱列表并自动合并最新全服邮件
-        val dbPlayer = player.dbPlayer
+        val playerActorState = playerActor.state
+        val dbPlayer = playerActorState.dbPlayer
         val centerMailListAnswer = Cluster.callCenter { centerStub ->
             centerStub.mailList(
                 CenterMailListAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setPlayerCreatedAtMs(dbPlayer.createdAt.toEpochMilliseconds())
                     .setLastPulledGlobalMailId(dbPlayer.lastPulledGlobalMailId)
                     .build(),
             )
         }
         if (centerMailListAnswer == null || !centerMailListAnswer.hasResponse()) {
-            playerService.postToClient(player, MailListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
+            playerService.postToClient(playerActorState, MailListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
         // 2. 更新全服邮件拉取游标并向客户端返回邮件列表响应
-        if (centerMailListAnswer.newLastPulledGlobalMailId > player.dbPlayer.lastPulledGlobalMailId) {
-            player.dbPlayer = player.dbPlayer.copy(lastPulledGlobalMailId = centerMailListAnswer.newLastPulledGlobalMailId)
+        if (centerMailListAnswer.newLastPulledGlobalMailId > playerActorState.dbPlayer.lastPulledGlobalMailId) {
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(lastPulledGlobalMailId = centerMailListAnswer.newLastPulledGlobalMailId)
         }
-        playerService.postToClient(player, centerMailListAnswer.response)
+        playerService.postToClient(playerActorState, centerMailListAnswer.response)
     }
 
     /*
      功能：转发标记邮件已读请求至 Center 并回包客户端。
      */
-    suspend fun handleMailRead(player: Player, mailReadReq: MailReadReq) {
+    suspend fun handleMailRead(playerActor: PlayerActor, mailReadReq: MailReadReq) {
+        val playerActorState = playerActor.state
         val centerMailReadAnswer = Cluster.callCenter { centerStub ->
             centerStub.mailRead(
                 CenterMailReadAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(mailReadReq)
                     .build(),
             )
         }
         val mailReadResp = centerMailReadAnswer?.response ?: MailReadResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, mailReadResp)
+        playerService.postToClient(playerActorState, mailReadResp)
     }
 
     /*
      功能：转发切换邮件锁定/解锁状态请求至 Center 并回包客户端。
      */
-    suspend fun handleMailLock(player: Player, mailLockReq: MailLockReq) {
+    suspend fun handleMailLock(playerActor: PlayerActor, mailLockReq: MailLockReq) {
+        val playerActorState = playerActor.state
         val centerMailLockAnswer = Cluster.callCenter { centerStub ->
             centerStub.mailLock(
                 CenterMailLockAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(mailLockReq)
                     .build(),
             )
         }
         val mailLockResp = centerMailLockAnswer?.response ?: MailLockResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, mailLockResp)
+        playerService.postToClient(playerActorState, mailLockResp)
     }
 
     /*
      功能：转发切换邮件收藏星标状态请求至 Center 并回包客户端。
      */
-    suspend fun handleMailMark(player: Player, mailMarkReq: MailMarkReq) {
+    suspend fun handleMailMark(playerActor: PlayerActor, mailMarkReq: MailMarkReq) {
+        val playerActorState = playerActor.state
         val centerMailMarkAnswer = Cluster.callCenter { centerStub ->
             centerStub.mailMark(
                 CenterMailMarkAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(mailMarkReq)
                     .build(),
             )
         }
         val mailMarkResp = centerMailMarkAnswer?.response ?: MailMarkResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, mailMarkResp)
+        playerService.postToClient(playerActorState, mailMarkResp)
     }
 
     /*
      功能：转发删除单封或一键删除邮件请求至 Center 并回包客户端。
      */
-    suspend fun handleMailDelete(player: Player, mailDeleteReq: MailDeleteReq) {
+    suspend fun handleMailDelete(playerActor: PlayerActor, mailDeleteReq: MailDeleteReq) {
+        val playerActorState = playerActor.state
         val centerMailDeleteAnswer = Cluster.callCenter { centerStub ->
             centerStub.mailDelete(
                 CenterMailDeleteAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(mailDeleteReq)
                     .build(),
             )
         }
         val mailDeleteResp = centerMailDeleteAnswer?.response ?: MailDeleteResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, mailDeleteResp)
+        playerService.postToClient(playerActorState, mailDeleteResp)
     }
 }

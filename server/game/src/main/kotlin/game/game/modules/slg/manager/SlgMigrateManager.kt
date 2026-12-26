@@ -11,7 +11,7 @@ import game.common.time.GameClock
 import game.game.modules.account.AccountService
 import game.game.modules.item.ItemService
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.SlgCityUpdatePush
@@ -58,10 +58,11 @@ object SlgMigrateManager : IService {
     /*
      功能：预检玩家当前是否满足永久迁服的全部前置条件，并返回可迁入的其他区服列表。
      */
-    suspend fun handleMigratePreview(player: Player): SlgMigratePreviewResp {
+    suspend fun handleMigratePreview(playerActor: PlayerActor): SlgMigratePreviewResp {
         // 1. 计算迁服冷却剩余秒数与移民令库存，并拉取全区服列表
-        slgCityManager.ensureInitialized(player)
-        val dbPlayer = player.dbPlayer
+        val playerActorState = playerActor.state
+        slgCityManager.ensureInitialized(playerActorState)
+        val dbPlayer = playerActorState.dbPlayer
         val nowMs = GameClock.nowMillis()
         val lastMigrateMs = dbPlayer.lastMigrateAt?.toEpochMilliseconds() ?: 0L
         val cooldownMs = SlgConfigModule.migrateCooldownSec * 1000L
@@ -70,7 +71,7 @@ object SlgMigrateManager : IService {
         } else {
             0L
         }
-        val itemCount = itemService.getItemCount(player, SlgConfigModule.migrateItemId)
+        val itemCount = itemService.getItemCount(playerActorState, SlgConfigModule.migrateItemId)
         val allSectors = sectorService.listAllSectors()
 
         // 2. 填充各项前置检查结果并筛选所有可迁入的其他区服目标
@@ -104,12 +105,13 @@ object SlgMigrateManager : IService {
     /*
      功能：执行七步原子编排式永久迁服状态机（零断线热切，支持孤儿城自愈与异常原地回滚）。
      */
-    suspend fun handleMigrateServer(player: Player, slgMigrateServerReq: SlgMigrateServerReq): SlgMigrateServerResp {
-        if (player.slgMigrating) {
+    suspend fun handleMigrateServer(playerActor: PlayerActor, slgMigrateServerReq: SlgMigrateServerReq): SlgMigrateServerResp {
+        val playerActorState = playerActor.state
+        if (playerActorState.slgMigrating) {
             return SlgMigrateServerResp.newBuilder().setCode(ErrorCode.SlgMigrateBusy).build()
         }
-        slgCityManager.settleCompletedQueuesAndStamina(player)
-        val dbPlayer = player.dbPlayer
+        slgCityManager.settleCompletedQueuesAndStamina(playerActorState)
+        val dbPlayer = playerActorState.dbPlayer
         val fromSectorId = dbPlayer.sectorId
         val targetSectorId = slgMigrateServerReq.targetSectorId
 
@@ -144,10 +146,10 @@ object SlgMigrateManager : IService {
         }
 
         // 2. 置 migrating=true 冻结出征并预扣移民令（前 3 步失败可原地回滚）
-        player.slgMigrating = true
+        playerActorState.slgMigrating = true
         val migrateItemId = SlgConfigModule.migrateItemId
-        if (!itemService.costItems(player, mapOf(migrateItemId to 1L))) {
-            player.slgMigrating = false
+        if (!itemService.costItems(playerActorState, mapOf(migrateItemId to 1L))) {
+            playerActorState.slgMigrating = false
             return SlgMigrateServerResp.newBuilder().setCode(ErrorCode.SlgMigrateItemNotEnough).build()
         }
 
@@ -163,24 +165,24 @@ object SlgMigrateManager : IService {
                 )
             }
             if (slgRemoveCityForMigrateAnswer == null || slgRemoveCityForMigrateAnswer.code != ErrorCode.ErrOk) {
-                itemService.addItems(player, mapOf(migrateItemId to 1L))
+                itemService.addItems(playerActorState, mapOf(migrateItemId to 1L))
                 return SlgMigrateServerResp.newBuilder()
                     .setCode(slgRemoveCityForMigrateAnswer?.code ?: ErrorCode.SlgMapNodeUnavailable)
                     .build()
             }
-            slgMapProxyManager.unsubscribeViewport(player, fromSectorId)
+            slgMapProxyManager.unsubscribeViewport(playerActorState, fromSectorId)
 
             // 4. 原子改写 MongoDB 与账号区服归属（slgCityObjId=0 进入可自愈孤儿态，杜绝双城）
-            player.dbPlayer = player.dbPlayer.copy(
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
                 sectorId = targetSectorId,
                 currentMapId = targetSectorId,
                 slgCityObjId = 0L,
                 lastMigrateAt = now,
             )
-            player.saveProfile { Db.dbPlayer.replace(it) }
+            playerActorState.saveProfile { Db.dbPlayer.replace(it) }
 
             accountService.callAccountCommitMigrate(
-                player.dbPlayer.accountId,
+                playerActorState.dbPlayer.accountId,
                 AccountCommitMigrateAsk.newBuilder()
                     .setPlayerId(dbPlayer._id)
                     .setFromSectorId(fromSectorId)
@@ -191,7 +193,7 @@ object SlgMigrateManager : IService {
             sectorService.incrementRegisteredCount(targetSectorId, 1)
 
             // 5. 在目标服大地图安全区随机落点建城并立即存盘
-            val wallLevel = player.dbPlayer.slgData.buildings[13]?.level ?: 1
+            val wallLevel = playerActorState.dbPlayer.slgData.buildings[13]?.level ?: 1
             val maxWallHp = SlgBuildingConfigModule.getConfig(13, wallLevel)?.wallHp ?: 5000
             val slgSpawnCityAnswer = Cluster.callSlgMap(toSlgNode) { stub ->
                 stub.spawnCity(
@@ -199,14 +201,14 @@ object SlgMigrateManager : IService {
                         .setMapId(targetSectorId)
                         .setPlayerId(dbPlayer._id)
                         .setNickname(dbPlayer.nickname)
-                        .setCastleLevel(player.dbPlayer.slgData.castleLevel)
-                        .setPower(player.dbPlayer.slgData.totalPower)
+                        .setCastleLevel(playerActorState.dbPlayer.slgData.castleLevel)
+                        .setPower(playerActorState.dbPlayer.slgData.totalPower)
                         .setGuildId(0L)
                         .setGuildName("")
                         .setHomeSectorId(targetSectorId)
                         .setSpawnZoneMode(0)
-                        .setShieldEndTimeMs(player.dbPlayer.slgData.shieldEndTimeMs)
-                        .setWallHp(player.dbPlayer.slgData.wallHp)
+                        .setShieldEndTimeMs(playerActorState.dbPlayer.slgData.shieldEndTimeMs)
+                        .setWallHp(playerActorState.dbPlayer.slgData.wallHp)
                         .setMaxWallHp(maxWallHp)
                         .build(),
                 )
@@ -216,11 +218,11 @@ object SlgMigrateManager : IService {
             if (slgSpawnCityAnswer != null && slgSpawnCityAnswer.code == ErrorCode.ErrOk && slgSpawnCityAnswer.cityObjId > 0L) {
                 newX = slgSpawnCityAnswer.x
                 newY = slgSpawnCityAnswer.y
-                player.dbPlayer = player.dbPlayer.copy(
+                playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
                     slgCityObjId = slgSpawnCityAnswer.cityObjId,
-                    slgData = player.dbPlayer.slgData.copy(cityX = newX, cityY = newY),
+                    slgData = playerActorState.dbPlayer.slgData.copy(cityX = newX, cityY = newY),
                 )
-                player.saveProfile { Db.dbPlayer.replace(it) }
+                playerActorState.saveProfile { Db.dbPlayer.replace(it) }
             } else {
                 logger.warn {
                     "目标服建城暂未成功，保留 slgCityObjId=0 等待下次开图自愈: playerId=${dbPlayer._id}, targetSectorId=$targetSectorId"
@@ -228,15 +230,15 @@ object SlgMigrateManager : IService {
             }
 
             // 6. 同步 Center 排行榜迁出旧服/写入新服并发送迁服系统通知邮件
-            rankService.syncPlayerRank(player.dbPlayer)
+            rankService.syncPlayerRank(playerActorState.dbPlayer)
             Cluster.postCenter { stub ->
                 stub.slgMigrateSyncRankAndChat(
                     CenterSlgMigrateSyncAsk.newBuilder()
                         .setPlayerId(dbPlayer._id)
                         .setFromSector(fromSectorId)
                         .setToSector(targetSectorId)
-                        .setSlgPower(player.dbPlayer.slgData.totalPower)
-                        .setSlgKills(player.dbPlayer.slgData.totalKills)
+                        .setSlgPower(playerActorState.dbPlayer.slgData.totalPower)
+                        .setSlgKills(playerActorState.dbPlayer.slgData.totalKills)
                         .build(),
                 )
             }
@@ -253,7 +255,7 @@ object SlgMigrateManager : IService {
 
             // 7. 零断线向客户端热推迁服成功、新主城快照与基础信息同步
             playerService.postToClient(
-                player,
+                playerActorState,
                 SlgMigrateSuccessPush.newBuilder()
                     .setFromSectorId(fromSectorId)
                     .setToSectorId(targetSectorId)
@@ -263,10 +265,10 @@ object SlgMigrateManager : IService {
                     .build(),
             )
             playerService.postToClient(
-                player,
-                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+                playerActorState,
+                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
             )
-            playerService.postPlayerInfoSync(player)
+            playerService.postPlayerInfoSync(playerActorState)
             logger.info { "永久迁服成功: playerId=${dbPlayer._id}, $fromSectorId -> $targetSectorId, newPos=($newX,$newY)" }
             return SlgMigrateServerResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -276,7 +278,7 @@ object SlgMigrateManager : IService {
                 .setNewY(newY)
                 .build()
         } finally {
-            player.slgMigrating = false
+            playerActorState.slgMigrating = false
         }
     }
 }

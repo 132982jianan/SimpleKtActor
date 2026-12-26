@@ -5,7 +5,7 @@ import game.common.modules.mj.MjReplayArchiveService
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ErrorCode
 import game.proto.MjEndType
 import game.proto.MjReplayAction
@@ -34,10 +34,11 @@ object MjReplayManager : IService {
     /*
      功能：查询玩家最近 72 逻辑小时内的麻将牌局摘要列表并推送给客户端。
      */
-    suspend fun handleMjReplayList(player: Player) {
+    suspend fun handleMjReplayList(playerActor: PlayerActor) {
         // 1. 查询玩家有效期内麻将回放并转换为摘要列表响应
+        val playerActorState = playerActor.state
         val mjReplayListResp = try {
-            val replays = mjReplayArchiveService.listForPlayer(player.playerId)
+            val replays = mjReplayArchiveService.listForPlayer(playerActorState.playerId)
             val responseBuilder = MjReplayListResp.newBuilder().setCode(ErrorCode.ErrOk)
             for (replay in replays) {
                 responseBuilder.addGames(toSummaryProto(replay))
@@ -46,21 +47,22 @@ object MjReplayManager : IService {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (exception: Exception) {
-            logger.error(exception) { "查询麻将历史回放列表失败: playerId=${player.playerId}" }
+            logger.error(exception) { "查询麻将历史回放列表失败: playerId=${playerActorState.playerId}" }
             MjReplayListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         }
         // 2. 推送回放摘要列表给客户端
-        playerService.postToClient(player, mjReplayListResp)
+        playerService.postToClient(playerActorState, mjReplayListResp)
     }
 
     /*
      功能：按回放 ID 校验玩家参与身份与 72 小时有效期，组装 4 家明牌完整回放并推送给客户端。
      */
-    suspend fun handleMjReplayPlay(player: Player, mjReplayPlayReq: MjReplayPlayReq) {
+    suspend fun handleMjReplayPlay(playerActor: PlayerActor, mjReplayPlayReq: MjReplayPlayReq) {
         // 1. 按回放 ID 校验玩家权限及有效期并构建单局回放响应
+        val playerActorState = playerActor.state
         val replayId = mjReplayPlayReq.replayId
         val mjReplayPlayResp = try {
-            val replay = mjReplayArchiveService.findForPlayer(player.playerId, replayId)
+            val replay = mjReplayArchiveService.findForPlayer(playerActorState.playerId, replayId)
             if (replay == null) {
                 MjReplayPlayResp.newBuilder()
                     .setCode(ErrorCode.MjReplayUnavailable)
@@ -72,14 +74,14 @@ object MjReplayManager : IService {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (exception: Exception) {
-            logger.error(exception) { "查询麻将单局回放失败: replayId=$replayId, playerId=${player.playerId}" }
+            logger.error(exception) { "查询麻将单局回放失败: replayId=$replayId, playerId=${playerActorState.playerId}" }
             MjReplayPlayResp.newBuilder()
                 .setCode(ErrorCode.ErrServerBusy)
                 .setReplayId(replayId)
                 .build()
         }
         // 2. 推送单局回放数据给客户端
-        playerService.postToClient(player, mjReplayPlayResp)
+        playerService.postToClient(playerActorState, mjReplayPlayResp)
     }
 
     private fun toSummaryProto(replay: DbMjReplay): MjReplaySummary {

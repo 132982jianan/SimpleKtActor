@@ -1,7 +1,7 @@
 package game.game.modules.event.model
 
 import game.common.xls.EGameType
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.GomokuGameOverReason
 import game.rpc.proto.GameBallSettleAsk
 import game.rpc.proto.GameDdzSettleAsk
@@ -10,10 +10,10 @@ import game.rpc.proto.GameMjSettleAsk
 import game.rpc.proto.GameMobaSettleAsk
 
 /**
- * 统一跨玩法对局结算业务事件（兼容五子棋、斗地主及后续扩展玩法）；在线结算携带 Player，离线结算时 player 为空。
+ * 统一跨玩法对局结算业务事件（兼容五子棋、斗地主及后续扩展玩法）；在线结算携带 PlayerActorState，离线结算时为空。
  */
 data class PlayerGameSettledEventData(
-    override val player: Player?,
+    override val playerActorState: PlayerActorState?,
     val gameType: Int,
     val replayId: Long,
     val endedAtMillis: Long,
@@ -33,7 +33,7 @@ data class PlayerGameSettledEventData(
 
     companion object {
         fun fromGomoku(
-            player: Player?,
+            playerActorState: PlayerActorState?,
             settlement: GameGomokuSettleAsk,
             nowMillis: Long,
         ): PlayerGameSettledEventData {
@@ -53,7 +53,7 @@ data class PlayerGameSettledEventData(
                 }
             }
             return PlayerGameSettledEventData(
-                player = player,
+                playerActorState = playerActorState,
                 gameType = EGameType.gomoku,
                 replayId = settlement.replayId,
                 endedAtMillis = settlement.endedAtMillis,
@@ -64,12 +64,12 @@ data class PlayerGameSettledEventData(
         }
 
         fun fromDdz(
-            player: Player?,
+            playerActorState: PlayerActorState?,
             settlement: GameDdzSettleAsk,
             nowMillis: Long,
         ): PlayerGameSettledEventData {
             return PlayerGameSettledEventData(
-                player = player,
+                playerActorState = playerActorState,
                 gameType = EGameType.ddz,
                 replayId = settlement.replayId,
                 endedAtMillis = settlement.endedAtMillis,
@@ -80,12 +80,12 @@ data class PlayerGameSettledEventData(
         }
 
         fun fromMahjong(
-            player: Player?,
+            playerActorState: PlayerActorState?,
             settlement: GameMjSettleAsk,
             nowMillis: Long,
         ): PlayerGameSettledEventData {
             return PlayerGameSettledEventData(
-                player = player,
+                playerActorState = playerActorState,
                 gameType = EGameType.mahjong,
                 replayId = settlement.replayId,
                 endedAtMillis = settlement.endedAtMillis,
@@ -96,12 +96,12 @@ data class PlayerGameSettledEventData(
         }
 
         fun fromMoba(
-            player: Player?,
+            playerActorState: PlayerActorState?,
             settlement: GameMobaSettleAsk,
             nowMillis: Long,
         ): PlayerGameSettledEventData {
             return PlayerGameSettledEventData(
-                player = player,
+                playerActorState = playerActorState,
                 gameType = EGameType.moba,
                 replayId = settlement.replayId,
                 endedAtMillis = settlement.endedAtMillis,
@@ -112,13 +112,13 @@ data class PlayerGameSettledEventData(
         }
 
         fun fromBall(
-            player: Player?,
+            playerActorState: PlayerActorState?,
             settlement: GameBallSettleAsk,
             nowMillis: Long,
         ): PlayerGameSettledEventData {
             val endedAt = if (settlement.endedAtMillis > 0L) settlement.endedAtMillis else nowMillis
             return PlayerGameSettledEventData(
-                player = player,
+                playerActorState = playerActorState,
                 gameType = EGameType.ball,
                 replayId = settlement.roomId,
                 endedAtMillis = endedAt,

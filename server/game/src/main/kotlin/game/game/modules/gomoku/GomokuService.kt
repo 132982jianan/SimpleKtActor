@@ -1,13 +1,11 @@
 package game.game.modules.gomoku
 
-import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.gomoku.manager.GomokuMatchManager
 import game.game.modules.gomoku.manager.GomokuReplayManager
 import game.game.modules.gomoku.manager.GomokuRoomProxyManager
 import game.game.modules.gomoku.manager.GomokuSettleManager
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatSendReq
 import game.proto.GomokuDrawRespondReq
@@ -36,15 +34,15 @@ object GomokuService : IService {
     /*
      功能：处理玩家开始五子棋快速匹配请求。
      */
-    suspend fun handleGomokuMatchStart(player: Player) {
-        gomokuMatchManager.handleGomokuMatchStart(player)
+    suspend fun handleGomokuMatchStart(playerActor: PlayerActor) {
+        gomokuMatchManager.handleGomokuMatchStart(playerActor)
     }
 
     /*
      功能：处理玩家取消五子棋快速匹配请求。
      */
-    suspend fun handleGomokuMatchCancel(player: Player) {
-        gomokuMatchManager.handleGomokuMatchCancel(player)
+    suspend fun handleGomokuMatchCancel(playerActor: PlayerActor) {
+        gomokuMatchManager.handleGomokuMatchCancel(playerActor)
     }
 
     /*
@@ -57,43 +55,43 @@ object GomokuService : IService {
     /*
      功能：处理五子棋落子请求。
      */
-    suspend fun handleGomokuMove(player: Player, gomokuMoveReq: GomokuMoveReq) {
-        gomokuRoomProxyManager.handleGomokuMove(player, gomokuMoveReq)
+    suspend fun handleGomokuMove(playerActor: PlayerActor, gomokuMoveReq: GomokuMoveReq) {
+        gomokuRoomProxyManager.handleGomokuMove(playerActor, gomokuMoveReq)
     }
 
     /*
      功能：处理五子棋认输请求。
      */
-    suspend fun handleGomokuResign(player: Player) {
-        gomokuRoomProxyManager.handleGomokuResign(player)
+    suspend fun handleGomokuResign(playerActor: PlayerActor) {
+        gomokuRoomProxyManager.handleGomokuResign(playerActor)
     }
 
     /*
      功能：处理五子棋发起求和请求。
      */
-    suspend fun handleGomokuDrawOffer(player: Player) {
-        gomokuRoomProxyManager.handleGomokuDrawOffer(player)
+    suspend fun handleGomokuDrawOffer(playerActor: PlayerActor) {
+        gomokuRoomProxyManager.handleGomokuDrawOffer(playerActor)
     }
 
     /*
      功能：处理五子棋回应求和请求。
      */
-    suspend fun handleGomokuDrawRespond(player: Player, gomokuDrawRespondReq: GomokuDrawRespondReq) {
-        gomokuRoomProxyManager.handleGomokuDrawRespond(player, gomokuDrawRespondReq)
+    suspend fun handleGomokuDrawRespond(playerActor: PlayerActor, gomokuDrawRespondReq: GomokuDrawRespondReq) {
+        gomokuRoomProxyManager.handleGomokuDrawRespond(playerActor, gomokuDrawRespondReq)
     }
 
     /*
      功能：处理读取五子棋房间聊天历史请求。
      */
-    suspend fun handleGomokuRoomChatHistory(player: Player) {
-        gomokuRoomProxyManager.handleGomokuRoomChatHistory(player)
+    suspend fun handleGomokuRoomChatHistory(playerActor: PlayerActor) {
+        gomokuRoomProxyManager.handleGomokuRoomChatHistory(playerActor)
     }
 
     /*
      功能：处理发送五子棋房间聊天消息请求。
      */
-    suspend fun handleGomokuRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
-        gomokuRoomProxyManager.handleGomokuRoomChatSend(player, chatSendReq)
+    suspend fun handleGomokuRoomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
+        gomokuRoomProxyManager.handleGomokuRoomChatSend(playerActor, chatSendReq)
     }
 
     /*
@@ -116,14 +114,14 @@ object GomokuService : IService {
     /*
      功能：处理查询本人 72 小时五子棋棋谱摘要列表请求。
      */
-    suspend fun handleGomokuReplayList(player: Player) {
-        gomokuReplayManager.handleGomokuReplayList(player)
+    suspend fun handleGomokuReplayList(playerActor: PlayerActor) {
+        gomokuReplayManager.handleGomokuReplayList(playerActor)
     }
 
     /*
      功能：处理拉取单局五子棋完整棋谱动作请求。
      */
-    suspend fun handleGomokuReplayPlay(player: Player, gomokuReplayPlayReq: GomokuReplayPlayReq) {
-        gomokuReplayManager.handleGomokuReplayPlay(player, gomokuReplayPlayReq)
+    suspend fun handleGomokuReplayPlay(playerActor: PlayerActor, gomokuReplayPlayReq: GomokuReplayPlayReq) {
+        gomokuReplayManager.handleGomokuReplayPlay(playerActor, gomokuReplayPlayReq)
     }
 }

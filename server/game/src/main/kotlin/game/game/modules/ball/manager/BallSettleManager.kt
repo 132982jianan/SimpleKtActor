@@ -44,30 +44,30 @@ object BallSettleManager : IService {
         if (!playerActor.hasState()) {
             return GameBallSettleAnswer.newBuilder().setOnline(false).setOk(false).build()
         }
-        val player = playerActor.state.player
-        if (player.activeGameType == GameType.GameBall && player.roomId == gameBallSettleAsk.roomId) {
-            player.activeGameType = GameType.GameUnknown
-            player.roomId = null
-            player.roomNodeId = null
+        val playerActorState = playerActor.state
+        if (playerActorState.activeGameType == GameType.GameBall && playerActorState.roomId == gameBallSettleAsk.roomId) {
+            playerActorState.activeGameType = GameType.GameUnknown
+            playerActorState.roomId = null
+            playerActorState.roomNodeId = null
         }
 
         // 2. 若为异常停服退费分支，直接退回门票豆与开局质量加成并同步资产
         // 异常停服退费分支
         if (gameBallSettleAsk.refundEntryFee) {
             if (gameBallSettleAsk.refundBeans > 0L) {
-                itemService.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to gameBallSettleAsk.refundBeans))
+                itemService.addItems(playerActorState, mapOf(ItemConfigModule.ITEM_BEANS to gameBallSettleAsk.refundBeans))
             }
             if (gameBallSettleAsk.refundBoostMass > 0) {
-                itemService.restorePendingBallBoost(player, gameBallSettleAsk.refundBoostMass)
+                itemService.restorePendingBallBoost(playerActorState, gameBallSettleAsk.refundBoostMass)
             }
-            playerService.postPlayerInfoSync(player)
-            playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
-            rankService.syncPlayerRank(player.dbPlayer)
+            playerService.postPlayerInfoSync(playerActorState)
+            playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
+            rankService.syncPlayerRank(playerActorState.dbPlayer)
             return GameBallSettleAnswer.newBuilder()
                 .setOnline(true)
                 .setOk(true)
-                .setNewBeans(player.dbPlayer.beans)
-                .setNewScore(player.dbPlayer.score)
+                .setNewBeans(playerActorState.dbPlayer.beans)
+                .setNewScore(playerActorState.dbPlayer.score)
                 .build()
         }
 
@@ -78,8 +78,8 @@ object BallSettleManager : IService {
         var actualRewardItemId = gameBallSettleAsk.rewardItemId
         var actualRewardItemCount = gameBallSettleAsk.rewardItemCount.coerceAtLeast(0L)
         var freeLimitReached = false
-        var updatedFreeDay = player.dbPlayer.ballFreeRewardDay
-        var updatedFreeCount = if (updatedFreeDay == today) player.dbPlayer.ballFreeRewardCount else 0
+        var updatedFreeDay = playerActorState.dbPlayer.ballFreeRewardDay
+        var updatedFreeCount = if (updatedFreeDay == today) playerActorState.dbPlayer.ballFreeRewardCount else 0
 
         if (tierConfig != null && tierConfig.freeDailyReward) {
             if (updatedFreeCount >= BallConfigModule.freeDailyRewardLimit) {
@@ -103,11 +103,11 @@ object BallSettleManager : IService {
             rewardMap[actualRewardItemId] = (rewardMap[actualRewardItemId] ?: 0L) + actualRewardItemCount
         }
         if (rewardMap.isNotEmpty()) {
-            itemService.addItems(player, rewardMap)
+            itemService.addItems(playerActorState, rewardMap)
         }
 
-        val oldStats = player.dbPlayer.ballStats
-        val newScore = (player.dbPlayer.score + gameBallSettleAsk.scoreDelta).coerceAtLeast(0)
+        val oldStats = playerActorState.dbPlayer.ballStats
+        val newScore = (playerActorState.dbPlayer.score + gameBallSettleAsk.scoreDelta).coerceAtLeast(0)
         val newStats = oldStats.copy(
             games = oldStats.games + 1,
             firstPlaceCount = oldStats.firstPlaceCount + if (gameBallSettleAsk.rank == 1) 1 else 0,
@@ -117,7 +117,7 @@ object BallSettleManager : IService {
             totalFoodsEaten = oldStats.totalFoodsEaten + gameBallSettleAsk.foodCount.coerceAtLeast(0).toLong(),
         )
 
-        player.dbPlayer = player.dbPlayer.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
             score = newScore,
             ballStats = newStats,
             ballFreeRewardDay = updatedFreeDay,
@@ -128,30 +128,30 @@ object BallSettleManager : IService {
         // 触发统一跨玩法对局任务与球球专属战绩任务事件
         val nowMillis = GameClock.nowMillis()
         eventService.sendEventData(
-            PlayerGameSettledEventData.fromBall(player, gameBallSettleAsk, nowMillis),
+            PlayerGameSettledEventData.fromBall(playerActorState, gameBallSettleAsk, nowMillis),
         ) { listenerClass, exception ->
-            logger.error(exception) { "球球结算触发通用任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+            logger.error(exception) { "球球结算触发通用任务监听异常: playerId=${playerActorState.playerId}, listener=${listenerClass.name}" }
         }
         val top3Increment = if (gameBallSettleAsk.rank in 1..3) 1 else 0
         if (gameBallSettleAsk.killCount > 0 || top3Increment > 0) {
             eventService.sendEventData(
                 PlayerBallStatsEventData(
-                    player = player,
+                    playerActorState = playerActorState,
                     killCount = gameBallSettleAsk.killCount.coerceAtLeast(0),
                     top3Count = top3Increment,
                     eventTimeMillis = gameBallSettleAsk.endedAtMillis.takeIf { it > 0L } ?: nowMillis,
                 ),
             ) { listenerClass, exception ->
-                logger.error(exception) { "球球战绩触发专属任务监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+                logger.error(exception) { "球球战绩触发专属任务监听异常: playerId=${playerActorState.playerId}, listener=${listenerClass.name}" }
             }
         }
 
-        playerService.postPlayerInfoSync(player)
-        playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
-        rankService.syncPlayerRank(player.dbPlayer)
+        playerService.postPlayerInfoSync(playerActorState)
+        playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
 
         playerService.postToClient(
-            player,
+            playerActorState,
             BallGameOverPush.newBuilder()
                 .setRoomId(gameBallSettleAsk.roomId)
                 .setTierId(gameBallSettleAsk.tierId)
@@ -166,8 +166,8 @@ object BallSettleManager : IService {
                 .setScoreDelta(gameBallSettleAsk.scoreDelta)
                 .setRewardItemId(actualRewardItemId)
                 .setRewardItemCount(actualRewardItemCount)
-                .setNewBeans(player.dbPlayer.beans)
-                .setNewScore(player.dbPlayer.score)
+                .setNewBeans(playerActorState.dbPlayer.beans)
+                .setNewScore(playerActorState.dbPlayer.score)
                 .setFreeRewardLimitReached(freeLimitReached)
                 .addAllFinalTopRanks(gameBallSettleAsk.finalTopRanksList)
                 .build(),
@@ -176,8 +176,8 @@ object BallSettleManager : IService {
         return GameBallSettleAnswer.newBuilder()
             .setOnline(true)
             .setOk(true)
-            .setNewBeans(player.dbPlayer.beans)
-            .setNewScore(player.dbPlayer.score)
+            .setNewBeans(playerActorState.dbPlayer.beans)
+            .setNewScore(playerActorState.dbPlayer.score)
             .build()
     }
 }

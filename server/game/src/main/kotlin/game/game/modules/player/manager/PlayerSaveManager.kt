@@ -1,6 +1,5 @@
 package game.game.modules.player.manager
 
-import game.common.actor.Actor
 import game.common.actor.ActorManagerService
 import game.common.coroutine.Dispatcher
 import game.common.db.DbPlayer
@@ -10,7 +9,7 @@ import game.common.mongo.Db
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.actor.PlayerActor
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActorState
 import game.rpc.proto.PlayerSaveProfileAsk
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.time.Duration
@@ -50,22 +49,22 @@ class PlayerSaveManager : IService {
     /*
      功能：在玩家邮箱内保存已变更的主档，失败时保留未保存的快照供下次重试。
      */
-    suspend fun saveChangedProfile(player: Player) {
-        player.saveIfChanged(Db.dbPlayer::replace)
+    suspend fun saveChangedProfile(playerActorState: PlayerActorState) {
+        playerActorState.saveIfChanged(Db.dbPlayer::replace)
     }
 
     /*
      功能：下线时强制写入最终快照。Mongo 暂时不可用时最多重试 5 次，全部失败则打印错误日志并结束重试。
      */
     suspend fun saveProfileOnLogout(
-        player: Player,
+        playerActorState: PlayerActorState,
         persist: suspend (DbPlayer) -> Boolean = Db.dbPlayer::replace,
         retryDelay: Duration = logoutRetryDelay,
     ): Boolean {
         // 1. 按最大重试次数循环尝试将玩家最终主档落库
         for (retry in 0..maxLogoutSaveRetries) {
             try {
-                player.saveProfile(persist)
+                playerActorState.saveProfile(persist)
                 return true
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -74,12 +73,12 @@ class PlayerSaveManager : IService {
                 if (retry < maxLogoutSaveRetries) {
                     val nextRetry = retry + 1
                     logger.warn(exception) {
-                        "下线存盘失败，${retryDelay.inWholeSeconds} 秒后进行第 $nextRetry/$maxLogoutSaveRetries 次重试：playerId=${player.playerId}"
+                        "下线存盘失败，${retryDelay.inWholeSeconds} 秒后进行第 $nextRetry/$maxLogoutSaveRetries 次重试：playerId=${playerActorState.playerId}"
                     }
                     delay(retryDelay)
                 } else {
                     logger.error(exception) {
-                        "下线存盘重试 $maxLogoutSaveRetries 次后仍失败，放弃保存：playerId=${player.playerId}"
+                        "下线存盘重试 $maxLogoutSaveRetries 次后仍失败，放弃保存：playerId=${playerActorState.playerId}"
                     }
                 }
             }

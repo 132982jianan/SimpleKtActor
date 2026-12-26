@@ -8,8 +8,8 @@ import game.common.time.GameClock
 import game.game.modules.event.model.PlayerLoginAfterSyncEventData
 import game.game.modules.event.model.PlayerLoginEventData
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.player.manager.PlayerDailyResetManager
-import game.game.modules.player.model.Player
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -23,7 +23,7 @@ import kotlinx.coroutines.yield
 class PlayerDailyResetTest {
     private val originalOffset = GameClock.gmTimeOffsetMillis()
     private val calls = mutableListOf<String>()
-    private val player = Player(DbPlayer(1, "account", 1, "tester", 1000, items = DbPlayer.defaultItems(1000L)), 1)
+    private val playerActorState = PlayerActorState(DbPlayer(1, "account", 1, "tester", 1000, items = DbPlayer.defaultItems(1000L)), 1)
     private object OtherModule
 
     @BeforeTest
@@ -64,10 +64,10 @@ class PlayerDailyResetTest {
     @Test
     fun `login fails before completion while an online listener failure is isolated`() = runBlocking {
         EventService.register(PlayerLoginEventData::class.java, OtherModule) { error("module unavailable") }
-        assertFailsWith<IllegalStateException> { PlayerDailyResetManager.synchronize(player, login = true) }
-        assertNull(player.dbPlayer.lastModuleSyncDay)
+        assertFailsWith<IllegalStateException> { PlayerDailyResetManager.synchronize(playerActorState, login = true) }
+        assertNull(playerActorState.dbPlayer.lastModuleSyncDay)
         calls.clear()
-        PlayerDailyResetManager.synchronize(player, login = false)
+        PlayerDailyResetManager.synchronize(playerActorState, login = false)
         assertEquals(listOf("init:true", "sync:false", "after"), calls)
     }
 
@@ -77,14 +77,14 @@ class PlayerDailyResetTest {
             EventService.register(PlayerLoginEventData::class.java, this@PlayerDailyResetTest) {}
         }
         EventService.register(PlayerLoginEventData::class.java, OtherModule) { throw CancellationException() }
-        assertFailsWith<CancellationException> { PlayerDailyResetManager.synchronize(player, login = false) }
-        assertNull(player.dbPlayer.lastModuleSyncDay)
+        assertFailsWith<CancellationException> { PlayerDailyResetManager.synchronize(playerActorState, login = false) }
+        assertNull(playerActorState.dbPlayer.lastModuleSyncDay)
         assertEquals(listOf("init:true"), calls)
     }
 
     private suspend fun checkSync(login: Boolean, vararg expected: String) {
         calls.clear()
-        PlayerDailyResetManager.synchronize(player, login)
+        PlayerDailyResetManager.synchronize(playerActorState, login)
         assertEquals(expected.toList(), calls)
     }
 }

@@ -7,7 +7,8 @@ import game.common.modules.slg.config.SlgHeroConfigModule
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.item.ItemService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.SlgFormationPreset
@@ -43,43 +44,45 @@ object SlgHeroManager : IService {
     /*
      功能：消耗英雄经验书提升英雄等级与统帅带兵上限。
      */
-    suspend fun handleHeroUpgrade(player: Player, slgHeroUpgradeReq: SlgHeroUpgradeReq): SlgHeroUpgradeResp {
+    suspend fun handleHeroUpgrade(playerActor: PlayerActor, slgHeroUpgradeReq: SlgHeroUpgradeReq): SlgHeroUpgradeResp {
         // 1. 校验英雄存在性、等级上限并扣除消耗的经验书
-        slgCityManager.ensureInitialized(player)
+        val playerActorState = playerActor.state
+        slgCityManager.ensureInitialized(playerActorState)
         val bookCount = slgHeroUpgradeReq.bookCount.coerceIn(1, 100)
-        val heroData = player.dbPlayer.slgData.heroes[slgHeroUpgradeReq.heroId]
+        val heroData = playerActorState.dbPlayer.slgData.heroes[slgHeroUpgradeReq.heroId]
             ?: return SlgHeroUpgradeResp.newBuilder().setCode(ErrorCode.SlgHeroNotFound).build()
         if (heroData.level >= MAX_HERO_LEVEL) {
             return SlgHeroUpgradeResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
-        if (!itemService.costItems(player, mapOf(SlgConfigModule.ITEM_HERO_EXP_BOOK to bookCount.toLong()))) {
+        if (!itemService.costItems(playerActorState, mapOf(SlgConfigModule.ITEM_HERO_EXP_BOOK to bookCount.toLong()))) {
             return SlgHeroUpgradeResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
         // 2. 结算经验升级、回写英雄数据，重算战力与榜单并返回最新面板
         val updatedHero = applyExpGain(heroData, bookCount * 500)
-        val updatedHeroes = player.dbPlayer.slgData.heroes + (updatedHero.heroId to updatedHero)
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(heroes = updatedHeroes),
+        val updatedHeroes = playerActorState.dbPlayer.slgData.heroes + (updatedHero.heroId to updatedHero)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(heroes = updatedHeroes),
         )
-        slgCityManager.recalculatePower(player)
-        rankService.syncPlayerRank(player.dbPlayer)
+        slgCityManager.recalculatePower(playerActorState)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
         return SlgHeroUpgradeResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setHero(slgCityManager.toHeroProto(updatedHero))
-            .setAttrs(slgAttrTableManager.buildAttrPanel(player.dbPlayer))
+            .setAttrs(slgAttrTableManager.buildAttrPanel(playerActorState.dbPlayer))
             .build()
     }
 
     /*
      功能：使用传说英雄信物招募未拥有英雄或为已有英雄升星突破。
      */
-    suspend fun handleHeroStarUp(player: Player, slgHeroStarUpReq: SlgHeroStarUpReq): SlgHeroStarUpResp {
+    suspend fun handleHeroStarUp(playerActor: PlayerActor, slgHeroStarUpReq: SlgHeroStarUpReq): SlgHeroStarUpResp {
         // 1. 校验英雄配置与星级上限，计算招募或升星所需的信物数量并扣减
-        slgCityManager.ensureInitialized(player)
+        val playerActorState = playerActor.state
+        slgCityManager.ensureInitialized(playerActorState)
         if (SlgHeroConfigModule.getConfig(slgHeroStarUpReq.heroId) == null) {
             return SlgHeroStarUpResp.newBuilder().setCode(ErrorCode.SlgHeroNotFound).build()
         }
-        val existingHero = player.dbPlayer.slgData.heroes[slgHeroStarUpReq.heroId]
+        val existingHero = playerActorState.dbPlayer.slgData.heroes[slgHeroStarUpReq.heroId]
         val tokenCost = if (existingHero == null) {
             3L
         } else {
@@ -88,32 +91,33 @@ object SlgHeroManager : IService {
             }
             existingHero.star * 2L
         }
-        if (!itemService.costItems(player, mapOf(SlgConfigModule.ITEM_HERO_TOKEN to tokenCost))) {
+        if (!itemService.costItems(playerActorState, mapOf(SlgConfigModule.ITEM_HERO_TOKEN to tokenCost))) {
             return SlgHeroStarUpResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
         // 2. 新建或升星英雄并写入主档，刷新战力榜后返回最新英雄与属性面板
         val nextHero = existingHero?.copy(star = existingHero.star + 1)
             ?: SlgHeroData(heroId = slgHeroStarUpReq.heroId, level = 1, star = 1)
-        val updatedHeroes = player.dbPlayer.slgData.heroes + (nextHero.heroId to nextHero)
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(heroes = updatedHeroes),
+        val updatedHeroes = playerActorState.dbPlayer.slgData.heroes + (nextHero.heroId to nextHero)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(heroes = updatedHeroes),
         )
-        slgCityManager.recalculatePower(player)
-        rankService.syncPlayerRank(player.dbPlayer)
+        slgCityManager.recalculatePower(playerActorState)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
         return SlgHeroStarUpResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setHero(slgCityManager.toHeroProto(nextHero))
-            .setAttrs(slgAttrTableManager.buildAttrPanel(player.dbPlayer))
+            .setAttrs(slgAttrTableManager.buildAttrPanel(playerActorState.dbPlayer))
             .build()
     }
 
     /*
      功能：消耗英雄信物提升英雄主动大招或被动技能等级。
      */
-    suspend fun handleHeroSkillUp(player: Player, slgHeroSkillUpReq: SlgHeroSkillUpReq): SlgHeroSkillUpResp {
+    suspend fun handleHeroSkillUp(playerActor: PlayerActor, slgHeroSkillUpReq: SlgHeroSkillUpReq): SlgHeroSkillUpResp {
         // 1. 校验英雄存在性、技能槽位与等级上限，并扣除对应数量的英雄信物
-        slgCityManager.ensureInitialized(player)
-        val existingHero = player.dbPlayer.slgData.heroes[slgHeroSkillUpReq.heroId]
+        val playerActorState = playerActor.state
+        slgCityManager.ensureInitialized(playerActorState)
+        val existingHero = playerActorState.dbPlayer.slgData.heroes[slgHeroSkillUpReq.heroId]
             ?: return SlgHeroSkillUpResp.newBuilder().setCode(ErrorCode.SlgHeroNotFound).build()
         val currentSkillLevel = when (slgHeroSkillUpReq.skillSlot) {
             1 -> existingHero.activeSkillLv
@@ -123,7 +127,7 @@ object SlgHeroManager : IService {
         if (currentSkillLevel >= MAX_SKILL_LEVEL) {
             return SlgHeroSkillUpResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
-        if (!itemService.costItems(player, mapOf(SlgConfigModule.ITEM_HERO_TOKEN to currentSkillLevel.toLong()))) {
+        if (!itemService.costItems(playerActorState, mapOf(SlgConfigModule.ITEM_HERO_TOKEN to currentSkillLevel.toLong()))) {
             return SlgHeroSkillUpResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
         // 2. 提升目标技能等级、更新主档并同步战力与榜单后返回响应
@@ -132,31 +136,32 @@ object SlgHeroManager : IService {
         } else {
             existingHero.copy(passiveSkillLv = existingHero.passiveSkillLv + 1)
         }
-        val updatedHeroes = player.dbPlayer.slgData.heroes + (nextHero.heroId to nextHero)
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(heroes = updatedHeroes),
+        val updatedHeroes = playerActorState.dbPlayer.slgData.heroes + (nextHero.heroId to nextHero)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(heroes = updatedHeroes),
         )
-        slgCityManager.recalculatePower(player)
-        rankService.syncPlayerRank(player.dbPlayer)
+        slgCityManager.recalculatePower(playerActorState)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
         return SlgHeroSkillUpResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setHero(slgCityManager.toHeroProto(nextHero))
-            .setAttrs(slgAttrTableManager.buildAttrPanel(player.dbPlayer))
+            .setAttrs(slgAttrTableManager.buildAttrPanel(playerActorState.dbPlayer))
             .build()
     }
 
     /*
      功能：保存玩家的英雄带兵预设编队（支持 1~5 号槽位）。
      */
-    fun handleFormationSave(player: Player, slgFormationSaveReq: SlgFormationSaveReq): SlgFormationSaveResp {
+    fun handleFormationSave(playerActor: PlayerActor, slgFormationSaveReq: SlgFormationSaveReq): SlgFormationSaveResp {
         // 1. 校验槽位范围、出战英雄人数以及所有英雄均已拥有
-        slgCityManager.ensureInitialized(player)
+        val playerActorState = playerActor.state
+        slgCityManager.ensureInitialized(playerActorState)
         val formationPreset = slgFormationSaveReq.preset
         val slotIndex = formationPreset.slotIndex
         if (slotIndex !in 1..5 || formationPreset.heroIdsList.isEmpty() || formationPreset.heroIdsList.size > 3) {
             return SlgFormationSaveResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
-        val ownedHeroes = player.dbPlayer.slgData.heroes
+        val ownedHeroes = playerActorState.dbPlayer.slgData.heroes
         val distinctHeroes = formationPreset.heroIdsList.distinct()
         if (distinctHeroes.any { it !in ownedHeroes }) {
             return SlgFormationSaveResp.newBuilder().setCode(ErrorCode.SlgHeroNotFound).build()
@@ -169,9 +174,9 @@ object SlgHeroManager : IService {
             heroIds = distinctHeroes,
             unitId2CountMap = cleanUnits,
         )
-        val updatedFormations = player.dbPlayer.slgData.formations + (slotIndex to newFormation)
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(formations = updatedFormations),
+        val updatedFormations = playerActorState.dbPlayer.slgData.formations + (slotIndex to newFormation)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(formations = updatedFormations),
         )
         // 3. 组装按槽位排序的全部预设列表返回给客户端
         val responseBuilder = SlgFormationSaveResp.newBuilder().setCode(ErrorCode.ErrOk)
@@ -191,12 +196,12 @@ object SlgHeroManager : IService {
     /*
      功能：为参战英雄结算实战经验并自动升级。
      */
-    fun grantBattleExp(player: Player, heroIds: List<Int>, expGain: Int) {
+    fun grantBattleExp(playerActorState: PlayerActorState, heroIds: List<Int>, expGain: Int) {
         // 1. 遍历参战英雄逐一累加实战经验并触发升级
         if (expGain <= 0 || heroIds.isEmpty()) {
             return
         }
-        val updatedHeroes = player.dbPlayer.slgData.heroes.toMutableMap()
+        val updatedHeroes = playerActorState.dbPlayer.slgData.heroes.toMutableMap()
         var changed = false
         for (heroId in heroIds) {
             val heroData = updatedHeroes[heroId] ?: continue
@@ -208,23 +213,23 @@ object SlgHeroManager : IService {
         }
         // 2. 若任意英雄经验或等级变化则回写主档并重算战力
         if (changed) {
-            player.dbPlayer = player.dbPlayer.copy(
-                slgData = player.dbPlayer.slgData.copy(heroes = updatedHeroes),
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                slgData = playerActorState.dbPlayer.slgData.copy(heroes = updatedHeroes),
             )
-            slgCityManager.recalculatePower(player)
+            slgCityManager.recalculatePower(playerActorState)
         }
     }
 
     /*
      功能：计算编队内全部出征英雄的总带兵容量上限。
      */
-    fun calculateSquadLeadCapacity(player: Player, heroIds: List<Int>): Int {
+    fun calculateSquadLeadCapacity(playerActorState: PlayerActorState, heroIds: List<Int>): Int {
         var totalCapacity = 0
         for (heroId in heroIds) {
-            val heroData = player.dbPlayer.slgData.heroes[heroId] ?: continue
+            val heroData = playerActorState.dbPlayer.slgData.heroes[heroId] ?: continue
             totalCapacity += SlgHeroConfigModule.calcLeadCapacity(heroId, heroData.level, heroData.star)
         }
-        val warHallLevel = player.dbPlayer.slgData.buildings[14]?.level ?: 1
+        val warHallLevel = playerActorState.dbPlayer.slgData.buildings[14]?.level ?: 1
         totalCapacity += warHallLevel * 1000
         return totalCapacity.coerceAtLeast(2000)
     }

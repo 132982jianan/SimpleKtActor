@@ -1,6 +1,5 @@
 package game.game.modules.player.manager
 
-import game.game.modules.player.actor.PlayerActor
 import game.common.actor.ActorManagerService
 import game.common.constant.GameConstants
 import game.common.coroutine.Dispatcher
@@ -14,7 +13,7 @@ import game.game.modules.event.model.PlayerLoginAfterSyncEventData
 import game.game.modules.event.model.PlayerLoginEventData
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.player.actor.PlayerActorId
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActorState
 import game.rpc.proto.PlayerCheckDayAsk
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -70,11 +69,11 @@ object PlayerDailyResetManager : IGameTimeListener {
     }
 
     /** 在 PlayerActor 内调用。登录总是同步，在线检查仅在业务日期变化时执行。 */
-    suspend fun synchronize(player: Player, login: Boolean) {
+    suspend fun synchronize(playerActorState: PlayerActorState, login: Boolean) {
         // 1. 计算当前上海业务日并判定是否发生跨日或需要登录同步
         val now = GameClock.nowMillis()
         val day = Instant.ofEpochMilli(now).atZone(GameConstants.GAME_ZONE).toLocalDate().toKotlinLocalDate()
-        val previousSyncDay = player.dbPlayer.lastModuleSyncDay
+        val previousSyncDay = playerActorState.dbPlayer.lastModuleSyncDay
         val newDay = previousSyncDay == null || day > previousSyncDay
         if (!login && day == previousSyncDay) {
             return
@@ -86,10 +85,10 @@ object PlayerDailyResetManager : IGameTimeListener {
         } else {
             { _, _ -> }
         }
-        eventService.sendEventData(PlayerLoginEventData(player, newDay, now, day, login), onListenerFailure)
-        eventService.sendEventData(PlayerSyncModuleDataEventData(player, login, day), onListenerFailure)
-        eventService.sendEventData(PlayerLoginAfterSyncEventData(player, login), onListenerFailure)
+        eventService.sendEventData(PlayerLoginEventData(playerActorState, newDay, now, day, login), onListenerFailure)
+        eventService.sendEventData(PlayerSyncModuleDataEventData(playerActorState, login, day), onListenerFailure)
+        eventService.sendEventData(PlayerLoginAfterSyncEventData(playerActorState, login), onListenerFailure)
         // 3. 记录本次模块同步完成的业务日期
-        player.dbPlayer = player.dbPlayer.copy(lastModuleSyncDay = day)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(lastModuleSyncDay = day)
     }
 }

@@ -10,7 +10,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.event.model.PlayerLoginAfterSyncEventData
 import game.game.modules.event.model.PlayerLoginEventData
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.session.SessionService
 import game.proto.MsgId
 import game.proto.PlayerDayChangedPush
@@ -33,22 +33,21 @@ object PlayerSyncManager : IService {
         eventService.register(PlayerLoginAfterSyncEventData::class.java, this, ::onPlayerLoginAfterSync)
     }
 
-    private suspend fun onPlayerLogin(event: PlayerLoginEventData) {
-        if (!event.login) {
-            val push = PlayerDayChangedPush.newBuilder()
-                .setServerTime(event.now)
-                .setPlayer(event.player.dbPlayer.toBrief(online = true))
+    private suspend fun onPlayerLogin(playerLoginEventData: PlayerLoginEventData) {
+        if (!playerLoginEventData.login) {
+            val playerDayChangedPush = PlayerDayChangedPush.newBuilder()
+                .setServerTime(playerLoginEventData.now)
+                .setPlayer(playerLoginEventData.playerActorState.dbPlayer.toBrief(online = true))
                 .build()
-            postToClient(event.player, push)
+            postToClient(playerLoginEventData.playerActorState, playerDayChangedPush)
         }
     }
 
-    private suspend fun onPlayerLoginAfterSync(event: PlayerLoginAfterSyncEventData) {
-        if (!event.login) {
-            postCenterUpdatePlayerBrief(event.player.dbPlayer, online = true)
+    private suspend fun onPlayerLoginAfterSync(playerLoginAfterSyncEventData: PlayerLoginAfterSyncEventData) {
+        if (!playerLoginAfterSyncEventData.login) {
+            postCenterUpdatePlayerBrief(playerLoginAfterSyncEventData.playerActorState.dbPlayer, online = true)
         }
     }
-
 
     /*
      功能：将玩家简要资料和在线状态同步给 Center。
@@ -66,11 +65,11 @@ object PlayerSyncManager : IService {
     /*
      功能：向当前客户端推送最新的玩家资料与资产。
      */
-    fun postPlayerInfoSync(player: Player) {
+    fun postPlayerInfoSync(playerActorState: PlayerActorState) {
         postToClient(
-            player,
+            playerActorState,
             PlayerInfoPush.newBuilder()
-                .setPlayer(player.dbPlayer.toBrief(online = true))
+                .setPlayer(playerActorState.dbPlayer.toBrief(online = true))
                 .build(),
         )
     }
@@ -78,21 +77,21 @@ object PlayerSyncManager : IService {
     /*
      功能：将业务响应或推送发送给玩家当前绑定的客户端连接。
      */
-    fun postToClient(player: Player, message: Message) {
-        postBytesToClient(player, ClientMsgProtocol.resolveOutboundMsgId(message), message.toByteString())
+    fun postToClient(playerActorState: PlayerActorState, message: Message) {
+        postBytesToClient(playerActorState, ClientMsgProtocol.resolveOutboundMsgId(message), message.toByteString())
     }
 
     /*
      功能：将已编码的跨节点消息按原协议号转发给客户端。
      */
-    fun postBytesToClient(player: Player, msgId: MsgId, body: ByteString) {
+    fun postBytesToClient(playerActorState: PlayerActorState, msgId: MsgId, body: ByteString) {
         sessionService.postSessionActorPush(
             SessionPushAsk.newBuilder()
-                .setSessionId(player.sessionId)
+                .setSessionId(playerActorState.sessionId)
                 .setMsgId(msgId)
                 .setBody(body)
-                .setAccountId(player.dbPlayer.accountId)
-                .setPlayerId(player.playerId)
+                .setAccountId(playerActorState.dbPlayer.accountId)
+                .setPlayerId(playerActorState.playerId)
                 .build(),
         )
     }

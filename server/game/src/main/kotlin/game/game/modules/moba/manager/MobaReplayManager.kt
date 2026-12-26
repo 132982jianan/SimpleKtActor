@@ -4,7 +4,7 @@ import game.common.modules.moba.MobaReplayArchiveService
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ErrorCode
 import game.proto.MobaEndReason
 import game.proto.MobaReplayListResp
@@ -27,13 +27,14 @@ object MobaReplayManager : IService {
     /*
      功能：查询本人最近 72 逻辑小时内的全部英雄峡谷对局摘要列表。
      */
-    suspend fun handleReplayList(player: Player) {
-        val replayDocuments = mobaReplayArchiveService.listForPlayer(player.playerId)
+    suspend fun handleReplayList(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val replayDocuments = mobaReplayArchiveService.listForPlayer(playerActorState.playerId)
         val summaries = replayDocuments.map { replayDocument ->
-            mobaProtoManager.buildReplaySummary(replayDocument, player.playerId)
+            mobaProtoManager.buildReplaySummary(replayDocument, playerActorState.playerId)
         }
         playerService.postToClient(
-            player,
+            playerActorState,
             MobaReplayListResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .addAllReplays(summaries)
@@ -44,12 +45,13 @@ object MobaReplayManager : IService {
     /*
      功能：校验参与者身份与 72 小时有效期后，解压并返回指定回放的开局快照与全量稀疏帧流。
      */
-    suspend fun handleReplayPlay(player: Player, mobaReplayPlayReq: MobaReplayPlayReq) {
+    suspend fun handleReplayPlay(playerActor: PlayerActor, mobaReplayPlayReq: MobaReplayPlayReq) {
         // 1. 按玩家权限与 72 小时有效期查询回放文档
-        val replayDocument = mobaReplayArchiveService.findForPlayer(player.playerId, mobaReplayPlayReq.replayId)
+        val playerActorState = playerActor.state
+        val replayDocument = mobaReplayArchiveService.findForPlayer(playerActorState.playerId, mobaReplayPlayReq.replayId)
         if (replayDocument == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MobaReplayPlayResp.newBuilder().setCode(ErrorCode.MobaReplayUnavailable).build(),
             )
             return
@@ -70,6 +72,6 @@ object MobaReplayManager : IService {
             .addAllSparseFrames(sparseFrames)
             .build()
         // 3. 推送回放详情给客户端
-        playerService.postToClient(player, mobaReplayPlayResp)
+        playerService.postToClient(playerActorState, mobaReplayPlayResp)
     }
 }

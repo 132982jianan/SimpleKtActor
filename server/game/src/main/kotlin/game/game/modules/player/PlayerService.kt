@@ -23,7 +23,7 @@ import game.game.modules.player.manager.PlayerOfflineManager
 import game.game.modules.player.manager.PlayerSaveManager
 import game.game.modules.player.manager.PlayerSyncManager
 import game.game.modules.player.actor.PlayerActor
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.MsgId
 import game.rpc.proto.GameAuctionSellerPayoutAnswer
 import game.rpc.proto.GameAuctionSellerPayoutAsk
@@ -333,22 +333,32 @@ object PlayerService : IService {
     /*
      功能：向当前客户端推送最新的玩家资料与资产。
      */
-    fun postPlayerInfoSync(player: Player) {
-        playerSyncManager.postPlayerInfoSync(player)
+    fun postPlayerInfoSync(playerActorState: PlayerActorState) {
+        playerSyncManager.postPlayerInfoSync(playerActorState)
     }
 
     /*
      功能：将业务响应或推送发送给玩家当前绑定的客户端连接。
      */
-    fun postToClient(player: Player, message: Message) {
-        playerSyncManager.postToClient(player, message)
+    fun postToClient(playerActorState: PlayerActorState, message: Message) {
+        playerSyncManager.postToClient(playerActorState, message)
     }
 
     /*
      功能：将已编码的跨节点消息按原协议号转发给客户端。
      */
-    fun postBytesToClient(player: Player, msgId: MsgId, body: ByteString) {
-        playerSyncManager.postBytesToClient(player, msgId, body)
+    fun postBytesToClient(playerActorState: PlayerActorState, msgId: MsgId, body: ByteString) {
+        playerSyncManager.postBytesToClient(playerActorState, msgId, body)
+    }
+
+    /*
+     功能：在 PlayerActor 邮箱内将跨节点推送消息转发至当前绑定的客户端连接。
+     */
+    fun handleForwardPush(playerActor: PlayerActor, gamePushPlayerAsk: GamePushPlayerAsk) {
+        if (!playerActor.hasState()) {
+            return
+        }
+        postBytesToClient(playerActor.state, gamePushPlayerAsk.msgId, gamePushPlayerAsk.body)
     }
 
     /*
@@ -372,23 +382,30 @@ object PlayerService : IService {
     /*
      功能：检查在线玩家业务日期是否跨天并触发跨日模块数据同步。
      */
-    suspend fun checkPlayerDay(player: Player) {
-        playerDailyResetManager.synchronize(player, login = false)
+    suspend fun checkPlayerDay(playerActor: PlayerActor) {
+        if (!playerActor.hasState()) {
+            return
+        }
+        playerDailyResetManager.synchronize(playerActor.state, login = false)
     }
 
     /*
      功能：在玩家邮箱内执行心跳检测，按分钟节流发布 PlayerMinuteHeartbeatEventData（参考 SLM heartbeatMinute）。
      */
-    suspend fun handlePlayerHeartbeat(player: Player) {
+    suspend fun handlePlayerHeartbeat(playerActor: PlayerActor) {
+        if (!playerActor.hasState()) {
+            return
+        }
+        val playerActorState = playerActor.state
         val nowMillis = GameClock.nowMillis()
-        val nextBeat = player.nextMinuteHeartbeatMillis
+        val nextBeat = playerActorState.nextMinuteHeartbeatMillis
         val due = nextBeat <= nowMillis || nextBeat - nowMillis > MINUTE_HEARTBEAT_INTERVAL_MILLIS
         if (!due) {
             return
         }
-        player.nextMinuteHeartbeatMillis = nowMillis + MINUTE_HEARTBEAT_INTERVAL_MILLIS
-        eventService.sendEventData(PlayerMinuteHeartbeatEventData(player, nowMillis)) { listenerClass, exception ->
-            logger.error(exception) { "玩家分钟级心跳监听异常: playerId=${player.playerId}, listener=${listenerClass.name}" }
+        playerActorState.nextMinuteHeartbeatMillis = nowMillis + MINUTE_HEARTBEAT_INTERVAL_MILLIS
+        eventService.sendEventData(PlayerMinuteHeartbeatEventData(playerActorState, nowMillis)) { listenerClass, exception ->
+            logger.error(exception) { "玩家分钟级心跳监听异常: playerId=${playerActorState.playerId}, listener=${listenerClass.name}" }
         }
     }
 
@@ -400,27 +417,38 @@ object PlayerService : IService {
         if (!playerActor.hasState()) {
             return
         }
-        val player = playerActor.state.player
-        if (player.sessionId != playerClientMsgAsk.sessionId) {
+        val playerActorState = playerActor.state
+        if (playerActorState.sessionId != playerClientMsgAsk.sessionId) {
             return
         }
-        val handler = playerRequestRegistry.find<Player>(playerClientMsgAsk.msgId)
+        val handler = playerRequestRegistry.find<PlayerActor>(playerClientMsgAsk.msgId)
         if (handler == null) {
-            logger.warn { "未注册的玩家请求：playerId=${player.playerId}, msgId=${playerClientMsgAsk.msgIdValue}" }
+            logger.warn { "未注册的玩家请求：playerId=${playerActorState.playerId}, msgId=${playerClientMsgAsk.msgIdValue}" }
             return
         }
 
         // 2. 分发执行请求，若反序列化失败则回发非法请求错误响应
-        if (!handler.dispatchPlayerRequest(player, playerClientMsgAsk.body, player.dbPlayer.accountId, player.playerId)) {
-            val reply = ClientMsgProtocol.buildInvalidRequestReply(playerClientMsgAsk.msgId, remainBeans = player.dbPlayer.beans)
-            postBytesToClient(player, reply.msgId, reply.body)
+        if (!handler.dispatchPlayerRequest(playerActor, playerClientMsgAsk.body, playerActorState.dbPlayer.accountId, playerActorState.playerId)) {
+            val reply = ClientMsgProtocol.buildInvalidRequestReply(playerClientMsgAsk.msgId, remainBeans = playerActorState.dbPlayer.beans)
+            postBytesToClient(playerActorState, reply.msgId, reply.body)
         }
     }
+
     /*
      功能：在玩家自己的邮箱内检查主档变更并执行定时存盘。
      */
-    suspend fun saveChangedProfile(player: Player) {
-        playerSaveManager.saveChangedProfile(player)
+    suspend fun saveChangedProfile(playerActor: PlayerActor) {
+        if (!playerActor.hasState()) {
+            return
+        }
+        playerSaveManager.saveChangedProfile(playerActor.state)
+    }
+
+    /*
+     功能：检查并持久化已变更的玩家状态主档。
+     */
+    suspend fun saveChangedProfile(playerActorState: PlayerActorState) {
+        playerSaveManager.saveChangedProfile(playerActorState)
     }
 
     /*

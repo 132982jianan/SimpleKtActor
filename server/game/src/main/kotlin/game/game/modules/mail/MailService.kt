@@ -6,7 +6,7 @@ import game.common.service.SingletonFactory
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.mail.manager.MailClaimManager
 import game.game.modules.mail.manager.MailGatewayManager
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.proto.MailClaimReq
 import game.proto.MailDeleteReq
 import game.proto.MailLockReq
@@ -32,7 +32,7 @@ object MailService : IService {
 
     private suspend fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
         if (playerSyncModuleDataEventData.login) {
-            mailGatewayManager.syncSummaryOnLogin(playerSyncModuleDataEventData.player)
+            mailGatewayManager.syncSummaryOnLogin(playerSyncModuleDataEventData.playerActorState)
         }
     }
 
@@ -46,42 +46,42 @@ object MailService : IService {
     /*
      功能：处理客户端查询个人收件箱邮件列表请求。
      */
-    suspend fun handleMailList(player: Player) {
-        mailGatewayManager.handleMailList(player)
+    suspend fun handleMailList(playerActor: PlayerActor) {
+        mailGatewayManager.handleMailList(playerActor)
     }
 
     /*
      功能：处理客户端标记邮件已读请求。
      */
-    suspend fun handleMailRead(player: Player, mailReadReq: MailReadReq) {
-        mailGatewayManager.handleMailRead(player, mailReadReq)
+    suspend fun handleMailRead(playerActor: PlayerActor, mailReadReq: MailReadReq) {
+        mailGatewayManager.handleMailRead(playerActor, mailReadReq)
     }
 
     /*
      功能：处理客户端切换邮件锁定/解锁状态请求。
      */
-    suspend fun handleMailLock(player: Player, mailLockReq: MailLockReq) {
-        mailGatewayManager.handleMailLock(player, mailLockReq)
+    suspend fun handleMailLock(playerActor: PlayerActor, mailLockReq: MailLockReq) {
+        mailGatewayManager.handleMailLock(playerActor, mailLockReq)
     }
 
     /*
      功能：处理客户端切换邮件收藏星标状态请求。
      */
-    suspend fun handleMailMark(player: Player, mailMarkReq: MailMarkReq) {
-        mailGatewayManager.handleMailMark(player, mailMarkReq)
+    suspend fun handleMailMark(playerActor: PlayerActor, mailMarkReq: MailMarkReq) {
+        mailGatewayManager.handleMailMark(playerActor, mailMarkReq)
     }
 
     /*
      功能：处理客户端单封或一键领取邮件附件请求。
      */
-    suspend fun handleMailClaim(player: Player, mailClaimReq: MailClaimReq) {
-        mailClaimManager.handleMailClaim(player, mailClaimReq)
+    suspend fun handleMailClaim(playerActor: PlayerActor, mailClaimReq: MailClaimReq) {
+        mailClaimManager.handleMailClaim(playerActor, mailClaimReq)
     }
 
     /*
      功能：处理客户端单删或一键删除邮件请求。
      */
-    suspend fun handleMailDelete(player: Player, mailDeleteReq: MailDeleteReq) {
-        mailGatewayManager.handleMailDelete(player, mailDeleteReq)
+    suspend fun handleMailDelete(playerActor: PlayerActor, mailDeleteReq: MailDeleteReq) {
+        mailGatewayManager.handleMailDelete(playerActor, mailDeleteReq)
     }
 }

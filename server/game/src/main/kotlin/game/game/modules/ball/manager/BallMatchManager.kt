@@ -11,7 +11,6 @@ import game.common.time.GameClock
 import game.game.modules.item.ItemService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.actor.PlayerActor
-import game.game.modules.player.model.Player
 import game.game.modules.rank.RankService
 import game.proto.BallMatchCancelResp
 import game.proto.BallMatchStartReq
@@ -45,14 +44,15 @@ object BallMatchManager : IService {
     /*
      功能：查询已开放的球球场次列表、实时排队/在玩人数、今日免费领奖次数与质量加成券持有状态。
      */
-    suspend fun handleTierList(player: Player) {
+    suspend fun handleTierList(playerActor: PlayerActor) {
         // 1. 查询 Center 各球球场次实时排队/在玩人数，并计算玩家今日免费领奖已用次数
+        val playerActorState = playerActor.state
         val centerBallTierStatsAnswer = Cluster.callCenter { stub ->
             stub.ballTierStats(CenterBallTierStatsAsk.getDefaultInstance())
         }
         val today = GameClock.today()
-        val usedToday = if (player.dbPlayer.ballFreeRewardDay == today) {
-            player.dbPlayer.ballFreeRewardCount
+        val usedToday = if (playerActorState.dbPlayer.ballFreeRewardDay == today) {
+            playerActorState.dbPlayer.ballFreeRewardCount
         } else {
             0
         }
@@ -61,8 +61,8 @@ object BallMatchManager : IService {
             .setCode(ErrorCode.ErrOk)
             .setFreeRewardUsedToday(usedToday)
             .setFreeRewardDailyLimit(BallConfigModule.freeDailyRewardLimit)
-            .setPendingBallBoostMass(player.dbPlayer.pendingBallBoostMass)
-            .setBoostVoucherCount(itemService.getItemCount(player, BallConfigModule.BOOST_VOUCHER_ITEM_ID))
+            .setPendingBallBoostMass(playerActorState.dbPlayer.pendingBallBoostMass)
+            .setBoostVoucherCount(itemService.getItemCount(playerActorState, BallConfigModule.BOOST_VOUCHER_ITEM_ID))
 
         for (tierConfig in BallConfigModule.enabledTierList) {
             val rewardDescription = when (tierConfig.tierId) {
@@ -86,58 +86,59 @@ object BallMatchManager : IService {
             )
         }
         // 3. 下发球球场次列表响应给客户端
-        playerService.postToClient(player, ballTierListRespBuilder.build())
+        playerService.postToClient(playerActorState, ballTierListRespBuilder.build())
     }
 
     /*
      功能：串行校验六玩法互斥、余额与质量加成券，无锁预扣门票豆与加成后向 Center 发起球球匹配，失败自动原地全额回滚。
      */
-    suspend fun handleMatchStart(player: Player, ballMatchStartReq: BallMatchStartReq) {
+    suspend fun handleMatchStart(playerActor: PlayerActor, ballMatchStartReq: BallMatchStartReq) {
         // 1. 校验场次配置、玩法互斥锁及最低入场豆子门槛
+        val playerActorState = playerActor.state
         val tierConfig = BallConfigModule.getEnabledTier(ballMatchStartReq.tierId)
         if (tierConfig == null) {
-            playerService.postToClient(player, BallMatchStartResp.newBuilder().setCode(ErrorCode.BallTierNotFound).build())
+            playerService.postToClient(playerActorState, BallMatchStartResp.newBuilder().setCode(ErrorCode.BallTierNotFound).build())
             return
         }
-        if (player.activeGameType != GameType.GameUnknown || player.roomId != null) {
-            playerService.postToClient(player, BallMatchStartResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
+        if (playerActorState.activeGameType != GameType.GameUnknown || playerActorState.roomId != null) {
+            playerService.postToClient(playerActorState, BallMatchStartResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build())
             return
         }
-        if (player.isInAnyMatchQueue) {
-            playerService.postToClient(player, BallMatchStartResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
+        if (playerActorState.isInAnyMatchQueue) {
+            playerService.postToClient(playerActorState, BallMatchStartResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build())
             return
         }
-        if (player.dbPlayer.beans < tierConfig.minBeans || player.dbPlayer.beans < tierConfig.entryBeans) {
-            playerService.postToClient(player, BallMatchStartResp.newBuilder().setCode(ErrorCode.BeanNotEnough).build())
+        if (playerActorState.dbPlayer.beans < tierConfig.minBeans || playerActorState.dbPlayer.beans < tierConfig.entryBeans) {
+            playerService.postToClient(playerActorState, BallMatchStartResp.newBuilder().setCode(ErrorCode.BeanNotEnough).build())
             return
         }
 
         // 2. 预扣开局质量加成券与门票豆，并登记本地球球匹配态
         // 处理开局质量加成：若已提前在背包激活则自动带入；若未激活但勾选了 useBoostVoucher 且背包有券，则现场消耗 1 张券
-        var boostMass = player.dbPlayer.pendingBallBoostMass
+        var boostMass = playerActorState.dbPlayer.pendingBallBoostMass
         var consumedFromBag = false
         if (boostMass <= 0 && ballMatchStartReq.useBoostVoucher) {
             val voucherConfig = ItemConfigModule.getItemConfig(BallConfigModule.BOOST_VOUCHER_ITEM_ID)
-            if (voucherConfig != null && itemService.costItems(player, mapOf(BallConfigModule.BOOST_VOUCHER_ITEM_ID to 1L))) {
+            if (voucherConfig != null && itemService.costItems(playerActorState, mapOf(BallConfigModule.BOOST_VOUCHER_ITEM_ID to 1L))) {
                 boostMass = voucherConfig.effectParam1.toInt()
                 consumedFromBag = true
             }
         } else if (boostMass > 0) {
-            player.dbPlayer = player.dbPlayer.copy(pendingBallBoostMass = 0)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(pendingBallBoostMass = 0)
         }
 
         val entryBeans = tierConfig.entryBeans
         if (entryBeans > 0L) {
-            itemService.costItems(player, mapOf(ItemConfigModule.ITEM_BEANS to entryBeans))
+            itemService.costItems(playerActorState, mapOf(ItemConfigModule.ITEM_BEANS to entryBeans))
         }
-        player.matchingGameType = GameType.GameBall
-        player.matchingTierId = tierConfig.tierId
+        playerActorState.matchingGameType = GameType.GameBall
+        playerActorState.matchingTierId = tierConfig.tierId
 
         // 3. 请求 Center 加入球球匹配队列，失败时全额回滚门票豆与质量加成
         val centerBallMatchStartAnswer = Cluster.callCenter { stub ->
             stub.ballMatchStart(
                 CenterBallMatchStartAsk.newBuilder()
-                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setBrief(playerActorState.dbPlayer.toBrief(online = true))
                     .setGameNodeId(NodeContext.selfNodeIdValue)
                     .setTierId(tierConfig.tierId)
                     .setBoostMass(boostMass)
@@ -148,73 +149,74 @@ object BallMatchManager : IService {
 
         if (centerBallMatchStartAnswer == null || !centerBallMatchStartAnswer.hasResponse() || centerBallMatchStartAnswer.response.code != ErrorCode.ErrOk) {
             // 远端校验失败或超时：立即原地全额回滚门票豆与质量加成
-            player.matchingGameType = GameType.GameUnknown
-            player.matchingTierId = 0
+            playerActorState.matchingGameType = GameType.GameUnknown
+            playerActorState.matchingTierId = 0
             if (entryBeans > 0L) {
-                itemService.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to entryBeans))
+                itemService.addItems(playerActorState, mapOf(ItemConfigModule.ITEM_BEANS to entryBeans))
             }
             if (consumedFromBag) {
-                itemService.addItems(player, mapOf(BallConfigModule.BOOST_VOUCHER_ITEM_ID to 1L))
+                itemService.addItems(playerActorState, mapOf(BallConfigModule.BOOST_VOUCHER_ITEM_ID to 1L))
             } else if (boostMass > 0) {
-                itemService.restorePendingBallBoost(player, boostMass)
+                itemService.restorePendingBallBoost(playerActorState, boostMass)
             }
             val failBallMatchStartResp = centerBallMatchStartAnswer?.response
                 ?: BallMatchStartResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-            playerService.postToClient(player, failBallMatchStartResp)
+            playerService.postToClient(playerActorState, failBallMatchStartResp)
             return
         }
 
         // 4. 入队成功后同步资产、排行榜并返回匹配响应
         if (entryBeans > 0L || boostMass > 0) {
-            playerService.postPlayerInfoSync(player)
-            playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+            playerService.postPlayerInfoSync(playerActorState)
+            playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
             if (entryBeans > 0L) {
-                rankService.syncPlayerRank(player.dbPlayer)
+                rankService.syncPlayerRank(playerActorState.dbPlayer)
             }
         }
-        playerService.postToClient(player, centerBallMatchStartAnswer.response)
+        playerService.postToClient(playerActorState, centerBallMatchStartAnswer.response)
     }
 
     /*
      功能：向 Center 申请取消球球匹配，仅在 Center 确认移出队列后全额退回门票豆与开局质量加成。
      */
-    suspend fun handleMatchCancel(player: Player) {
+    suspend fun handleMatchCancel(playerActor: PlayerActor) {
         // 1. 校验玩家当前处于球球匹配队列中
-        if (player.matchingGameType != GameType.GameBall) {
-            playerService.postToClient(player, BallMatchCancelResp.newBuilder().setCode(ErrorCode.MatchNotInQueue).build())
+        val playerActorState = playerActor.state
+        if (playerActorState.matchingGameType != GameType.GameBall) {
+            playerService.postToClient(playerActorState, BallMatchCancelResp.newBuilder().setCode(ErrorCode.MatchNotInQueue).build())
             return
         }
         // 2. 请求 Center 执行退队操作
         val centerBallMatchCancelAnswer = Cluster.callCenter { stub ->
             stub.ballMatchCancel(
                 CenterBallMatchCancelAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
         if (centerBallMatchCancelAnswer == null) {
-            playerService.postToClient(player, BallMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
+            playerService.postToClient(playerActorState, BallMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build())
             return
         }
         // 3. 确认移出队列后清理本地匹配态、退回门票豆与加成并下发响应
         if (centerBallMatchCancelAnswer.removed) {
-            player.matchingGameType = GameType.GameUnknown
-            player.matchingTierId = 0
+            playerActorState.matchingGameType = GameType.GameUnknown
+            playerActorState.matchingTierId = 0
             if (centerBallMatchCancelAnswer.refundBeans > 0L) {
-                itemService.addItems(player, mapOf(ItemConfigModule.ITEM_BEANS to centerBallMatchCancelAnswer.refundBeans))
+                itemService.addItems(playerActorState, mapOf(ItemConfigModule.ITEM_BEANS to centerBallMatchCancelAnswer.refundBeans))
             }
             if (centerBallMatchCancelAnswer.refundBoost > 0) {
-                itemService.restorePendingBallBoost(player, centerBallMatchCancelAnswer.refundBoost)
+                itemService.restorePendingBallBoost(playerActorState, centerBallMatchCancelAnswer.refundBoost)
             }
             if (centerBallMatchCancelAnswer.refundBeans > 0L || centerBallMatchCancelAnswer.refundBoost > 0) {
-                playerService.postPlayerInfoSync(player)
-                playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+                playerService.postPlayerInfoSync(playerActorState)
+                playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
                 if (centerBallMatchCancelAnswer.refundBeans > 0L) {
-                    rankService.syncPlayerRank(player.dbPlayer)
+                    rankService.syncPlayerRank(playerActorState.dbPlayer)
                 }
             }
             playerService.postToClient(
-                player,
+                playerActorState,
                 BallMatchCancelResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
                     .setRefundedBeans(centerBallMatchCancelAnswer.refundBeans)
@@ -222,7 +224,7 @@ object BallMatchManager : IService {
             )
         } else {
             playerService.postToClient(
-                player,
+                playerActorState,
                 BallMatchCancelResp.newBuilder().setCode(centerBallMatchCancelAnswer.code).build(),
             )
         }
@@ -236,16 +238,16 @@ object BallMatchManager : IService {
         if (!playerActor.hasState()) {
             return
         }
-        val player = playerActor.state.player
-        player.matchingGameType = GameType.GameUnknown
-        player.matchingTierId = 0
-        player.activeGameType = GameType.GameBall
-        player.roomId = gameBallMatchSuccessAsk.roomId
-        player.roomNodeId = NodeId(gameBallMatchSuccessAsk.roomNodeId)
+        val playerActorState = playerActor.state
+        playerActorState.matchingGameType = GameType.GameUnknown
+        playerActorState.matchingTierId = 0
+        playerActorState.activeGameType = GameType.GameBall
+        playerActorState.roomId = gameBallMatchSuccessAsk.roomId
+        playerActorState.roomNodeId = NodeId(gameBallMatchSuccessAsk.roomNodeId)
 
         // 2. 向客户端推送球球匹配成功通知
         playerService.postToClient(
-            player,
+            playerActorState,
             BallMatchSuccessPush.newBuilder()
                 .setRoomId(gameBallMatchSuccessAsk.roomId)
                 .setTierId(gameBallMatchSuccessAsk.tierId)
@@ -255,7 +257,7 @@ object BallMatchManager : IService {
                 .build(),
         )
         logger.debug {
-            "球球匹配成功绑定房间: playerId=${player.playerId}, roomId=${gameBallMatchSuccessAsk.roomId}, roomNodeId=${gameBallMatchSuccessAsk.roomNodeId}"
+            "球球匹配成功绑定房间: playerId=${playerActorState.playerId}, roomId=${gameBallMatchSuccessAsk.roomId}, roomNodeId=${gameBallMatchSuccessAsk.roomNodeId}"
         }
     }
 }

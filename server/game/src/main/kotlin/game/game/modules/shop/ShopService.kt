@@ -1,19 +1,19 @@
 package game.game.modules.shop
 
 import game.common.modules.event.EventService
+import game.common.modules.shop.config.ShopConfigModule
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.item.ItemService
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
-import game.common.modules.shop.config.ShopConfigModule
 import game.game.modules.shop.manager.ShopManager
+import game.game.modules.shop.manager.ShopProtoManager
 import game.proto.ErrorCode
 import game.proto.ShopBuyReq
-import game.game.modules.shop.manager.ShopProtoManager
 
 /*
  功能：商城领域入口服务，处理玩家货架同步、商品列表查询及购买发奖与资产同步。
@@ -37,58 +37,61 @@ object ShopService : IService {
     }
 
     private fun onPlayerSyncModuleData(syncEvent: PlayerSyncModuleDataEventData) {
+        val playerActorState = syncEvent.playerActorState
         val playerShopShelf = shopProtoManager.toPlayerShopShelf(
-            syncEvent.player.dbPlayer, syncEvent.day.toString(), ShopConfigModule.shopId2ShopConfigMap.values,
+            playerActorState.dbPlayer, syncEvent.day.toString(), ShopConfigModule.shopId2ShopConfigMap.values,
         )
         val shopShelfPush = shopProtoManager.toShopShelfPush(playerShopShelf)
-        playerService.postToClient(syncEvent.player, shopShelfPush)
+        playerService.postToClient(playerActorState, shopShelfPush)
     }
 
     /*
      功能：构建当前营业日的商城货架列表并返回给玩家。
      */
-    fun handleShopList(player: Player) {
+    fun handleShopList(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
         val playerShopShelf = shopProtoManager.toPlayerShopShelf(
-            player.dbPlayer, GameClock.today().toString(), ShopConfigModule.shopId2ShopConfigMap.values,
+            playerActorState.dbPlayer, GameClock.today().toString(), ShopConfigModule.shopId2ShopConfigMap.values,
         )
         val shopListResponse = shopProtoManager.toShopListResponse(playerShopShelf)
-        playerService.postToClient(player, shopListResponse)
+        playerService.postToClient(playerActorState, shopListResponse)
     }
 
     /*
      功能：处理玩家商城购买请求，发放对应奖励物品并同步资产、货架与排行榜。
      */
-    suspend fun handleShopBuy(player: Player, shopBuyRequest: ShopBuyReq) {
+    suspend fun handleShopBuy(playerActor: PlayerActor, shopBuyRequest: ShopBuyReq) {
         // 1. 采样当前营业日与商品配置并执行限购校验与欢乐豆发放
+        val playerActorState = playerActor.state
         val businessDay = GameClock.today().toString()
         val shopId2ShopConfigMap = ShopConfigModule.shopId2ShopConfigMap
-        val beansBeforePurchase = player.dbPlayer.beans
-        val purchaseCode = shopManager.handleShopBuy(player, shopBuyRequest, businessDay, shopId2ShopConfigMap)
+        val beansBeforePurchase = playerActorState.dbPlayer.beans
+        val purchaseCode = shopManager.handleShopBuy(playerActorState, shopBuyRequest, businessDay, shopId2ShopConfigMap)
         // 2. 若购买成功且商品附带道具奖励，则发放对应物品至背包
         val shopConfig = shopId2ShopConfigMap[shopBuyRequest.shopId]
         var addedItemId = 0
         var addedItemCount = 0L
         if (purchaseCode == ErrorCode.ErrOk && shopConfig != null && shopConfig.rewardItemId > 0 && shopConfig.rewardItemCount > 0L) {
-            itemService.addItems(player, mapOf(shopConfig.rewardItemId to shopConfig.rewardItemCount))
+            itemService.addItems(playerActorState, mapOf(shopConfig.rewardItemId to shopConfig.rewardItemCount))
             addedItemId = shopConfig.rewardItemId
             addedItemCount = shopConfig.rewardItemCount
         }
         // 3. 组装最新货架与购买结果响应，并同步玩家资产、Center 摘要及排行榜
-        val playerShopShelf = shopProtoManager.toPlayerShopShelf(player.dbPlayer, businessDay, shopId2ShopConfigMap.values)
+        val playerShopShelf = shopProtoManager.toPlayerShopShelf(playerActorState.dbPlayer, businessDay, shopId2ShopConfigMap.values)
         val shopBuyResponse = shopProtoManager.toShopBuyResponse(
             purchaseCode,
-            player.dbPlayer.beans - beansBeforePurchase,
+            playerActorState.dbPlayer.beans - beansBeforePurchase,
             playerShopShelf,
             addedItemId,
             addedItemCount,
         )
         if (shopBuyResponse.code == ErrorCode.ErrOk) {
-            playerService.postPlayerInfoSync(player)
-            playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+            playerService.postPlayerInfoSync(playerActorState)
+            playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
         }
-        playerService.postToClient(player, shopBuyResponse)
+        playerService.postToClient(playerActorState, shopBuyResponse)
         if (shopBuyResponse.code == ErrorCode.ErrOk) {
-            rankService.syncPlayerRank(player.dbPlayer)
+            rankService.syncPlayerRank(playerActorState.dbPlayer)
         }
     }
 }

@@ -135,23 +135,19 @@ class PlayerActorHandler : IActorHandler {
 
             //功能：（Game.PlayerDailyResetManager -> Game.PlayerActor）检查自然零点或 GM 调时后的玩家业务日。
             protoRequest<PlayerCheckDayAsk, PlayerCheckDayAnswer> { actor ->
-                if (actor.hasState()) {
-                    playerService.checkPlayerDay(actor.state.player)
-                }
+                playerService.checkPlayerDay(actor)
                 PlayerCheckDayAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.SessionActor / Game.AccountActor -> Game.PlayerActor）转发客户端心跳，在玩家邮箱内驱动分钟级心跳检测。
             protoRequest<PlayerHeartbeatAsk, PlayerHeartbeatAnswer> { actor ->
-                if (actor.hasState()) {
-                    playerService.handlePlayerHeartbeat(actor.state.player)
-                }
+                playerService.handlePlayerHeartbeat(actor)
                 PlayerHeartbeatAnswer.newBuilder().setOk(true).build()
             }
 
             //功能：（Game.PlayerSaveManager -> Game.PlayerActor）在玩家邮箱内保存自上次成功存盘以来的档案变更。
             protoRequest<PlayerSaveProfileAsk, PlayerSaveProfileAnswer> { actor ->
-                playerService.saveChangedProfile(actor.state.player)
+                playerService.saveChangedProfile(actor)
                 PlayerSaveProfileAnswer.newBuilder().setOk(true).build()
             }
 
@@ -163,9 +159,7 @@ class PlayerActorHandler : IActorHandler {
 
             //功能：（Center.ChatActor、Center.FriendActor、Center.GuildActor 或 Room 各玩法 Actor -> Game.PlayerActor）通过玩家绑定的本地会话向客户端转发指定消息。
             protoRequest<GamePushPlayerAsk, GamePushPlayerAnswer> { actor ->
-                if (actor.hasState()) {
-                    playerService.postBytesToClient(actor.state.player, msgId, body)
-                }
+                playerService.handleForwardPush(actor, this)
                 GamePushPlayerAnswer.newBuilder().setOk(true).build()
             }
 

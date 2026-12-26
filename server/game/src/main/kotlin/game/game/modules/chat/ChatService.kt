@@ -1,6 +1,5 @@
 package game.game.modules.chat
 
-import game.proto.WorldChatHistoryPush
 import game.common.modules.event.EventService
 import game.common.rpc.Cluster
 import game.common.service.IService
@@ -14,7 +13,8 @@ import game.game.modules.guild.GuildService
 import game.game.modules.mj.MjService
 import game.game.modules.moba.MobaService
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.ChatChannel
 import game.proto.ChatHistoryReq
 import game.proto.ChatHistoryResp
@@ -22,6 +22,7 @@ import game.proto.ChatSendReq
 import game.proto.ChatSendResp
 import game.proto.ErrorCode
 import game.proto.GameType
+import game.proto.WorldChatHistoryPush
 import game.rpc.proto.CenterChatHistoryAsk
 import game.rpc.proto.CenterChatSendAsk
 
@@ -38,11 +39,12 @@ object ChatService : IService {
 
     private suspend fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
         if (playerSyncModuleDataEventData.login) {
+            val playerActorState = playerSyncModuleDataEventData.playerActorState
             val chatHistoryReq = ChatHistoryReq.newBuilder().setChannel(ChatChannel.ChatWorld).build()
             playerService.postToClient(
-                playerSyncModuleDataEventData.player,
+                playerActorState,
                 WorldChatHistoryPush.newBuilder()
-                    .setHistory(queryCenterHistory(playerSyncModuleDataEventData.player, chatHistoryReq))
+                    .setHistory(queryCenterHistory(playerActorState, chatHistoryReq))
                     .build(),
             )
         }
@@ -75,38 +77,39 @@ object ChatService : IService {
     /*
      功能：通过 Center 的 ChatHistory RPC 处理读取世界或私聊聊天历史，将结果返回当前玩家。
      */
-    suspend fun handleChatHistory(player: Player, chatHistoryReq: ChatHistoryReq) {
+    suspend fun handleChatHistory(playerActor: PlayerActor, chatHistoryReq: ChatHistoryReq) {
         // 1. 按频道将房间、队伍与公会聊天历史查询路由至对应子服务
+        val playerActorState = playerActor.state
         when (chatHistoryReq.channel) {
             ChatChannel.ChatRoom -> {
-                when (player.activeGameType) {
+                when (playerActorState.activeGameType) {
                     GameType.GameDdz -> {
-                        ddzService.handleDdzRoomChatHistory(player)
+                        ddzService.handleDdzRoomChatHistory(playerActor)
                     }
                     GameType.GameMahjong -> {
-                        mjService.handleMjRoomChatHistory(player)
+                        mjService.handleMjRoomChatHistory(playerActor)
                     }
                     GameType.GameFishing -> {
-                        fishService.handleFishRoomChatHistory(player)
+                        fishService.handleFishRoomChatHistory(playerActor)
                     }
                     GameType.GameMoba -> {
-                        mobaService.handleMobaRoomChatHistory(player, ChatChannel.ChatRoom)
+                        mobaService.handleMobaRoomChatHistory(playerActor, ChatChannel.ChatRoom)
                     }
                     GameType.GameBall -> {
-                        ballService.handleBallRoomChatHistory(player)
+                        ballService.handleBallRoomChatHistory(playerActor)
                     }
                     else -> {
-                        gomokuService.handleGomokuRoomChatHistory(player)
+                        gomokuService.handleGomokuRoomChatHistory(playerActor)
                     }
                 }
                 return
             }
             ChatChannel.ChatTeam -> {
-                mobaService.handleMobaRoomChatHistory(player, ChatChannel.ChatTeam)
+                mobaService.handleMobaRoomChatHistory(playerActor, ChatChannel.ChatTeam)
                 return
             }
             ChatChannel.ChatGuild -> {
-                guildService.handleGuildChatHistory(player)
+                guildService.handleGuildChatHistory(playerActor)
                 return
             }
             else -> {
@@ -115,14 +118,14 @@ object ChatService : IService {
         }
 
         // 2. 世界与私聊频道统一向 Center 拉取历史记录并回发客户端
-        playerService.postToClient(player, queryCenterHistory(player, chatHistoryReq))
+        playerService.postToClient(playerActorState, queryCenterHistory(playerActorState, chatHistoryReq))
     }
 
-    private suspend fun queryCenterHistory(player: Player, chatHistoryReq: ChatHistoryReq): ChatHistoryResp {
+    private suspend fun queryCenterHistory(playerActorState: PlayerActorState, chatHistoryReq: ChatHistoryReq): ChatHistoryResp {
         return Cluster.callCenter { stub ->
             stub.chatHistory(
                 CenterChatHistoryAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(chatHistoryReq)
                     .build(),
             )
@@ -132,38 +135,39 @@ object ChatService : IService {
     /*
      功能：通过 Center 的 ChatSend RPC 处理发送世界或私聊聊天消息，将结果返回当前玩家。
      */
-    suspend fun handleChatSend(player: Player, chatSendReq: ChatSendReq) {
+    suspend fun handleChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
         // 1. 按频道将房间、队伍与公会聊天发送请求路由至对应子服务
+        val playerActorState = playerActor.state
         when (chatSendReq.channel) {
             ChatChannel.ChatRoom -> {
-                when (player.activeGameType) {
+                when (playerActorState.activeGameType) {
                     GameType.GameDdz -> {
-                        ddzService.handleDdzRoomChatSend(player, chatSendReq)
+                        ddzService.handleDdzRoomChatSend(playerActor, chatSendReq)
                     }
                     GameType.GameMahjong -> {
-                        mjService.handleMjRoomChatSend(player, chatSendReq)
+                        mjService.handleMjRoomChatSend(playerActor, chatSendReq)
                     }
                     GameType.GameFishing -> {
-                        fishService.handleFishRoomChatSend(player, chatSendReq)
+                        fishService.handleFishRoomChatSend(playerActor, chatSendReq)
                     }
                     GameType.GameMoba -> {
-                        mobaService.handleMobaRoomChatSend(player, chatSendReq)
+                        mobaService.handleMobaRoomChatSend(playerActor, chatSendReq)
                     }
                     GameType.GameBall -> {
-                        ballService.handleBallRoomChatSend(player, chatSendReq)
+                        ballService.handleBallRoomChatSend(playerActor, chatSendReq)
                     }
                     else -> {
-                        gomokuService.handleGomokuRoomChatSend(player, chatSendReq)
+                        gomokuService.handleGomokuRoomChatSend(playerActor, chatSendReq)
                     }
                 }
                 return
             }
             ChatChannel.ChatTeam -> {
-                mobaService.handleMobaRoomChatSend(player, chatSendReq)
+                mobaService.handleMobaRoomChatSend(playerActor, chatSendReq)
                 return
             }
             ChatChannel.ChatGuild -> {
-                guildService.handleGuildChatSend(player, chatSendReq)
+                guildService.handleGuildChatSend(playerActor, chatSendReq)
                 return
             }
             else -> {
@@ -175,11 +179,11 @@ object ChatService : IService {
         val chatSendResp = Cluster.callCenter { stub ->
             stub.chatSend(
                 CenterChatSendAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(chatSendReq)
                     .build(),
             )
         }?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, chatSendResp)
+        playerService.postToClient(playerActorState, chatSendResp)
     }
 }

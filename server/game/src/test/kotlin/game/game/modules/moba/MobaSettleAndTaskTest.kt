@@ -195,7 +195,7 @@ class MobaSettleAndTaskTest {
             profile = TaskManager.onTaskTypeCount(profile, taskEvent, nowMillis)
         }
         val statsEvent = PlayerMobaStatsEventData(
-            player = null,
+            playerActorState = null,
             killAssistCount = validMatch.kills + validMatch.assists,
             towersDestroyed = validMatch.towersDestroyed,
             happenedAtMillis = nowMillis,

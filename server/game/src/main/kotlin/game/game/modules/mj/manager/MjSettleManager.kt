@@ -1,6 +1,5 @@
 package game.game.modules.mj.manager
 
-import game.common.actor.Actor
 import game.common.db.DbPlayer
 import game.common.db.model.MjPlayerStats
 import game.common.modules.event.EventService
@@ -12,7 +11,6 @@ import game.common.time.GameClock
 import game.common.xls.EGameType
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
@@ -51,25 +49,25 @@ object MjSettleManager : IService {
         if (!playerActor.hasState()) {
             return GameMjSettleAnswer.newBuilder().setOk(false).build()
         }
-        val player = playerActor.state.player
-        if (player.roomId == gameMjSettleAsk.roomId && player.activeGameType == GameType.GameMahjong) {
-            player.roomId = null
-            player.roomNodeId = null
-            player.activeGameType = GameType.GameUnknown
+        val playerActorState = playerActor.state
+        if (playerActorState.roomId == gameMjSettleAsk.roomId && playerActorState.activeGameType == GameType.GameMahjong) {
+            playerActorState.roomId = null
+            playerActorState.roomNodeId = null
+            playerActorState.activeGameType = GameType.GameUnknown
         }
-        if (player.matchingGameType == GameType.GameMahjong) {
-            player.matchingGameType = GameType.GameUnknown
-            player.matchingTierId = 0
+        if (playerActorState.matchingGameType == GameType.GameMahjong) {
+            playerActorState.matchingGameType = GameType.GameUnknown
+            playerActorState.matchingTierId = 0
         }
 
         // 2. 计算防负豆后的资产/积分/战绩并更新内存档案
-        val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(player.dbPlayer, gameMjSettleAsk)
-        player.dbPlayer = settledPlayer
+        val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(playerActorState.dbPlayer, gameMjSettleAsk)
+        playerActorState.dbPlayer = settledPlayer
 
         // 3. 派发对局结算事件驱动任务系统计数更新
         eventService.sendEventData(
             PlayerGameSettledEventData(
-                player = player,
+                playerActorState = playerActorState,
                 gameType = EGameType.mahjong,
                 replayId = gameMjSettleAsk.replayId,
                 endedAtMillis = gameMjSettleAsk.endedAtMillis,
@@ -80,10 +78,10 @@ object MjSettleManager : IService {
         )
 
         // 4. 同步排行榜、Center 玩家摘要及客户端资产信息，并返回实结算结果
-        val latestPlayer = player.dbPlayer
+        val latestPlayer = playerActorState.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(player)
+        playerService.postPlayerInfoSync(playerActorState)
 
         return GameMjSettleAnswer.newBuilder()
             .setOk(true)

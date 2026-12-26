@@ -1,6 +1,5 @@
 package game.game.modules.fish.manager
 
-import game.game.modules.player.actor.PlayerActor
 import game.common.context.NodeContext
 import game.common.modules.fish.config.FishConfigModule
 import game.common.nacos.NodeId
@@ -8,7 +7,7 @@ import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatChannel
 import game.proto.ChatHistoryResp
 import game.proto.ChatSendReq
@@ -58,8 +57,9 @@ object FishRoomProxyManager : IService {
     /*
      功能：查询已启用捕鱼场次列表与各场次当前活跃房间数/人数概览。
      */
-    suspend fun handleFishTierList(player: Player) {
+    suspend fun handleFishTierList(playerActor: PlayerActor) {
         // 1. 向 Center 查询各捕鱼场次的活跃房间数与在玩人数统计
+        val playerActorState = playerActor.state
         val centerFishTierStatsAnswer = Cluster.callCenter { stub ->
             stub.fishTierStats(CenterFishTierStatsAsk.getDefaultInstance())
         }
@@ -69,12 +69,12 @@ object FishRoomProxyManager : IService {
             tierId2PlayerCountMap = centerFishTierStatsAnswer?.tierId2PlayerCountMapMap ?: emptyMap(),
         )
         playerService.postToClient(
-            player,
+            playerActorState,
             FishTierListResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .addAllTiers(tiers)
-                .setFishBullets(player.dbPlayer.fishBullets)
-                .setBeans(player.dbPlayer.beans)
+                .setFishBullets(playerActorState.dbPlayer.fishBullets)
+                .setBeans(playerActorState.dbPlayer.beans)
                 .build(),
         )
     }
@@ -82,12 +82,13 @@ object FishRoomProxyManager : IService {
     /*
      功能：查询指定捕鱼场次的活跃房间列表（房号、座位数 x/4、观战数 y/10）。
      */
-    suspend fun handleFishRoomList(player: Player, fishRoomListReq: FishRoomListReq) {
+    suspend fun handleFishRoomList(playerActor: PlayerActor, fishRoomListReq: FishRoomListReq) {
         // 1. 校验请求的捕鱼场次是否有效且已启用
+        val playerActorState = playerActor.state
         val tierConfig = FishConfigModule.getEnabledTier(fishRoomListReq.tierId)
         if (tierConfig == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishRoomListResp.newBuilder()
                     .setCode(ErrorCode.FishTierNotFound)
                     .setTierId(fishRoomListReq.tierId)
@@ -115,27 +116,28 @@ object FishRoomProxyManager : IService {
                 .addAllRooms(centerFishRoomListAnswer.roomsList)
                 .build()
         }
-        playerService.postToClient(player, fishRoomListResp)
+        playerService.postToClient(playerActorState, fishRoomListResp)
     }
 
     /*
      功能：校验跨玩法互斥后请求 Center 快速分房或进入指定房间，并调用 Room 观战入房接收全量快照。
      */
-    suspend fun handleFishJoinRoom(player: Player, fishJoinRoomReq: FishJoinRoomReq) {
+    suspend fun handleFishJoinRoom(playerActor: PlayerActor, fishJoinRoomReq: FishJoinRoomReq) {
         // 1. 校验跨玩法互斥（不可处于匹配队列或其他玩法房间中）
-        if (player.isInAnyMatchQueue) {
+        val playerActorState = playerActor.state
+        if (playerActorState.isInAnyMatchQueue) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishJoinRoomResp.newBuilder().setCode(ErrorCode.MatchAlreadyInQueue).build(),
             )
             return
         }
-        if (player.roomId != null) {
-            if (player.activeGameType != GameType.GameFishing ||
-                (fishJoinRoomReq.roomId > 0L && player.roomId != fishJoinRoomReq.roomId)
+        if (playerActorState.roomId != null) {
+            if (playerActorState.activeGameType != GameType.GameFishing ||
+                (fishJoinRoomReq.roomId > 0L && playerActorState.roomId != fishJoinRoomReq.roomId)
             ) {
                 playerService.postToClient(
-                    player,
+                    playerActorState,
                     FishJoinRoomResp.newBuilder().setCode(ErrorCode.MatchAlreadyInRoom).build(),
                 )
                 return
@@ -146,7 +148,7 @@ object FishRoomProxyManager : IService {
         val centerEnterFishRoomAnswer = Cluster.callCenter { stub ->
             stub.enterFishRoom(
                 CenterEnterFishRoomAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setTierId(fishJoinRoomReq.tierId)
                     .setRoomId(fishJoinRoomReq.roomId)
                     .build(),
@@ -154,7 +156,7 @@ object FishRoomProxyManager : IService {
         }
         if (centerEnterFishRoomAnswer == null || centerEnterFishRoomAnswer.code != ErrorCode.ErrOk) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishJoinRoomResp.newBuilder()
                     .setCode(centerEnterFishRoomAnswer?.code ?: ErrorCode.ErrServerBusy)
                     .build(),
@@ -169,7 +171,7 @@ object FishRoomProxyManager : IService {
             stub.joinFishRoom(
                 FishRoomJoinAsk.newBuilder()
                     .setRoomId(targetRoomId)
-                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setBrief(playerActorState.dbPlayer.toBrief(online = true))
                     .setGameNodeId(NodeContext.selfNodeIdValue)
                     .build(),
             )
@@ -182,12 +184,12 @@ object FishRoomProxyManager : IService {
                         .setRoomId(targetRoomId)
                         .setSeatedCount(fishRoomJoinAnswer?.seatedCount ?: 0)
                         .setSpectatorCount(fishRoomJoinAnswer?.spectatorCount ?: 0)
-                        .addRemovedPlayerIds(player.playerId)
+                        .addRemovedPlayerIds(playerActorState.playerId)
                         .build(),
                 )
             }
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishJoinRoomResp.newBuilder()
                     .setCode(fishRoomJoinAnswer?.code ?: ErrorCode.ErrServerBusy)
                     .build(),
@@ -196,14 +198,14 @@ object FishRoomProxyManager : IService {
         }
 
         // 4. 绑定本地捕鱼房间状态为观战态并向客户端返回入房响应
-        player.roomId = targetRoomId
-        player.roomNodeId = targetRoomNodeId
-        player.activeGameType = GameType.GameFishing
-        player.fishSeat = -1
-        player.fishEscrowBullets = 0L
+        playerActorState.roomId = targetRoomId
+        playerActorState.roomNodeId = targetRoomNodeId
+        playerActorState.activeGameType = GameType.GameFishing
+        playerActorState.fishSeat = -1
+        playerActorState.fishEscrowBullets = 0L
 
         playerService.postToClient(
-            player,
+            playerActorState,
             FishJoinRoomResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setRoomId(targetRoomId)
@@ -215,37 +217,38 @@ object FishRoomProxyManager : IService {
     /*
      功能：处理玩家入座或换座；首次从观战入座时原子托管主档全部子弹至房间，若抢座失败则全额回滚零丢失。
      */
-    suspend fun handleFishSitDown(player: Player, fishSitDownReq: FishSitDownReq) {
+    suspend fun handleFishSitDown(playerActor: PlayerActor, fishSitDownReq: FishSitDownReq) {
         // 1. 校验玩家当前处于捕鱼房间中
-        val activeRoomId = player.roomId
-        val activeRoomNodeId = player.roomNodeId
-        if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
+        val playerActorState = playerActor.state
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNodeId = playerActorState.roomNodeId
+        if (playerActorState.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishSitDownResp.newBuilder().setCode(ErrorCode.FishRoomNotFound).build(),
             )
             return
         }
 
         // 2. 首次从观战入座时先在本地串行划转主档子弹进入托管态，再向 Room 申请入座或换座
-        val isNewSitDown = player.fishSeat < 0
+        val isNewSitDown = playerActorState.fishSeat < 0
         val bringInBullets = if (isNewSitDown) {
-            player.dbPlayer.fishBullets.coerceAtLeast(0L)
+            playerActorState.dbPlayer.fishBullets.coerceAtLeast(0L)
         } else {
             0L
         }
         if (isNewSitDown && bringInBullets > 0L) {
             // Seat-Escrow 第一步：先在 PlayerActor 串行划转主档子弹进入托管态
-            player.dbPlayer = player.dbPlayer.withFishBullets(0L)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.withFishBullets(0L)
         }
 
         val fishRoomSitDownAnswer = Cluster.callFishScene(activeRoomNodeId) { stub ->
             stub.sitDown(
                 FishRoomSitDownAsk.newBuilder()
                     .setRoomId(activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setGameNodeId(NodeContext.selfNodeIdValue)
-                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setBrief(playerActorState.dbPlayer.toBrief(online = true))
                     .setTargetSeat(fishSitDownReq.seat)
                     .setBringInBullets(bringInBullets)
                     .build(),
@@ -262,45 +265,46 @@ object FishRoomProxyManager : IService {
         if (!sitSucceeded) {
             // Seat-Escrow 失败回滚：全额恢复被划转的子弹回主档
             if (isNewSitDown && bringInBullets > 0L) {
-                player.dbPlayer = player.dbPlayer.withFishBullets(player.dbPlayer.fishBullets + bringInBullets)
+                playerActorState.dbPlayer = playerActorState.dbPlayer.withFishBullets(playerActorState.dbPlayer.fishBullets + bringInBullets)
             }
             val failFishSitDownResp = fishSitDownResp ?: FishSitDownResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-            playerService.postToClient(player, failFishSitDownResp)
+            playerService.postToClient(playerActorState, failFishSitDownResp)
             return
         }
 
-        player.fishSeat = fishSitDownResp.seat
-        player.fishEscrowBullets = fishSitDownResp.bullets
-        playerService.saveChangedProfile(player)
-        playerService.postPlayerInfoSync(player)
-        playerService.postToClient(player, fishSitDownResp)
+        playerActorState.fishSeat = fishSitDownResp.seat
+        playerActorState.fishEscrowBullets = fishSitDownResp.bullets
+        playerService.saveChangedProfile(playerActorState)
+        playerService.postPlayerInfoSync(playerActorState)
+        playerService.postToClient(playerActorState, fishSitDownResp)
     }
 
     /*
      功能：处理在座玩家主动离座转为观战，回收剩余托管子弹与未入账收益并下发本场战报。
      */
-    suspend fun handleFishStandUp(player: Player) {
+    suspend fun handleFishStandUp(playerActor: PlayerActor) {
         // 1. 校验玩家当前处于捕鱼房间且已入座
-        val activeRoomId = player.roomId
-        val activeRoomNodeId = player.roomNodeId
-        if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
+        val playerActorState = playerActor.state
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNodeId = playerActorState.roomNodeId
+        if (playerActorState.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishStandUpResp.newBuilder()
                     .setCode(ErrorCode.FishRoomNotFound)
-                    .setFishBullets(player.dbPlayer.fishBullets)
-                    .setBeans(player.dbPlayer.beans)
+                    .setFishBullets(playerActorState.dbPlayer.fishBullets)
+                    .setBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
         }
-        if (player.fishSeat < 0) {
+        if (playerActorState.fishSeat < 0) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishStandUpResp.newBuilder()
                     .setCode(ErrorCode.FishNotSeated)
-                    .setFishBullets(player.dbPlayer.fishBullets)
-                    .setBeans(player.dbPlayer.beans)
+                    .setFishBullets(playerActorState.dbPlayer.fishBullets)
+                    .setBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
@@ -311,27 +315,27 @@ object FishRoomProxyManager : IService {
             stub.standUp(
                 FishRoomStandUpAsk.newBuilder()
                     .setRoomId(activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
         if (fishRoomStandUpAnswer == null || fishRoomStandUpAnswer.code != ErrorCode.ErrOk) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishStandUpResp.newBuilder()
                     .setCode(fishRoomStandUpAnswer?.code ?: ErrorCode.ErrServerBusy)
-                    .setFishBullets(player.dbPlayer.fishBullets)
-                    .setBeans(player.dbPlayer.beans)
+                    .setFishBullets(playerActorState.dbPlayer.fishBullets)
+                    .setBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
         }
 
         // 3. 切回观战态、执行离座收益与余弹结算并下发离座响应
-        player.fishSeat = -1
-        player.fishEscrowBullets = 0L
+        playerActorState.fishSeat = -1
+        playerActorState.fishEscrowBullets = 0L
         fishSettleManager.applySeatLeaveSettlement(
-            player = player,
+            playerActorState = playerActorState,
             roomId = activeRoomId,
             reason = FishSeatChangeReason.FishSeatStandUp,
             returnedBullets = fishRoomStandUpAnswer.returnedBullets,
@@ -344,11 +348,11 @@ object FishRoomProxyManager : IService {
         )
 
         playerService.postToClient(
-            player,
+            playerActorState,
             FishStandUpResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setFishBullets(player.dbPlayer.fishBullets)
-                .setBeans(player.dbPlayer.beans)
+                .setFishBullets(playerActorState.dbPlayer.fishBullets)
+                .setBeans(playerActorState.dbPlayer.beans)
                 .build(),
         )
     }
@@ -356,17 +360,18 @@ object FishRoomProxyManager : IService {
     /*
      功能：处理玩家主动退出捕鱼房间（若在座则同步结清托管子弹与收益，并解除跨玩法互斥）。
      */
-    suspend fun handleFishLeaveRoom(player: Player) {
+    suspend fun handleFishLeaveRoom(playerActor: PlayerActor) {
         // 1. 若玩家已不在捕鱼房间则直接幂等返回当前余额
-        val activeRoomId = player.roomId
-        val activeRoomNodeId = player.roomNodeId
-        if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
+        val playerActorState = playerActor.state
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNodeId = playerActorState.roomNodeId
+        if (playerActorState.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishLeaveRoomResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
-                    .setFishBullets(player.dbPlayer.fishBullets)
-                    .setBeans(player.dbPlayer.beans)
+                    .setFishBullets(playerActorState.dbPlayer.fishBullets)
+                    .setBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
@@ -377,21 +382,21 @@ object FishRoomProxyManager : IService {
             stub.leaveFishRoom(
                 FishRoomLeaveAsk.newBuilder()
                     .setRoomId(activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
 
-        player.roomId = null
-        player.roomNodeId = null
-        player.activeGameType = GameType.GameUnknown
-        player.fishSeat = -1
-        player.fishEscrowBullets = 0L
+        playerActorState.roomId = null
+        playerActorState.roomNodeId = null
+        playerActorState.activeGameType = GameType.GameUnknown
+        playerActorState.fishSeat = -1
+        playerActorState.fishEscrowBullets = 0L
 
         // 3. 若退房前在座则结清余弹与收益，否则兜底通知 Center 移除路由并下发退房响应
         if (fishRoomLeaveAnswer != null && fishRoomLeaveAnswer.wasSeated) {
             fishSettleManager.applySeatLeaveSettlement(
-                player = player,
+                playerActorState = playerActorState,
                 roomId = activeRoomId,
                 reason = FishSeatChangeReason.FishSeatLeaveRoom,
                 returnedBullets = fishRoomLeaveAnswer.returnedBullets,
@@ -408,18 +413,18 @@ object FishRoomProxyManager : IService {
                 stub.syncFishRoomStats(
                     CenterSyncFishRoomStatsAsk.newBuilder()
                         .setRoomId(activeRoomId)
-                        .addRemovedPlayerIds(player.playerId)
+                        .addRemovedPlayerIds(playerActorState.playerId)
                         .build(),
                 )
             }
         }
 
         playerService.postToClient(
-            player,
+            playerActorState,
             FishLeaveRoomResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setFishBullets(player.dbPlayer.fishBullets)
-                .setBeans(player.dbPlayer.beans)
+                .setFishBullets(playerActorState.dbPlayer.fishBullets)
+                .setBeans(playerActorState.dbPlayer.beans)
                 .build(),
         )
     }
@@ -427,13 +432,14 @@ object FishRoomProxyManager : IService {
     /*
      功能：转发切换炮台倍率请求至对应 Room 的 FishSceneActor。
      */
-    suspend fun handleFishSwitchCannon(player: Player, fishSwitchCannonReq: FishSwitchCannonReq) {
+    suspend fun handleFishSwitchCannon(playerActor: PlayerActor, fishSwitchCannonReq: FishSwitchCannonReq) {
         // 1. 校验玩家当前处于捕鱼房间中
-        val activeRoomId = player.roomId
-        val activeRoomNodeId = player.roomNodeId
-        if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
+        val playerActorState = playerActor.state
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNodeId = playerActorState.roomNodeId
+        if (playerActorState.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishSwitchCannonResp.newBuilder().setCode(ErrorCode.FishRoomNotFound).build(),
             )
             return
@@ -443,26 +449,27 @@ object FishRoomProxyManager : IService {
             stub.switchCannon(
                 FishRoomSwitchCannonAsk.newBuilder()
                     .setRoomId(activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(fishSwitchCannonReq)
                     .build(),
             )
         }
         val fishSwitchCannonResp = fishRoomSwitchCannonAnswer?.response
             ?: FishSwitchCannonResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, fishSwitchCannonResp)
+        playerService.postToClient(playerActorState, fishSwitchCannonResp)
     }
 
     /*
      功能：转发开炮请求至对应 Room 的 FishSceneActor 并刷新本地托管子弹镜像数。
      */
-    suspend fun handleFishFire(player: Player, fishFireReq: FishFireReq) {
+    suspend fun handleFishFire(playerActor: PlayerActor, fishFireReq: FishFireReq) {
         // 1. 校验玩家当前处于捕鱼房间中
-        val activeRoomId = player.roomId
-        val activeRoomNodeId = player.roomNodeId
-        if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
+        val playerActorState = playerActor.state
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNodeId = playerActorState.roomNodeId
+        if (playerActorState.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 FishFireResp.newBuilder().setCode(ErrorCode.FishRoomNotFound).build(),
             )
             return
@@ -472,7 +479,7 @@ object FishRoomProxyManager : IService {
             stub.fire(
                 FishRoomFireAsk.newBuilder()
                     .setRoomId(activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(fishFireReq)
                     .build(),
             )
@@ -480,21 +487,22 @@ object FishRoomProxyManager : IService {
         val fishFireResp = fishRoomFireAnswer?.response
             ?: FishFireResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         if (fishFireResp.code == ErrorCode.ErrOk) {
-            player.fishEscrowBullets = fishFireResp.remainBullets
+            playerActorState.fishEscrowBullets = fishFireResp.remainBullets
         }
-        playerService.postToClient(player, fishFireResp)
+        playerService.postToClient(playerActorState, fishFireResp)
     }
 
     /*
      功能：转发读取捕鱼房间聊天历史请求至 Room。
      */
-    suspend fun handleFishRoomChatHistory(player: Player) {
+    suspend fun handleFishRoomChatHistory(playerActor: PlayerActor) {
         // 1. 校验玩家当前处于捕鱼房间中
-        val activeRoomId = player.roomId
-        val activeRoomNodeId = player.roomNodeId
-        if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
+        val playerActorState = playerActor.state
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNodeId = playerActorState.roomNodeId
+        if (playerActorState.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 ChatHistoryResp.newBuilder()
                     .setCode(ErrorCode.ChatNotInRoom)
                     .setChannel(ChatChannel.ChatRoom)
@@ -507,7 +515,7 @@ object FishRoomProxyManager : IService {
             stub.fishRoomChatHistory(
                 FishRoomChatHistoryAsk.newBuilder()
                     .setRoomId(activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
@@ -515,19 +523,20 @@ object FishRoomProxyManager : IService {
             .setCode(ErrorCode.ErrServerBusy)
             .setChannel(ChatChannel.ChatRoom)
             .build()
-        playerService.postToClient(player, chatHistoryResp)
+        playerService.postToClient(playerActorState, chatHistoryResp)
     }
 
     /*
      功能：转发发送捕鱼房间聊天消息请求至 Room。
      */
-    suspend fun handleFishRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
+    suspend fun handleFishRoomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
         // 1. 校验玩家当前处于捕鱼房间中
-        val activeRoomId = player.roomId
-        val activeRoomNodeId = player.roomNodeId
-        if (player.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
+        val playerActorState = playerActor.state
+        val activeRoomId = playerActorState.roomId
+        val activeRoomNodeId = playerActorState.roomNodeId
+        if (playerActorState.activeGameType != GameType.GameFishing || activeRoomId == null || activeRoomNodeId == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build(),
             )
             return
@@ -537,12 +546,12 @@ object FishRoomProxyManager : IService {
             stub.fishRoomChatSend(
                 FishRoomChatSendAsk.newBuilder()
                     .setRoomId(activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(chatSendReq)
                     .build(),
             )
         }
         val chatSendResp = fishRoomChatSendAnswer?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-        playerService.postToClient(player, chatSendResp)
+        playerService.postToClient(playerActorState, chatSendResp)
     }
 }

@@ -9,8 +9,7 @@ import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.item.ItemService
 import game.game.modules.player.PlayerService
 import game.game.modules.player.actor.PlayerActor
-import game.game.modules.player.model.Player
-import game.game.modules.slg.manager.SlgAttrTableManager
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.slg.manager.SlgCityManager
 import game.game.modules.slg.manager.SlgHeroManager
 import game.game.modules.slg.manager.SlgKvkProxyManager
@@ -79,9 +78,6 @@ object SlgService : IService {
     private val slgHeroManager: SlgHeroManager
         get() = SingletonFactory.getInst(SlgHeroManager::class.java)
 
-    private val slgAttrTableManager: SlgAttrTableManager
-        get() = SingletonFactory.getInst(SlgAttrTableManager::class.java)
-
     private val slgMapProxyManager: SlgMapProxyManager
         get() = SingletonFactory.getInst(SlgMapProxyManager::class.java)
 
@@ -98,348 +94,352 @@ object SlgService : IService {
     }
 
     private suspend fun onPlayerLogin(playerLoginEventData: PlayerLoginEventData) {
-        slgCityManager.ensureInitialized(playerLoginEventData.player)
-        slgCityManager.settleCompletedQueuesAndStamina(playerLoginEventData.player)
-        slgMapProxyManager.ensureCitySpawned(playerLoginEventData.player)
-        slgMapProxyManager.syncCityStateToSlg(playerLoginEventData.player)
-        slgMapProxyManager.reconcilePlayerTroopsOnLogin(playerLoginEventData.player)
+        val playerActorState = playerLoginEventData.playerActorState
+        slgCityManager.ensureInitialized(playerActorState)
+        slgCityManager.settleCompletedQueuesAndStamina(playerActorState)
+        slgMapProxyManager.ensureCitySpawned(playerActorState)
+        slgMapProxyManager.syncCityStateToSlg(playerActorState)
+        slgMapProxyManager.reconcilePlayerTroopsOnLogin(playerActorState)
     }
 
     /*
      功能：将玩家最新主城等级、战力、护盾与联盟归属立即同步至所在 SLG 节点并广播大地图。
      */
-    suspend fun syncCityStateToSlg(player: Player) {
-        slgMapProxyManager.syncCityStateToSlg(player)
+    suspend fun syncCityStateToSlg(playerActorState: PlayerActorState) {
+        slgMapProxyManager.syncCityStateToSlg(playerActorState)
     }
 
     private fun onPlayerSyncModuleData(playerSyncModuleDataEventData: PlayerSyncModuleDataEventData) {
         if (playerSyncModuleDataEventData.login) {
+            val playerActorState = playerSyncModuleDataEventData.playerActorState
             playerService.postToClient(
-                playerSyncModuleDataEventData.player,
-                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerSyncModuleDataEventData.player)).build(),
+                playerActorState,
+                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
             )
         }
     }
 
     private suspend fun onPlayerMinuteHeartbeat(playerMinuteHeartbeatEventData: PlayerMinuteHeartbeatEventData) {
-        val finished = slgCityManager.settleCompletedQueuesAndStamina(playerMinuteHeartbeatEventData.player, pushFinish = true)
+        val playerActorState = playerMinuteHeartbeatEventData.playerActorState
+        val finished = slgCityManager.settleCompletedQueuesAndStamina(playerActorState, pushFinish = true)
         if (finished.isNotEmpty()) {
-            slgMapProxyManager.syncCityStateToSlg(playerMinuteHeartbeatEventData.player)
+            slgMapProxyManager.syncCityStateToSlg(playerActorState)
         }
     }
 
     /*
      功能：处理查询 SLG 内城全量快照请求。
      */
-    suspend fun handleCityInfo(player: Player) {
-        slgCityManager.settleCompletedQueuesAndStamina(player)
-        slgMapProxyManager.ensureCitySpawned(player)
+    suspend fun handleCityInfo(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        slgCityManager.settleCompletedQueuesAndStamina(playerActorState)
+        slgMapProxyManager.ensureCitySpawned(playerActorState)
         val slgCityInfoResp = SlgCityInfoResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
-            .setCity(slgCityManager.buildCitySnapshot(player))
+            .setCity(slgCityManager.buildCitySnapshot(playerActorState))
             .build()
-        playerService.postToClient(player, slgCityInfoResp)
+        playerService.postToClient(playerActorState, slgCityInfoResp)
     }
 
     /*
      功能：处理收取内城资源田累计产出请求。
      */
-    suspend fun handleResourceCollect(player: Player, slgResourceCollectReq: SlgResourceCollectReq) {
-        val slgResourceCollectResp = slgCityManager.handleResourceCollect(player, slgResourceCollectReq)
-        playerService.postToClient(player, slgResourceCollectResp)
+    suspend fun handleResourceCollect(playerActor: PlayerActor, slgResourceCollectReq: SlgResourceCollectReq) {
+        val slgResourceCollectResp = slgCityManager.handleResourceCollect(playerActor, slgResourceCollectReq)
+        playerService.postToClient(playerActor.state, slgResourceCollectResp)
     }
 
     /*
      功能：处理内城建筑升级请求。
      */
-    suspend fun handleBuildUpgrade(player: Player, slgBuildUpgradeReq: SlgBuildUpgradeReq) {
-        val slgBuildUpgradeResp = slgCityManager.handleBuildUpgrade(player, slgBuildUpgradeReq)
-        playerService.postToClient(player, slgBuildUpgradeResp)
+    suspend fun handleBuildUpgrade(playerActor: PlayerActor, slgBuildUpgradeReq: SlgBuildUpgradeReq) {
+        val slgBuildUpgradeResp = slgCityManager.handleBuildUpgrade(playerActor, slgBuildUpgradeReq)
+        playerService.postToClient(playerActor.state, slgBuildUpgradeResp)
     }
 
     /*
      功能：处理内城队列加速请求，若完工同步主城状态至 SLG 节点。
      */
-    suspend fun handleQueueSpeedup(player: Player, slgQueueSpeedupReq: SlgQueueSpeedupReq) {
-        val slgQueueSpeedupResp = slgCityManager.handleQueueSpeedup(player, slgQueueSpeedupReq)
+    suspend fun handleQueueSpeedup(playerActor: PlayerActor, slgQueueSpeedupReq: SlgQueueSpeedupReq) {
+        val slgQueueSpeedupResp = slgCityManager.handleQueueSpeedup(playerActor, slgQueueSpeedupReq)
         if (slgQueueSpeedupResp.finished) {
-            slgMapProxyManager.syncCityStateToSlg(player)
+            slgMapProxyManager.syncCityStateToSlg(playerActor.state)
         }
-        playerService.postToClient(player, slgQueueSpeedupResp)
+        playerService.postToClient(playerActor.state, slgQueueSpeedupResp)
     }
 
     /*
      功能：处理学院科技研发请求。
      */
-    suspend fun handleTechResearch(player: Player, slgTechResearchReq: SlgTechResearchReq) {
-        val slgTechResearchResp = slgCityManager.handleTechResearch(player, slgTechResearchReq)
-        playerService.postToClient(player, slgTechResearchResp)
+    suspend fun handleTechResearch(playerActor: PlayerActor, slgTechResearchReq: SlgTechResearchReq) {
+        val slgTechResearchResp = slgCityManager.handleTechResearch(playerActor, slgTechResearchReq)
+        playerService.postToClient(playerActor.state, slgTechResearchResp)
     }
 
     /*
      功能：处理兵营训练士兵请求。
      */
-    suspend fun handleTrainTroop(player: Player, slgTrainTroopReq: SlgTrainTroopReq) {
-        val slgTrainTroopResp = slgCityManager.handleTrainTroop(player, slgTrainTroopReq)
-        playerService.postToClient(player, slgTrainTroopResp)
+    suspend fun handleTrainTroop(playerActor: PlayerActor, slgTrainTroopReq: SlgTrainTroopReq) {
+        val slgTrainTroopResp = slgCityManager.handleTrainTroop(playerActor, slgTrainTroopReq)
+        playerService.postToClient(playerActor.state, slgTrainTroopResp)
     }
 
     /*
      功能：处理医院治疗重伤兵请求。
      */
-    suspend fun handleHealWounded(player: Player, slgHealWoundedReq: SlgHealWoundedReq) {
-        val slgHealWoundedResp = slgCityManager.handleHealWounded(player, slgHealWoundedReq)
-        playerService.postToClient(player, slgHealWoundedResp)
+    suspend fun handleHealWounded(playerActor: PlayerActor, slgHealWoundedReq: SlgHealWoundedReq) {
+        val slgHealWoundedResp = slgCityManager.handleHealWounded(playerActor, slgHealWoundedReq)
+        playerService.postToClient(playerActor.state, slgHealWoundedResp)
     }
 
     /*
      功能：处理英雄经验书升级请求。
      */
-    suspend fun handleHeroUpgrade(player: Player, slgHeroUpgradeReq: SlgHeroUpgradeReq) {
-        val slgHeroUpgradeResp = slgHeroManager.handleHeroUpgrade(player, slgHeroUpgradeReq)
-        playerService.postToClient(player, slgHeroUpgradeResp)
+    suspend fun handleHeroUpgrade(playerActor: PlayerActor, slgHeroUpgradeReq: SlgHeroUpgradeReq) {
+        val slgHeroUpgradeResp = slgHeroManager.handleHeroUpgrade(playerActor, slgHeroUpgradeReq)
+        playerService.postToClient(playerActor.state, slgHeroUpgradeResp)
     }
 
     /*
      功能：处理英雄招募或升星请求。
      */
-    suspend fun handleHeroStarUp(player: Player, slgHeroStarUpReq: SlgHeroStarUpReq) {
-        val slgHeroStarUpResp = slgHeroManager.handleHeroStarUp(player, slgHeroStarUpReq)
-        playerService.postToClient(player, slgHeroStarUpResp)
+    suspend fun handleHeroStarUp(playerActor: PlayerActor, slgHeroStarUpReq: SlgHeroStarUpReq) {
+        val slgHeroStarUpResp = slgHeroManager.handleHeroStarUp(playerActor, slgHeroStarUpReq)
+        playerService.postToClient(playerActor.state, slgHeroStarUpResp)
     }
 
     /*
      功能：处理英雄技能升级请求。
      */
-    suspend fun handleHeroSkillUp(player: Player, slgHeroSkillUpReq: SlgHeroSkillUpReq) {
-        val slgHeroSkillUpResp = slgHeroManager.handleHeroSkillUp(player, slgHeroSkillUpReq)
-        playerService.postToClient(player, slgHeroSkillUpResp)
+    suspend fun handleHeroSkillUp(playerActor: PlayerActor, slgHeroSkillUpReq: SlgHeroSkillUpReq) {
+        val slgHeroSkillUpResp = slgHeroManager.handleHeroSkillUp(playerActor, slgHeroSkillUpReq)
+        playerService.postToClient(playerActor.state, slgHeroSkillUpResp)
     }
 
     /*
      功能：处理保存英雄带兵预设编队请求。
      */
-    fun handleFormationSave(player: Player, slgFormationSaveReq: SlgFormationSaveReq) {
-        val slgFormationSaveResp = slgHeroManager.handleFormationSave(player, slgFormationSaveReq)
-        playerService.postToClient(player, slgFormationSaveResp)
+    fun handleFormationSave(playerActor: PlayerActor, slgFormationSaveReq: SlgFormationSaveReq) {
+        val slgFormationSaveResp = slgHeroManager.handleFormationSave(playerActor, slgFormationSaveReq)
+        playerService.postToClient(playerActor.state, slgFormationSaveResp)
     }
 
     /*
      功能：处理订阅大地图视口与缩放 LOD 请求。
      */
-    suspend fun handleViewportSubscribe(player: Player, slgViewportSubscribeReq: SlgViewportSubscribeReq) {
-        val slgViewportSubscribeResp = slgMapProxyManager.handleViewportSubscribe(player, slgViewportSubscribeReq)
-        playerService.postToClient(player, slgViewportSubscribeResp)
+    suspend fun handleViewportSubscribe(playerActor: PlayerActor, slgViewportSubscribeReq: SlgViewportSubscribeReq) {
+        val slgViewportSubscribeResp = slgMapProxyManager.handleViewportSubscribe(playerActor, slgViewportSubscribeReq)
+        playerService.postToClient(playerActor.state, slgViewportSubscribeResp)
     }
 
     /*
      功能：处理按需查询大地图实体详情请求。
      */
-    suspend fun handleObjDetail(player: Player, slgObjDetailReq: SlgObjDetailReq) {
-        val slgObjDetailResp = slgMapProxyManager.handleObjDetail(player, slgObjDetailReq)
-        playerService.postToClient(player, slgObjDetailResp)
+    suspend fun handleObjDetail(playerActor: PlayerActor, slgObjDetailReq: SlgObjDetailReq) {
+        val slgObjDetailResp = slgMapProxyManager.handleObjDetail(playerActor, slgObjDetailReq)
+        playerService.postToClient(playerActor.state, slgObjDetailResp)
     }
 
     /*
      功能：处理雷达一键搜索目标请求。
      */
-    suspend fun handleMapSearch(player: Player, slgMapSearchReq: SlgMapSearchReq) {
-        val slgMapSearchResp = slgMapProxyManager.handleMapSearch(player, slgMapSearchReq)
-        playerService.postToClient(player, slgMapSearchResp)
+    suspend fun handleMapSearch(playerActor: PlayerActor, slgMapSearchReq: SlgMapSearchReq) {
+        val slgMapSearchResp = slgMapProxyManager.handleMapSearch(playerActor, slgMapSearchReq)
+        playerService.postToClient(playerActor.state, slgMapSearchResp)
     }
 
     /*
      功能：处理英雄带兵编队出征请求。
      */
-    suspend fun handleMarchCreate(player: Player, slgMarchCreateReq: SlgMarchCreateReq) {
-        val slgMarchCreateResp = slgMapProxyManager.handleMarchCreate(player, slgMarchCreateReq)
-        playerService.postToClient(player, slgMarchCreateResp)
+    suspend fun handleMarchCreate(playerActor: PlayerActor, slgMarchCreateReq: SlgMarchCreateReq) {
+        val slgMarchCreateResp = slgMapProxyManager.handleMarchCreate(playerActor, slgMarchCreateReq)
+        playerService.postToClient(playerActor.state, slgMarchCreateResp)
     }
 
     /*
      功能：处理自由行军改道、拉扯走位、切目标与扎营请求。
      */
-    suspend fun handleMarchRedirect(player: Player, slgMarchRedirectReq: SlgMarchRedirectReq) {
-        val slgMarchRedirectResp = slgMapProxyManager.handleMarchRedirect(player, slgMarchRedirectReq)
-        playerService.postToClient(player, slgMarchRedirectResp)
+    suspend fun handleMarchRedirect(playerActor: PlayerActor, slgMarchRedirectReq: SlgMarchRedirectReq) {
+        val slgMarchRedirectResp = slgMapProxyManager.handleMarchRedirect(playerActor, slgMarchRedirectReq)
+        playerService.postToClient(playerActor.state, slgMarchRedirectResp)
     }
 
     /*
      功能：处理行军加速请求。
      */
-    suspend fun handleMarchSpeedup(player: Player, slgMarchSpeedupReq: SlgMarchSpeedupReq) {
-        val slgMarchSpeedupResp = slgMapProxyManager.handleMarchSpeedup(player, slgMarchSpeedupReq)
-        playerService.postToClient(player, slgMarchSpeedupResp)
+    suspend fun handleMarchSpeedup(playerActor: PlayerActor, slgMarchSpeedupReq: SlgMarchSpeedupReq) {
+        val slgMarchSpeedupResp = slgMapProxyManager.handleMarchSpeedup(playerActor, slgMarchSpeedupReq)
+        playerService.postToClient(playerActor.state, slgMarchSpeedupResp)
     }
 
     /*
      功能：处理撤军或战中脱战请求。
      */
-    suspend fun handleMarchRecall(player: Player, slgMarchRecallReq: SlgMarchRecallReq) {
-        val slgMarchRecallResp = slgMapProxyManager.handleMarchRecall(player, slgMarchRecallReq)
-        playerService.postToClient(player, slgMarchRecallResp)
+    suspend fun handleMarchRecall(playerActor: PlayerActor, slgMarchRecallReq: SlgMarchRecallReq) {
+        val slgMarchRecallResp = slgMapProxyManager.handleMarchRecall(playerActor, slgMarchRecallReq)
+        playerService.postToClient(playerActor.state, slgMarchRecallResp)
     }
 
     /*
      功能：处理高速斥候侦查请求。
      */
-    suspend fun handleScout(player: Player, slgScoutReq: SlgScoutReq) {
-        val slgScoutResp = slgMapProxyManager.handleScout(player, slgScoutReq)
-        playerService.postToClient(player, slgScoutResp)
+    suspend fun handleScout(playerActor: PlayerActor, slgScoutReq: SlgScoutReq) {
+        val slgScoutResp = slgMapProxyManager.handleScout(playerActor, slgScoutReq)
+        playerService.postToClient(playerActor.state, slgScoutResp)
     }
 
     /*
      功能：处理主城随机/定点/新手迁城请求。
      */
-    suspend fun handleCityRelocate(player: Player, slgCityRelocateReq: SlgCityRelocateReq) {
-        val slgCityRelocateResp = slgMapProxyManager.handleCityRelocate(player, slgCityRelocateReq)
-        playerService.postToClient(player, slgCityRelocateResp)
+    suspend fun handleCityRelocate(playerActor: PlayerActor, slgCityRelocateReq: SlgCityRelocateReq) {
+        val slgCityRelocateResp = slgMapProxyManager.handleCityRelocate(playerActor, slgCityRelocateReq)
+        playerService.postToClient(playerActor.state, slgCityRelocateResp)
     }
 
     /*
      功能：处理开启和平护盾请求，并同步最新护盾至 SLG 节点。
      */
-    suspend fun handlePeaceShield(player: Player, slgPeaceShieldReq: SlgPeaceShieldReq) {
-        val slgPeaceShieldResp = slgCityManager.handlePeaceShield(player, slgPeaceShieldReq)
+    suspend fun handlePeaceShield(playerActor: PlayerActor, slgPeaceShieldReq: SlgPeaceShieldReq) {
+        val slgPeaceShieldResp = slgCityManager.handlePeaceShield(playerActor, slgPeaceShieldReq)
         if (slgPeaceShieldResp.code == ErrorCode.ErrOk) {
-            slgMapProxyManager.syncCityStateToSlg(player)
+            slgMapProxyManager.syncCityStateToSlg(playerActor.state)
         }
-        playerService.postToClient(player, slgPeaceShieldResp)
+        playerService.postToClient(playerActor.state, slgPeaceShieldResp)
     }
 
     /*
      功能：处理坐标书签增删查请求。
      */
-    fun handleBookmarkOp(player: Player, slgBookmarkOpReq: SlgBookmarkOpReq) {
-        val slgBookmarkOpResp = slgCityManager.handleBookmarkOp(player, slgBookmarkOpReq)
-        playerService.postToClient(player, slgBookmarkOpResp)
+    fun handleBookmarkOp(playerActor: PlayerActor, slgBookmarkOpReq: SlgBookmarkOpReq) {
+        val slgBookmarkOpResp = slgCityManager.handleBookmarkOp(playerActor, slgBookmarkOpReq)
+        playerService.postToClient(playerActor.state, slgBookmarkOpResp)
     }
 
     /*
      功能：处理查询联盟待帮助列表请求。
      */
-    suspend fun handleGuildHelpList(player: Player) {
-        val slgGuildHelpListResp = slgMapProxyManager.handleGuildHelpList(player)
-        playerService.postToClient(player, slgGuildHelpListResp)
+    suspend fun handleGuildHelpList(playerActor: PlayerActor) {
+        val slgGuildHelpListResp = slgMapProxyManager.handleGuildHelpList(playerActor)
+        playerService.postToClient(playerActor.state, slgGuildHelpListResp)
     }
 
     /*
      功能：处理联盟求助或一键帮助盟友请求。
      */
-    suspend fun handleGuildHelpClick(player: Player, slgGuildHelpClickReq: SlgGuildHelpClickReq) {
-        val slgGuildHelpClickResp = slgMapProxyManager.handleGuildHelpClick(player, slgGuildHelpClickReq)
-        playerService.postToClient(player, slgGuildHelpClickResp)
+    suspend fun handleGuildHelpClick(playerActor: PlayerActor, slgGuildHelpClickReq: SlgGuildHelpClickReq) {
+        val slgGuildHelpClickResp = slgMapProxyManager.handleGuildHelpClick(playerActor, slgGuildHelpClickReq)
+        playerService.postToClient(playerActor.state, slgGuildHelpClickResp)
     }
 
     /*
      功能：处理联盟科技捐献请求。
      */
-    suspend fun handleGuildTechDonate(player: Player, slgGuildTechDonateReq: SlgGuildTechDonateReq) {
-        val slgGuildTechDonateResp = slgMapProxyManager.handleGuildTechDonate(player, slgGuildTechDonateReq)
-        playerService.postToClient(player, slgGuildTechDonateResp)
+    suspend fun handleGuildTechDonate(playerActor: PlayerActor, slgGuildTechDonateReq: SlgGuildTechDonateReq) {
+        val slgGuildTechDonateResp = slgMapProxyManager.handleGuildTechDonate(playerActor, slgGuildTechDonateReq)
+        playerService.postToClient(playerActor.state, slgGuildTechDonateResp)
     }
 
     /*
      功能：处理放置联盟领地旗帜或要塞请求。
      */
-    suspend fun handleGuildFlagBuild(player: Player, slgGuildFlagBuildReq: SlgGuildFlagBuildReq) {
-        val slgGuildFlagBuildResp = slgMapProxyManager.handleGuildFlagBuild(player, slgGuildFlagBuildReq)
-        playerService.postToClient(player, slgGuildFlagBuildResp)
+    suspend fun handleGuildFlagBuild(playerActor: PlayerActor, slgGuildFlagBuildReq: SlgGuildFlagBuildReq) {
+        val slgGuildFlagBuildResp = slgMapProxyManager.handleGuildFlagBuild(playerActor, slgGuildFlagBuildReq)
+        playerService.postToClient(playerActor.state, slgGuildFlagBuildResp)
     }
 
     /*
      功能：处理查询本联盟活跃集结列表请求。
      */
-    suspend fun handleRallyList(player: Player) {
-        val slgRallyListResp = slgMapProxyManager.handleRallyList(player)
-        playerService.postToClient(player, slgRallyListResp)
+    suspend fun handleRallyList(playerActor: PlayerActor) {
+        val slgRallyListResp = slgMapProxyManager.handleRallyList(playerActor)
+        playerService.postToClient(playerActor.state, slgRallyListResp)
     }
 
     /*
      功能：处理发起联盟集结请求。
      */
-    suspend fun handleRallyCreate(player: Player, slgRallyCreateReq: SlgRallyCreateReq) {
-        val slgRallyCreateResp = slgMapProxyManager.handleRallyCreate(player, slgRallyCreateReq)
-        playerService.postToClient(player, slgRallyCreateResp)
+    suspend fun handleRallyCreate(playerActor: PlayerActor, slgRallyCreateReq: SlgRallyCreateReq) {
+        val slgRallyCreateResp = slgMapProxyManager.handleRallyCreate(playerActor, slgRallyCreateReq)
+        playerService.postToClient(playerActor.state, slgRallyCreateResp)
     }
 
     /*
      功能：处理派兵加入联盟集结请求。
      */
-    suspend fun handleRallyJoin(player: Player, slgRallyJoinReq: SlgRallyJoinReq) {
-        val slgRallyJoinResp = slgMapProxyManager.handleRallyJoin(player, slgRallyJoinReq)
-        playerService.postToClient(player, slgRallyJoinResp)
+    suspend fun handleRallyJoin(playerActor: PlayerActor, slgRallyJoinReq: SlgRallyJoinReq) {
+        val slgRallyJoinResp = slgMapProxyManager.handleRallyJoin(playerActor, slgRallyJoinReq)
+        playerService.postToClient(playerActor.state, slgRallyJoinResp)
     }
 
     /*
      功能：处理查询王座奇观与关隘归属请求。
      */
-    suspend fun handleWonderInfo(player: Player, slgWonderInfoReq: SlgWonderInfoReq) {
-        val slgWonderInfoResp = slgMapProxyManager.handleWonderInfo(player, slgWonderInfoReq)
-        playerService.postToClient(player, slgWonderInfoResp)
+    suspend fun handleWonderInfo(playerActor: PlayerActor, slgWonderInfoReq: SlgWonderInfoReq) {
+        val slgWonderInfoResp = slgMapProxyManager.handleWonderInfo(playerActor, slgWonderInfoReq)
+        playerService.postToClient(playerActor.state, slgWonderInfoResp)
     }
 
     /*
      功能：处理永久迁服前置条件预检请求。
      */
-    suspend fun handleMigratePreview(player: Player) {
-        val slgMigratePreviewResp = slgMigrateManager.handleMigratePreview(player)
-        playerService.postToClient(player, slgMigratePreviewResp)
+    suspend fun handleMigratePreview(playerActor: PlayerActor) {
+        val slgMigratePreviewResp = slgMigrateManager.handleMigratePreview(playerActor)
+        playerService.postToClient(playerActor.state, slgMigratePreviewResp)
     }
 
     /*
      功能：处理永久迁服执行请求（1服/2服/3服无断线热切）。
      */
-    suspend fun handleMigrateServer(player: Player, slgMigrateServerReq: SlgMigrateServerReq) {
-        val slgMigrateServerResp = slgMigrateManager.handleMigrateServer(player, slgMigrateServerReq)
-        playerService.postToClient(player, slgMigrateServerResp)
+    suspend fun handleMigrateServer(playerActor: PlayerActor, slgMigrateServerReq: SlgMigrateServerReq) {
+        val slgMigrateServerResp = slgMigrateManager.handleMigrateServer(playerActor, slgMigrateServerReq)
+        playerService.postToClient(playerActor.state, slgMigrateServerResp)
     }
 
     /*
      功能：处理查询跨服 KvK 赛程与阵营积分请求。
      */
-    suspend fun handleKvkInfo(player: Player) {
-        val slgKvkInfoResp = slgKvkProxyManager.handleKvkInfo(player)
-        playerService.postToClient(player, slgKvkInfoResp)
+    suspend fun handleKvkInfo(playerActor: PlayerActor) {
+        val slgKvkInfoResp = slgKvkProxyManager.handleKvkInfo(playerActor)
+        playerService.postToClient(playerActor.state, slgKvkInfoResp)
     }
 
     /*
      功能：处理传送进入跨服 KvK 战场请求。
      */
-    suspend fun handleKvkEnter(player: Player) {
-        val slgKvkEnterResp = slgKvkProxyManager.handleKvkEnter(player)
-        playerService.postToClient(player, slgKvkEnterResp)
+    suspend fun handleKvkEnter(playerActor: PlayerActor) {
+        val slgKvkEnterResp = slgKvkProxyManager.handleKvkEnter(playerActor)
+        playerService.postToClient(playerActor.state, slgKvkEnterResp)
     }
 
     /*
      功能：处理主动离开跨服 KvK 战场返回本服请求。
      */
-    suspend fun handleKvkExit(player: Player) {
-        val slgKvkExitResp = slgKvkProxyManager.handleKvkExit(player)
-        playerService.postToClient(player, slgKvkExitResp)
+    suspend fun handleKvkExit(playerActor: PlayerActor) {
+        val slgKvkExitResp = slgKvkProxyManager.handleKvkExit(playerActor)
+        playerService.postToClient(playerActor.state, slgKvkExitResp)
     }
 
     /*
      功能：背包使用 SLG 体力药水时的跨领域回调。
      */
-    fun useStaminaPotion(player: Player, staminaGain: Int) {
-        slgCityManager.addStamina(player, staminaGain)
+    fun useStaminaPotion(playerActorState: PlayerActorState, staminaGain: Int) {
+        slgCityManager.addStamina(playerActorState, staminaGain)
         playerService.postToClient(
-            player,
-            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
         )
     }
 
     /*
      功能：背包直接使用 SLG 和平护盾（8h/24h）时的跨领域回调，延长护盾并同步大地图保护罩。
      */
-    suspend fun usePeaceShieldItem(player: Player, durationSeconds: Long, syncRemote: Boolean = true) {
-        slgCityManager.extendPeaceShield(player, durationSeconds)
+    suspend fun usePeaceShieldItem(playerActorState: PlayerActorState, durationSeconds: Long, syncRemote: Boolean = true) {
+        slgCityManager.extendPeaceShield(playerActorState, durationSeconds)
         if (syncRemote) {
-            slgMapProxyManager.syncCityStateToSlg(player)
+            slgMapProxyManager.syncCityStateToSlg(playerActorState)
             playerService.postToClient(
-                player,
-                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+                playerActorState,
+                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
             )
         }
     }
@@ -447,8 +447,8 @@ object SlgService : IService {
     /*
      功能：玩家下线时注销大地图视口订阅。
      */
-    suspend fun onPlayerLogout(player: Player) {
-        slgMapProxyManager.unsubscribeViewport(player)
+    suspend fun onPlayerLogout(playerActorState: PlayerActorState) {
+        slgMapProxyManager.unsubscribeViewport(playerActorState)
     }
 
     /*
@@ -461,7 +461,7 @@ object SlgService : IService {
         if (!playerActor.hasState()) {
             return GameSlgTroopReturnAnswer.newBuilder().setOk(false).build()
         }
-        return slgMapProxyManager.applyOnlineTroopReturn(playerActor.state.player, gameSlgTroopReturnAsk)
+        return slgMapProxyManager.applyOnlineTroopReturn(playerActor.state, gameSlgTroopReturnAsk)
     }
 
     /*
@@ -481,7 +481,7 @@ object SlgService : IService {
         if (!playerActor.hasState()) {
             return GameSlgBattleSettleAnswer.newBuilder().setOk(false).build()
         }
-        return slgMapProxyManager.applyOnlineBattleSettle(playerActor.state.player, gameSlgBattleSettleAsk)
+        return slgMapProxyManager.applyOnlineBattleSettle(playerActor.state, gameSlgBattleSettleAsk)
     }
 
     /*
@@ -501,7 +501,7 @@ object SlgService : IService {
         if (!playerActor.hasState()) {
             return GameSlgCityPlunderedAnswer.newBuilder().setOk(false).build()
         }
-        return slgMapProxyManager.applyCityPlundered(playerActor.state.player, gameSlgCityPlunderedAsk)
+        return slgMapProxyManager.applyCityPlundered(playerActor.state, gameSlgCityPlunderedAsk)
     }
 
     /*
@@ -522,7 +522,7 @@ object SlgService : IService {
             return GameSlgGuildHelpAppliedAnswer.newBuilder().setOk(false).build()
         }
         val ok = slgCityManager.applyGuildHelpReduction(
-            playerActor.state.player,
+            playerActor.state,
             gameSlgGuildHelpAppliedAsk.queueId,
             gameSlgGuildHelpAppliedAsk.helpCount,
         )
@@ -539,7 +539,7 @@ object SlgService : IService {
         if (!playerActor.hasState()) {
             return GameSlgKvkForceReturnAnswer.newBuilder().setOk(false).build()
         }
-        return slgKvkProxyManager.applyForceReturn(playerActor.state.player, gameSlgKvkForceReturnAsk)
+        return slgKvkProxyManager.applyForceReturn(playerActor, gameSlgKvkForceReturnAsk)
     }
 
     /*
@@ -552,10 +552,11 @@ object SlgService : IService {
         if (!playerActor.hasState()) {
             return GameAdminGrantSlgItemsAnswer.newBuilder().setOk(false).setMessage("玩家不在线").build()
         }
-        itemService.addItems(playerActor.state.player, gameAdminGrantSlgItemsAsk.itemsMap)
+        val playerActorState = playerActor.state
+        itemService.addItems(playerActorState, gameAdminGrantSlgItemsAsk.itemsMap)
         playerService.postToClient(
-            playerActor.state.player,
-            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActor.state.player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
         )
         return GameAdminGrantSlgItemsAnswer.newBuilder().setOk(true).setMessage("发放成功").build()
     }

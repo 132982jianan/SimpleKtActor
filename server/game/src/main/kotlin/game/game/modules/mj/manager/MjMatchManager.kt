@@ -1,6 +1,5 @@
 package game.game.modules.mj.manager
 
-import game.common.actor.Actor
 import game.common.context.NodeContext
 import game.common.modules.mj.config.MjConfigModule
 import game.common.nacos.NodeId
@@ -8,7 +7,6 @@ import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.proto.ErrorCode
 import game.proto.GameType
@@ -33,8 +31,9 @@ object MjMatchManager : IService {
     /*
      功能：拉取 Luban 麻将场次配置并聚合 Center 当前排队人数，返回给客户端。
      */
-    suspend fun handleMjTierList(player: Player) {
+    suspend fun handleMjTierList(playerActor: PlayerActor) {
         // 1. 向 Center 拉取各麻将场次当前排队人数
+        val playerActorState = playerActor.state
         val queueStatsAnswer = Cluster.callCenter { stub ->
             stub.mjQueueStats(CenterMjQueueStatsAsk.getDefaultInstance())
         }
@@ -58,33 +57,34 @@ object MjMatchManager : IService {
             )
         }
         // 3. 推送场次列表给客户端
-        playerService.postToClient(player, responseBuilder.build())
+        playerService.postToClient(playerActorState, responseBuilder.build())
     }
 
     /*
      功能：在 PlayerActor 邮箱内校验跨玩法互斥与场次豆子门槛（不预扣豆），并请求 Center 加入 4 人队列。
      */
-    suspend fun handleMjMatchStart(player: Player, mjMatchStartReq: MjMatchStartReq) {
+    suspend fun handleMjMatchStart(playerActor: PlayerActor, mjMatchStartReq: MjMatchStartReq) {
         // 1. 校验玩家当前未处于房间内或跨玩法匹配队列中
+        val playerActorState = playerActor.state
         val tierId = mjMatchStartReq.tierId
-        if (player.roomId != null) {
+        if (playerActorState.roomId != null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MjMatchStartResp.newBuilder()
                     .setCode(ErrorCode.MatchAlreadyInRoom)
                     .setTierId(tierId)
-                    .setRemainBeans(player.dbPlayer.beans)
+                    .setRemainBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
         }
-        if (player.matchingGameType != GameType.GameUnknown) {
+        if (playerActorState.matchingGameType != GameType.GameUnknown) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MjMatchStartResp.newBuilder()
                     .setCode(ErrorCode.MatchAlreadyInQueue)
                     .setTierId(tierId)
-                    .setRemainBeans(player.dbPlayer.beans)
+                    .setRemainBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
@@ -94,19 +94,19 @@ object MjMatchManager : IService {
         val tierConfig = MjConfigModule.getEnabledTier(tierId)
         if (tierConfig == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MjMatchStartResp.newBuilder()
                     .setCode(ErrorCode.MjTierNotFound)
                     .setTierId(tierId)
-                    .setRemainBeans(player.dbPlayer.beans)
+                    .setRemainBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
         }
-        val currentBeans = player.dbPlayer.beans
+        val currentBeans = playerActorState.dbPlayer.beans
         if (currentBeans < tierConfig.minBeans) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MjMatchStartResp.newBuilder()
                     .setCode(ErrorCode.BeanNotEnough)
                     .setTierId(tierId)
@@ -117,7 +117,7 @@ object MjMatchManager : IService {
         }
         if (tierConfig.maxBeans > 0L && currentBeans > tierConfig.maxBeans) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MjMatchStartResp.newBuilder()
                     .setCode(ErrorCode.MjBeansOverTierLimit)
                     .setTierId(tierId)
@@ -131,7 +131,7 @@ object MjMatchManager : IService {
         val joinAnswer = Cluster.callCenter { stub ->
             stub.joinMjMatch(
                 CenterJoinMjMatchAsk.newBuilder()
-                    .setBrief(player.dbPlayer.toBrief(online = true))
+                    .setBrief(playerActorState.dbPlayer.toBrief(online = true))
                     .setGameNodeId(NodeContext.selfNodeIdValue)
                     .setTierId(tierId)
                     .build(),
@@ -139,28 +139,28 @@ object MjMatchManager : IService {
         }
         if (joinAnswer == null || joinAnswer.code != ErrorCode.ErrOk) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MjMatchStartResp.newBuilder()
                     .setCode(joinAnswer?.code ?: ErrorCode.ErrServerBusy)
                     .setTierId(tierId)
-                    .setRemainBeans(player.dbPlayer.beans)
+                    .setRemainBeans(playerActorState.dbPlayer.beans)
                     .build(),
             )
             return
         }
 
         // 4. 更新本地排队状态并回发匹配入队成功响应
-        if (player.roomId == null) {
-            player.matchingGameType = GameType.GameMahjong
-            player.matchingTierId = tierId
+        if (playerActorState.roomId == null) {
+            playerActorState.matchingGameType = GameType.GameMahjong
+            playerActorState.matchingTierId = tierId
         }
         playerService.postToClient(
-            player,
+            playerActorState,
             MjMatchStartResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setTierId(tierId)
                 .setQueueSize(joinAnswer.queueSize)
-                .setRemainBeans(player.dbPlayer.beans)
+                .setRemainBeans(playerActorState.dbPlayer.beans)
                 .build(),
         )
     }
@@ -168,30 +168,31 @@ object MjMatchManager : IService {
     /*
      功能：请求 Center 移出麻将匹配队列并清理本地排队态。
      */
-    suspend fun handleMjMatchCancel(player: Player) {
+    suspend fun handleMjMatchCancel(playerActor: PlayerActor) {
         // 1. 请求 Center 将玩家移出麻将匹配队列
+        val playerActorState = playerActor.state
         val cancelAnswer = Cluster.callCenter { stub ->
             stub.cancelMjMatch(
                 CenterCancelMjMatchAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
         if (cancelAnswer == null) {
             playerService.postToClient(
-                player,
+                playerActorState,
                 MjMatchCancelResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build(),
             )
             return
         }
         // 2. 若移出成功则清理本地麻将排队状态
-        if (cancelAnswer.removed && player.matchingGameType == GameType.GameMahjong) {
-            player.matchingGameType = GameType.GameUnknown
-            player.matchingTierId = 0
+        if (cancelAnswer.removed && playerActorState.matchingGameType == GameType.GameMahjong) {
+            playerActorState.matchingGameType = GameType.GameUnknown
+            playerActorState.matchingTierId = 0
         }
         // 3. 回发取消匹配结果给客户端
         playerService.postToClient(
-            player,
+            playerActorState,
             MjMatchCancelResp.newBuilder().setCode(cancelAnswer.code).build(),
         )
     }
@@ -207,16 +208,16 @@ object MjMatchManager : IService {
         if (!playerActor.hasState()) {
             return
         }
-        val player = playerActor.state.player
-        player.matchingGameType = GameType.GameUnknown
-        player.matchingTierId = 0
-        player.activeGameType = GameType.GameMahjong
-        player.roomId = gameMjMatchSuccessAsk.roomId
-        player.roomNodeId = NodeId(gameMjMatchSuccessAsk.roomNodeId)
+        val playerActorState = playerActor.state
+        playerActorState.matchingGameType = GameType.GameUnknown
+        playerActorState.matchingTierId = 0
+        playerActorState.activeGameType = GameType.GameMahjong
+        playerActorState.roomId = gameMjMatchSuccessAsk.roomId
+        playerActorState.roomNodeId = NodeId(gameMjMatchSuccessAsk.roomNodeId)
 
         // 2. 下发匹配成功推送通知客户端进入牌局
         playerService.postToClient(
-            player,
+            playerActorState,
             MjMatchSuccessPush.newBuilder()
                 .setRoomId(gameMjMatchSuccessAsk.roomId)
                 .setTierId(gameMjMatchSuccessAsk.tierId)

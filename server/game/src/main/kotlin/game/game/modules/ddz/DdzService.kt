@@ -1,13 +1,11 @@
 package game.game.modules.ddz
 
-import game.common.actor.Actor
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.ddz.manager.DdzMatchManager
 import game.game.modules.ddz.manager.DdzReplayManager
 import game.game.modules.ddz.manager.DdzRoomProxyManager
 import game.game.modules.ddz.manager.DdzSettleManager
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatSendReq
 import game.proto.DdzBidReq
@@ -38,22 +36,22 @@ object DdzService : IService {
     /*
      功能：处理查询斗地主场次配置列表与排队人数请求。
      */
-    suspend fun handleDdzTierList(player: Player) {
-        ddzMatchManager.handleDdzTierList(player)
+    suspend fun handleDdzTierList(playerActor: PlayerActor) {
+        ddzMatchManager.handleDdzTierList(playerActor)
     }
 
     /*
      功能：处理开始指定场次斗地主匹配请求。
      */
-    suspend fun handleDdzMatchStart(player: Player, ddzMatchStartReq: DdzMatchStartReq) {
-        ddzMatchManager.handleDdzMatchStart(player, ddzMatchStartReq)
+    suspend fun handleDdzMatchStart(playerActor: PlayerActor, ddzMatchStartReq: DdzMatchStartReq) {
+        ddzMatchManager.handleDdzMatchStart(playerActor, ddzMatchStartReq)
     }
 
     /*
      功能：处理取消斗地主匹配请求。
      */
-    suspend fun handleDdzMatchCancel(player: Player) {
-        ddzMatchManager.handleDdzMatchCancel(player)
+    suspend fun handleDdzMatchCancel(playerActor: PlayerActor) {
+        ddzMatchManager.handleDdzMatchCancel(playerActor)
     }
 
     /*
@@ -69,43 +67,43 @@ object DdzService : IService {
     /*
      功能：转发叫分请求至所在斗地主房间。
      */
-    suspend fun handleDdzBid(player: Player, ddzBidReq: DdzBidReq) {
-        ddzRoomProxyManager.handleDdzBid(player, ddzBidReq)
+    suspend fun handleDdzBid(playerActor: PlayerActor, ddzBidReq: DdzBidReq) {
+        ddzRoomProxyManager.handleDdzBid(playerActor, ddzBidReq)
     }
 
     /*
      功能：转发出牌请求至所在斗地主房间。
      */
-    suspend fun handleDdzPlay(player: Player, ddzPlayReq: DdzPlayReq) {
-        ddzRoomProxyManager.handleDdzPlay(player, ddzPlayReq)
+    suspend fun handleDdzPlay(playerActor: PlayerActor, ddzPlayReq: DdzPlayReq) {
+        ddzRoomProxyManager.handleDdzPlay(playerActor, ddzPlayReq)
     }
 
     /*
      功能：转发不出/过牌请求至所在斗地主房间。
      */
-    suspend fun handleDdzPass(player: Player) {
-        ddzRoomProxyManager.handleDdzPass(player)
+    suspend fun handleDdzPass(playerActor: PlayerActor) {
+        ddzRoomProxyManager.handleDdzPass(playerActor)
     }
 
     /*
      功能：转发托管切换请求至所在斗地主房间。
      */
-    suspend fun handleDdzTrustee(player: Player, ddzTrusteeReq: DdzTrusteeReq) {
-        ddzRoomProxyManager.handleDdzTrustee(player, ddzTrusteeReq)
+    suspend fun handleDdzTrustee(playerActor: PlayerActor, ddzTrusteeReq: DdzTrusteeReq) {
+        ddzRoomProxyManager.handleDdzTrustee(playerActor, ddzTrusteeReq)
     }
 
     /*
      功能：转发读取斗地主房间聊天历史请求。
      */
-    suspend fun handleDdzRoomChatHistory(player: Player) {
-        ddzRoomProxyManager.handleDdzRoomChatHistory(player)
+    suspend fun handleDdzRoomChatHistory(playerActor: PlayerActor) {
+        ddzRoomProxyManager.handleDdzRoomChatHistory(playerActor)
     }
 
     /*
      功能：转发发送斗地主房间聊天消息请求。
      */
-    suspend fun handleDdzRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
-        ddzRoomProxyManager.handleDdzRoomChatSend(player, chatSendReq)
+    suspend fun handleDdzRoomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
+        ddzRoomProxyManager.handleDdzRoomChatSend(playerActor, chatSendReq)
     }
 
     /*
@@ -128,14 +126,14 @@ object DdzService : IService {
     /*
      功能：查询玩家最近 72 逻辑小时斗地主历史摘要。
      */
-    suspend fun handleDdzReplayList(player: Player) {
-        ddzReplayManager.handleDdzReplayList(player)
+    suspend fun handleDdzReplayList(playerActor: PlayerActor) {
+        ddzReplayManager.handleDdzReplayList(playerActor)
     }
 
     /*
      功能：校验并下发单局斗地主完整明牌回放。
      */
-    suspend fun handleDdzReplayPlay(player: Player, ddzReplayPlayReq: DdzReplayPlayReq) {
-        ddzReplayManager.handleDdzReplayPlay(player, ddzReplayPlayReq)
+    suspend fun handleDdzReplayPlay(playerActor: PlayerActor, ddzReplayPlayReq: DdzReplayPlayReq) {
+        ddzReplayManager.handleDdzReplayPlay(playerActor, ddzReplayPlayReq)
     }
 }

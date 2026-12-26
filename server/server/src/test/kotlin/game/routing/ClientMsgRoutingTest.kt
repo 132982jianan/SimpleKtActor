@@ -8,7 +8,7 @@ import game.common.service.registry.ServiceRegistry
 import game.game.clientMessage.handler.AbsPlayerRequestHandler
 import game.game.clientMessage.registry.PlayerRequestRegistry
 import game.game.modules.account.actor.AccountActor
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.game.modules.session.actor.SessionActor
 import game.proto.*
 import game.rpc.proto.CenterChatHistoryAsk
@@ -39,7 +39,7 @@ class ClientMsgRoutingTest {
                         assertNotNull(registry.find<AccountActor>(id))
                     }
                     else -> {
-                        val handler = assertNotNull(registry.find<Player>(id))
+                        val handler = assertNotNull(registry.find<PlayerActor>(id))
                         if (id.name.startsWith("MsgGuild") || id.name.startsWith("MsgFriend")) {
                             val domain = if (id.name.startsWith("MsgGuild")) "guild" else "friend"
                             assertEquals("game.game.modules.$domain.handler", handler.javaClass.packageName)
@@ -47,7 +47,7 @@ class ClientMsgRoutingTest {
                     }
                 }
             }
-            assertNull(registry.find<Player>(MsgId.MsgPlayerLoginReq))
+            assertNull(registry.find<PlayerActor>(MsgId.MsgPlayerLoginReq))
         } finally {
             SingletonFactory.clear()
         }

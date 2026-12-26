@@ -1,6 +1,5 @@
 package game.game.modules.gomoku.manager
 
-import game.common.actor.Actor
 import game.common.modules.event.EventService
 import game.common.mongo.Db
 import game.common.rpc.Cluster
@@ -9,7 +8,6 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
@@ -48,19 +46,19 @@ object GomokuSettleManager : IService {
         if (!playerActor.hasState()) {
             return GameGomokuSettleAnswer.newBuilder().setOk(false).build()
         }
-        val player = playerActor.state.player
-        if (player.roomId == gameGomokuSettleAsk.roomId && player.activeGameType == GameType.GameGomoku) {
-            player.roomId = null
-            player.roomNodeId = null
-            player.activeGameType = GameType.GameUnknown
+        val playerActorState = playerActor.state
+        if (playerActorState.roomId == gameGomokuSettleAsk.roomId && playerActorState.activeGameType == GameType.GameGomoku) {
+            playerActorState.roomId = null
+            playerActorState.roomNodeId = null
+            playerActorState.activeGameType = GameType.GameUnknown
         }
-        if (player.matchingGameType == GameType.GameGomoku) {
-            player.matchingGameType = GameType.GameUnknown
-            player.matchingTierId = 0
+        if (playerActorState.matchingGameType == GameType.GameGomoku) {
+            playerActorState.matchingGameType = GameType.GameUnknown
+            playerActorState.matchingTierId = 0
         }
 
         // 2. 更新豆子余额、积分与五子棋胜负平战绩，并派发对局结算任务事件
-        val playerBeforeSettlement = player.dbPlayer
+        val playerBeforeSettlement = playerActorState.dbPlayer
         val newBeans = (playerBeforeSettlement.beans + gameGomokuSettleAsk.beansDelta).coerceAtLeast(0L)
         val newScore = (playerBeforeSettlement.score + gameGomokuSettleAsk.scoreDelta).coerceAtLeast(0)
         val previousGomokuStats = playerBeforeSettlement.gomokuStats
@@ -72,20 +70,20 @@ object GomokuSettleManager : IService {
                 draws = if (gameGomokuSettleAsk.outcome == 3) previousGomokuStats.draws + 1 else previousGomokuStats.draws,
             ),
         )
-        player.dbPlayer = settledPlayer
+        playerActorState.dbPlayer = settledPlayer
         eventService.sendEventData(
             PlayerGameSettledEventData.fromGomoku(
-                player = player,
+                playerActorState = playerActorState,
                 settlement = gameGomokuSettleAsk,
                 nowMillis = GameClock.nowMillis(),
             ),
         )
 
         // 3. 同步排行榜、Center 玩家摘要及客户端资料并返回最新余额与积分
-        val latestPlayer = player.dbPlayer
+        val latestPlayer = playerActorState.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(player)
+        playerService.postPlayerInfoSync(playerActorState)
 
         return GameGomokuSettleAnswer.newBuilder()
             .setOk(true)

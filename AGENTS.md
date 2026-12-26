@@ -159,7 +159,7 @@ SimpleKtActor/
 ### 客户端请求分发
 
 - 新增客户端 Handler 在类声明前用多行块注释写明「功能：」；对应 Service 的业务入口在方法前以同一格式说明处理的请求、数据或推送。
-- Game 的每个客户端请求只有一个入口，位于所属领域的 `modules/<领域>/handler/MsgXxxHandler.kt`。所有入口继承同一个 `AbsPlayerRequestHandler<Owner, Request>`。协议泛型确定消息号和解析器，重复注册或缺少协议入口会阻止启动。登录后的 Owner 是运行时 `Player`，包含会话、排队、房间状态及一份 `DbPlayer` 主档。
+- Game 的每个客户端请求只有一个入口，位于所属领域的 `modules/<领域>/handler/MsgXxxHandler.kt`。所有入口继承同一个 `AbsPlayerRequestHandler<Owner, Request>`。协议泛型确定消息号和解析器，重复注册或缺少协议入口会阻止启动。登录后的 Owner 是运行时 `PlayerActor`，其 `PlayerActorState` 持有会话、排队、房间状态及一份 `DbPlayer` 主档。
 - 下行响应和推送按客户端 Protobuf 全名匹配同名的 `MsgXxxResp` / `MsgXxxPush`。业务发送只传目标和消息体，转发已编码的字节时沿用收到的消息号。
 - 握手后的心跳与账号登录由会话 Actor 处理，区服列表与角色登录由账号 Actor 处理。完成角色登录后，在玩家 Actor 的邮箱内调用具体领域 Handler，Handler 通过所属的 XxxService 执行业务。
 - 好友申请、公会创建、成员升职、落子等在 Game 都有独立的客户端 Handler。领域 Service 对需要远端裁决的操作调用对应的类型化 gRPC 方法。Center 和 Room 接收内部 RPC，通过对应 Actor 串行执行，返回具体的内部 Answer。对于需要给客户端回包的业务，Game 取出其中的 Resp 并发送。
@@ -227,7 +227,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 
 ### 多游戏大厅、三人斗地主与四人经典大众麻将融合
 
-- **多玩法可扩展架构**：五类进程拓扑保持不变；新增玩法（斗地主、经典麻将等）统一在 `server/room/modules/<玩法>/` 平行新增独立领域、`XxxRoomActorHandler` 与独立 gRPC Service（挂载至 `RoomStart` 的 `RpcServer`，通过 `Cluster` 复用 `NodeKind.room` 连接池），在 `server/center` 拆分独立 `XxxMatchActor` 与 `XxxRoomMgrActor`，在 `server/game` 新增独立 `modules/<玩法>/`，并由 `Player.matchingGameType / activeGameType` 与 Center 单向路由查询实现无锁跨玩法互斥与断线重连分发。
+- **多玩法可扩展架构**：五类进程拓扑保持不变；新增玩法（斗地主、经典麻将等）统一在 `server/room/modules/<玩法>/` 平行新增独立领域、`XxxRoomActorHandler` 与独立 gRPC Service（挂载至 `RoomStart` 的 `RpcServer`，通过 `Cluster` 复用 `NodeKind.room` 连接池），在 `server/center` 拆分独立 `XxxMatchActor` 与 `XxxRoomMgrActor`，在 `server/game` 新增独立 `modules/<玩法>/`，并由 `PlayerActorState.matchingGameType / activeGameType` 与 Center 单向路由查询实现无锁跨玩法互斥与断线重连分发。
 - **三人斗地主规则与经济**：配置表 `DdzTierConfig.xlsx`（`DdzConfigModule` 归口 `common`）驱动新手/进阶/大师多场次底分、入场豆门槛、封顶倍数与胜负积分；采用经典叫分制（不叫/1/2/3 分，流局重发上限 `ddzMaxRedealCount`）、14 种标准牌型与上下文歧义解析、物理倒计时 + `turnSeq` 防竞态自动托管、防透视按玩家私发快照；终局采用两阶段无锁豆子守恒结算（先扣输家防负豆，再按实扣总额分给赢家）并归档至独立集合 `DbDdzReplay`（72 逻辑小时明牌复盘，GM 重置时间前同步清理）。
 - **四人经典大众麻将规则与经济**：配置表 `MjTierConfig.xlsx` 与 `GlobalConfig.xlsx`（`mjDiscardTimeoutSec` / `mjClaimTimeoutSec` / `mjTrusteeDelayMs`，`MjConfigModule` 归口 `common`）驱动多场次与倒计时参数；136 张无花牌（`0..33` 统一编码）、随机定庄一局一结，支持标准胡/七对/豪华七对/十三幺与 21 种翻倍番型（多拆解取最优番型、`min(2^totalFan, maxMultiplier)`）、吃/碰/直杠/补杠/暗杠/自摸/点炮/抢杠胡/一炮多响并发响应窗口零多余等待提前裁决、过水不胡锁定、分级超时（响应窗超时仅自动过不强制切托管，托管可胡自动胡）及防透视私有快照（隐藏他家暗手与暗杠牌面）；终局采用两阶段无锁豆子守恒结算（一炮多响放炮者破产按理论应收占比精确分摊、余数归逆时针最近赢家）并归档至独立集合 `DbMjReplay`（72 逻辑小时四家明牌逐步复盘，GM 重置时间前同步清理）。
 - **任务与战绩融合**：豆子与积分全大厅通用并共用双维度排行榜；战绩按玩法独立统计（`DbPlayer.ddzStats`、`DbPlayer.mjStats`、`DbPlayer.fishStats`）；`PlayerGameSettledEventData` 统一携带 `gameType` 与 `dedupKey`，捕鱼使用 `PlayerFishCaughtEventData` 驱动 `ETaskType.fish_catch_num` / `fish_boss_kill_num`，支持 `TaskConfig.taskTarget` 区分通用任务（`0`）与专属玩法任务（`1`=五子棋、`2`=斗地主、`3`=经典麻将、`4`=多人捕鱼）。

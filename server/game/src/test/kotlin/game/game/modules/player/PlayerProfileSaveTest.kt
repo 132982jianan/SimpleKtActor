@@ -1,17 +1,17 @@
 package game.game.modules.player
 
 import game.common.db.DbPlayer
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.player.manager.PlayerSaveManager
-import game.game.modules.player.model.Player
 import kotlin.test.*
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 
 class PlayerProfileSaveTest {
-    private fun playerState(): Player {
+    private fun playerState(): PlayerActorState {
         val now = Instant.fromEpochMilliseconds(0)
-        return Player(DbPlayer(1L, "test", 1, "test", 1000, items = DbPlayer.defaultItems(1000L),
+        return PlayerActorState(DbPlayer(1L, "test", 1, "test", 1000, items = DbPlayer.defaultItems(1000L),
             createdAt = now, lastLoginAt = now), sessionId = 2L)
     }
 
@@ -51,7 +51,7 @@ class PlayerProfileSaveTest {
         val state = playerState()
         var attempts = 0
         val saved = manager.saveProfileOnLogout(
-            player = state,
+            playerActorState = state,
             persist = {
                 attempts++
                 throw IllegalStateException("mongo unavailable")
@@ -68,7 +68,7 @@ class PlayerProfileSaveTest {
         val state = playerState()
         var attempts = 0
         val saved = manager.saveProfileOnLogout(
-            player = state,
+            playerActorState = state,
             persist = {
                 attempts++
                 if (attempts <= 5) {

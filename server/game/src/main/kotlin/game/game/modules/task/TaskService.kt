@@ -13,7 +13,8 @@ import game.game.modules.event.model.PlayerMobaStatsEventData
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.event.model.TaskTypeCountEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.rank.RankService
 import game.game.modules.task.manager.TaskCountManager
 import game.game.modules.task.manager.TaskEventTypeManager
@@ -72,26 +73,27 @@ object TaskService : IService {
     }
 
     private suspend fun onPlayerLoginOrCrossDay(eventData: PlayerLoginEventData) {
-        val refreshedProfile = taskManager.refreshPlayerAllTask(eventData.player.dbPlayer, eventData.now)
-        if (refreshedProfile !== eventData.player.dbPlayer) {
-            eventData.player.dbPlayer = refreshedProfile
+        val playerActorState = eventData.playerActorState
+        val refreshedProfile = taskManager.refreshPlayerAllTask(playerActorState.dbPlayer, eventData.now)
+        if (refreshedProfile !== playerActorState.dbPlayer) {
+            playerActorState.dbPlayer = refreshedProfile
         }
     }
 
     private suspend fun onPlayerSyncModuleData(eventData: PlayerSyncModuleDataEventData) {
-        pushTasks(eventData.player)
+        pushTasks(eventData.playerActorState)
     }
 
     private suspend fun onChangeToTaskTypeCountEvent(eventData: IPlayerEventData) {
         // 1. 若属于对局结算事件，先按周期与 replayId 去重记录有效对局元数据
-        val onlinePlayer = eventData.player ?: return
+        val playerActorState = eventData.playerActorState ?: return
         var targetOwnerSet: Set<Int>? = null
         if (eventData is PlayerGameSettledEventData) {
             val (updatedProfile, eligibleOwnerSet) = taskManager.recordSettlementMeta(
-                onlinePlayer.dbPlayer,
+                playerActorState.dbPlayer,
                 eventData,
             )
-            onlinePlayer.dbPlayer = updatedProfile
+            playerActorState.dbPlayer = updatedProfile
             if (eligibleOwnerSet.isEmpty()) {
                 return
             }
@@ -103,37 +105,37 @@ object TaskService : IService {
             return
         }
         // 3. 依次派发任务变化事件，若主档任务数据产生变动则推送最新任务列表
-        val beforeProfile = onlinePlayer.dbPlayer
+        val beforeProfile = playerActorState.dbPlayer
         for (taskEvent in taskEventList) {
             eventService.sendEventData(taskEvent)
         }
-        if (onlinePlayer.dbPlayer != beforeProfile) {
-            pushTasks(onlinePlayer)
+        if (playerActorState.dbPlayer != beforeProfile) {
+            pushTasks(playerActorState)
         }
     }
 
     private suspend fun onTaskTypeCount(eventData: TaskTypeCountEventData) {
-        val onlinePlayer = eventData.player ?: return
+        val playerActorState = eventData.playerActorState ?: return
         val nowMillis = GameClock.nowMillis()
-        val updatedProfile = taskManager.onTaskTypeCount(onlinePlayer.dbPlayer, eventData, nowMillis)
-        if (updatedProfile !== onlinePlayer.dbPlayer) {
-            onlinePlayer.dbPlayer = updatedProfile
+        val updatedProfile = taskManager.onTaskTypeCount(playerActorState.dbPlayer, eventData, nowMillis)
+        if (updatedProfile !== playerActorState.dbPlayer) {
+            playerActorState.dbPlayer = updatedProfile
         }
     }
 
     /*
      功能：向在线玩家推送最新任务与活跃度清单。
      */
-    suspend fun pushTasks(player: Player) {
+    suspend fun pushTasks(playerActorState: PlayerActorState) {
         val nowMillis = GameClock.nowMillis()
-        val refreshedProfile = taskManager.refreshPlayerAllTask(player.dbPlayer, nowMillis)
-        if (refreshedProfile !== player.dbPlayer) {
-            player.dbPlayer = refreshedProfile
+        val refreshedProfile = taskManager.refreshPlayerAllTask(playerActorState.dbPlayer, nowMillis)
+        if (refreshedProfile !== playerActorState.dbPlayer) {
+            playerActorState.dbPlayer = refreshedProfile
         }
         playerService.postToClient(
-            player,
+            playerActorState,
             TaskUpdatePush.newBuilder()
-                .addAllPages(taskProtoManager.buildAllPages(player.dbPlayer, nowMillis))
+                .addAllPages(taskProtoManager.buildAllPages(playerActorState.dbPlayer, nowMillis))
                 .build(),
         )
     }
@@ -144,7 +146,7 @@ object TaskService : IService {
     fun recordOfflineGomokuSettlement(profile: DbPlayer, gameGomokuSettleAsk: GameGomokuSettleAsk): DbPlayer {
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromGomoku(
-            player = null,
+            playerActorState = null,
             settlement = gameGomokuSettleAsk,
             nowMillis = nowMillis,
         )
@@ -157,7 +159,7 @@ object TaskService : IService {
     fun recordOfflineDdzSettlement(profile: DbPlayer, gameDdzSettleAsk: GameDdzSettleAsk): DbPlayer {
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromDdz(
-            player = null,
+            playerActorState = null,
             settlement = gameDdzSettleAsk,
             nowMillis = nowMillis,
         )
@@ -170,7 +172,7 @@ object TaskService : IService {
     fun recordOfflineMjSettlement(profile: DbPlayer, gameMjSettleAsk: GameMjSettleAsk): DbPlayer {
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromMahjong(
-            player = null,
+            playerActorState = null,
             settlement = gameMjSettleAsk,
             nowMillis = nowMillis,
         )
@@ -193,7 +195,7 @@ object TaskService : IService {
         }
         val nowMillis = GameClock.nowMillis()
         val fishEvent = PlayerFishCaughtEventData(
-            player = null,
+            playerActorState = null,
             caughtCount = caughtCount,
             bossCaughtCount = bossCaughtCount,
             earnedBeans = earnedBeans,
@@ -215,7 +217,7 @@ object TaskService : IService {
         // 1. 推进 MOBA 离线终局对局数与胜场等通用结算任务
         val nowMillis = GameClock.nowMillis()
         val settledEvent = PlayerGameSettledEventData.fromMoba(
-            player = null,
+            playerActorState = null,
             settlement = gameMobaSettleAsk,
             nowMillis = nowMillis,
         )
@@ -224,7 +226,7 @@ object TaskService : IService {
         val killAssistCount = gameMobaSettleAsk.kills + gameMobaSettleAsk.assists
         if (killAssistCount > 0 || gameMobaSettleAsk.towersDestroyed > 0) {
             val mobaEvent = PlayerMobaStatsEventData(
-                player = null,
+                playerActorState = null,
                 killAssistCount = killAssistCount,
                 towersDestroyed = gameMobaSettleAsk.towersDestroyed,
                 happenedAtMillis = if (gameMobaSettleAsk.endedAtMillis > 0L) gameMobaSettleAsk.endedAtMillis else nowMillis,
@@ -259,19 +261,20 @@ object TaskService : IService {
     /*
      功能：查询当前玩家全部归属的任务进度及活跃度档位。
      */
-    suspend fun handleTaskList(player: Player) {
+    suspend fun handleTaskList(playerActor: PlayerActor) {
         // 1. 按当前逻辑时间刷新玩家全部周期任务及状态型任务进度
+        val playerActorState = playerActor.state
         val nowMillis = GameClock.nowMillis()
-        val refreshedProfile = taskManager.refreshPlayerAllTask(player.dbPlayer, nowMillis)
-        if (refreshedProfile !== player.dbPlayer) {
-            player.dbPlayer = refreshedProfile
+        val refreshedProfile = taskManager.refreshPlayerAllTask(playerActorState.dbPlayer, nowMillis)
+        if (refreshedProfile !== playerActorState.dbPlayer) {
+            playerActorState.dbPlayer = refreshedProfile
         }
         // 2. 组装全归属任务页签响应并推送给客户端
         playerService.postToClient(
-            player,
+            playerActorState,
             TaskListResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .addAllPages(taskProtoManager.buildAllPages(player.dbPlayer, nowMillis))
+                .addAllPages(taskProtoManager.buildAllPages(playerActorState.dbPlayer, nowMillis))
                 .build(),
         )
     }
@@ -279,13 +282,14 @@ object TaskService : IService {
     /*
      功能：在玩家邮箱内校验周期、领取任务与活跃度档位奖励，并同步最新豆数与榜单。
      */
-    suspend fun handleTaskClaim(player: Player, taskClaimReq: TaskClaimReq) {
+    suspend fun handleTaskClaim(playerActor: PlayerActor, taskClaimReq: TaskClaimReq) {
         // 1. 执行任务/活跃度领奖校验与发奖，并更新内存玩家档案
+        val playerActorState = playerActor.state
         val nowMillis = GameClock.nowMillis()
-        val profileBeforeClaim = player.dbPlayer
+        val profileBeforeClaim = playerActorState.dbPlayer
         val (errorCode, profileAfterClaim) = taskManager.claim(profileBeforeClaim, taskClaimReq, nowMillis)
         if (profileAfterClaim !== profileBeforeClaim) {
-            player.dbPlayer = profileAfterClaim
+            playerActorState.dbPlayer = profileAfterClaim
         }
         // 2. 计算实际增豆量，领奖成功时同步资产给客户端并回发领奖结果
         val addedBeans = if (errorCode == ErrorCode.ErrOk) {
@@ -294,20 +298,20 @@ object TaskService : IService {
             0L
         }
         if (errorCode == ErrorCode.ErrOk) {
-            playerService.postPlayerInfoSync(player)
+            playerService.postPlayerInfoSync(playerActorState)
         }
         playerService.postToClient(
-            player,
+            playerActorState,
             TaskClaimResp.newBuilder()
                 .setCode(errorCode)
                 .setAddedBeans(addedBeans)
-                .addAllPages(taskProtoManager.buildAllPages(player.dbPlayer, nowMillis))
+                .addAllPages(taskProtoManager.buildAllPages(playerActorState.dbPlayer, nowMillis))
                 .build(),
         )
         // 3. 领奖成功后同步更新排行榜与 Center 在线摘要
         if (errorCode == ErrorCode.ErrOk) {
-            rankService.syncPlayerRank(player.dbPlayer)
-            playerService.postCenterUpdatePlayerBrief(player.dbPlayer, online = true)
+            rankService.syncPlayerRank(playerActorState.dbPlayer)
+            playerService.postCenterUpdatePlayerBrief(playerActorState.dbPlayer, online = true)
         }
     }
 }

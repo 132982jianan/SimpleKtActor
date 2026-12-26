@@ -4,7 +4,8 @@ import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.ChatChannel
 import game.proto.ChatHistoryResp
 import game.proto.ChatSendReq
@@ -41,154 +42,163 @@ object MjRoomProxyManager : IService {
         get() = SingletonFactory.getInst(PlayerService::class.java)
 
     private suspend fun <R> callCurrentMjRoom(
-        player: Player,
+        playerActorState: PlayerActorState,
         call: suspend MjRoomRpcServiceCoroutineStub.(Long) -> R,
     ): R? {
-        if (player.activeGameType != GameType.GameMahjong) {
+        if (playerActorState.activeGameType != GameType.GameMahjong) {
             return null
         }
-        val roomId = player.roomId ?: return null
-        val nodeId = player.roomNodeId ?: return null
+        val roomId = playerActorState.roomId ?: return null
+        val nodeId = playerActorState.roomNodeId ?: return null
         return Cluster.callMjRoom(nodeId) { stub -> stub.call(roomId) }
     }
 
     /*
      功能：将玩家出牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjDiscard(player: Player, mjDiscardReq: MjDiscardReq) {
-        val mjDiscardResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjDiscard(playerActor: PlayerActor, mjDiscardReq: MjDiscardReq) {
+        val playerActorState = playerActor.state
+        val mjDiscardResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjDiscard(
                 MjRoomDiscardAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(mjDiscardReq)
                     .build(),
             )
         }?.response ?: MjDiscardResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, mjDiscardResp)
+        playerService.postToClient(playerActorState, mjDiscardResp)
     }
 
     /*
      功能：将玩家吃牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjChi(player: Player, mjChiReq: MjChiReq) {
-        val mjChiResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjChi(playerActor: PlayerActor, mjChiReq: MjChiReq) {
+        val playerActorState = playerActor.state
+        val mjChiResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjChi(
                 MjRoomChiAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(mjChiReq)
                     .build(),
             )
         }?.response ?: MjChiResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, mjChiResp)
+        playerService.postToClient(playerActorState, mjChiResp)
     }
 
     /*
      功能：将玩家碰牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjPeng(player: Player) {
-        val mjPengResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjPeng(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val mjPengResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjPeng(
                 MjRoomPengAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .build(),
             )
         }?.response ?: MjPengResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, mjPengResp)
+        playerService.postToClient(playerActorState, mjPengResp)
     }
 
     /*
      功能：将玩家杠牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjGang(player: Player, mjGangReq: MjGangReq) {
-        val mjGangResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjGang(playerActor: PlayerActor, mjGangReq: MjGangReq) {
+        val playerActorState = playerActor.state
+        val mjGangResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjGang(
                 MjRoomGangAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(mjGangReq)
                     .build(),
             )
         }?.response ?: MjGangResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, mjGangResp)
+        playerService.postToClient(playerActorState, mjGangResp)
     }
 
     /*
      功能：将玩家胡牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjHu(player: Player) {
-        val mjHuResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjHu(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val mjHuResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjHu(
                 MjRoomHuAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .build(),
             )
         }?.response ?: MjHuResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, mjHuResp)
+        playerService.postToClient(playerActorState, mjHuResp)
     }
 
     /*
      功能：将玩家过牌请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjPass(player: Player) {
-        val mjPassResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjPass(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val mjPassResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjPass(
                 MjRoomPassAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .build(),
             )
         }?.response ?: MjPassResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, mjPassResp)
+        playerService.postToClient(playerActorState, mjPassResp)
     }
 
     /*
      功能：将玩家托管切换请求转发至所在 Room 节点的 MjRoomRpcService，并将结果返回客户端。
      */
-    suspend fun handleMjTrustee(player: Player, mjTrusteeReq: MjTrusteeReq) {
-        val mjTrusteeResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjTrustee(playerActor: PlayerActor, mjTrusteeReq: MjTrusteeReq) {
+        val playerActorState = playerActor.state
+        val mjTrusteeResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjTrustee(
                 MjRoomTrusteeAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(mjTrusteeReq)
                     .build(),
             )
         }?.response ?: MjTrusteeResp.newBuilder().setCode(ErrorCode.MjRoomNotFound).build()
-        playerService.postToClient(player, mjTrusteeResp)
+        playerService.postToClient(playerActorState, mjTrusteeResp)
     }
 
     /*
      功能：将读取麻将房间聊天历史请求转发至所在 Room 节点，并将结果返回客户端。
      */
-    suspend fun handleMjRoomChatHistory(player: Player) {
-        val chatHistoryResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjRoomChatHistory(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val chatHistoryResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjRoomChatHistory(
                 MjRoomChatHistoryAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .build(),
             )
         }?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom).build()
-        playerService.postToClient(player, chatHistoryResp)
+        playerService.postToClient(playerActorState, chatHistoryResp)
     }
 
     /*
      功能：将发送麻将房间聊天消息请求转发至所在 Room 节点，并将结果返回客户端。
      */
-    suspend fun handleMjRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
-        val chatSendResp = callCurrentMjRoom(player) { roomId ->
+    suspend fun handleMjRoomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
+        val playerActorState = playerActor.state
+        val chatSendResp = callCurrentMjRoom(playerActorState) { roomId ->
             mjRoomChatSend(
                 MjRoomChatSendAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(chatSendReq)
                     .build(),
             )
         }?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
-        playerService.postToClient(player, chatSendResp)
+        playerService.postToClient(playerActorState, chatSendResp)
     }
 }

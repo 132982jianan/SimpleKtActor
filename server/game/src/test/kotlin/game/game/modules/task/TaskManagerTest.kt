@@ -176,7 +176,7 @@ class TaskManagerTest {
         val afterGifts = TaskManager.onTaskTypeCount(
             wednesday,
             TaskTypeCountEventData(
-                player = null,
+                playerActorState = null,
                 taskType = ETaskType.send_gift_num,
                 taskTarget = 0,
                 count = 3L,
@@ -210,7 +210,7 @@ class TaskManagerTest {
             .setEndedAtMillis(sunday)
             .setWon(true)
             .build()
-        val ddzEvent = PlayerGameSettledEventData.fromDdz(player = null, settlement = ddzSettle, nowMillis = sunday)
+        val ddzEvent = PlayerGameSettledEventData.fromDdz(playerActorState = null, settlement = ddzSettle, nowMillis = sunday)
         val (metaProfile, eligibleOwners) = TaskManager.recordSettlementMeta(afterGomoku, ddzEvent)
         var afterDdz = metaProfile
         for (taskEvent in TaskCountManager.createTaskTypeCountEventDataList(ddzEvent, eligibleOwners)) {
@@ -245,7 +245,7 @@ class TaskManagerTest {
             .setOutcome(outcome)
             .build()
         val eventData = PlayerGameSettledEventData.fromGomoku(
-            player = null,
+            playerActorState = null,
             settlement = settlement,
             nowMillis = now,
         )

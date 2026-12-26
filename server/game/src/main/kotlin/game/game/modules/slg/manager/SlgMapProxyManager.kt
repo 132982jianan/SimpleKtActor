@@ -16,7 +16,8 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.modules.item.ItemService
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.SlgCityRelocateReq
@@ -139,10 +140,10 @@ object SlgMapProxyManager : IService {
     /*
      功能：确保玩家在当前所属大地图拥有主城（含永久迁服孤儿城 slgCityObjId==0 登录自愈与新角首登建城）。
      */
-    suspend fun ensureCitySpawned(player: Player): Boolean {
+    suspend fun ensureCitySpawned(playerActorState: PlayerActorState): Boolean {
         // 1. 初始化内城档案并判断当前地图是否缺失主城实体
-        slgCityManager.ensureInitialized(player)
-        val dbPlayer = player.dbPlayer
+        slgCityManager.ensureInitialized(playerActorState)
+        val dbPlayer = playerActorState.dbPlayer
         val mapId = dbPlayer.effectiveMapId
         val needSpawn = if (mapId == dbPlayer.sectorId) {
             dbPlayer.slgCityObjId <= 0L
@@ -178,15 +179,15 @@ object SlgMapProxyManager : IService {
             return false
         }
         // 3. 回写主城实体 ID 与最新大地图坐标至玩家主档
-        player.dbPlayer = if (mapId == dbPlayer.sectorId) {
-            player.dbPlayer.copy(
+        playerActorState.dbPlayer = if (mapId == dbPlayer.sectorId) {
+            playerActorState.dbPlayer.copy(
                 slgCityObjId = slgSpawnCityAnswer.cityObjId,
-                slgData = player.dbPlayer.slgData.copy(cityX = slgSpawnCityAnswer.x, cityY = slgSpawnCityAnswer.y),
+                slgData = playerActorState.dbPlayer.slgData.copy(cityX = slgSpawnCityAnswer.x, cityY = slgSpawnCityAnswer.y),
             )
         } else {
-            player.dbPlayer.copy(
+            playerActorState.dbPlayer.copy(
                 crossCityObjId = slgSpawnCityAnswer.cityObjId,
-                slgData = player.dbPlayer.slgData.copy(cityX = slgSpawnCityAnswer.x, cityY = slgSpawnCityAnswer.y),
+                slgData = playerActorState.dbPlayer.slgData.copy(cityX = slgSpawnCityAnswer.x, cityY = slgSpawnCityAnswer.y),
             )
         }
         return true
@@ -195,9 +196,9 @@ object SlgMapProxyManager : IService {
     /*
      功能：将内城最新等级、护盾、战力与联盟归属异步同步至当前所在 SLG 节点的主城实体。
      */
-    suspend fun syncCityStateToSlg(player: Player) {
+    suspend fun syncCityStateToSlg(playerActorState: PlayerActorState) {
         // 1. 解析玩家当前地图所在 SLG 节点与城墙上限配置
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         val mapId = dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId) ?: return
         val wallLevel = dbPlayer.slgData.buildings[13]?.level ?: 1
@@ -223,9 +224,9 @@ object SlgMapProxyManager : IService {
     /*
      功能：登录时核对玩家在 SLG 节点的活跃部队，修复极端异常断电残留的幽灵英雄锁定。
      */
-    suspend fun reconcilePlayerTroopsOnLogin(player: Player) {
+    suspend fun reconcilePlayerTroopsOnLogin(playerActorState: PlayerActorState) {
         // 1. 仅当本地残留活跃部队记录或英雄锁定态时向 SLG 节点发起对账
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         if (dbPlayer.slgData.activeTroopIds.isEmpty() && dbPlayer.slgData.heroes.values.none { it.deployedTroopId > 0L }) {
             return
         }
@@ -244,7 +245,7 @@ object SlgMapProxyManager : IService {
             val releasedHeroes = dbPlayer.slgData.heroes.mapValues { (_, heroData) ->
                 if (heroData.deployedTroopId != 0L) heroData.copy(deployedTroopId = 0L) else heroData
             }
-            player.dbPlayer = dbPlayer.copy(
+            playerActorState.dbPlayer = dbPlayer.copy(
                 slgData = dbPlayer.slgData.copy(
                     activeTroopIds = emptyList(),
                     heroes = releasedHeroes,
@@ -257,10 +258,11 @@ object SlgMapProxyManager : IService {
     /*
      功能：处理客户端订阅或更新大地图视口（含无极缩放 LOD 切换），并立即推送初始全量快照或远景战略摘要。
      */
-    suspend fun handleViewportSubscribe(player: Player, slgViewportSubscribeReq: SlgViewportSubscribeReq): SlgViewportSubscribeResp {
+    suspend fun handleViewportSubscribe(playerActor: PlayerActor, slgViewportSubscribeReq: SlgViewportSubscribeReq): SlgViewportSubscribeResp {
+        val playerActorState = playerActor.state
         // 1. 确保主城已落地并解析目标大地图所在 SLG 节点
-        ensureCitySpawned(player)
-        val mapId = if (slgViewportSubscribeReq.mapId > 0) slgViewportSubscribeReq.mapId else player.dbPlayer.effectiveMapId
+        ensureCitySpawned(playerActorState)
+        val mapId = if (slgViewportSubscribeReq.mapId > 0) slgViewportSubscribeReq.mapId else playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgViewportSubscribeResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         // 2. 向 SLG 节点注册或刷新视口边界与 LOD 缩放层级
@@ -268,7 +270,7 @@ object SlgMapProxyManager : IService {
             stub.subscribeViewport(
                 SlgSubscribeViewportAsk.newBuilder()
                     .setMapId(mapId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setGameNodeId(NodeContext.selfNodeIdValue)
                     .setMinX(slgViewportSubscribeReq.minX)
                     .setMinY(slgViewportSubscribeReq.minY)
@@ -281,10 +283,10 @@ object SlgMapProxyManager : IService {
         // 3. 推送返回的初始视口快照或宏观战略摘要，并回复订阅结果
         if (slgSubscribeViewportAnswer.code == ErrorCode.ErrOk) {
             if (slgSubscribeViewportAnswer.hasSnapshot()) {
-                playerService.postToClient(player, slgSubscribeViewportAnswer.snapshot)
+                playerService.postToClient(playerActorState, slgSubscribeViewportAnswer.snapshot)
             }
             if (slgSubscribeViewportAnswer.hasMacro() && slgViewportSubscribeReq.zoomLod >= 2) {
-                playerService.postToClient(player, slgSubscribeViewportAnswer.macro)
+                playerService.postToClient(playerActorState, slgSubscribeViewportAnswer.macro)
             }
         }
         return SlgViewportSubscribeResp.newBuilder()
@@ -296,13 +298,13 @@ object SlgMapProxyManager : IService {
     /*
      功能：玩家下线或迁服离开地图时注销视口订阅。
      */
-    suspend fun unsubscribeViewport(player: Player, mapId: Int = player.dbPlayer.effectiveMapId) {
+    suspend fun unsubscribeViewport(playerActorState: PlayerActorState, mapId: Int = playerActorState.dbPlayer.effectiveMapId) {
         val slgNodeId = resolveSlgNodeId(mapId) ?: return
         Cluster.postSlgMap(slgNodeId) { stub ->
             stub.unsubscribeViewport(
                 SlgUnsubscribeViewportAsk.newBuilder()
                     .setMapId(mapId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         }
@@ -311,9 +313,10 @@ object SlgMapProxyManager : IService {
     /*
      功能：按需查询大地图单个实体详情。
      */
-    suspend fun handleObjDetail(player: Player, slgObjDetailReq: SlgObjDetailReq): SlgObjDetailResp {
+    suspend fun handleObjDetail(playerActor: PlayerActor, slgObjDetailReq: SlgObjDetailReq): SlgObjDetailResp {
+        val playerActorState = playerActor.state
         // 1. 解析目标地图对应的 SLG 节点并拉取实体详情
-        val mapId = if (slgObjDetailReq.mapId > 0) slgObjDetailReq.mapId else player.dbPlayer.effectiveMapId
+        val mapId = if (slgObjDetailReq.mapId > 0) slgObjDetailReq.mapId else playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgObjDetailResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         val slgGetObjDetailAnswer = Cluster.callSlgMap(slgNodeId) { stub ->
@@ -335,14 +338,15 @@ object SlgMapProxyManager : IService {
     /*
      功能：雷达一键搜索最近野怪/矿点/精英Boss/遗迹。
      */
-    suspend fun handleMapSearch(player: Player, slgMapSearchReq: SlgMapSearchReq): SlgMapSearchResp {
+    suspend fun handleMapSearch(playerActor: PlayerActor, slgMapSearchReq: SlgMapSearchReq): SlgMapSearchResp {
+        val playerActorState = playerActor.state
         // 1. 确保主城已落点并解析所在大地图的 SLG 节点
-        ensureCitySpawned(player)
-        val mapId = player.dbPlayer.effectiveMapId
+        ensureCitySpawned(playerActorState)
+        val mapId = playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgMapSearchResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         // 2. 以主城坐标为圆心向 SLG 节点搜索最近符合条件的地图目标并返回
-        val slgPlayerData = player.dbPlayer.slgData
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         val slgSearchMapObjAnswer = Cluster.callSlgMap(slgNodeId) { stub ->
             stub.searchMapObj(
                 SlgSearchMapObjAsk.newBuilder()
@@ -351,7 +355,7 @@ object SlgMapProxyManager : IService {
                     .setOriginY(slgPlayerData.cityY)
                     .setObjType(slgMapSearchReq.objType)
                     .setLevel(slgMapSearchReq.level)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .build(),
             )
         } ?: return SlgMapSearchResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
@@ -367,15 +371,16 @@ object SlgMapProxyManager : IService {
     /*
      功能：英雄带兵编队出征（PlayerActor 串行校验与预扣兵力/体力/锁英雄 -> RPC slg 建队 -> 失败原地回滚）。
      */
-    suspend fun handleMarchCreate(player: Player, slgMarchCreateReq: SlgMarchCreateReq): SlgMarchCreateResp {
+    suspend fun handleMarchCreate(playerActor: PlayerActor, slgMarchCreateReq: SlgMarchCreateReq): SlgMarchCreateResp {
+        val playerActorState = playerActor.state
         // 1. 校验非迁服冻结态、结算队列体力，并校验行军队列上限、英雄空闲度、带兵容量与空闲兵力
-        if (player.slgMigrating) {
+        if (playerActorState.slgMigrating) {
             return SlgMarchCreateResp.newBuilder().setCode(ErrorCode.SlgMigrateBusy).build()
         }
-        slgCityManager.settleCompletedQueuesAndStamina(player)
-        ensureCitySpawned(player)
+        slgCityManager.settleCompletedQueuesAndStamina(playerActorState)
+        ensureCitySpawned(playerActorState)
 
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         val slgPlayerData = dbPlayer.slgData
         val attrPanel = slgAttrTableManager.buildAttrPanel(dbPlayer)
         if (slgPlayerData.activeTroopIds.size >= attrPanel.marchQueueLimit) {
@@ -396,7 +401,7 @@ object SlgMapProxyManager : IService {
 
         val unitMap = slgMarchCreateReq.unitId2CountMapMap.filterValues { it > 0 }
         val totalTroops = unitMap.values.sum()
-        val leadCapacity = slgHeroManager.calculateSquadLeadCapacity(player, heroIds)
+        val leadCapacity = slgHeroManager.calculateSquadLeadCapacity(playerActorState, heroIds)
         if (totalTroops <= 0 || totalTroops > leadCapacity) {
             return SlgMarchCreateResp.newBuilder().setCode(ErrorCode.SlgTroopNotEnough).build()
         }
@@ -424,7 +429,7 @@ object SlgMapProxyManager : IService {
         } else {
             emptyMap()
         }
-        if (tradeItems.isNotEmpty() && !itemService.costItems(player, tradeItems)) {
+        if (tradeItems.isNotEmpty() && !itemService.costItems(playerActorState, tradeItems)) {
             return SlgMarchCreateResp.newBuilder().setCode(ErrorCode.SlgResourceNotEnough).build()
         }
 
@@ -432,13 +437,13 @@ object SlgMapProxyManager : IService {
         val slgNodeId = resolveSlgNodeId(mapId)
         if (slgNodeId == null) {
             if (tradeItems.isNotEmpty()) {
-                itemService.addItems(player, tradeItems)
+                itemService.addItems(playerActorState, tradeItems)
             }
             return SlgMarchCreateResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         }
 
         // 串行预扣空闲兵力与体力（破盾延后到远端校验建队成功后再执行并同步大地图，避免目标开盾/友方被拒时误破盾）
-        val previousSlgData = player.dbPlayer.slgData
+        val previousSlgData = playerActorState.dbPlayer.slgData
         val nextIdleTroops = previousSlgData.idleTroops.toMutableMap()
         for ((unitId, needCount) in unitMap) {
             val remainingCount = (nextIdleTroops[unitId] ?: 0) - needCount
@@ -448,7 +453,7 @@ object SlgMapProxyManager : IService {
                 nextIdleTroops[unitId] = remainingCount
             }
         }
-        player.dbPlayer = player.dbPlayer.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
             slgData = previousSlgData.copy(
                 idleTroops = nextIdleTroops,
                 stamina = previousSlgData.stamina - staminaCost,
@@ -456,7 +461,7 @@ object SlgMapProxyManager : IService {
             ),
         )
 
-        val attrSnapshot = slgAttrTableManager.buildBattleAttrSnapshot(player.dbPlayer, heroIds, unitMap)
+        val attrSnapshot = slgAttrTableManager.buildBattleAttrSnapshot(playerActorState.dbPlayer, heroIds, unitMap)
         val heroProtos = heroIds.mapNotNull { heroId ->
             previousSlgData.heroes[heroId]?.let { heroData ->
                 SlgHeroBattleProto.newBuilder()
@@ -491,9 +496,9 @@ object SlgMapProxyManager : IService {
 
         if (slgCreateMarchAnswer == null || slgCreateMarchAnswer.code != ErrorCode.ErrOk || !slgCreateMarchAnswer.hasTroop()) {
             // 远端建队失败，原地 100% 回滚预扣兵力、体力与运输资源
-            player.dbPlayer = player.dbPlayer.copy(slgData = previousSlgData)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(slgData = previousSlgData)
             if (tradeItems.isNotEmpty()) {
-                itemService.addItems(player, tradeItems)
+                itemService.addItems(playerActorState, tradeItems)
             }
             return SlgMarchCreateResp.newBuilder()
                 .setCode(slgCreateMarchAnswer?.code ?: ErrorCode.SlgMapNodeUnavailable)
@@ -502,7 +507,7 @@ object SlgMapProxyManager : IService {
 
         // 4. 锁定出征英雄、记录活跃部队 ID，若为主动 PvP 则破除和平护盾并推送最新内城快照
         val troopId = slgCreateMarchAnswer.troop.troopId
-        val lockedHeroes = player.dbPlayer.slgData.heroes.toMutableMap()
+        val lockedHeroes = playerActorState.dbPlayer.slgData.heroes.toMutableMap()
         for (heroId in heroIds) {
             val heroData = lockedHeroes[heroId]
             if (heroData != null) {
@@ -514,20 +519,20 @@ object SlgMapProxyManager : IService {
         val isPvpMarch = slgMarchCreateReq.marchType == SlgMarchType.SlgMarchAttackCity ||
             slgMarchCreateReq.marchType == SlgMarchType.SlgMarchAttackTroop ||
             slgMarchCreateReq.marchType == SlgMarchType.SlgMarchRallyStart
-        val shieldBroken = isPvpMarch && player.dbPlayer.slgData.shieldEndTimeMs > nowMs
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(
+        val shieldBroken = isPvpMarch && playerActorState.dbPlayer.slgData.shieldEndTimeMs > nowMs
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(
                 heroes = lockedHeroes,
-                activeTroopIds = player.dbPlayer.slgData.activeTroopIds + troopId,
-                shieldEndTimeMs = if (shieldBroken) 0L else player.dbPlayer.slgData.shieldEndTimeMs,
+                activeTroopIds = playerActorState.dbPlayer.slgData.activeTroopIds + troopId,
+                shieldEndTimeMs = if (shieldBroken) 0L else playerActorState.dbPlayer.slgData.shieldEndTimeMs,
             ),
         )
         if (shieldBroken) {
-            syncCityStateToSlg(player)
+            syncCityStateToSlg(playerActorState)
         }
         playerService.postToClient(
-            player,
-            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
         )
         return SlgMarchCreateResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -538,16 +543,17 @@ object SlgMapProxyManager : IService {
     /*
      功能：转发自由行军中途改道、战中走位拉扯、切集火目标或野外扎营指令至 SLG 节点。
      */
-    suspend fun handleMarchRedirect(player: Player, slgMarchRedirectReq: SlgMarchRedirectReq): SlgMarchRedirectResp {
+    suspend fun handleMarchRedirect(playerActor: PlayerActor, slgMarchRedirectReq: SlgMarchRedirectReq): SlgMarchRedirectResp {
+        val playerActorState = playerActor.state
         // 1. 解析当前大地图 SLG 节点并转发自由行军改道指令
-        val mapId = player.dbPlayer.effectiveMapId
+        val mapId = playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgMarchRedirectResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         val slgRedirectMarchAnswer = Cluster.callSlgMap(slgNodeId) { stub ->
             stub.redirectMarch(
                 SlgRedirectMarchAsk.newBuilder()
                     .setMapId(mapId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRequest(slgMarchRedirectReq)
                     .build(),
             )
@@ -563,16 +569,17 @@ object SlgMapProxyManager : IService {
     /*
      功能：消耗行军加速卷轴缩短目标在外部队剩余行军时间。
      */
-    suspend fun handleMarchSpeedup(player: Player, slgMarchSpeedupReq: SlgMarchSpeedupReq): SlgMarchSpeedupResp {
+    suspend fun handleMarchSpeedup(playerActor: PlayerActor, slgMarchSpeedupReq: SlgMarchSpeedupReq): SlgMarchSpeedupResp {
+        val playerActorState = playerActor.state
         // 1. 预扣行军加速道具并解析目标大地图所在 SLG 节点
         val itemId = if (slgMarchSpeedupReq.itemId > 0) slgMarchSpeedupReq.itemId else SlgConfigModule.ITEM_MARCH_SPEEDUP
-        if (!itemService.costItems(player, mapOf(itemId to 1L))) {
+        if (!itemService.costItems(playerActorState, mapOf(itemId to 1L))) {
             return SlgMarchSpeedupResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
-        val mapId = player.dbPlayer.effectiveMapId
+        val mapId = playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
         if (slgNodeId == null) {
-            itemService.addItems(player, mapOf(itemId to 1L))
+            itemService.addItems(playerActorState, mapOf(itemId to 1L))
             return SlgMarchSpeedupResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         }
         // 2. 请求 SLG 节点缩减行军时间，失败则原地退还预扣道具
@@ -580,14 +587,14 @@ object SlgMapProxyManager : IService {
             stub.speedupMarch(
                 SlgSpeedupMarchAsk.newBuilder()
                     .setMapId(mapId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setTroopId(slgMarchSpeedupReq.troopId)
                     .setReduceRatioBp(2500)
                     .build(),
             )
         }
         if (slgSpeedupMarchAnswer == null || slgSpeedupMarchAnswer.code != ErrorCode.ErrOk) {
-            itemService.addItems(player, mapOf(itemId to 1L))
+            itemService.addItems(playerActorState, mapOf(itemId to 1L))
             return SlgMarchSpeedupResp.newBuilder()
                 .setCode(slgSpeedupMarchAnswer?.code ?: ErrorCode.SlgMapNodeUnavailable)
                 .build()
@@ -603,16 +610,17 @@ object SlgMapProxyManager : IService {
     /*
      功能：召回指定在外部队或令交战中部队脱战撤离返城。
      */
-    suspend fun handleMarchRecall(player: Player, slgMarchRecallReq: SlgMarchRecallReq): SlgMarchRecallResp {
+    suspend fun handleMarchRecall(playerActor: PlayerActor, slgMarchRecallReq: SlgMarchRecallReq): SlgMarchRecallResp {
+        val playerActorState = playerActor.state
         // 1. 解析当前大地图 SLG 节点并转发部队召回请求
-        val mapId = player.dbPlayer.effectiveMapId
+        val mapId = playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgMarchRecallResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         val slgRecallMarchAnswer = Cluster.callSlgMap(slgNodeId) { stub ->
             stub.recallMarch(
                 SlgRecallMarchAsk.newBuilder()
                     .setMapId(mapId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setTroopId(slgMarchRecallReq.troopId)
                     .build(),
             )
@@ -628,10 +636,11 @@ object SlgMapProxyManager : IService {
     /*
      功能：派出高速斥候侦查大地图目标（不占主战队列与英雄）。
      */
-    suspend fun handleScout(player: Player, slgScoutReq: SlgScoutReq): SlgScoutResp {
+    suspend fun handleScout(playerActor: PlayerActor, slgScoutReq: SlgScoutReq): SlgScoutResp {
+        val playerActorState = playerActor.state
         // 1. 确保主城已落地并请求 SLG 节点派出高速斥候
-        ensureCitySpawned(player)
-        val dbPlayer = player.dbPlayer
+        ensureCitySpawned(playerActorState)
+        val dbPlayer = playerActorState.dbPlayer
         val mapId = dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgScoutResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
@@ -655,7 +664,7 @@ object SlgMapProxyManager : IService {
         }
         // 2. 若侦查目标为其他玩家主城且自身有护盾，则主动破盾并同步大地图与客户端
         // 侦查其他玩家主城也会主动破除自身和平护盾（侦查野怪/矿点不破盾）
-        if (slgCreateScoutAnswer.code == ErrorCode.ErrOk && slgScoutReq.targetObjId > 0L && player.dbPlayer.slgData.shieldEndTimeMs > GameClock.nowMillis()) {
+        if (slgCreateScoutAnswer.code == ErrorCode.ErrOk && slgScoutReq.targetObjId > 0L && playerActorState.dbPlayer.slgData.shieldEndTimeMs > GameClock.nowMillis()) {
             val slgGetObjDetailAnswer = runCatching {
                 Cluster.callSlgMap(slgNodeId) { stub ->
                     stub.getObjDetail(
@@ -671,13 +680,13 @@ object SlgMapProxyManager : IService {
                 targetBrief.objType == SlgMapObjType.SlgMapObjCity &&
                 targetBrief.ownerPlayerId != dbPlayer._id
             ) {
-                player.dbPlayer = player.dbPlayer.copy(
-                    slgData = player.dbPlayer.slgData.copy(shieldEndTimeMs = 0L),
+                playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                    slgData = playerActorState.dbPlayer.slgData.copy(shieldEndTimeMs = 0L),
                 )
-                syncCityStateToSlg(player)
+                syncCityStateToSlg(playerActorState)
                 playerService.postToClient(
-                    player,
-                    SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+                    playerActorState,
+                    SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
                 )
             }
         }
@@ -687,12 +696,13 @@ object SlgMapProxyManager : IService {
     /*
      功能：执行主城随机/定点/新手迁城（校验无在外部队并预扣对应迁城令，失败回滚）。
      */
-    suspend fun handleCityRelocate(player: Player, slgCityRelocateReq: SlgCityRelocateReq): SlgCityRelocateResp {
+    suspend fun handleCityRelocate(playerActor: PlayerActor, slgCityRelocateReq: SlgCityRelocateReq): SlgCityRelocateResp {
+        val playerActorState = playerActor.state
         // 1. 校验非迁服冻结态、无在外部队并按迁城模式预扣对应迁城令
-        if (player.slgMigrating) {
+        if (playerActorState.slgMigrating) {
             return SlgCityRelocateResp.newBuilder().setCode(ErrorCode.SlgMigrateBusy).build()
         }
-        if (player.dbPlayer.slgData.activeTroopIds.isNotEmpty()) {
+        if (playerActorState.dbPlayer.slgData.activeTroopIds.isNotEmpty()) {
             return SlgCityRelocateResp.newBuilder().setCode(ErrorCode.SlgRelocateHasMarch).build()
         }
         val itemId = when (slgCityRelocateReq.relocateMode) {
@@ -701,21 +711,21 @@ object SlgMapProxyManager : IService {
             3 -> SlgConfigModule.ITEM_RELOCATE_NOVICE
             else -> return SlgCityRelocateResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
-        if (!itemService.costItems(player, mapOf(itemId to 1L))) {
+        if (!itemService.costItems(playerActorState, mapOf(itemId to 1L))) {
             return SlgCityRelocateResp.newBuilder().setCode(ErrorCode.SlgRelocateItemNotEnough).build()
         }
         // 2. 请求 SLG 节点执行大地图迁城，失败则全额退还预扣道具
-        val mapId = player.dbPlayer.effectiveMapId
+        val mapId = playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
         if (slgNodeId == null) {
-            itemService.addItems(player, mapOf(itemId to 1L))
+            itemService.addItems(playerActorState, mapOf(itemId to 1L))
             return SlgCityRelocateResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         }
         val slgRelocateCityAnswer = Cluster.callSlgMap(slgNodeId) { stub ->
             stub.relocateCity(
                 SlgRelocateCityAsk.newBuilder()
                     .setMapId(mapId)
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRelocateMode(slgCityRelocateReq.relocateMode)
                     .setTargetX(slgCityRelocateReq.targetX)
                     .setTargetY(slgCityRelocateReq.targetY)
@@ -723,18 +733,18 @@ object SlgMapProxyManager : IService {
             )
         }
         if (slgRelocateCityAnswer == null || slgRelocateCityAnswer.code != ErrorCode.ErrOk) {
-            itemService.addItems(player, mapOf(itemId to 1L))
+            itemService.addItems(playerActorState, mapOf(itemId to 1L))
             return SlgCityRelocateResp.newBuilder()
                 .setCode(slgRelocateCityAnswer?.code ?: ErrorCode.SlgMapNodeUnavailable)
                 .build()
         }
         // 3. 回写新主城坐标、推送内城更新并返回迁城结果
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(cityX = slgRelocateCityAnswer.newX, cityY = slgRelocateCityAnswer.newY),
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(cityX = slgRelocateCityAnswer.newX, cityY = slgRelocateCityAnswer.newY),
         )
         playerService.postToClient(
-            player,
-            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
         )
         return SlgCityRelocateResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
@@ -746,17 +756,18 @@ object SlgMapProxyManager : IService {
     /*
      功能：查询联盟待帮助队列列表。
      */
-    suspend fun handleGuildHelpList(player: Player): SlgGuildHelpListResp {
+    suspend fun handleGuildHelpList(playerActor: PlayerActor): SlgGuildHelpListResp {
+        val playerActorState = playerActor.state
         // 1. 校验玩家已加入联盟
-        if (player.dbPlayer.guildId <= 0L) {
+        if (playerActorState.dbPlayer.guildId <= 0L) {
             return SlgGuildHelpListResp.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
         // 2. 向 Center 查询联盟待帮助队列列表并返回
         val centerSlgGuildHelpOpAnswer = Cluster.callCenter { stub ->
             stub.slgGuildHelpOp(
                 CenterSlgGuildHelpOpAsk.newBuilder()
-                    .setPlayerId(player.playerId)
-                    .setNickname(player.dbPlayer.nickname)
+                    .setPlayerId(playerActorState.playerId)
+                    .setNickname(playerActorState.dbPlayer.nickname)
                     .setOpType(0)
                     .build(),
             )
@@ -770,16 +781,17 @@ object SlgMapProxyManager : IService {
     /*
      功能：向联盟发起己方队列求助或一键帮助全部盟友。
      */
-    suspend fun handleGuildHelpClick(player: Player, slgGuildHelpClickReq: SlgGuildHelpClickReq): SlgGuildHelpClickResp {
+    suspend fun handleGuildHelpClick(playerActor: PlayerActor, slgGuildHelpClickReq: SlgGuildHelpClickReq): SlgGuildHelpClickResp {
+        val playerActorState = playerActor.state
         // 1. 校验联盟归属；若为发起求助则校验目标队列存在并提取队列信息
-        if (player.dbPlayer.guildId <= 0L) {
+        if (playerActorState.dbPlayer.guildId <= 0L) {
             return SlgGuildHelpClickResp.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
         val opType = if (slgGuildHelpClickReq.requestHelp) 1 else 2
         var queueType = 0
         var maxHelpCount = 5
         if (slgGuildHelpClickReq.requestHelp) {
-            val targetQueue = player.dbPlayer.slgData.queues.firstOrNull { it.queueId == slgGuildHelpClickReq.queueId }
+            val targetQueue = playerActorState.dbPlayer.slgData.queues.firstOrNull { it.queueId == slgGuildHelpClickReq.queueId }
                 ?: return SlgGuildHelpClickResp.newBuilder().setCode(ErrorCode.SlgQueueNotFound).build()
             queueType = targetQueue.queueType
             maxHelpCount = targetQueue.maxHelpCount
@@ -788,8 +800,8 @@ object SlgMapProxyManager : IService {
         val centerSlgGuildHelpOpAnswer = Cluster.callCenter { stub ->
             stub.slgGuildHelpOp(
                 CenterSlgGuildHelpOpAsk.newBuilder()
-                    .setPlayerId(player.playerId)
-                    .setNickname(player.dbPlayer.nickname)
+                    .setPlayerId(playerActorState.playerId)
+                    .setNickname(playerActorState.dbPlayer.nickname)
                     .setOpType(opType)
                     .setQueueId(slgGuildHelpClickReq.queueId)
                     .setQueueType(queueType)
@@ -799,11 +811,11 @@ object SlgMapProxyManager : IService {
         } ?: return SlgGuildHelpClickResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
         // 3. 若发起求助成功则标记本地队列已求助并返回帮助计数
         if (centerSlgGuildHelpOpAnswer.code == ErrorCode.ErrOk && slgGuildHelpClickReq.requestHelp) {
-            val updatedQueues = player.dbPlayer.slgData.queues.map { queue ->
+            val updatedQueues = playerActorState.dbPlayer.slgData.queues.map { queue ->
                 if (queue.queueId == slgGuildHelpClickReq.queueId) queue.copy(helpRequested = true) else queue
             }
-            player.dbPlayer = player.dbPlayer.copy(
-                slgData = player.dbPlayer.slgData.copy(queues = updatedQueues),
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                slgData = playerActorState.dbPlayer.slgData.copy(queues = updatedQueues),
             )
         }
         return SlgGuildHelpClickResp.newBuilder()
@@ -815,27 +827,28 @@ object SlgMapProxyManager : IService {
     /*
      功能：捐献资源提升联盟科技经验与等级。
      */
-    suspend fun handleGuildTechDonate(player: Player, slgGuildTechDonateReq: SlgGuildTechDonateReq): SlgGuildTechDonateResp {
+    suspend fun handleGuildTechDonate(playerActor: PlayerActor, slgGuildTechDonateReq: SlgGuildTechDonateReq): SlgGuildTechDonateResp {
+        val playerActorState = playerActor.state
         // 1. 校验联盟归属并预扣本次捐献所需的基础资源
-        if (player.dbPlayer.guildId <= 0L) {
+        if (playerActorState.dbPlayer.guildId <= 0L) {
             return SlgGuildTechDonateResp.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
         val resourceItemId = if (slgGuildTechDonateReq.resType in 1001..1004) slgGuildTechDonateReq.resType else ItemConfigModule.ITEM_SLG_FOOD
-        if (!itemService.costItems(player, mapOf(resourceItemId to 1000L))) {
+        if (!itemService.costItems(playerActorState, mapOf(resourceItemId to 1000L))) {
             return SlgGuildTechDonateResp.newBuilder().setCode(ErrorCode.SlgResourceNotEnough).build()
         }
         // 2. 请求 Center 增加联盟科技经验，失败则退还预扣资源，成功则返回最新科技进度
         val centerSlgGuildTechDonateAnswer = Cluster.callCenter { stub ->
             stub.slgGuildTechDonate(
                 CenterSlgGuildTechDonateAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setTechId(slgGuildTechDonateReq.techId)
                     .setExpGain(200L)
                     .build(),
             )
         }
         if (centerSlgGuildTechDonateAnswer == null || centerSlgGuildTechDonateAnswer.code != ErrorCode.ErrOk) {
-            itemService.addItems(player, mapOf(resourceItemId to 1000L))
+            itemService.addItems(playerActorState, mapOf(resourceItemId to 1000L))
             return SlgGuildTechDonateResp.newBuilder()
                 .setCode(centerSlgGuildTechDonateAnswer?.code ?: ErrorCode.ErrServerBusy)
                 .build()
@@ -850,9 +863,10 @@ object SlgMapProxyManager : IService {
     /*
      功能：在当前大地图放置联盟领地旗帜或联盟要塞。
      */
-    suspend fun handleGuildFlagBuild(player: Player, slgGuildFlagBuildReq: SlgGuildFlagBuildReq): SlgGuildFlagBuildResp {
+    suspend fun handleGuildFlagBuild(playerActor: PlayerActor, slgGuildFlagBuildReq: SlgGuildFlagBuildReq): SlgGuildFlagBuildResp {
+        val playerActorState = playerActor.state
         // 1. 校验联盟归属并解析当前大地图所在 SLG 节点
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         if (dbPlayer.guildId <= 0L) {
             return SlgGuildFlagBuildResp.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
@@ -888,9 +902,10 @@ object SlgMapProxyManager : IService {
     /*
      功能：查询本联盟在当前大地图的活跃集结列表。
      */
-    suspend fun handleRallyList(player: Player): SlgRallyListResp {
+    suspend fun handleRallyList(playerActor: PlayerActor): SlgRallyListResp {
+        val playerActorState = playerActor.state
         // 1. 校验联盟归属并解析当前大地图所在 SLG 节点
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         if (dbPlayer.guildId <= 0L) {
             return SlgRallyListResp.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
@@ -915,13 +930,14 @@ object SlgMapProxyManager : IService {
     /*
      功能：发起联盟集结（校验联盟归属、串行预扣队长兵力与锁将 -> RPC slg 创建 SlgRallyActor -> 失败原地回滚）。
      */
-    suspend fun handleRallyCreate(player: Player, slgRallyCreateReq: SlgRallyCreateReq): SlgRallyCreateResp {
+    suspend fun handleRallyCreate(playerActor: PlayerActor, slgRallyCreateReq: SlgRallyCreateReq): SlgRallyCreateResp {
+        val playerActorState = playerActor.state
         // 1. 校验联盟归属、出战英雄空闲态与城内空闲兵力充足
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         if (dbPlayer.guildId <= 0L) {
             return SlgRallyCreateResp.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
-        ensureCitySpawned(player)
+        ensureCitySpawned(playerActorState)
         val heroIds = slgRallyCreateReq.heroIdsList.distinct()
         val unitMap = slgRallyCreateReq.unitId2CountMapMap.filterValues { it > 0 }
         val slgPlayerData = dbPlayer.slgData
@@ -944,14 +960,14 @@ object SlgMapProxyManager : IService {
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgRallyCreateResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
 
-        val previousSlgData = player.dbPlayer.slgData
+        val previousSlgData = playerActorState.dbPlayer.slgData
         val nextIdleTroops = previousSlgData.idleTroops.toMutableMap()
         for ((unitId, count) in unitMap) {
             val remainingCount = (nextIdleTroops[unitId] ?: 0) - count
             if (remainingCount <= 0) nextIdleTroops.remove(unitId) else nextIdleTroops[unitId] = remainingCount
         }
-        player.dbPlayer = player.dbPlayer.copy(slgData = previousSlgData.copy(idleTroops = nextIdleTroops))
-        val attrSnapshot = slgAttrTableManager.buildBattleAttrSnapshot(player.dbPlayer, heroIds, unitMap)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(slgData = previousSlgData.copy(idleTroops = nextIdleTroops))
+        val attrSnapshot = slgAttrTableManager.buildBattleAttrSnapshot(playerActorState.dbPlayer, heroIds, unitMap)
         val heroProtos = heroIds.mapNotNull { heroId ->
             previousSlgData.heroes[heroId]?.let { heroData ->
                 SlgHeroBattleProto.newBuilder()
@@ -987,20 +1003,20 @@ object SlgMapProxyManager : IService {
             )
         }
         if (slgCreateRallyAnswer == null || slgCreateRallyAnswer.code != ErrorCode.ErrOk || !slgCreateRallyAnswer.hasRally()) {
-            player.dbPlayer = player.dbPlayer.copy(slgData = previousSlgData)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(slgData = previousSlgData)
             return SlgRallyCreateResp.newBuilder()
                 .setCode(slgCreateRallyAnswer?.code ?: ErrorCode.SlgMapNodeUnavailable)
                 .build()
         }
         val rallyId = slgCreateRallyAnswer.rally.rallyId
-        val lockedHeroes = player.dbPlayer.slgData.heroes.toMutableMap()
+        val lockedHeroes = playerActorState.dbPlayer.slgData.heroes.toMutableMap()
         for (heroId in heroIds) {
             lockedHeroes[heroId]?.let { lockedHeroes[heroId] = it.copy(deployedTroopId = rallyId) }
         }
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(
                 heroes = lockedHeroes,
-                activeTroopIds = player.dbPlayer.slgData.activeTroopIds + rallyId,
+                activeTroopIds = playerActorState.dbPlayer.slgData.activeTroopIds + rallyId,
             ),
         )
         return SlgRallyCreateResp.newBuilder()
@@ -1012,13 +1028,14 @@ object SlgMapProxyManager : IService {
     /*
      功能：派兵加入指定联盟集结（串行预扣兵力与锁将 -> RPC slg -> 失败回滚）。
      */
-    suspend fun handleRallyJoin(player: Player, slgRallyJoinReq: SlgRallyJoinReq): SlgRallyJoinResp {
+    suspend fun handleRallyJoin(playerActor: PlayerActor, slgRallyJoinReq: SlgRallyJoinReq): SlgRallyJoinResp {
+        val playerActorState = playerActor.state
         // 1. 校验联盟归属、出战英雄空闲态与城内空闲兵力充足
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         if (dbPlayer.guildId <= 0L) {
             return SlgRallyJoinResp.newBuilder().setCode(ErrorCode.SlgGuildRequired).build()
         }
-        ensureCitySpawned(player)
+        ensureCitySpawned(playerActorState)
         val heroIds = slgRallyJoinReq.heroIdsList.distinct()
         val unitMap = slgRallyJoinReq.unitId2CountMapMap.filterValues { it > 0 }
         val slgPlayerData = dbPlayer.slgData
@@ -1041,14 +1058,14 @@ object SlgMapProxyManager : IService {
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgRallyJoinResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
 
-        val previousSlgData = player.dbPlayer.slgData
+        val previousSlgData = playerActorState.dbPlayer.slgData
         val nextIdleTroops = previousSlgData.idleTroops.toMutableMap()
         for ((unitId, count) in unitMap) {
             val remainingCount = (nextIdleTroops[unitId] ?: 0) - count
             if (remainingCount <= 0) nextIdleTroops.remove(unitId) else nextIdleTroops[unitId] = remainingCount
         }
-        player.dbPlayer = player.dbPlayer.copy(slgData = previousSlgData.copy(idleTroops = nextIdleTroops))
-        val attrSnapshot = slgAttrTableManager.buildBattleAttrSnapshot(player.dbPlayer, heroIds, unitMap)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(slgData = previousSlgData.copy(idleTroops = nextIdleTroops))
+        val attrSnapshot = slgAttrTableManager.buildBattleAttrSnapshot(playerActorState.dbPlayer, heroIds, unitMap)
         val heroProtos = heroIds.mapNotNull { heroId ->
             previousSlgData.heroes[heroId]?.let { heroData ->
                 SlgHeroBattleProto.newBuilder()
@@ -1079,20 +1096,20 @@ object SlgMapProxyManager : IService {
             )
         }
         if (slgJoinRallyAnswer == null || slgJoinRallyAnswer.code != ErrorCode.ErrOk || !slgJoinRallyAnswer.hasRally()) {
-            player.dbPlayer = player.dbPlayer.copy(slgData = previousSlgData)
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(slgData = previousSlgData)
             return SlgRallyJoinResp.newBuilder()
                 .setCode(slgJoinRallyAnswer?.code ?: ErrorCode.SlgMapNodeUnavailable)
                 .build()
         }
         val rallyId = slgJoinRallyAnswer.rally.rallyId
-        val lockedHeroes = player.dbPlayer.slgData.heroes.toMutableMap()
+        val lockedHeroes = playerActorState.dbPlayer.slgData.heroes.toMutableMap()
         for (heroId in heroIds) {
             lockedHeroes[heroId]?.let { lockedHeroes[heroId] = it.copy(deployedTroopId = rallyId) }
         }
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(
                 heroes = lockedHeroes,
-                activeTroopIds = player.dbPlayer.slgData.activeTroopIds + rallyId,
+                activeTroopIds = playerActorState.dbPlayer.slgData.activeTroopIds + rallyId,
             ),
         )
         return SlgRallyJoinResp.newBuilder()
@@ -1104,8 +1121,9 @@ object SlgMapProxyManager : IService {
     /*
      功能：查询本服或跨服大地图王座奇观、关隘与圣坛归属信息。
      */
-    suspend fun handleWonderInfo(player: Player, slgWonderInfoReq: SlgWonderInfoReq): SlgWonderInfoResp {
-        val mapId = if (slgWonderInfoReq.mapId > 0) slgWonderInfoReq.mapId else player.dbPlayer.effectiveMapId
+    suspend fun handleWonderInfo(playerActor: PlayerActor, slgWonderInfoReq: SlgWonderInfoReq): SlgWonderInfoResp {
+        val playerActorState = playerActor.state
+        val mapId = if (slgWonderInfoReq.mapId > 0) slgWonderInfoReq.mapId else playerActorState.dbPlayer.effectiveMapId
         val slgNodeId = resolveSlgNodeId(mapId)
             ?: return SlgWonderInfoResp.newBuilder().setCode(ErrorCode.SlgMapNodeUnavailable).build()
         val slgGetWonderInfoAnswer = Cluster.callSlgMap(slgNodeId) { stub ->
@@ -1117,10 +1135,10 @@ object SlgMapProxyManager : IService {
     /*
      功能：在线处理 SLG 部队归城回写（返还存活兵力、释放英雄锁定、入账采集资源/战利品与英雄实战经验）。
      */
-    suspend fun applyOnlineTroopReturn(player: Player, gameSlgTroopReturnAsk: GameSlgTroopReturnAsk): GameSlgTroopReturnAnswer {
+    suspend fun applyOnlineTroopReturn(playerActorState: PlayerActorState, gameSlgTroopReturnAsk: GameSlgTroopReturnAsk): GameSlgTroopReturnAnswer {
         // 1. 返还存活兵力、释放出征英雄锁定并移出活跃部队列表
-        slgCityManager.ensureInitialized(player)
-        val slgPlayerData = player.dbPlayer.slgData
+        slgCityManager.ensureInitialized(playerActorState)
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         val nextIdleTroops = slgPlayerData.idleTroops.toMutableMap()
         for ((unitId, count) in gameSlgTroopReturnAsk.remainTroopsMap) {
             if (count > 0) {
@@ -1136,7 +1154,7 @@ object SlgMapProxyManager : IService {
             }
         }
         val nextActiveTroops = slgPlayerData.activeTroopIds.filter { it != gameSlgTroopReturnAsk.troopId }
-        player.dbPlayer = player.dbPlayer.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
             slgData = slgPlayerData.copy(
                 idleTroops = nextIdleTroops,
                 heroes = nextHeroes,
@@ -1145,17 +1163,17 @@ object SlgMapProxyManager : IService {
         )
         // 2. 发放采集资源或战利品道具，并结算参战英雄实战经验
         if (gameSlgTroopReturnAsk.gainedItemsCount > 0) {
-            itemService.addItems(player, gameSlgTroopReturnAsk.gainedItemsMap)
+            itemService.addItems(playerActorState, gameSlgTroopReturnAsk.gainedItemsMap)
         }
         if (gameSlgTroopReturnAsk.heroExpGain > 0) {
-            slgHeroManager.grantBattleExp(player, gameSlgTroopReturnAsk.heroIdsList, gameSlgTroopReturnAsk.heroExpGain)
+            slgHeroManager.grantBattleExp(playerActorState, gameSlgTroopReturnAsk.heroIdsList, gameSlgTroopReturnAsk.heroExpGain)
         }
         // 3. 重算战力、刷新排行榜并向客户端推送最新内城快照
-        slgCityManager.recalculatePower(player)
-        rankService.syncPlayerRank(player.dbPlayer)
+        slgCityManager.recalculatePower(playerActorState)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
         playerService.postToClient(
-            player,
-            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
         )
         return GameSlgTroopReturnAnswer.newBuilder().setOk(true).build()
     }
@@ -1204,11 +1222,11 @@ object SlgMapProxyManager : IService {
     /*
      功能：在线处理 SLG 实时战斗结算（重伤兵按医院容量入库、超容转阵亡、累加击杀与战利品）。
      */
-    suspend fun applyOnlineBattleSettle(player: Player, gameSlgBattleSettleAsk: GameSlgBattleSettleAsk): GameSlgBattleSettleAnswer {
+    suspend fun applyOnlineBattleSettle(playerActorState: PlayerActorState, gameSlgBattleSettleAsk: GameSlgBattleSettleAsk): GameSlgBattleSettleAnswer {
         // 1. 按医院剩余容量收容重伤兵，超出部分计入溢出阵亡
-        slgCityManager.ensureInitialized(player)
-        val slgPlayerData = player.dbPlayer.slgData
-        val hospitalCapacity = slgAttrTableManager.buildAttrPanel(player.dbPlayer).hospitalCap
+        slgCityManager.ensureInitialized(playerActorState)
+        val slgPlayerData = playerActorState.dbPlayer.slgData
+        val hospitalCapacity = slgAttrTableManager.buildAttrPanel(playerActorState.dbPlayer).hospitalCap
         val nextWoundedTroops = slgPlayerData.woundedTroops.toMutableMap()
         var currentWoundedTotal = nextWoundedTroops.values.sum()
         var overflowDead = 0
@@ -1228,24 +1246,24 @@ object SlgMapProxyManager : IService {
         }
 
         // 2. 更新伤兵与累计击杀，发放战利品并结算英雄实战经验
-        player.dbPlayer = player.dbPlayer.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
             slgData = slgPlayerData.copy(
                 woundedTroops = nextWoundedTroops,
                 totalKills = slgPlayerData.totalKills + gameSlgBattleSettleAsk.killsDelta.coerceAtLeast(0L),
             ),
         )
         if (gameSlgBattleSettleAsk.rewardItemsCount > 0) {
-            itemService.addItems(player, gameSlgBattleSettleAsk.rewardItemsMap)
+            itemService.addItems(playerActorState, gameSlgBattleSettleAsk.rewardItemsMap)
         }
         if (gameSlgBattleSettleAsk.heroExpGain > 0) {
-            slgHeroManager.grantBattleExp(player, gameSlgBattleSettleAsk.heroIdsList, gameSlgBattleSettleAsk.heroExpGain)
+            slgHeroManager.grantBattleExp(playerActorState, gameSlgBattleSettleAsk.heroIdsList, gameSlgBattleSettleAsk.heroExpGain)
         }
         // 3. 刷新战力榜、推送内城更新并返回超容阵亡数
-        slgCityManager.recalculatePower(player)
-        rankService.syncPlayerRank(player.dbPlayer)
+        slgCityManager.recalculatePower(playerActorState)
+        rankService.syncPlayerRank(playerActorState.dbPlayer)
         playerService.postToClient(
-            player,
-            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
         )
         return GameSlgBattleSettleAnswer.newBuilder()
             .setOk(true)
@@ -1297,12 +1315,12 @@ object SlgMapProxyManager : IService {
     /*
      功能：处理主城被敌军攻破时的非保护资源掠夺、城墙燃烧与城破随机飞城同步（在线玩家）。
      */
-    fun applyCityPlundered(player: Player, gameSlgCityPlunderedAsk: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
+    fun applyCityPlundered(playerActorState: PlayerActorState, gameSlgCityPlunderedAsk: GameSlgCityPlunderedAsk): GameSlgCityPlunderedAnswer {
         // 1. 若属于城破强制随机飞城，则直接重置主城坐标、城墙耐久与燃烧状态并推送快照
         if (gameSlgCityPlunderedAsk.forcedRelocated) {
             val resetWallHp = gameSlgCityPlunderedAsk.resetWallHp.coerceAtLeast(1000)
-            player.dbPlayer = player.dbPlayer.copy(
-                slgData = player.dbPlayer.slgData.copy(
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                slgData = playerActorState.dbPlayer.slgData.copy(
                     cityX = gameSlgCityPlunderedAsk.newCityX,
                     cityY = gameSlgCityPlunderedAsk.newCityY,
                     wallHp = resetWallHp,
@@ -1311,8 +1329,8 @@ object SlgMapProxyManager : IService {
                 ),
             )
             playerService.postToClient(
-                player,
-                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+                playerActorState,
+                SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
             )
             return GameSlgCityPlunderedAnswer.newBuilder()
                 .setOk(true)
@@ -1320,7 +1338,7 @@ object SlgMapProxyManager : IService {
                 .build()
         }
         // 2. 按仓库保护上限与掠夺负重扣除可掠夺的非保护资源
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         val protectCapacity = slgAttrTableManager.buildAttrPanel(dbPlayer).warehouseProtectCap
         var remainingCapacity = gameSlgCityPlunderedAsk.plunderCap.coerceAtLeast(0L)
         val plunderMap = LinkedHashMap<Int, Long>()
@@ -1331,7 +1349,7 @@ object SlgMapProxyManager : IService {
             ItemConfigModule.ITEM_SLG_GOLD,
         )) {
             if (remainingCapacity <= 0L) break
-            val ownedCount = itemService.getItemCount(player, resourceItemId)
+            val ownedCount = itemService.getItemCount(playerActorState, resourceItemId)
             val lootableCount = (ownedCount - protectCapacity).coerceAtLeast(0L)
             val plunderAmount = minOf(lootableCount, remainingCapacity)
             if (plunderAmount > 0L) {
@@ -1340,19 +1358,19 @@ object SlgMapProxyManager : IService {
             }
         }
         if (plunderMap.isNotEmpty()) {
-            itemService.costItems(player, plunderMap)
+            itemService.costItems(playerActorState, plunderMap)
         }
         // 3. 扣减城墙耐久、刷新燃烧截止时间并推送主城快照与实际掠夺清单
-        val nextWallHp = (player.dbPlayer.slgData.wallHp - gameSlgCityPlunderedAsk.wallDamage).coerceAtLeast(0)
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(
+        val nextWallHp = (playerActorState.dbPlayer.slgData.wallHp - gameSlgCityPlunderedAsk.wallDamage).coerceAtLeast(0)
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(
                 wallHp = nextWallHp,
-                burnEndTimeMs = maxOf(player.dbPlayer.slgData.burnEndTimeMs, gameSlgCityPlunderedAsk.burnEndTimeMs),
+                burnEndTimeMs = maxOf(playerActorState.dbPlayer.slgData.burnEndTimeMs, gameSlgCityPlunderedAsk.burnEndTimeMs),
             ),
         )
         playerService.postToClient(
-            player,
-            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(slgCityManager.buildCitySnapshot(playerActorState)).build(),
         )
         return GameSlgCityPlunderedAnswer.newBuilder()
             .setOk(true)

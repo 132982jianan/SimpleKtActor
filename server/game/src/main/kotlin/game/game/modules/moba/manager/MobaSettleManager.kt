@@ -1,6 +1,5 @@
 package game.game.modules.moba.manager
 
-import game.common.actor.Actor
 import game.common.db.DbPlayer
 import game.common.db.model.MobaPlayerStats
 import game.common.modules.event.EventService
@@ -14,7 +13,6 @@ import game.common.xls.EGameType
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.event.model.PlayerMobaStatsEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
@@ -55,20 +53,20 @@ object MobaSettleManager : IService {
         if (!playerActor.hasState()) {
             return GameMobaSettleAnswer.newBuilder().setOk(false).build()
         }
-        val player = playerActor.state.player
-        if (player.roomId == gameMobaSettleAsk.roomId && player.activeGameType == GameType.GameMoba) {
-            player.roomId = null
-            player.roomNodeId = null
-            player.activeGameType = GameType.GameUnknown
+        val playerActorState = playerActor.state
+        if (playerActorState.roomId == gameMobaSettleAsk.roomId && playerActorState.activeGameType == GameType.GameMoba) {
+            playerActorState.roomId = null
+            playerActorState.roomNodeId = null
+            playerActorState.activeGameType = GameType.GameUnknown
         }
-        if (player.matchingGameType == GameType.GameMoba) {
-            player.matchingGameType = GameType.GameUnknown
-            player.matchingTierId = 0
+        if (playerActorState.matchingGameType == GameType.GameMoba) {
+            playerActorState.matchingGameType = GameType.GameUnknown
+            playerActorState.matchingTierId = 0
         }
 
         // 2. 按模式经济规则计算新档案并写回内存状态
-        val (settledPlayer, beansDelta, scoreDelta) = computeSettledProfile(player.dbPlayer, gameMobaSettleAsk)
-        player.dbPlayer = settledPlayer
+        val (settledPlayer, beansDelta, scoreDelta) = computeSettledProfile(playerActorState.dbPlayer, gameMobaSettleAsk)
+        playerActorState.dbPlayer = settledPlayer
 
         // 3. 满足防刷条件且非退费中止时，派发对局结算与击杀推塔任务事件
         val nowMillis = GameClock.nowMillis()
@@ -76,7 +74,7 @@ object MobaSettleManager : IService {
         if (eligible && !gameMobaSettleAsk.refundEntryFee) {
             eventService.sendEventData(
                 PlayerGameSettledEventData(
-                    player = player,
+                    playerActorState = playerActorState,
                     gameType = EGameType.moba,
                     replayId = gameMobaSettleAsk.replayId,
                     endedAtMillis = gameMobaSettleAsk.endedAtMillis,
@@ -88,7 +86,7 @@ object MobaSettleManager : IService {
             if (gameMobaSettleAsk.kills + gameMobaSettleAsk.assists > 0 || gameMobaSettleAsk.towersDestroyed > 0) {
                 eventService.sendEventData(
                     PlayerMobaStatsEventData(
-                        player = player,
+                        playerActorState = playerActorState,
                         killAssistCount = gameMobaSettleAsk.kills + gameMobaSettleAsk.assists,
                         towersDestroyed = gameMobaSettleAsk.towersDestroyed,
                         happenedAtMillis = gameMobaSettleAsk.endedAtMillis,
@@ -98,12 +96,12 @@ object MobaSettleManager : IService {
         }
 
         // 4. 刷新排行榜、Center 玩家摘要及客户端资产，并返回实结算回包
-        val latestPlayer = player.dbPlayer
+        val latestPlayer = playerActorState.dbPlayer
         if (beansDelta != 0L || scoreDelta != 0) {
             rankService.syncPlayerRank(latestPlayer)
         }
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(player)
+        playerService.postPlayerInfoSync(playerActorState)
 
         return GameMobaSettleAnswer.newBuilder()
             .setOk(true)

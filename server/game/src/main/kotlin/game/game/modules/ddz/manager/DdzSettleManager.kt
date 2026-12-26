@@ -1,6 +1,5 @@
 package game.game.modules.ddz.manager
 
-import game.common.actor.Actor
 import game.common.db.DbPlayer
 import game.common.db.model.DdzPlayerStats
 import game.common.modules.event.EventService
@@ -12,7 +11,6 @@ import game.common.time.GameClock
 import game.common.xls.EGameType
 import game.game.modules.event.model.PlayerGameSettledEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.rank.RankService
 import game.game.modules.task.TaskService
@@ -51,24 +49,24 @@ object DdzSettleManager : IService {
         if (!playerActor.hasState()) {
             return GameDdzSettleAnswer.newBuilder().setOk(false).build()
         }
-        val player = playerActor.state.player
-        if (player.roomId == gameDdzSettleAsk.roomId && player.activeGameType == GameType.GameDdz) {
-            player.roomId = null
-            player.roomNodeId = null
-            player.activeGameType = GameType.GameUnknown
+        val playerActorState = playerActor.state
+        if (playerActorState.roomId == gameDdzSettleAsk.roomId && playerActorState.activeGameType == GameType.GameDdz) {
+            playerActorState.roomId = null
+            playerActorState.roomNodeId = null
+            playerActorState.activeGameType = GameType.GameUnknown
         }
-        if (player.matchingGameType == GameType.GameDdz) {
-            player.matchingGameType = GameType.GameUnknown
-            player.matchingTierId = 0
+        if (playerActorState.matchingGameType == GameType.GameDdz) {
+            playerActorState.matchingGameType = GameType.GameUnknown
+            playerActorState.matchingTierId = 0
         }
 
         // 2. 计算防负豆结算后的档案并派发对局结算任务事件
-        val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(player.dbPlayer, gameDdzSettleAsk)
-        player.dbPlayer = settledPlayer
+        val (settledPlayer, actualDelta, bankrupt) = computeSettledProfile(playerActorState.dbPlayer, gameDdzSettleAsk)
+        playerActorState.dbPlayer = settledPlayer
 
         eventService.sendEventData(
             PlayerGameSettledEventData(
-                player = player,
+                playerActorState = playerActorState,
                 gameType = EGameType.ddz,
                 replayId = gameDdzSettleAsk.replayId,
                 endedAtMillis = gameDdzSettleAsk.endedAtMillis,
@@ -79,10 +77,10 @@ object DdzSettleManager : IService {
         )
 
         // 3. 同步排行榜、Center 玩家摘要及客户端资产，返回实际结算结果
-        val latestPlayer = player.dbPlayer
+        val latestPlayer = playerActorState.dbPlayer
         rankService.syncPlayerRank(latestPlayer)
         playerService.postCenterUpdatePlayerBrief(latestPlayer, online = true)
-        playerService.postPlayerInfoSync(player)
+        playerService.postPlayerInfoSync(playerActorState)
 
         return GameDdzSettleAnswer.newBuilder()
             .setOk(true)

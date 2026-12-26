@@ -4,7 +4,8 @@ import game.common.rpc.Cluster
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.ChatChannel
 import game.proto.ChatHistoryResp
 import game.proto.ChatSendReq
@@ -33,107 +34,113 @@ object GomokuRoomProxyManager : IService {
         get() = SingletonFactory.getInst(PlayerService::class.java)
 
     private suspend fun <R> callCurrentGomokuRoom(
-        player: Player,
+        playerActorState: PlayerActorState,
         call: suspend GomokuRoomRpcServiceCoroutineStub.(Long) -> R,
     ): R? {
-        if (player.activeGameType != GameType.GameGomoku) {
+        if (playerActorState.activeGameType != GameType.GameGomoku) {
             return null
         }
-        val roomId = player.roomId ?: return null
-        val roomNodeId = player.roomNodeId ?: return null
+        val roomId = playerActorState.roomId ?: return null
+        val roomNodeId = playerActorState.roomNodeId ?: return null
         return Cluster.callGomokuRoom(roomNodeId) { gomokuRoomStub -> gomokuRoomStub.call(roomId) }
     }
 
     /*
      功能：向当前五子棋房间服拉取房间聊天历史并将结果返回玩家。
      */
-    suspend fun handleGomokuRoomChatHistory(player: Player) {
-        val chatHistoryResp = callCurrentGomokuRoom(player) { roomId ->
+    suspend fun handleGomokuRoomChatHistory(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val chatHistoryResp = callCurrentGomokuRoom(playerActorState) { roomId ->
             gomokuRoomChatHistory(
                 GomokuRoomChatHistoryAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .build(),
             )
         }?.response ?: ChatHistoryResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).setChannel(ChatChannel.ChatRoom).build()
-        playerService.postToClient(player, chatHistoryResp)
+        playerService.postToClient(playerActorState, chatHistoryResp)
     }
 
     /*
      功能：将玩家的房间聊天消息转发至当前五子棋房间服并回传结果。
      */
-    suspend fun handleGomokuRoomChatSend(player: Player, chatSendReq: ChatSendReq) {
-        val chatSendResp = callCurrentGomokuRoom(player) { roomId ->
+    suspend fun handleGomokuRoomChatSend(playerActor: PlayerActor, chatSendReq: ChatSendReq) {
+        val playerActorState = playerActor.state
+        val chatSendResp = callCurrentGomokuRoom(playerActorState) { roomId ->
             gomokuRoomChatSend(
                 GomokuRoomChatSendAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(chatSendReq)
                     .build(),
             )
         }?.response ?: ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
-        playerService.postToClient(player, chatSendResp)
+        playerService.postToClient(playerActorState, chatSendResp)
     }
 
     /*
      功能：将玩家的求和请求转发至当前五子棋房间服并回传结果。
      */
-    suspend fun handleGomokuDrawOffer(player: Player) {
-        val gomokuDrawOfferResp = callCurrentGomokuRoom(player) { roomId ->
+    suspend fun handleGomokuDrawOffer(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val gomokuDrawOfferResp = callCurrentGomokuRoom(playerActorState) { roomId ->
             gomokuDrawOffer(
                 GomokuRoomDrawOfferAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .build(),
             )
         }?.response ?: GomokuDrawOfferResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build()
-        playerService.postToClient(player, gomokuDrawOfferResp)
+        playerService.postToClient(playerActorState, gomokuDrawOfferResp)
     }
 
     /*
      功能：将玩家对求和提议的响应转发至当前五子棋房间服并回传结果。
      */
-    suspend fun handleGomokuDrawRespond(player: Player, gomokuDrawRespondReq: GomokuDrawRespondReq) {
-        val gomokuDrawRespondResp = callCurrentGomokuRoom(player) { roomId ->
+    suspend fun handleGomokuDrawRespond(playerActor: PlayerActor, gomokuDrawRespondReq: GomokuDrawRespondReq) {
+        val playerActorState = playerActor.state
+        val gomokuDrawRespondResp = callCurrentGomokuRoom(playerActorState) { roomId ->
             gomokuDrawRespond(
                 GomokuRoomDrawRespondAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(gomokuDrawRespondReq)
                     .build(),
             )
         }?.response ?: GomokuDrawRespondResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build()
-        playerService.postToClient(player, gomokuDrawRespondResp)
+        playerService.postToClient(playerActorState, gomokuDrawRespondResp)
     }
 
     /*
      功能：将玩家的落子请求转发至当前五子棋房间服并回传结果。
      */
-    suspend fun handleGomokuMove(player: Player, gomokuMoveReq: GomokuMoveReq) {
-        val gomokuMoveResp = callCurrentGomokuRoom(player) { roomId ->
+    suspend fun handleGomokuMove(playerActor: PlayerActor, gomokuMoveReq: GomokuMoveReq) {
+        val playerActorState = playerActor.state
+        val gomokuMoveResp = callCurrentGomokuRoom(playerActorState) { roomId ->
             gomokuMove(
                 GomokuRoomMoveAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .setRequest(gomokuMoveReq)
                     .build(),
             )
         }?.response ?: GomokuMoveResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build()
-        playerService.postToClient(player, gomokuMoveResp)
+        playerService.postToClient(playerActorState, gomokuMoveResp)
     }
 
     /*
      功能：将玩家的认输请求转发至当前五子棋房间服并回传结果。
      */
-    suspend fun handleGomokuResign(player: Player) {
-        val gomokuResignResp = callCurrentGomokuRoom(player) { roomId ->
+    suspend fun handleGomokuResign(playerActor: PlayerActor) {
+        val playerActorState = playerActor.state
+        val gomokuResignResp = callCurrentGomokuRoom(playerActorState) { roomId ->
             gomokuResign(
                 GomokuRoomResignAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(playerActorState.playerId)
                     .setRoomId(roomId)
                     .build(),
             )
         }?.response ?: GomokuResignResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build()
-        playerService.postToClient(player, gomokuResignResp)
+        playerService.postToClient(playerActorState, gomokuResignResp)
     }
 }

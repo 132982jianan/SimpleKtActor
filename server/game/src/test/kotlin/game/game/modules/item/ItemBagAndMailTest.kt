@@ -10,7 +10,7 @@ import game.common.xls.Tables
 import game.game.modules.item.manager.ItemInventoryManager
 import game.game.modules.item.manager.ItemUseManager
 import game.game.modules.mail.manager.MailClaimManager
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActorState
 import game.proto.ErrorCode
 import game.proto.ItemUseReq
 import game.proto.MailClaimResp
@@ -45,7 +45,7 @@ class ItemBagAndMailTest {
 
     @Test
     fun unifiedItemsStoreBeansBulletsAndConsumables() = runBlocking {
-        val player = Player(
+        val playerActorState = PlayerActorState(
             dbPlayer = DbPlayer(
                 _id = 1001L,
                 accountId = "debug_bag_tester",
@@ -65,14 +65,14 @@ class ItemBagAndMailTest {
 
         // 货币与收藏品不可手动使用
         val beansUseResp = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(ItemConfigModule.ITEM_BEANS).setCount(1).build(),
             syncRemote = false,
         )
         assertEquals(ErrorCode.ItemNotUsable, beansUseResp.code)
 
         val badgeUseResp = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(40001).setCount(1).build(),
             syncRemote = false,
         )
@@ -80,79 +80,79 @@ class ItemBagAndMailTest {
 
         // 开 2 个小型豆子袋 -> +100 欢乐豆
         val pouchResp = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(10001).setCount(2).build(),
             syncRemote = false,
         )
         assertEquals(ErrorCode.ErrOk, pouchResp.code)
         assertEquals(100L, pouchResp.gainedBeans)
         assertEquals(0L, pouchResp.remainCount)
-        assertEquals(1100L, player.dbPlayer.beans)
-        assertEquals(0L, ItemInventoryManager.getItemCount(player, 10001))
+        assertEquals(1100L, playerActorState.dbPlayer.beans)
+        assertEquals(0L, ItemInventoryManager.getItemCount(playerActorState, 10001))
 
         // 开捕鱼基础弹药箱 -> +200 捕鱼子弹（存入统一 items[2]）
         val ammoResp = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(20001).setCount(1).build(),
             syncRemote = false,
         )
         assertEquals(ErrorCode.ErrOk, ammoResp.code)
         assertEquals(200L, ammoResp.gainedFishBullets)
-        assertEquals(200L, player.dbPlayer.fishBullets)
-        assertEquals(200L, player.dbPlayer.items[ItemConfigModule.ITEM_FISH_BULLETS])
+        assertEquals(200L, playerActorState.dbPlayer.fishBullets)
+        assertEquals(200L, playerActorState.dbPlayer.items[ItemConfigModule.ITEM_FISH_BULLETS])
 
         // 开黄金荣耀宝箱 -> +500 豆子 + 附赠 1 张球球开局质量券 (30001)
         val goldResp = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(10004).setCount(1).build(),
             Random(42),
             syncRemote = false,
         )
         assertEquals(ErrorCode.ErrOk, goldResp.code)
         assertEquals(500L, goldResp.gainedBeans)
-        assertEquals(1600L, player.dbPlayer.beans)
-        assertEquals(3L, ItemInventoryManager.getItemCount(player, 30001))
+        assertEquals(1600L, playerActorState.dbPlayer.beans)
+        assertEquals(3L, ItemInventoryManager.getItemCount(playerActorState, 30001))
 
         // 激活球球开局质量加成券（不可重复叠加）
         val boostResp1 = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(30001).setCount(1).build(),
             syncRemote = false,
         )
         assertEquals(ErrorCode.ErrOk, boostResp1.code)
         assertEquals(40, boostResp1.activeBallBoostMass)
-        assertEquals(40, player.dbPlayer.pendingBallBoostMass)
-        assertEquals(2L, ItemInventoryManager.getItemCount(player, 30001))
+        assertEquals(40, playerActorState.dbPlayer.pendingBallBoostMass)
+        assertEquals(2L, ItemInventoryManager.getItemCount(playerActorState, 30001))
 
         val boostResp2 = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(30001).setCount(1).build(),
             syncRemote = false,
         )
         assertEquals(ErrorCode.ItemBallBoostAlreadyActive, boostResp2.code)
-        assertEquals(2L, ItemInventoryManager.getItemCount(player, 30001))
+        assertEquals(2L, ItemInventoryManager.getItemCount(playerActorState, 30001))
 
         // 在背包直接手动使用 8 小时和平护盾（50101）-> 应扣除 1 个并开启 8h 护盾
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(
                 initialized = true,
                 buildings = mapOf(1 to SlgBuildingData(buildingType = 1, level = 1)),
             ),
         )
-        ItemInventoryManager.addItems(player, mapOf(50101 to 3L), pushClient = false)
+        ItemInventoryManager.addItems(playerActorState, mapOf(50101 to 3L), pushClient = false)
         val shieldResp = ItemUseManager.handleUseItem(
-            player,
+            playerActorState,
             ItemUseReq.newBuilder().setItemId(50101).setCount(1).build(),
             syncRemote = false,
         )
         assertEquals(ErrorCode.ErrOk, shieldResp.code)
         assertEquals(2L, shieldResp.remainCount)
-        assertTrue(player.dbPlayer.slgData.shieldEndTimeMs > System.currentTimeMillis() + 7 * 3600 * 1000L)
+        assertTrue(playerActorState.dbPlayer.slgData.shieldEndTimeMs > System.currentTimeMillis() + 7 * 3600 * 1000L)
     }
 
     @Test
     fun mailClaimIdempotentlyCreditsUnifiedItemsOnce() {
-        val player = Player(
+        val playerActorState = PlayerActorState(
             dbPlayer = DbPlayer(
                 _id = 1002L,
                 accountId = "debug_mail_tester",
@@ -172,15 +172,15 @@ class ItemBagAndMailTest {
             .build()
 
         // 首次入账成功
-        assertTrue(MailClaimManager.applyClaimedRewardsIdempotently(player, claimResp, pushClient = false))
-        assertEquals(750L, player.dbPlayer.beans)
-        assertEquals(150L, player.dbPlayer.fishBullets)
-        assertEquals(2L, ItemInventoryManager.getItemCount(player, 10002))
+        assertTrue(MailClaimManager.applyClaimedRewardsIdempotently(playerActorState, claimResp, pushClient = false))
+        assertEquals(750L, playerActorState.dbPlayer.beans)
+        assertEquals(150L, playerActorState.dbPlayer.fishBullets)
+        assertEquals(2L, ItemInventoryManager.getItemCount(playerActorState, 10002))
 
         // 相同 mailId 重放被幂等拦截，资产不重复增加
-        assertFalse(MailClaimManager.applyClaimedRewardsIdempotently(player, claimResp, pushClient = false))
-        assertEquals(750L, player.dbPlayer.beans)
-        assertEquals(150L, player.dbPlayer.fishBullets)
-        assertEquals(2L, ItemInventoryManager.getItemCount(player, 10002))
+        assertFalse(MailClaimManager.applyClaimedRewardsIdempotently(playerActorState, claimResp, pushClient = false))
+        assertEquals(750L, playerActorState.dbPlayer.beans)
+        assertEquals(150L, playerActorState.dbPlayer.fishBullets)
+        assertEquals(2L, ItemInventoryManager.getItemCount(playerActorState, 10002))
     }
 }

@@ -17,7 +17,8 @@ import game.common.service.SingletonFactory
 import game.common.time.GameClock
 import game.game.modules.item.ItemService
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
+import game.game.modules.player.actor.PlayerActorState
 import game.game.modules.rank.RankService
 import game.proto.ErrorCode
 import game.proto.SlgBookmark
@@ -73,9 +74,9 @@ object SlgCityManager : IService {
     /*
      功能：为新玩家或尚未初始化 SLG 存档的老玩家一次性开通全部内城建筑、初始兵力、4名开局英雄与全套体验道具。
      */
-    fun ensureInitialized(player: Player): Boolean {
+    fun ensureInitialized(playerActorState: PlayerActorState): Boolean {
         // 1. 已初始化过 SLG 内城存档时直接跳过
-        val slgPlayerData = player.dbPlayer.slgData
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         if (slgPlayerData.initialized && slgPlayerData.buildings.isNotEmpty()) {
             return false
         }
@@ -129,8 +130,8 @@ object SlgCityManager : IService {
             heroes = starterHeroes,
             formations = starterFormations,
         )
-        player.dbPlayer = player.dbPlayer.copy(
-            currentMapId = if (player.dbPlayer.currentMapId > 0) player.dbPlayer.currentMapId else player.dbPlayer.sectorId,
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            currentMapId = if (playerActorState.dbPlayer.currentMapId > 0) playerActorState.dbPlayer.currentMapId else playerActorState.dbPlayer.sectorId,
             slgData = initialSlgData,
         )
         // 发放初始四资源与全套 SLG 体验道具（加速、护盾、迁城令、移民令、跨服令、英雄书与信物）
@@ -154,18 +155,18 @@ object SlgCityManager : IService {
             SlgConfigModule.ITEM_HERO_EXP_BOOK to 20L,
             SlgConfigModule.ITEM_HERO_TOKEN to 20L,
         )
-        itemService.addItems(player, starterItems, pushClient = false)
-        recalculatePower(player)
+        itemService.addItems(playerActorState, starterItems, pushClient = false)
+        recalculatePower(playerActorState)
         return true
     }
 
     /*
      功能：结算所有已到期完工的建筑/科技/造兵/治疗队列并刷新体力自然恢复（依托 GameClock）。
      */
-    fun settleCompletedQueuesAndStamina(player: Player, pushFinish: Boolean = false): List<SlgQueueFinishPush> {
-        ensureInitialized(player)
+    fun settleCompletedQueuesAndStamina(playerActorState: PlayerActorState, pushFinish: Boolean = false): List<SlgQueueFinishPush> {
+        ensureInitialized(playerActorState)
         val nowMs = GameClock.nowMillis()
-        var slgPlayerData = player.dbPlayer.slgData
+        var slgPlayerData = playerActorState.dbPlayer.slgData
 
         // 1. 体力自然恢复
         if (slgPlayerData.stamina < SlgConfigModule.staminaMax && slgPlayerData.staminaUpdatedAtMs > 0L) {
@@ -196,8 +197,8 @@ object SlgCityManager : IService {
         // 3. 结算所有到期队列
         val finishedQueues = slgPlayerData.queues.filter { it.finishTimeMs <= nowMs }
         if (finishedQueues.isEmpty()) {
-            if (slgPlayerData != player.dbPlayer.slgData) {
-                player.dbPlayer = player.dbPlayer.copy(slgData = slgPlayerData)
+            if (slgPlayerData != playerActorState.dbPlayer.slgData) {
+                playerActorState.dbPlayer = playerActorState.dbPlayer.copy(slgData = slgPlayerData)
             }
             return emptyList()
         }
@@ -238,7 +239,7 @@ object SlgCityManager : IService {
             }
         }
 
-        player.dbPlayer = player.dbPlayer.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
             slgData = slgPlayerData.copy(
                 buildings = updatedBuildings,
                 queues = remainingQueues,
@@ -247,9 +248,9 @@ object SlgCityManager : IService {
                 wallHp = updatedWallHp,
             ),
         )
-        recalculatePower(player)
+        recalculatePower(playerActorState)
 
-        val citySnapshot = buildCitySnapshot(player)
+        val citySnapshot = buildCitySnapshot(playerActorState)
         val queueFinishPushes = finishedQueues.map { queue ->
             SlgQueueFinishPush.newBuilder()
                 .setQueueId(queue.queueId)
@@ -261,7 +262,7 @@ object SlgCityManager : IService {
         }
         if (pushFinish) {
             for (queueFinishPush in queueFinishPushes) {
-                playerService.postToClient(player, queueFinishPush)
+                playerService.postToClient(playerActorState, queueFinishPush)
             }
         }
         return queueFinishPushes
@@ -270,11 +271,11 @@ object SlgCityManager : IService {
     /*
      功能：重算并回写玩家 SLG 综合战力。
      */
-    fun recalculatePower(player: Player): Long {
-        val power = slgAttrTableManager.calculateTotalPower(player.dbPlayer)
-        if (player.dbPlayer.slgData.totalPower != power) {
-            player.dbPlayer = player.dbPlayer.copy(
-                slgData = player.dbPlayer.slgData.copy(totalPower = power),
+    fun recalculatePower(playerActorState: PlayerActorState): Long {
+        val power = slgAttrTableManager.calculateTotalPower(playerActorState.dbPlayer)
+        if (playerActorState.dbPlayer.slgData.totalPower != power) {
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                slgData = playerActorState.dbPlayer.slgData.copy(totalPower = power),
             )
         }
         return power
@@ -283,11 +284,12 @@ object SlgCityManager : IService {
     /*
      功能：一键收取单个或全部资源田累计产出（上限 12 小时）。
      */
-    suspend fun handleResourceCollect(player: Player, slgResourceCollectReq: SlgResourceCollectReq): SlgResourceCollectResp {
+    suspend fun handleResourceCollect(playerActor: PlayerActor, slgResourceCollectReq: SlgResourceCollectReq): SlgResourceCollectResp {
+        val playerActorState = playerActor.state
         // 1. 先结算到期队列与体力，并筛选本次待收取的资源田列表
-        settleCompletedQueuesAndStamina(player)
+        settleCompletedQueuesAndStamina(playerActorState)
         val nowMs = GameClock.nowMillis()
-        val updatedBuildings = player.dbPlayer.slgData.buildings.toMutableMap()
+        val updatedBuildings = playerActorState.dbPlayer.slgData.buildings.toMutableMap()
         val resourceTypes = listOf(2, 3, 4, 5).filter { slgResourceCollectReq.buildingType == 0 || slgResourceCollectReq.buildingType == it }
 
         var gainedFood = 0L
@@ -326,10 +328,10 @@ object SlgCityManager : IService {
             addedResourceMap[ItemConfigModule.ITEM_SLG_GOLD] = gainedGold
         }
         if (addedResourceMap.isNotEmpty()) {
-            player.dbPlayer = player.dbPlayer.copy(
-                slgData = player.dbPlayer.slgData.copy(buildings = updatedBuildings),
+            playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                slgData = playerActorState.dbPlayer.slgData.copy(buildings = updatedBuildings),
             )
-            itemService.addItems(player, addedResourceMap)
+            itemService.addItems(playerActorState, addedResourceMap)
         }
 
         return SlgResourceCollectResp.newBuilder()
@@ -338,17 +340,18 @@ object SlgCityManager : IService {
             .setGainedWood(gainedWood)
             .setGainedStone(gainedStone)
             .setGainedGold(gainedGold)
-            .setCity(buildCitySnapshot(player))
+            .setCity(buildCitySnapshot(playerActorState))
             .build()
     }
 
     /*
      功能：发起内城建筑升级（默认支持 2 条建筑并发队列）。
      */
-    suspend fun handleBuildUpgrade(player: Player, slgBuildUpgradeReq: SlgBuildUpgradeReq): SlgBuildUpgradeResp {
+    suspend fun handleBuildUpgrade(playerActor: PlayerActor, slgBuildUpgradeReq: SlgBuildUpgradeReq): SlgBuildUpgradeResp {
+        val playerActorState = playerActor.state
         // 1. 先结算到期队列，并校验建筑存在性、满级上限与双建造队列空闲度
-        settleCompletedQueuesAndStamina(player)
-        val slgPlayerData = player.dbPlayer.slgData
+        settleCompletedQueuesAndStamina(playerActorState)
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         val buildingType = slgBuildUpgradeReq.buildingType
         val currentBuilding = slgPlayerData.buildings[buildingType]
             ?: return SlgBuildUpgradeResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
@@ -367,7 +370,7 @@ object SlgCityManager : IService {
         if (nextBuildingConfig.reqCastleLevel > slgPlayerData.castleLevel) {
             return SlgBuildUpgradeResp.newBuilder().setCode(ErrorCode.SlgBuildPreCondNotMet).build()
         }
-        if (!deductResources(player, nextBuildingConfig.costFood, nextBuildingConfig.costWood, nextBuildingConfig.costStone, nextBuildingConfig.costGold)) {
+        if (!deductResources(playerActorState, nextBuildingConfig.costFood, nextBuildingConfig.costWood, nextBuildingConfig.costStone, nextBuildingConfig.costGold)) {
             return SlgBuildUpgradeResp.newBuilder().setCode(ErrorCode.SlgResourceNotEnough).build()
         }
         // 3. 创建建造队列写入主档并返回最新内城快照
@@ -381,66 +384,68 @@ object SlgCityManager : IService {
             finishTimeMs = nowMs + nextBuildingConfig.upgradeSec * 1000L,
             maxHelpCount = 5 + slgPlayerData.castleLevel,
         )
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(queues = player.dbPlayer.slgData.queues + buildQueue),
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(queues = playerActorState.dbPlayer.slgData.queues + buildQueue),
         )
         return SlgBuildUpgradeResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setQueue(toQueueProto(buildQueue))
-            .setCity(buildCitySnapshot(player))
+            .setCity(buildCitySnapshot(playerActorState))
             .build()
     }
 
     /*
      功能：使用加速道具缩短建筑/科技/造兵/治疗队列剩余时间，归零则立即触发完工结算。
      */
-    suspend fun handleQueueSpeedup(player: Player, slgQueueSpeedupReq: SlgQueueSpeedupReq): SlgQueueSpeedupResp {
+    suspend fun handleQueueSpeedup(playerActor: PlayerActor, slgQueueSpeedupReq: SlgQueueSpeedupReq): SlgQueueSpeedupResp {
+        val playerActorState = playerActor.state
         // 1. 先结算到期队列，并校验加速道具配置、目标队列存在性与道具余量
-        settleCompletedQueuesAndStamina(player)
+        settleCompletedQueuesAndStamina(playerActorState)
         val count = slgQueueSpeedupReq.count.coerceAtLeast(1)
         val itemConfig = ItemConfigModule.getItemConfig(slgQueueSpeedupReq.itemId)
             ?: return SlgQueueSpeedupResp.newBuilder().setCode(ErrorCode.SlgSpeedupItemInvalid).build()
         if (itemConfig.effectParam1 <= 0L || itemConfig.effectParam2 != 0L) {
             return SlgQueueSpeedupResp.newBuilder().setCode(ErrorCode.SlgSpeedupItemInvalid).build()
         }
-        val slgPlayerData = player.dbPlayer.slgData
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         val targetQueue = slgPlayerData.queues.firstOrNull { it.queueId == slgQueueSpeedupReq.queueId }
             ?: return SlgQueueSpeedupResp.newBuilder().setCode(ErrorCode.SlgQueueNotFound).build()
-        if (!itemService.costItems(player, mapOf(slgQueueSpeedupReq.itemId to count.toLong()))) {
+        if (!itemService.costItems(playerActorState, mapOf(slgQueueSpeedupReq.itemId to count.toLong()))) {
             return SlgQueueSpeedupResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
         // 2. 扣减目标队列剩余完工时间并回写队列列表
         val reduceMs = itemConfig.effectParam1 * 1000L * count
-        val updatedQueues = player.dbPlayer.slgData.queues.map { queue ->
+        val updatedQueues = playerActorState.dbPlayer.slgData.queues.map { queue ->
             if (queue.queueId == targetQueue.queueId) {
                 queue.copy(finishTimeMs = (queue.finishTimeMs - reduceMs).coerceAtLeast(queue.startTimeMs))
             } else {
                 queue
             }
         }
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(queues = updatedQueues),
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(queues = updatedQueues),
         )
         // 3. 立即触发完工结算，若该队列已完工则同步排行榜并返回最新快照
-        val finishedPushes = settleCompletedQueuesAndStamina(player)
+        val finishedPushes = settleCompletedQueuesAndStamina(playerActorState)
         val isFinished = finishedPushes.any { it.queueId == targetQueue.queueId }
         if (isFinished) {
-            rankService.syncPlayerRank(player.dbPlayer)
+            rankService.syncPlayerRank(playerActorState.dbPlayer)
         }
         return SlgQueueSpeedupResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setFinished(isFinished)
-            .setCity(buildCitySnapshot(player))
+            .setCity(buildCitySnapshot(playerActorState))
             .build()
     }
 
     /*
      功能：开始研究指定学院科技。
      */
-    suspend fun handleTechResearch(player: Player, slgTechResearchReq: SlgTechResearchReq): SlgTechResearchResp {
+    suspend fun handleTechResearch(playerActor: PlayerActor, slgTechResearchReq: SlgTechResearchReq): SlgTechResearchResp {
+        val playerActorState = playerActor.state
         // 1. 先结算到期队列，并校验科技类型、队列空闲、满级、学院等级与前置科技
-        settleCompletedQueuesAndStamina(player)
-        val slgPlayerData = player.dbPlayer.slgData
+        settleCompletedQueuesAndStamina(playerActorState)
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         val techConfig = SlgTechConfigModule.getConfig(slgTechResearchReq.techId)
             ?: return SlgTechResearchResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         if (techConfig.category == SlgTechConfigModule.CATEGORY_ALLIANCE) {
@@ -466,7 +471,7 @@ object SlgCityManager : IService {
         val woodCost = techConfig.baseWood * nextLevel
         val stoneCost = techConfig.baseStone * nextLevel
         val goldCost = techConfig.baseGold * nextLevel
-        if (!deductResources(player, foodCost, woodCost, stoneCost, goldCost)) {
+        if (!deductResources(playerActorState, foodCost, woodCost, stoneCost, goldCost)) {
             return SlgTechResearchResp.newBuilder().setCode(ErrorCode.SlgResourceNotEnough).build()
         }
         // 3. 创建科技研究队列写入主档并返回最新内城快照
@@ -480,29 +485,30 @@ object SlgCityManager : IService {
             finishTimeMs = nowMs + techConfig.baseResearchSec * nextLevel * 1000L,
             maxHelpCount = 5 + slgPlayerData.castleLevel,
         )
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(queues = player.dbPlayer.slgData.queues + techQueue),
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(queues = playerActorState.dbPlayer.slgData.queues + techQueue),
         )
         return SlgTechResearchResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setQueue(toQueueProto(techQueue))
-            .setCity(buildCitySnapshot(player))
+            .setCity(buildCitySnapshot(playerActorState))
             .build()
     }
 
     /*
      功能：兵营训练士兵（支持步/骑/弓/法四大兵种 T1~T4，每个兵营类独立训练队列）。
      */
-    suspend fun handleTrainTroop(player: Player, slgTrainTroopReq: SlgTrainTroopReq): SlgTrainTroopResp {
+    suspend fun handleTrainTroop(playerActor: PlayerActor, slgTrainTroopReq: SlgTrainTroopReq): SlgTrainTroopResp {
+        val playerActorState = playerActor.state
         // 1. 先结算到期队列，并校验训练数量、兵种解锁前置与同兵营队列空闲
-        settleCompletedQueuesAndStamina(player)
+        settleCompletedQueuesAndStamina(playerActorState)
         val count = slgTrainTroopReq.count
         if (count !in 1..50000) {
             return SlgTrainTroopResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
         val unitConfig = SlgUnitConfigModule.getConfig(slgTrainTroopReq.unitId)
             ?: return SlgTrainTroopResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
-        val slgPlayerData = player.dbPlayer.slgData
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         if (unitConfig.reqTechId > 0 && (slgPlayerData.techLevels[unitConfig.reqTechId] ?: 0) <= 0) {
             return SlgTrainTroopResp.newBuilder().setCode(ErrorCode.SlgUnitNotUnlocked).build()
         }
@@ -517,7 +523,7 @@ object SlgCityManager : IService {
         val woodCost = unitConfig.costWood.toLong() * count
         val stoneCost = unitConfig.costStone.toLong() * count
         val goldCost = unitConfig.costGold.toLong() * count
-        if (!deductResources(player, foodCost, woodCost, stoneCost, goldCost)) {
+        if (!deductResources(playerActorState, foodCost, woodCost, stoneCost, goldCost)) {
             return SlgTrainTroopResp.newBuilder().setCode(ErrorCode.SlgResourceNotEnough).build()
         }
         // 3. 创建造兵队列写入主档并返回最新内城快照
@@ -532,23 +538,24 @@ object SlgCityManager : IService {
             finishTimeMs = nowMs + durationSec * 1000L,
             maxHelpCount = 5,
         )
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(queues = player.dbPlayer.slgData.queues + trainQueue),
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(queues = playerActorState.dbPlayer.slgData.queues + trainQueue),
         )
         return SlgTrainTroopResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setQueue(toQueueProto(trainQueue))
-            .setCity(buildCitySnapshot(player))
+            .setCity(buildCitySnapshot(playerActorState))
             .build()
     }
 
     /*
      功能：医院治疗重伤兵（支持指定部分治疗或一键全量治疗）。
      */
-    suspend fun handleHealWounded(player: Player, slgHealWoundedReq: SlgHealWoundedReq): SlgHealWoundedResp {
+    suspend fun handleHealWounded(playerActor: PlayerActor, slgHealWoundedReq: SlgHealWoundedReq): SlgHealWoundedResp {
+        val playerActorState = playerActor.state
         // 1. 先结算到期队列，并校验治疗队列空闲与待治疗伤兵清单
-        settleCompletedQueuesAndStamina(player)
-        val slgPlayerData = player.dbPlayer.slgData
+        settleCompletedQueuesAndStamina(playerActorState)
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         if (slgPlayerData.queues.any { it.queueType == QUEUE_HEAL }) {
             return SlgHealWoundedResp.newBuilder().setCode(ErrorCode.SlgHealQueueBusy).build()
         }
@@ -587,7 +594,7 @@ object SlgCityManager : IService {
         if (totalCount <= 0) {
             return SlgHealWoundedResp.newBuilder().setCode(ErrorCode.SlgNoWoundedTroops).build()
         }
-        if (!deductResources(player, totalFood, totalWood, 0L, 0L)) {
+        if (!deductResources(playerActorState, totalFood, totalWood, 0L, 0L)) {
             return SlgHealWoundedResp.newBuilder().setCode(ErrorCode.SlgResourceNotEnough).build()
         }
         // 3. 创建医院治疗队列、更新剩余伤兵并返回最新内城快照
@@ -603,30 +610,30 @@ object SlgCityManager : IService {
             maxHelpCount = 5 + slgPlayerData.castleLevel,
             batchUnitCounts = healBatch,
         )
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(
                 woundedTroops = remainingWounded,
-                queues = player.dbPlayer.slgData.queues + healQueue,
+                queues = playerActorState.dbPlayer.slgData.queues + healQueue,
             ),
         )
         return SlgHealWoundedResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setQueue(toQueueProto(healQueue))
-            .setCity(buildCitySnapshot(player))
+            .setCity(buildCitySnapshot(playerActorState))
             .build()
     }
 
     /*
      功能：盟友帮助点击生效时缩短目标队列剩余时间（每次减少 max(60秒, 1%剩余时间)）。
      */
-    fun applyGuildHelpReduction(player: Player, queueId: String, helpCountDelta: Int): Boolean {
+    fun applyGuildHelpReduction(playerActorState: PlayerActorState, queueId: String, helpCountDelta: Int): Boolean {
         // 1. 校验帮助增量有效并匹配目标队列按次数逐次缩减剩余时间
         if (helpCountDelta <= 0) {
             return false
         }
         val nowMs = GameClock.nowMillis()
         var matched = false
-        val updatedQueues = player.dbPlayer.slgData.queues.map { queue ->
+        val updatedQueues = playerActorState.dbPlayer.slgData.queues.map { queue ->
             if (queue.queueId == queueId && queue.helpCount < queue.maxHelpCount) {
                 matched = true
                 var finishMs = queue.finishTimeMs
@@ -648,13 +655,13 @@ object SlgCityManager : IService {
             return false
         }
         // 2. 回写队列状态、立即检查完工结算并向客户端推送内城更新
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(queues = updatedQueues),
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(queues = updatedQueues),
         )
-        settleCompletedQueuesAndStamina(player, pushFinish = true)
+        settleCompletedQueuesAndStamina(playerActorState, pushFinish = true)
         playerService.postToClient(
-            player,
-            SlgCityUpdatePush.newBuilder().setCity(buildCitySnapshot(player)).build(),
+            playerActorState,
+            SlgCityUpdatePush.newBuilder().setCity(buildCitySnapshot(playerActorState)).build(),
         )
         return true
     }
@@ -662,19 +669,20 @@ object SlgCityManager : IService {
     /*
      功能：使用和平护盾道具为本服主城开启保护罩。
      */
-    fun handlePeaceShield(player: Player, slgPeaceShieldReq: SlgPeaceShieldReq): SlgPeaceShieldResp {
+    fun handlePeaceShield(playerActor: PlayerActor, slgPeaceShieldReq: SlgPeaceShieldReq): SlgPeaceShieldResp {
+        val playerActorState = playerActor.state
         // 1. 结算队列与护盾过期状态，校验并扣除和平护盾道具
-        settleCompletedQueuesAndStamina(player)
+        settleCompletedQueuesAndStamina(playerActorState)
         val itemConfig = ItemConfigModule.getItemConfig(slgPeaceShieldReq.itemId)
             ?: return SlgPeaceShieldResp.newBuilder().setCode(ErrorCode.ItemNotFound).build()
         if (slgPeaceShieldReq.itemId != SlgConfigModule.ITEM_SHIELD_8H && slgPeaceShieldReq.itemId != SlgConfigModule.ITEM_SHIELD_24H) {
             return SlgPeaceShieldResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
         }
-        if (!itemService.costItems(player, mapOf(slgPeaceShieldReq.itemId to 1L))) {
+        if (!itemService.costItems(playerActorState, mapOf(slgPeaceShieldReq.itemId to 1L))) {
             return SlgPeaceShieldResp.newBuilder().setCode(ErrorCode.ItemNotEnough).build()
         }
         // 2. 延长护盾截止时间并返回结果
-        val newEndMs = extendPeaceShield(player, itemConfig.effectParam1)
+        val newEndMs = extendPeaceShield(playerActorState, itemConfig.effectParam1)
         return SlgPeaceShieldResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setShieldEndTimeMs(newEndMs)
@@ -684,14 +692,14 @@ object SlgCityManager : IService {
     /*
      功能：延长或开启主城和平护盾保护时长（供 SLG 快捷开盾与背包直接使用护盾共同复用）。
      */
-    fun extendPeaceShield(player: Player, durationSec: Long): Long {
-        settleCompletedQueuesAndStamina(player)
+    fun extendPeaceShield(playerActorState: PlayerActorState, durationSec: Long): Long {
+        settleCompletedQueuesAndStamina(playerActorState)
         val nowMs = GameClock.nowMillis()
         val durationMs = durationSec.coerceAtLeast(0L) * 1000L
-        val baseTime = maxOf(nowMs, player.dbPlayer.slgData.shieldEndTimeMs)
+        val baseTime = maxOf(nowMs, playerActorState.dbPlayer.slgData.shieldEndTimeMs)
         val newEndMs = baseTime + durationMs
-        player.dbPlayer = player.dbPlayer.copy(
-            slgData = player.dbPlayer.slgData.copy(shieldEndTimeMs = newEndMs),
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+            slgData = playerActorState.dbPlayer.slgData.copy(shieldEndTimeMs = newEndMs),
         )
         return newEndMs
     }
@@ -699,10 +707,11 @@ object SlgCityManager : IService {
     /*
      功能：处理坐标书签增删查操作。
      */
-    fun handleBookmarkOp(player: Player, slgBookmarkOpReq: SlgBookmarkOpReq): SlgBookmarkOpResp {
+    fun handleBookmarkOp(playerActor: PlayerActor, slgBookmarkOpReq: SlgBookmarkOpReq): SlgBookmarkOpResp {
+        val playerActorState = playerActor.state
         // 1. 确保内城存档已初始化，并按操作类型执行新增或删除书签
-        ensureInitialized(player)
-        val updatedBookmarks = player.dbPlayer.slgData.bookmarks.toMutableList()
+        ensureInitialized(playerActorState)
+        val updatedBookmarks = playerActorState.dbPlayer.slgData.bookmarks.toMutableList()
         when (slgBookmarkOpReq.op) {
             1 -> {
                 if (slgBookmarkOpReq.label.isBlank()) {
@@ -715,26 +724,26 @@ object SlgCityManager : IService {
                     SlgBookmarkData(
                         id = "bm_${UUID.randomUUID().toString().take(8)}",
                         label = slgBookmarkOpReq.label.trim().take(24),
-                        mapId = if (slgBookmarkOpReq.mapId > 0) slgBookmarkOpReq.mapId else player.dbPlayer.effectiveMapId,
+                        mapId = if (slgBookmarkOpReq.mapId > 0) slgBookmarkOpReq.mapId else playerActorState.dbPlayer.effectiveMapId,
                         x = slgBookmarkOpReq.x.coerceIn(0, SlgConfigModule.mapSize - 1),
                         y = slgBookmarkOpReq.y.coerceIn(0, SlgConfigModule.mapSize - 1),
                         tag = slgBookmarkOpReq.tag.coerceIn(1, 3),
                     ),
                 )
-                player.dbPlayer = player.dbPlayer.copy(
-                    slgData = player.dbPlayer.slgData.copy(bookmarks = updatedBookmarks),
+                playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                    slgData = playerActorState.dbPlayer.slgData.copy(bookmarks = updatedBookmarks),
                 )
             }
             2 -> {
                 updatedBookmarks.removeAll { it.id == slgBookmarkOpReq.id }
-                player.dbPlayer = player.dbPlayer.copy(
-                    slgData = player.dbPlayer.slgData.copy(bookmarks = updatedBookmarks),
+                playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
+                    slgData = playerActorState.dbPlayer.slgData.copy(bookmarks = updatedBookmarks),
                 )
             }
         }
         // 2. 组装玩家最新完整书签列表并返回
         val slgBookmarkOpRespBuilder = SlgBookmarkOpResp.newBuilder().setCode(ErrorCode.ErrOk)
-        for (bookmark in player.dbPlayer.slgData.bookmarks) {
+        for (bookmark in playerActorState.dbPlayer.slgData.bookmarks) {
             slgBookmarkOpRespBuilder.addBookmarks(
                 SlgBookmark.newBuilder()
                     .setId(bookmark.id)
@@ -752,11 +761,11 @@ object SlgCityManager : IService {
     /*
      功能：使用体力药水恢复行军体力。
      */
-    fun addStamina(player: Player, amount: Int) {
-        ensureInitialized(player)
-        val slgPlayerData = player.dbPlayer.slgData
+    fun addStamina(playerActorState: PlayerActorState, amount: Int) {
+        ensureInitialized(playerActorState)
+        val slgPlayerData = playerActorState.dbPlayer.slgData
         val nextStamina = (slgPlayerData.stamina + amount).coerceAtMost(SlgConfigModule.staminaMax * 2)
-        player.dbPlayer = player.dbPlayer.copy(
+        playerActorState.dbPlayer = playerActorState.dbPlayer.copy(
             slgData = slgPlayerData.copy(stamina = nextStamina, staminaUpdatedAtMs = GameClock.nowMillis()),
         )
     }
@@ -764,7 +773,7 @@ object SlgCityManager : IService {
     /*
      功能：扣除玩家四基础资源（走统一 ItemService 背包体系）。
      */
-    fun deductResources(player: Player, food: Long, wood: Long, stone: Long, gold: Long): Boolean {
+    fun deductResources(playerActorState: PlayerActorState, food: Long, wood: Long, stone: Long, gold: Long): Boolean {
         // 1. 过滤大于 0 的粮木石金消耗构建扣减清单
         val costMap = LinkedHashMap<Int, Long>()
         if (food > 0L) {
@@ -783,17 +792,17 @@ object SlgCityManager : IService {
         if (costMap.isEmpty()) {
             return true
         }
-        return itemService.costItems(player, costMap)
+        return itemService.costItems(playerActorState, costMap)
     }
 
     /*
      功能：构建发送给客户端的内城完整快照。
      */
-    fun buildCitySnapshot(player: Player, guildTechLevels: Map<Int, Int> = emptyMap()): SlgCitySnapshot {
+    fun buildCitySnapshot(playerActorState: PlayerActorState, guildTechLevels: Map<Int, Int> = emptyMap()): SlgCitySnapshot {
         // 1. 初始化并填充主城位置、四类资源、体力、城防、科技、兵力与属性面板
-        ensureInitialized(player)
+        ensureInitialized(playerActorState)
         val nowMs = GameClock.nowMillis()
-        val dbPlayer = player.dbPlayer
+        val dbPlayer = playerActorState.dbPlayer
         val slgPlayerData = dbPlayer.slgData
         val wallLevel = slgPlayerData.buildings[13]?.level ?: 1
         val maxWallHp = SlgBuildingConfigModule.getConfig(13, wallLevel)?.wallHp ?: 5000
@@ -810,10 +819,10 @@ object SlgCityManager : IService {
             .setCityObjId(activeCityObjId)
             .setCityX(slgPlayerData.cityX)
             .setCityY(slgPlayerData.cityY)
-            .setFood(itemService.getItemCount(player, ItemConfigModule.ITEM_SLG_FOOD))
-            .setWood(itemService.getItemCount(player, ItemConfigModule.ITEM_SLG_WOOD))
-            .setStone(itemService.getItemCount(player, ItemConfigModule.ITEM_SLG_STONE))
-            .setGold(itemService.getItemCount(player, ItemConfigModule.ITEM_SLG_GOLD))
+            .setFood(itemService.getItemCount(playerActorState, ItemConfigModule.ITEM_SLG_FOOD))
+            .setWood(itemService.getItemCount(playerActorState, ItemConfigModule.ITEM_SLG_WOOD))
+            .setStone(itemService.getItemCount(playerActorState, ItemConfigModule.ITEM_SLG_STONE))
+            .setGold(itemService.getItemCount(playerActorState, ItemConfigModule.ITEM_SLG_GOLD))
             .setStamina(slgPlayerData.stamina)
             .setMaxStamina(SlgConfigModule.staminaMax)
             .setShieldEndTimeMs(slgPlayerData.shieldEndTimeMs)
